@@ -545,7 +545,8 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-    import { getFirestore, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+    import { getFirestore, collection, query, where, getDocs, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
@@ -559,6 +560,9 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
+    const auth = getAuth(app);
+    onAuthStateChanged(auth, user => { signedInUser = user; });
+    let signedInUser = null;
     const form = document.getElementById("searchForm");
     const message = document.getElementById("searchMessage");
     const results = document.getElementById("searchResults");
@@ -588,6 +592,45 @@
       parent.appendChild(link);
     }
 
+
+    async function loadBusinessReviews(businessId, host) {
+      try {
+        const q = query(collection(db, "reviews"), where("businessId", "==", businessId), where("status", "==", "approved"));
+        const snap = await getDocs(q);
+        host.replaceChildren();
+        if (snap.empty) {
+          const empty = document.createElement("p");
+          empty.textContent = "No reviews yet. Be the first to share your experience.";
+          empty.style.cssText = "font-size:13px;color:#70677B;";
+          host.appendChild(empty);
+          return;
+        }
+        const reviews = snap.docs.map(item => item.data());
+        const average = reviews.reduce((sum, item) => sum + Number(item.rating || 0), 0) / reviews.length;
+        const summary = document.createElement("p");
+        summary.textContent = "★ " + average.toFixed(1) + " out of 5 · " + reviews.length + (reviews.length === 1 ? " review" : " reviews");
+        summary.style.cssText = "font-weight:bold;color:#9A742B;margin:0 0 8px;";
+        host.appendChild(summary);
+        reviews.sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)).forEach(item => {
+          const row = document.createElement("div");
+          row.style.cssText = "padding:9px 0;border-top:1px solid #F0EAE1;";
+          const name = document.createElement("strong");
+          name.textContent = item.reviewerName || "Directory member";
+          const stars = document.createElement("span");
+          stars.textContent = "  " + "★".repeat(Math.max(0, Math.min(5, Number(item.rating) || 0)));
+          stars.style.color = "#B88628";
+          const body = document.createElement("p");
+          body.textContent = item.comment || "";
+          body.style.cssText = "margin:4px 0 0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;";
+          row.append(name, stars, body);
+          host.appendChild(row);
+        });
+      } catch (error) {
+        console.error("Could not load business reviews:", error);
+        host.textContent = "Reviews are temporarily unavailable.";
+      }
+    }
+
     async function searchBusinesses() {
       const keyword = document.getElementById("keyword").value.trim().toLowerCase();
       const city = document.getElementById("city").value.trim().toLowerCase();
@@ -599,7 +642,7 @@
       try {
         const approvedQuery = query(collection(db, "businesses"), where("status", "==", "approved"));
         const snapshot = await getDocs(approvedQuery);
-        const businesses = snapshot.docs.map(doc => doc.data()).filter(b => {
+        const businesses = snapshot.docs.map(item => ({ ...item.data(), id: item.id })).filter(b => {
           const searchable = [b.businessName, b.description, b.category, b.city, b.country, b.address]
             .filter(Boolean).join(" ").toLowerCase();
           return (!keyword || searchable.includes(keyword))
@@ -623,6 +666,92 @@
           addText(card, "p", [b.category, [b.city, b.country].filter(Boolean).join(", ")].filter(Boolean).join(" · "), "font-size:13px;color:#70677B;margin-bottom:9px;");
           if (b.description) addText(card, "p", b.description, "font-size:14px;margin:8px 0;");
           if (b.address) addText(card, "p", "Address/service area: " + b.address, "font-size:13px;margin-top:7px;");
+
+          const reviewSection = document.createElement("section");
+          reviewSection.style.cssText = "margin-top:18px;padding-top:14px;border-top:1px solid #E9E1D5;";
+          const reviewHeading = document.createElement("h4");
+          reviewHeading.textContent = "Customer reviews";
+          reviewHeading.style.cssText = "margin:0 0 8px;font-size:16px;";
+          reviewSection.appendChild(reviewHeading);
+          const reviewList = document.createElement("div");
+          reviewList.textContent = "Loading reviews…";
+          reviewSection.appendChild(reviewList);
+          const reviewForm = document.createElement("form");
+          reviewForm.style.cssText = "margin-top:12px;display:grid;gap:8px;";
+          const ratingLabel = document.createElement("label");
+          ratingLabel.textContent = "Your rating";
+          const rating = document.createElement("select");
+          rating.required = true;
+          rating.setAttribute("aria-label", "Your rating");
+          rating.innerHTML = '<option value="">Choose 1–5 stars</option><option value="5">★★★★★ – Excellent</option><option value="4">★★★★ – Very good</option><option value="3">★★★ – Good</option><option value="2">★★ – Fair</option><option value="1">★ – Poor</option>';
+          ratingLabel.appendChild(rating);
+          const comment = document.createElement("textarea");
+          comment.maxLength = 1000;
+          comment.required = true;
+          comment.rows = 3;
+          comment.placeholder = "Share your experience (10–1,000 characters)";
+          comment.setAttribute("aria-label", "Write your review");
+          comment.style.cssText = "width:100%;padding:10px;border:1px solid #E9E1D5;border-radius:7px;font:inherit;";
+          const reviewStatus = document.createElement("p");
+          reviewStatus.setAttribute("role", "status");
+          reviewStatus.style.cssText = "font-size:13px;margin:0;color:#70677B;";
+          const submitReview = document.createElement("button");
+          submitReview.type = "submit";
+          submitReview.textContent = "Submit review";
+          submitReview.style.cssText = "justify-self:start;border:0;background:#D8AE55;color:#21143D;padding:10px 16px;border-radius:7px;font-weight:bold;cursor:pointer;";
+          if (!signedInUser) {
+            const signIn = document.createElement("a");
+            signIn.href = "account.html";
+            signIn.textContent = "Sign in to write a review";
+            signIn.style.cssText = "font-weight:bold;color:#49365F;";
+            reviewForm.append(signIn);
+          } else {
+            reviewForm.append(ratingLabel, comment, submitReview);
+          }
+          reviewForm.appendChild(reviewStatus);
+          reviewForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            const user = auth.currentUser;
+            if (!user) { reviewStatus.textContent = "Please sign in before submitting a review."; return; }
+            const stars = Number(rating.value), text = comment.value.trim();
+            if (!(stars >= 1 && stars <= 5) || text.length < 10) {
+              reviewStatus.textContent = "Choose a star rating and write at least 10 characters.";
+              return;
+            }
+            const reviewId = b.id + "_" + user.uid;
+            submitReview.disabled = true;
+            reviewStatus.textContent = "Submitting your review…";
+            try {
+              const existing = await getDoc(doc(db, "reviews", reviewId));
+              if (existing.exists()) {
+                reviewStatus.textContent = "You have already reviewed this business. Each account can submit one review per business.";
+                return;
+              }
+              const displayName = user.displayName || (user.email ? user.email.split("@")[0] : "Directory member");
+              await setDoc(doc(db, "reviews", reviewId), {
+                businessId: b.id,
+                businessName: b.businessName || "Business listing",
+                userId: user.uid,
+                reviewerUid: user.uid,
+                reviewerName: displayName,
+                rating: stars,
+                comment: text,
+                status: "approved",
+                createdAt: serverTimestamp()
+              });
+              rating.value = "";
+              comment.value = "";
+              reviewStatus.textContent = "Thank you! Your review has been published.";
+              await loadBusinessReviews(b.id, reviewList);
+            } catch (error) {
+              console.error("Review submission failed:", error);
+              reviewStatus.textContent = "We could not submit your review. Please try again.";
+            } finally { submitReview.disabled = false; }
+          });
+          reviewSection.appendChild(reviewForm);
+          card.appendChild(reviewSection);
+          loadBusinessReviews(b.id, reviewList);
+
           const contacts = document.createElement("div");
           addContactLink(contacts, "Call business", b.phone, "phone");
           addContactLink(contacts, "Visit website / WhatsApp", b.website, "website");
