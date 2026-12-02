@@ -14,7 +14,7 @@
     main{width:min(100% - 32px,520px);margin:42px auto;flex:1}.card{background:white;border:1px solid var(--border);border-radius:16px;padding:clamp(22px,5vw,36px);box-shadow:0 12px 35px #21143D12}
     h1{font-size:27px;margin:0 0 8px}.intro{color:var(--muted);margin:0 0 24px;line-height:1.5}
     .tabs{display:grid;grid-template-columns:1fr 1fr;background:#F2EBDD;border-radius:9px;padding:4px;margin-bottom:22px}.tabs button{border:0;background:transparent;padding:11px;border-radius:7px;color:var(--purple);font-weight:bold;cursor:pointer}.tabs button.active{background:white;box-shadow:0 2px 8px #21143D14}
-    label{display:block;font-size:13px;font-weight:bold;margin:14px 0 6px}input{width:100%;padding:13px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--purple)}input:focus{outline:2px solid #D8AE5580;border-color:var(--gold)}
+    label{display:block;font-size:13px;font-weight:bold;margin:14px 0 6px}input{width:100%;padding:13px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--purple)}input:focus{outline:2px solid #D8AE5580;border-color:var(--gold)}.password-wrap{display:flex;gap:8px;align-items:center}.password-wrap input{flex:1;min-width:0}.toggle-password{padding:12px 13px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--purple);font-weight:bold;cursor:pointer}.forgot-row{text-align:right;margin-top:8px}.text-button{border:0;background:transparent;color:var(--plum);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer;padding:4px}
     .primary,.google{width:100%;padding:13px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:16px}.primary{border:0;background:var(--gold);color:var(--purple)}.google{border:1px solid var(--border);background:white;color:var(--purple);margin-top:10px}
     .separator{text-align:center;color:var(--muted);font-size:12px;margin:13px 0}.message{display:none;padding:12px;border-radius:8px;margin-top:16px;font-size:14px;line-height:1.5;background:#F2EBDD}.message.error{background:#FCE8E6;color:#8B1E16}.message.success{background:#E8F5E9;color:#1B5E20}
     .hint{font-size:12px;color:var(--muted);margin-top:16px;line-height:1.5}footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}footer a{color:var(--plum)}
@@ -34,7 +34,7 @@
     <form id="accountForm">
       <div id="nameField" hidden><label for="fullName">Full name</label><input id="fullName" autocomplete="name" maxlength="100"></div>
       <label for="email">Email address</label><input id="email" type="email" autocomplete="email" required>
-      <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="8" required>
+      <label for="password">Password</label><div class="password-wrap"><input id="password" type="password" autocomplete="current-password" minlength="8" required><button class="toggle-password" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false">Show</button></div><div class="forgot-row" id="forgotRow"><button class="text-button" id="forgotPassword" type="button">Forgot password?</button></div>
       <button class="primary" id="submitButton" type="submit">Sign in</button>
     </form>
     <div class="separator">OR</div>
@@ -46,7 +46,7 @@
 <footer>© 2026 Global Business Directory<br><a href="help.html">Help Centre</a> · <a href="contact.html">Contact</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="cookies.html">Cookies</a></footer>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendEmailVerification, updateProfile, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendEmailVerification, updateProfile, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
   import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -76,6 +76,9 @@
   const loginTab = document.getElementById("loginTab");
   const registerTab = document.getElementById("registerTab");
   const googleButton = document.getElementById("googleButton");
+  const togglePassword = document.getElementById("togglePassword");
+  const forgotPassword = document.getElementById("forgotPassword");
+  const forgotRow = document.getElementById("forgotRow");
   let mode = "login";
 
   function showMessage(text, type = "") {
@@ -88,6 +91,7 @@
     mode = nextMode;
     const registering = mode === "register";
     nameField.hidden = !registering;
+    forgotRow.hidden = registering;
     fullName.required = registering;
     password.autocomplete = registering ? "new-password" : "current-password";
     heading.textContent = registering ? "Create your account" : "Welcome back";
@@ -98,6 +102,36 @@
     registerTab.setAttribute("aria-selected", String(registering));
     message.style.display = "none";
   }
+  togglePassword.addEventListener("click", () => {
+    const showing = password.type === "text";
+    password.type = showing ? "password" : "text";
+    togglePassword.textContent = showing ? "Show" : "Hide";
+    togglePassword.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+    togglePassword.setAttribute("aria-pressed", String(!showing));
+  });
+  forgotPassword.addEventListener("click", async () => {
+    const address = email.value.trim();
+    if (!address) {
+      showMessage("Enter your email address first, then tap Forgot password again.", "error");
+      email.focus();
+      return;
+    }
+    forgotPassword.disabled = true;
+    try {
+      await sendPasswordResetEmail(auth, address);
+      showMessage("If an account exists for this email, a password-reset link has been sent. Check your inbox and spam folder.", "success");
+    } catch (error) {
+      const messages = {
+        "auth/invalid-email": "Please enter a valid email address.",
+        "auth/user-not-found": "No account was found for that email address.",
+        "auth/too-many-requests": "Too many attempts. Please wait a little and try again."
+      };
+      showMessage(messages[error.code] || "We could not send the reset email. Please check the address and try again.", "error");
+    } finally {
+      forgotPassword.disabled = false;
+    }
+  });
+
   loginTab.addEventListener("click", () => setMode("login"));
   registerTab.addEventListener("click", () => setMode("register"));
 
