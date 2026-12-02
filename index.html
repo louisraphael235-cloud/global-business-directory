@@ -745,7 +745,7 @@
               await loadBusinessReviews(b.id, reviewList);
             } catch (error) {
               console.error("Review submission failed:", error);
-              reviewStatus.textContent = "We could not submit your review. Please try again.";
+              reviewStatus.textContent = "Review could not be saved (" + (error?.code || error?.message || "unknown error") + ").";
             } finally { submitReview.disabled = false; }
           });
           reviewSection.appendChild(reviewForm);
