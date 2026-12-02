@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#21143D">
+  <meta name="description" content="Create or access your Global Business Directory account.">
+  <title>Account | Global Business Directory</title>
+  <style>
+    :root{--purple:#21143D;--plum:#49365F;--gold:#D8AE55;--ivory:#FFF9EF;--muted:#70677B;--border:#E9E1D5}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--ivory);font-family:Arial,Helvetica,sans-serif;color:var(--purple);display:flex;flex-direction:column}
+    header{background:var(--purple);color:white;padding:18px 6%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    header a{color:inherit;text-decoration:none}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border:2px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-size:23px;font-weight:bold}.brand strong{display:block}.brand small{color:#E5D9C8}
+    main{width:min(100% - 32px,520px);margin:42px auto;flex:1}.card{background:white;border:1px solid var(--border);border-radius:16px;padding:clamp(22px,5vw,36px);box-shadow:0 12px 35px #21143D12}
+    h1{font-size:27px;margin:0 0 8px}.intro{color:var(--muted);margin:0 0 24px;line-height:1.5}
+    .tabs{display:grid;grid-template-columns:1fr 1fr;background:#F2EBDD;border-radius:9px;padding:4px;margin-bottom:22px}.tabs button{border:0;background:transparent;padding:11px;border-radius:7px;color:var(--purple);font-weight:bold;cursor:pointer}.tabs button.active{background:white;box-shadow:0 2px 8px #21143D14}
+    label{display:block;font-size:13px;font-weight:bold;margin:14px 0 6px}input{width:100%;padding:13px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--purple)}input:focus{outline:2px solid #D8AE5580;border-color:var(--gold)}
+    .primary,.google{width:100%;padding:13px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:16px}.primary{border:0;background:var(--gold);color:var(--purple)}.google{border:1px solid var(--border);background:white;color:var(--purple);margin-top:10px}
+    .separator{text-align:center;color:var(--muted);font-size:12px;margin:13px 0}.message{display:none;padding:12px;border-radius:8px;margin-top:16px;font-size:14px;line-height:1.5;background:#F2EBDD}.message.error{background:#FCE8E6;color:#8B1E16}.message.success{background:#E8F5E9;color:#1B5E20}
+    .hint{font-size:12px;color:var(--muted);margin-top:16px;line-height:1.5}footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}footer a{color:var(--plum)}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+<header><a class="brand" href="index.html"><span class="logo">G</span><span><strong>Global Business Directory</strong><small>Find What Matters. Connect Without Borders.</small></span></a><a href="index.html">← Back to home</a></header>
+<main>
+  <section class="card">
+    <h1 id="heading">Welcome back</h1>
+    <p class="intro">Create an account to join the global business community, or sign in to continue.</p>
+    <div class="tabs" role="tablist" aria-label="Account options">
+      <button type="button" id="loginTab" class="active" aria-selected="true">Sign in</button>
+      <button type="button" id="registerTab" aria-selected="false">Create account</button>
+    </div>
+    <form id="accountForm">
+      <div id="nameField" hidden><label for="fullName">Full name</label><input id="fullName" autocomplete="name" maxlength="100"></div>
+      <label for="email">Email address</label><input id="email" type="email" autocomplete="email" required>
+      <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="8" required>
+      <button class="primary" id="submitButton" type="submit">Sign in</button>
+    </form>
+    <div class="separator">OR</div>
+    <button class="google" id="googleButton" type="button">Continue with Google</button>
+    <div class="message" id="message" role="status" aria-live="polite"></div>
+    <p class="hint">By creating an account, you agree to use the directory responsibly. Keep your password private. Business listings will be reviewed before they are published.</p>
+  </section>
+</main>
+<footer>© 2026 Global Business Directory</footer>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendEmailVerification, updateProfile, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+  import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
+    authDomain: "global-business-director-7b2ee.firebaseapp.com",
+    projectId: "global-business-director-7b2ee",
+    storageBucket: "global-business-director-7b2ee.firebasestorage.app",
+    messagingSenderId: "733831199717",
+    appId: "1:733831199717:web:c63e396c42e1983373cd0c",
+    measurementId: "G-6HS6X3TER0"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+
+  const form = document.getElementById("accountForm");
+  const message = document.getElementById("message");
+  const nameField = document.getElementById("nameField");
+  const fullName = document.getElementById("fullName");
+  const email = document.getElementById("email");
+  const password = document.getElementById("password");
+  const heading = document.getElementById("heading");
+  const submitButton = document.getElementById("submitButton");
+  const loginTab = document.getElementById("loginTab");
+  const registerTab = document.getElementById("registerTab");
+  const googleButton = document.getElementById("googleButton");
+  let mode = "login";
+
+  function showMessage(text, type = "") {
+    message.textContent = text;
+    message.className = "message" + (type ? " " + type : "");
+    message.style.display = "block";
+  }
+
+  function setMode(nextMode) {
+    mode = nextMode;
+    const registering = mode === "register";
+    nameField.hidden = !registering;
+    fullName.required = registering;
+    password.autocomplete = registering ? "new-password" : "current-password";
+    heading.textContent = registering ? "Create your account" : "Welcome back";
+    submitButton.textContent = registering ? "Create account" : "Sign in";
+    loginTab.classList.toggle("active", !registering);
+    registerTab.classList.toggle("active", registering);
+    loginTab.setAttribute("aria-selected", String(!registering));
+    registerTab.setAttribute("aria-selected", String(registering));
+    message.style.display = "none";
+  }
+  loginTab.addEventListener("click", () => setMode("login"));
+  registerTab.addEventListener("click", () => setMode("register"));
+
+  async function saveUserProfile(user, displayName) {
+    await setDoc(doc(db, "users", user.uid), {
+      uid: user.uid,
+      email: user.email || "",
+      displayName: displayName || user.displayName || "",
+      role: "customer",
+      createdAt: serverTimestamp()
+    }, { merge: true });
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    submitButton.disabled = true;
+    try {
+      if (mode === "register") {
+        const name = fullName.value.trim();
+        if (!name) throw new Error("Please enter your full name.");
+        const credential = await createUserWithEmailAndPassword(auth, email.value.trim(), password.value);
+        await updateProfile(credential.user, { displayName: name });
+        await saveUserProfile(credential.user, name);
+        await sendEmailVerification(credential.user);
+        await signOut(auth);
+        showMessage("Your account has been created. Check your email and verify your address before signing in.", "success");
+        setMode("login");
+      } else {
+        const credential = await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
+        if (!credential.user.emailVerified) {
+          await sendEmailVerification(credential.user);
+          await signOut(auth);
+          showMessage("Please verify your email before signing in. We have sent you another verification email.", "error");
+          return;
+        }
+        await saveUserProfile(credential.user);
+        showMessage("You are signed in successfully. Your account is ready for the next directory features.", "success");
+      }
+    } catch (error) {
+      const messages = {
+        "auth/email-already-in-use": "An account already exists with this email. Please sign in instead.",
+        "auth/invalid-email": "Please enter a valid email address.",
+        "auth/weak-password": "Choose a stronger password with at least 8 characters.",
+        "auth/invalid-credential": "The email or password is incorrect.",
+        "auth/popup-closed-by-user": "The Google sign-in window was closed before completion.",
+        "auth/unauthorized-domain": "This website domain is not yet authorized in Firebase Authentication."
+      };
+      showMessage(messages[error.code] || error.message || "Something went wrong. Please try again.", "error");
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+
+  googleButton.addEventListener("click", async () => {
+    googleButton.disabled = true;
+    try {
+      const credential = await signInWithPopup(auth, provider);
+      await saveUserProfile(credential.user);
+      showMessage("You are signed in with Google successfully. Your account is ready for the next directory features.", "success");
+    } catch (error) {
+      const messages = {
+        "auth/popup-closed-by-user": "The Google sign-in window was closed before completion.",
+        "auth/unauthorized-domain": "This website domain is not yet authorized in Firebase Authentication."
+      };
+      showMessage(messages[error.code] || error.message || "Google sign-in could not be completed.", "error");
+    } finally {
+      googleButton.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
