@@ -722,26 +722,21 @@
             submitReview.disabled = true;
             reviewStatus.textContent = "Submitting your review…";
             try {
-              const existing = await getDoc(doc(db, "reviews", reviewId));
-              if (existing.exists()) {
-                reviewStatus.textContent = "You have already reviewed this business. Each account can submit one review per business.";
-                return;
-              }
               const displayName = user.displayName || (user.email ? user.email.split("@")[0] : "Directory member");
               await setDoc(doc(db, "reviews", reviewId), {
                 businessId: b.id,
                 businessName: b.businessName || "Business listing",
                 userId: user.uid,
-                reviewerUid: user.uid,
+                reviewerId: user.uid,
                 reviewerName: displayName,
                 rating: stars,
                 comment: text,
-                status: "approved",
+                status: "pending",
                 createdAt: serverTimestamp()
               });
               rating.value = "";
               comment.value = "";
-              reviewStatus.textContent = "Thank you! Your review has been published.";
+              reviewStatus.textContent = "Thank you! Your review has been submitted and is awaiting administrator approval.";
               await loadBusinessReviews(b.id, reviewList);
             } catch (error) {
               console.error("Review submission failed:", error);
