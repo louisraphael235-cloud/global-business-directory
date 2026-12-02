@@ -28,6 +28,7 @@ h1{font-size:clamp(28px,5vw,40px);margin:7px 0}.lead,.meta{color:var(--muted)}.c
 <p class="lead">Review new submissions before they appear in the public directory. Only the designated administrator account can use this page.</p>
 <div id="notice" class="notice">Checking administrator access…</div>
 <section id="dashboard" class="card" hidden><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Pending submissions</h2><button class="button secondary" id="refreshButton" type="button">Refresh list</button></div><p class="meta">Approve accurate listings or reject submissions that should not be published.</p><div id="listings"><p class="meta">Loading submissions…</p></div></section>
+<section id="supportInbox" class="card" hidden><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Help &amp; Support Inbox</h2><button class="button secondary" id="refreshReports" type="button">Refresh reports</button></div><p class="meta">Private reports submitted through the Contact page. Only the administrator can view these messages.</p><div id="reports"><p class="meta">Loading reports…</p></div></section>
 </main>
 <footer>© 2026 Global Business Directory</footer>
 <script type="module">
@@ -37,13 +38,13 @@ import{getFirestore,collection,query,where,getDocs,doc,updateDoc,serverTimestamp
 const firebaseConfig={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c",measurementId:"G-6HS6X3TER0"};
 const ADMIN_UID="MRnQWDQ2vhh8abwFwSWJUMdVK4Y2";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
-const notice=document.getElementById("notice"),dashboard=document.getElementById("dashboard"),host=document.getElementById("listings"),refresh=document.getElementById("refreshButton");
+const notice=document.getElementById("notice"),dashboard=document.getElementById("dashboard"),host=document.getElementById("listings"),refresh=document.getElementById("refreshButton"),supportInbox=document.getElementById("supportInbox"),reportsHost=document.getElementById("reports"),refreshReports=document.getElementById("refreshReports");
 function showNotice(text,type=""){notice.textContent=text;notice.className="notice"+(type?" "+type:"");notice.hidden=false}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 onAuthStateChanged(auth,async user=>{
  if(!user){dashboard.hidden=true;showNotice("Please sign in with the designated administrator account. ");const a=document.createElement("a");a.href="account.html";a.textContent="Go to sign in";notice.append(" ",a);return}
  if(user.uid!==ADMIN_UID){dashboard.hidden=true;showNotice("Access denied. This account is not authorized to administer the directory.","error");return}
- showNotice("Administrator access confirmed for "+(user.email||"the authorized account")+".","success");dashboard.hidden=false;await loadPending();
+ showNotice("Administrator access confirmed for "+(user.email||"the authorized account")+".","success");dashboard.hidden=false;supportInbox.hidden=false;await loadPending();await loadReports();
 });
 async function loadPending(){
  host.innerHTML='<p class="meta">Loading pending submissions…</p>';refresh.disabled=true;
@@ -61,6 +62,30 @@ async function loadPending(){
  finally{refresh.disabled=false}
 }
 refresh.addEventListener("click",loadPending);
+refreshReports.addEventListener("click",loadReports);
+async function loadReports(){
+ reportsHost.innerHTML='<p class="meta">Loading reports…</p>';refreshReports.disabled=true;
+ try{
+  const snap=await getDocs(collection(db,"supportReports"));
+  if(snap.empty){reportsHost.innerHTML='<p class="meta">No support reports have been submitted yet.</p>';return}
+  const rows=snap.docs.map(s=>({id:s.id,...s.data()})).sort((x,y)=>(y.createdAt?.toMillis?.()||0)-(x.createdAt?.toMillis?.()||0));
+  reportsHost.innerHTML="";
+  rows.forEach(d=>{
+   const article=document.createElement("article");article.className="listing";
+   const date=d.createdAt?.toDate?d.createdAt.toDate().toLocaleString():"Date unavailable";
+   article.innerHTML='<h3>'+esc(d.subject)+'</h3><p class="meta">'+esc(d.category)+' · '+esc(date)+'</p><p class="details">'+esc(d.message)+'</p><p><strong>Contact email:</strong> '+esc(d.contactEmail||"Not provided")+'</p><p><strong>Reporter account:</strong> '+esc(d.reporterUid||"Guest")+'</p><p><strong>Related business:</strong> '+esc(d.relatedBusiness||"Not provided")+'</p><p><strong>Status:</strong> <span class="status">'+esc(d.status||"New")+'</span></p><label>Update status: <select data-status-for="'+esc(d.id)+'" style="padding:9px;border:1px solid var(--border);border-radius:7px"><option '+((d.status||"New")==="New"?"selected":"")+' value="New">New</option><option '+(d.status==="Reviewing"?"selected":"")+' value="Reviewing">Reviewing</option><option '+(d.status==="Resolved"?"selected":"")+' value="Resolved">Resolved</option></select></label><p><label>Private admin note (optional)<br><textarea data-note-for="'+esc(d.id)+'" maxlength="1000" rows="2" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:7px">'+esc(d.adminNote||"")+'</textarea></label></p><button class="button" type="button" data-save-report="'+esc(d.id)+'">Save report update</button>';
+   reportsHost.appendChild(article);
+  });
+ }catch(e){reportsHost.innerHTML='<p class="notice error">Could not load support reports: '+esc(e.message)+'</p>'}
+ finally{refreshReports.disabled=false}
+}
+reportsHost.addEventListener("click",async event=>{
+ const button=event.target.closest("button[data-save-report]");if(!button)return;
+ const id=button.dataset.saveReport,select=reportsHost.querySelector('[data-status-for="'+id+'"]'),note=reportsHost.querySelector('[data-note-for="'+id+'"]');
+ button.disabled=true;button.textContent="Saving…";
+ try{await updateDoc(doc(db,"supportReports",id),{status:select.value,adminNote:note.value.trim(),updatedAt:serverTimestamp()});showNotice("Support report updated.","success");await loadReports()}
+ catch(e){showNotice("Could not update support report: "+e.message,"error");button.disabled=false;button.textContent="Save report update"}
+});
 host.addEventListener("click",async event=>{
  const button=event.target.closest("button[data-id][data-action]");if(!button)return;
  const id=button.dataset.id,status=button.dataset.action;
