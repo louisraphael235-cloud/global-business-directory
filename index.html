@@ -1,0 +1,559 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#21143D">
+  <meta name="description" content="Discover businesses, products and services around the world with Global Business Directory.">
+  <title>Global Business Directory | Find What Matters</title>
+
+  <style>
+    :root {
+      --purple: #21143D;
+      --purple-light: #49365F;
+      --gold: #D8AE55;
+      --ivory: #FFF9EF;
+      --white: #FFFFFF;
+      --muted: #70677B;
+      --border: #E9E1D5;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--ivory);
+      color: var(--purple);
+      line-height: 1.6;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    header {
+      background: var(--purple);
+      color: var(--white);
+      padding: 18px 6%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 46px;
+      height: 46px;
+      border: 2px solid var(--gold);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--gold);
+      font-size: 24px;
+      font-weight: bold;
+    }
+
+    .brand h1 {
+      font-size: 19px;
+      line-height: 1.2;
+    }
+
+    .brand small {
+      color: #E5D9C8;
+      font-size: 11px;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    nav a {
+      color: white;
+      font-size: 13px;
+    }
+
+    nav a:hover {
+      color: var(--gold);
+    }
+
+    .nav-button {
+      background: var(--gold);
+      color: var(--purple);
+      padding: 10px 17px;
+      border-radius: 7px;
+      font-weight: bold;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #21143D, #49365F);
+      color: white;
+      padding: 85px 6% 90px;
+      text-align: center;
+    }
+
+    .eyebrow {
+      color: var(--gold);
+      font-weight: bold;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-size: 12px;
+    }
+
+    .hero h2 {
+      font-size: clamp(32px, 6vw, 55px);
+      line-height: 1.15;
+      max-width: 850px;
+      margin: 18px auto;
+    }
+
+    .hero p {
+      max-width: 650px;
+      margin: 0 auto 30px;
+      color: #E8E0EF;
+      font-size: 16px;
+    }
+
+    .search-panel {
+      background: white;
+      max-width: 950px;
+      margin: auto;
+      padding: 15px;
+      border-radius: 12px;
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr auto;
+      gap: 10px;
+      box-shadow: 0 12px 35px #10092355;
+    }
+
+    .search-panel input,
+    .search-panel select {
+      min-width: 0;
+      padding: 13px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: white;
+      color: var(--purple);
+      outline: none;
+    }
+
+    .search-panel button {
+      border: none;
+      background: var(--gold);
+      color: var(--purple);
+      padding: 13px 22px;
+      border-radius: 7px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .search-panel button:hover {
+      background: #E9C675;
+    }
+
+    .section {
+      padding: 65px 6%;
+    }
+
+    .section-heading {
+      text-align: center;
+      margin-bottom: 35px;
+    }
+
+    .section-heading h2 {
+      font-size: 30px;
+      margin-bottom: 8px;
+    }
+
+    .section-heading p {
+      color: var(--muted);
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 17px;
+      max-width: 1100px;
+      margin: auto;
+    }
+
+    .category {
+      background: white;
+      padding: 25px 15px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      text-align: center;
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .category:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 25px #21143D12;
+    }
+
+    .category .symbol {
+      font-size: 30px;
+      margin-bottom: 8px;
+    }
+
+    .category h3 {
+      font-size: 15px;
+    }
+
+    .category p {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 5px;
+    }
+
+    .how-section {
+      background: #F2EBDD;
+    }
+
+    .steps {
+      max-width: 1050px;
+      margin: auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+
+    .step {
+      background: white;
+      border-radius: 12px;
+      padding: 28px;
+      text-align: center;
+    }
+
+    .step-number {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--purple);
+      color: var(--gold);
+      font-weight: bold;
+      margin: 0 auto 15px;
+    }
+
+    .step p {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 8px;
+    }
+
+    .join-section {
+      background: var(--purple);
+      color: white;
+      text-align: center;
+      padding: 70px 6%;
+    }
+
+    .join-section h2 {
+      font-size: 32px;
+      margin-bottom: 12px;
+    }
+
+    .join-section p {
+      color: #E8E0EF;
+      max-width: 600px;
+      margin: 0 auto 25px;
+    }
+
+    .gold-button {
+      display: inline-block;
+      background: var(--gold);
+      color: var(--purple);
+      padding: 13px 25px;
+      border-radius: 7px;
+      font-weight: bold;
+    }
+
+    .gold-button:hover {
+      background: #E9C675;
+    }
+
+    footer {
+      background: #160D2B;
+      color: white;
+      padding: 35px 6%;
+      text-align: center;
+    }
+
+    footer p {
+      color: #C9BED5;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    footer a {
+      color: var(--gold);
+      margin: 0 8px;
+      font-size: 13px;
+    }
+
+    @media(max-width: 800px) {
+      .search-panel {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .category-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media(max-width: 550px) {
+      header {
+        justify-content: center;
+        text-align: center;
+      }
+
+      nav {
+        justify-content: center;
+        gap: 13px;
+      }
+
+      .hero {
+        padding: 60px 5%;
+      }
+
+      .search-panel {
+        grid-template-columns: 1fr;
+      }
+
+      .steps {
+        grid-template-columns: 1fr;
+      }
+
+      .section {
+        padding: 48px 5%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <a class="brand" href="#">
+      <div class="logo">G</div>
+      <div>
+        <h1>Global Business Directory</h1>
+        <small>Find What Matters. Connect Without Borders.</small>
+      </div>
+    </a>
+
+    <nav>
+      <a href="#home">Home</a>
+      <a href="#categories">Categories</a>
+      <a href="#how">How It Works</a>
+      <a href="#join">For Businesses</a>
+      <a class="nav-button" href="#join">Get Started</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="eyebrow">Discover. Connect. Grow.</div>
+
+      <h2>Find Businesses Anywhere in the World</h2>
+
+      <p>
+        Discover trusted businesses, explore products and services,
+        and connect with opportunities across borders.
+      </p>
+
+      <form class="search-panel" id="searchForm">
+        <input
+          type="search"
+          id="keyword"
+          placeholder="Business or keyword"
+          aria-label="Business or keyword"
+        >
+
+        <input
+          type="text"
+          id="city"
+          placeholder="City"
+          aria-label="City"
+        >
+
+        <select id="category" aria-label="Business category">
+          <option value="">All Categories</option>
+          <option>Technology</option>
+          <option>Food and Restaurants</option>
+          <option>Fashion and Beauty</option>
+          <option>Health and Wellness</option>
+          <option>Education</option>
+          <option>Construction</option>
+          <option>Travel and Tourism</option>
+          <option>Professional Services</option>
+          <option>Shopping and Retail</option>
+          <option>Other</option>
+        </select>
+
+        <button type="submit">Search</button>
+      </form>
+
+      <p id="searchMessage" role="status" aria-live="polite" style="margin-top:15px;font-size:13px;"></p>
+    </section>
+
+    <section class="section" id="categories">
+      <div class="section-heading">
+        <div class="eyebrow">Explore the directory</div>
+        <h2>Discover Business Categories</h2>
+        <p>Explore services and opportunities across different industries.</p>
+      </div>
+
+      <div class="category-grid">
+        <a class="category" href="#searchForm" data-category="Technology">
+          <div class="symbol">💻</div>
+          <h3>Technology</h3>
+          <p>Digital products and IT services</p>
+        </a>
+
+        <a class="category" href="#searchForm" data-category="Food and Restaurants">
+          <div class="symbol">🍽️</div>
+          <h3>Food and Restaurants</h3>
+          <p>Restaurants and food businesses</p>
+        </a>
+
+        <a class="category" href="#searchForm" data-category="Fashion and Beauty">
+          <div class="symbol">👗</div>
+          <h3>Fashion and Beauty</h3>
+          <p>Style, clothing and beauty</p>
+        </a>
+
+        <a class="category" href="#searchForm" data-category="Health and Wellness">
+          <div class="symbol">🏥</div>
+          <h3>Health and Wellness</h3>
+          <p>Health and wellbeing services</p>
+        </a>
+
+        <a class="category" href="#searchForm" data-category="Education">
+          <div class="symbol">🎓</div>
+          <h3>Education</h3>
+          <p>Schools and learning services</p>
+        </a>
+
+        <a class="category" href="#searchForm" data-category="Construction">
+          <div class="symbol">🏗️</div>
+          <h3>Construction</h3>
+          <p>Building and property services</p>
+        </a>
+
+        <a class="category" href="#searchForm" data-category="Travel and Tourism">
+          <div class="symbol">✈️</div>
+          <h3>Travel and Tourism</h3>
+          <p>Travel and hospitality</p>
+        </a>
+
+        <a class="category" href="#searchForm" data-category="Professional Services">
+          <div class="symbol">💼</div>
+          <h3>Professional Services</h3>
+          <p>Business and expert services</p>
+        </a>
+      </div>
+    </section>
+
+    <section class="section how-section" id="how">
+      <div class="section-heading">
+        <div class="eyebrow">Simple and accessible</div>
+        <h2>How It Works</h2>
+        <p>Our vision is to make global business discovery easier.</p>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-number">1</div>
+          <h3>Discover</h3>
+          <p>Search for businesses, products and services by location or category.</p>
+        </div>
+
+        <div class="step">
+          <div class="step-number">2</div>
+          <h3>Connect</h3>
+          <p>Explore business information and find ways to contact business owners.</p>
+        </div>
+
+        <div class="step">
+          <div class="step-number">3</div>
+          <h3>Grow</h3>
+          <p>Give your business an opportunity to reach customers around the world.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="join-section" id="join">
+      <div class="eyebrow">For business owners</div>
+      <h2>Take Your Business Beyond Borders</h2>
+      <p>
+        Make your business discoverable. Join a global platform
+        designed to connect businesses with potential customers.
+      </p>
+      <a class="gold-button" href="mailto:hello@globalbusinessdirectory.com?subject=Business%20Registration%20Enquiry">
+        Register Your Interest
+      </a>
+    </section>
+  </main>
+
+  <footer>
+    <h3>Global Business Directory</h3>
+    <p>Find What Matters. Connect Without Borders.</p>
+    <p>
+      <a href="#home">Home</a>
+      <a href="#categories">Categories</a>
+      <a href="#how">How It Works</a>
+    </p>
+    <p>© 2026 Global Business Directory. All rights reserved.</p>
+  </footer>
+
+  <script>
+    document.getElementById("searchForm").addEventListener("submit", function(event) {
+      event.preventDefault();
+
+      const keyword = document.getElementById("keyword").value.trim();
+      const city = document.getElementById("city").value.trim();
+      const category = document.getElementById("category").value;
+
+      const message = document.getElementById("searchMessage");
+
+      message.textContent =
+        "Search interface ready. Business search will be connected to our verified directory database in the next development stage.";
+
+      console.log("Directory search:", {
+        keyword: keyword,
+        city: city,
+        category: category
+      });
+    });
+
+    document.querySelectorAll(".category").forEach(function(item) {
+      item.addEventListener("click", function() {
+        document.getElementById("category").value = this.dataset.category;
+      });
+    });
+  </script>
+
+</body>
+</html>
