@@ -665,6 +665,26 @@
           addText(card, "h3", b.businessName || "Business listing", "font-size:19px;margin-bottom:4px;");
           addText(card, "p", [b.category, [b.city, b.country].filter(Boolean).join(", ")].filter(Boolean).join(" · "), "font-size:13px;color:#70677B;margin-bottom:9px;");
           if (b.description) addText(card, "p", b.description, "font-size:14px;margin:8px 0;");
+
+          if (Array.isArray(b.photos) && b.photos.length) {
+            const gallery = document.createElement("div");
+            gallery.setAttribute("aria-label", "Business photos");
+            gallery.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:9px;margin:14px 0;";
+            b.photos.slice(0, 10).forEach((url, index) => {
+              if (typeof url !== "string") return;
+              try {
+                const parsed = new URL(url);
+                if (parsed.protocol !== "https:" || parsed.hostname !== "res.cloudinary.com") return;
+                const image = document.createElement("img");
+                image.src = url;
+                image.alt = (b.businessName || "Business") + " photo " + (index + 1);
+                image.loading = "lazy";
+                image.style.cssText = "width:100%;height:135px;object-fit:cover;border-radius:8px;border:1px solid #E9E1D5;";
+                gallery.appendChild(image);
+              } catch (_) {}
+            });
+            if (gallery.childElementCount) card.appendChild(gallery);
+          }
           if (b.address) addText(card, "p", "Address/service area: " + b.address, "font-size:13px;margin-top:7px;");
 
           const reviewSection = document.createElement("section");
