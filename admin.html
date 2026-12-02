@@ -28,6 +28,7 @@ h1{font-size:clamp(28px,5vw,40px);margin:7px 0}.lead,.meta{color:var(--muted)}.c
 <p class="lead">Review new submissions before they appear in the public directory. Only the designated administrator account can use this page.</p>
 <div id="notice" class="notice">Checking administrator access…</div>
 <section id="dashboard" class="card" hidden><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Pending submissions</h2><button class="button secondary" id="refreshButton" type="button">Refresh list</button></div><p class="meta">Approve accurate listings or reject submissions that should not be published.</p><div id="listings"><p class="meta">Loading submissions…</p></div></section>
+<section id="reviewsInbox" class="card" hidden><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Customer Reviews</h2><button class="button secondary" id="refreshReviews" type="button">Refresh reviews</button></div><p class="meta">Review customer feedback before it appears publicly on business listings.</p><div id="reviews"><p class="meta">Loading reviews…</p></div></section>
 <section id="supportInbox" class="card" hidden><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Help &amp; Support Inbox</h2><button class="button secondary" id="refreshReports" type="button">Refresh reports</button></div><p class="meta">Private reports submitted through the Contact page. Only the administrator can view these messages.</p><div id="reports"><p class="meta">Loading reports…</p></div></section>
 </main>
 <footer>© 2026 Global Business Directory</footer>
@@ -39,13 +40,13 @@ import emailjs from "https://cdn.jsdelivr.net/npm/@emailjs/browser@4/+esm";
 const firebaseConfig={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c",measurementId:"G-6HS6X3TER0"};
 const ADMIN_UID="MRnQWDQ2vhh8abwFwSWJUMdVK4Y2";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
-const notice=document.getElementById("notice"),dashboard=document.getElementById("dashboard"),host=document.getElementById("listings"),refresh=document.getElementById("refreshButton"),supportInbox=document.getElementById("supportInbox"),reportsHost=document.getElementById("reports"),refreshReports=document.getElementById("refreshReports");
+const notice=document.getElementById("notice"),dashboard=document.getElementById("dashboard"),host=document.getElementById("listings"),refresh=document.getElementById("refreshButton"),supportInbox=document.getElementById("supportInbox"),reportsHost=document.getElementById("reports"),refreshReports=document.getElementById("refreshReports"),reviewsInbox=document.getElementById("reviewsInbox"),reviewsHost=document.getElementById("reviews"),refreshReviews=document.getElementById("refreshReviews");
 function showNotice(text,type=""){notice.textContent=text;notice.className="notice"+(type?" "+type:"");notice.hidden=false}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 onAuthStateChanged(auth,async user=>{
  if(!user){dashboard.hidden=true;showNotice("Please sign in with the designated administrator account. ");const a=document.createElement("a");a.href="account.html";a.textContent="Go to sign in";notice.append(" ",a);return}
  if(user.uid!==ADMIN_UID){dashboard.hidden=true;showNotice("Access denied. This account is not authorized to administer the directory.","error");return}
- showNotice("Administrator access confirmed for "+(user.email||"the authorized account")+".","success");dashboard.hidden=false;supportInbox.hidden=false;await loadPending();await loadReports();
+ showNotice("Administrator access confirmed for "+(user.email||"the authorized account")+".","success");dashboard.hidden=false;supportInbox.hidden=false;reviewsInbox.hidden=false;await loadPending();await loadPendingReviews();await loadReports();
 });
 async function loadPending(){
  host.innerHTML='<p class="meta">Loading pending submissions…</p>';refresh.disabled=true;
@@ -64,6 +65,35 @@ async function loadPending(){
 }
 refresh.addEventListener("click",loadPending);
 refreshReports.addEventListener("click",loadReports);
+
+refreshReviews.addEventListener("click",loadPendingReviews);
+async function loadPendingReviews(){
+ reviewsHost.innerHTML='<p class="meta">Loading pending reviews…</p>';refreshReviews.disabled=true;
+ try{
+  const q=query(collection(db,"reviews"),where("status","==","pending"));
+  const snap=await getDocs(q);
+  if(snap.empty){reviewsHost.innerHTML='<p class="meta">There are no pending customer reviews right now.</p>';return}
+  reviewsHost.innerHTML="";
+  snap.forEach(s=>{
+   const d=s.data(),article=document.createElement("article");article.className="listing";
+   const date=d.createdAt?.toDate?d.createdAt.toDate().toLocaleString():"Date unavailable";
+   const stars="★".repeat(Math.max(0,Math.min(5,Number(d.rating)||0)));
+   article.innerHTML='<h3>'+esc(d.businessName||"Business")+'</h3><p class="meta">'+esc(d.reviewerName||"Customer")+' · '+esc(date)+'</p><p><strong>Rating:</strong> '+stars+'</p><p class="details">'+esc(d.comment||"No written comment")+'</p><p class="meta">Business ID: '+esc(d.businessId||"Not provided")+'</p><div class="actions"><button class="button" type="button" data-review-id="'+esc(s.id)+'" data-review-action="approved">Approve review</button><button class="button danger" type="button" data-review-id="'+esc(s.id)+'" data-review-action="rejected">Reject review</button></div>';
+   reviewsHost.appendChild(article);
+  });
+ }catch(e){reviewsHost.innerHTML='<p class="notice error">Could not load pending reviews: '+esc(e.message)+'</p>'}
+ finally{refreshReviews.disabled=false}
+}
+reviewsHost.addEventListener("click",async event=>{
+ const button=event.target.closest("button[data-review-id][data-review-action]");if(!button)return;
+ const id=button.dataset.reviewId,status=button.dataset.reviewAction;
+ if(!["approved","rejected"].includes(status))return;
+ if(!confirm(status==="approved"?"Approve this customer review and publish it?":"Reject this customer review?"))return;
+ button.disabled=true;button.textContent="Saving…";
+ try{await updateDoc(doc(db,"reviews",id),{status});showNotice("Customer review "+status+".","success");await loadPendingReviews()}
+ catch(e){showNotice("Could not update customer review: "+e.message,"error");button.disabled=false;button.textContent=status==="approved"?"Approve review":"Reject review"}
+});
+
 async function loadReports(){
  reportsHost.innerHTML='<p class="meta">Loading reports…</p>';refreshReports.disabled=true;
  try{
