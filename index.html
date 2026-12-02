@@ -417,6 +417,7 @@
       </form>
 
       <p id="searchMessage" role="status" aria-live="polite" style="margin-top:15px;font-size:13px;"></p>
+      <div id="searchResults" aria-live="polite" style="max-width:950px;margin:18px auto 0;text-align:left;"></div>
     </section>
 
     <section class="section" id="categories">
@@ -542,29 +543,107 @@
     <p>© 2026 Global Business Directory. All rights reserved.</p>
   </footer>
 
-  <script>
-    document.getElementById("searchForm").addEventListener("submit", function(event) {
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+    import { getFirestore, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
+      authDomain: "global-business-director-7b2ee.firebaseapp.com",
+      projectId: "global-business-director-7b2ee",
+      storageBucket: "global-business-director-7b2ee.firebasestorage.app",
+      messagingSenderId: "733831199717",
+      appId: "1:733831199717:web:c63e396c42e1983373cd0c",
+      measurementId: "G-6HS6X3TER0"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const form = document.getElementById("searchForm");
+    const message = document.getElementById("searchMessage");
+    const results = document.getElementById("searchResults");
+
+    function addText(parent, tag, value, styles) {
+      const el = document.createElement(tag);
+      el.textContent = value || "";
+      if (styles) el.style.cssText = styles;
+      parent.appendChild(el);
+      return el;
+    }
+
+    function addContactLink(parent, label, value, type) {
+      if (!value) return;
+      const link = document.createElement("a");
+      link.textContent = label;
+      link.href = type === "phone" ? "tel:" + value : value;
+      if (type === "website") {
+        try {
+          const parsed = new URL(value);
+          if (!["https:", "http:"].includes(parsed.protocol)) return;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+        } catch (_) { return; }
+      }
+      link.style.cssText = "display:inline-block;margin:8px 10px 0 0;color:#49365F;font-weight:bold;text-decoration:underline;";
+      parent.appendChild(link);
+    }
+
+    async function searchBusinesses() {
+      const keyword = document.getElementById("keyword").value.trim().toLowerCase();
+      const city = document.getElementById("city").value.trim().toLowerCase();
+      const category = document.getElementById("category").value.trim().toLowerCase();
+
+      message.textContent = "Searching approved businesses...";
+      results.replaceChildren();
+
+      try {
+        const approvedQuery = query(collection(db, "businesses"), where("status", "==", "approved"));
+        const snapshot = await getDocs(approvedQuery);
+        const businesses = snapshot.docs.map(doc => doc.data()).filter(b => {
+          const searchable = [b.businessName, b.description, b.category, b.city, b.country, b.address]
+            .filter(Boolean).join(" ").toLowerCase();
+          return (!keyword || searchable.includes(keyword))
+            && (!city || String(b.city || "").toLowerCase().includes(city))
+            && (!category || String(b.category || "").toLowerCase() === category);
+        });
+
+        if (!businesses.length) {
+          message.textContent = snapshot.empty
+            ? "No approved businesses have been listed yet. Please check back soon."
+            : "No approved businesses matched your search. Try another keyword, city or category.";
+          return;
+        }
+
+        message.textContent = businesses.length + (businesses.length === 1 ? " approved business found." : " approved businesses found.");
+
+        businesses.forEach(b => {
+          const card = document.createElement("article");
+          card.style.cssText = "background:#fff;padding:20px;margin:12px 0;border:1px solid #E9E1D5;border-left:4px solid #D8AE55;border-radius:10px;color:#21143D;box-shadow:0 5px 18px #21143D10;";
+          addText(card, "h3", b.businessName || "Business listing", "font-size:19px;margin-bottom:4px;");
+          addText(card, "p", [b.category, [b.city, b.country].filter(Boolean).join(", ")].filter(Boolean).join(" · "), "font-size:13px;color:#70677B;margin-bottom:9px;");
+          if (b.description) addText(card, "p", b.description, "font-size:14px;margin:8px 0;");
+          if (b.address) addText(card, "p", "Address/service area: " + b.address, "font-size:13px;margin-top:7px;");
+          const contacts = document.createElement("div");
+          addContactLink(contacts, "Call business", b.phone, "phone");
+          addContactLink(contacts, "Visit website / WhatsApp", b.website, "website");
+          card.appendChild(contacts);
+          results.appendChild(card);
+        });
+      } catch (error) {
+        console.error("Business search failed:", error);
+        message.textContent = "We could not load business listings right now. Please try again shortly.";
+      }
+    }
+
+    form.addEventListener("submit", event => {
       event.preventDefault();
-
-      const keyword = document.getElementById("keyword").value.trim();
-      const city = document.getElementById("city").value.trim();
-      const category = document.getElementById("category").value;
-
-      const message = document.getElementById("searchMessage");
-
-      message.textContent =
-        "Search interface ready. Business search will be connected to our verified directory database in the next development stage.";
-
-      console.log("Directory search:", {
-        keyword: keyword,
-        city: city,
-        category: category
-      });
+      searchBusinesses();
     });
 
-    document.querySelectorAll(".category").forEach(function(item) {
-      item.addEventListener("click", function() {
-        document.getElementById("category").value = this.dataset.category;
+    document.querySelectorAll(".category").forEach(item => {
+      item.addEventListener("click", () => {
+        document.getElementById("category").value = item.dataset.category;
+        searchBusinesses();
       });
     });
   </script>
