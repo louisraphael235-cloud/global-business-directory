@@ -35,6 +35,7 @@ h1{font-size:clamp(28px,5vw,40px);margin:7px 0}.lead,.meta{color:var(--muted)}.c
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,collection,query,where,getDocs,doc,updateDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import emailjs from "https://cdn.jsdelivr.net/npm/@emailjs/browser@4/+esm";
 const firebaseConfig={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c",measurementId:"G-6HS6X3TER0"};
 const ADMIN_UID="MRnQWDQ2vhh8abwFwSWJUMdVK4Y2";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
@@ -73,12 +74,22 @@ async function loadReports(){
   rows.forEach(d=>{
    const article=document.createElement("article");article.className="listing";
    const date=d.createdAt?.toDate?d.createdAt.toDate().toLocaleString():"Date unavailable";
-   article.innerHTML='<h3>'+esc(d.subject)+'</h3><p class="meta">'+esc(d.category)+' · '+esc(date)+'</p><p class="details">'+esc(d.message)+'</p><p><strong>Contact email:</strong> '+esc(d.contactEmail||"Not provided")+'</p><p><strong>Reporter account:</strong> '+esc(d.reporterUid||"Guest")+'</p><p><strong>Related business:</strong> '+esc(d.relatedBusiness||"Not provided")+'</p><p><strong>Status:</strong> <span class="status">'+esc(d.status||"New")+'</span></p><label>Update status: <select data-status-for="'+esc(d.id)+'" style="padding:9px;border:1px solid var(--border);border-radius:7px"><option '+((d.status||"New")==="New"?"selected":"")+' value="New">New</option><option '+(d.status==="Reviewing"?"selected":"")+' value="Reviewing">Reviewing</option><option '+(d.status==="Resolved"?"selected":"")+' value="Resolved">Resolved</option></select></label><p><label>Private admin note (optional)<br><textarea data-note-for="'+esc(d.id)+'" maxlength="1000" rows="2" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:7px">'+esc(d.adminNote||"")+'</textarea></label></p><button class="button" type="button" data-save-report="'+esc(d.id)+'">Save report update</button>';
+   article.innerHTML='<h3>'+esc(d.subject)+'</h3><p class="meta">'+esc(d.category)+' · '+esc(date)+'</p><p class="details">'+esc(d.message)+'</p><p><strong>Contact email:</strong> '+esc(d.contactEmail||"Not provided")+'</p><p><strong>Reporter account:</strong> '+esc(d.reporterUid||"Guest")+'</p><p><strong>Related business:</strong> '+esc(d.relatedBusiness||"Not provided")+'</p><p><strong>Status:</strong> <span class="status">'+esc(d.status||"New")+'</span></p><label>Update status: <select data-status-for="'+esc(d.id)+'" style="padding:9px;border:1px solid var(--border);border-radius:7px"><option '+((d.status||"New")==="New"?"selected":"")+' value="New">New</option><option '+(d.status==="Reviewing"?"selected":"")+' value="Reviewing">Reviewing</option><option '+(d.status==="Resolved"?"selected":"")+' value="Resolved">Resolved</option></select></label><p><label>Private admin note (optional)<br><textarea data-note-for="'+esc(d.id)+'" maxlength="1000" rows="2" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:7px">'+esc(d.adminNote||"")+'</textarea></label></p><button class="button" type="button" data-save-report="'+esc(d.id)+'">Save report update</button>'+(d.contactEmail?'<hr style="border:0;border-top:1px solid var(--border);margin:18px 0"><h3>Reply to this report</h3><p class="meta">This email will be sent to '+esc(d.contactEmail)+'.</p><p><label>Reply subject<br><input data-reply-subject maxlength="150" value="Re: '+esc(d.subject||"Support request")+'" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:7px"></label></p><p><label>Your message<br><textarea data-reply-message maxlength="5000" rows="5" placeholder="Write your response here…" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:7px"></textarea></label></p><button class="button secondary" type="button" data-send-reply data-to-email="'+esc(d.contactEmail)+'">Send email reply</button><p class="meta" data-reply-result aria-live="polite"></p>':'<p class="meta">A reply cannot be sent because this report has no contact email address.</p>');
    reportsHost.appendChild(article);
   });
  }catch(e){reportsHost.innerHTML='<p class="notice error">Could not load support reports: '+esc(e.message)+'</p>'}
  finally{refreshReports.disabled=false}
 }
+reportsHost.addEventListener("click",async event=>{
+ const sendButton=event.target.closest("button[data-send-reply]");if(!sendButton)return;
+ const article=sendButton.closest("article"),subject=article.querySelector("[data-reply-subject]")?.value.trim(),message=article.querySelector("[data-reply-message]")?.value.trim(),result=article.querySelector("[data-reply-result]");
+ if(!sendButton.dataset.toEmail||!subject||!message){result.textContent="Please enter both a subject and a message.";return}
+ if(!confirm("Send this email reply to "+sendButton.dataset.toEmail+"?"))return;
+ sendButton.disabled=true;sendButton.textContent="Sending…";result.textContent="Sending reply…";
+ try{await emailjs.send("service_5z3m6mb","template_qmszplu",{to_email:sendButton.dataset.toEmail,reply_subject:subject,reply_message:message},"HJCBdcNqEt46bsG0S");result.textContent="Reply email sent successfully.";result.className="notice success";article.querySelector("[data-reply-message]").value="";}
+ catch(e){result.textContent="Could not send reply: "+(e?.text||e?.message||"Please try again.");result.className="notice error";}
+ finally{sendButton.disabled=false;sendButton.textContent="Send email reply"}
+});
 reportsHost.addEventListener("click",async event=>{
  const button=event.target.closest("button[data-save-report]");if(!button)return;
  const id=button.dataset.saveReport,select=reportsHost.querySelector('[data-status-for="'+id+'"]'),note=reportsHost.querySelector('[data-note-for="'+id+'"]');
