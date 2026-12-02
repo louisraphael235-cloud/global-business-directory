@@ -24,13 +24,14 @@
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,collection,addDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import emailjs from "https://cdn.jsdelivr.net/npm/@emailjs/browser@4/+esm";
 const firebaseConfig={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c",measurementId:"G-6HS6X3TER0"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const form=document.getElementById("reportForm"),messageBox=document.getElementById("reportMessage"),send=document.getElementById("sendReport");
 form.addEventListener("submit",async e=>{
  e.preventDefault();send.disabled=true;send.textContent="Sending…";messageBox.textContent="";
  try{
-  await addDoc(collection(db,"supportReports"),{
+  const report={
    category:document.getElementById("category").value,
    subject:document.getElementById("subject").value.trim(),
    message:document.getElementById("message").value.trim(),
@@ -38,8 +39,25 @@ form.addEventListener("submit",async e=>{
    reporterUid:auth.currentUser?.uid||"",
    relatedBusiness:document.getElementById("relatedBusiness").value.trim(),
    createdAt:serverTimestamp(),status:"New"
-  });
-  form.reset();messageBox.textContent="Thank you. Your report has been sent privately to the directory support team.";
+  };
+  await addDoc(collection(db,"supportReports"),report);
+  let emailNotice=" An email notification was sent to the administrator.";
+  try{
+   await emailjs.send("service_5z3m6mb","template_tu0flkv",{
+    name:"Global Business Directory",
+    email:report.contactEmail||"louisraphael235@gmail.com",
+    category:report.category,
+    report_subject:report.subject,
+    message:report.message,
+    contact_email:report.contactEmail||"Not provided",
+    related_business:report.relatedBusiness||"Not provided",
+    reporter_uid:report.reporterUid||"Guest"
+   },"HJCBdcNqEt46bsG0S");
+  }catch(emailError){
+   console.error("Support email notification failed:",emailError);
+   emailNotice=" Your report is safely saved, but the email notification could not be sent.";
+  }
+  form.reset();messageBox.textContent="Thank you. Your report has been saved privately for the support team."+emailNotice;
  }catch(error){messageBox.textContent="We could not send your report. Please try again or email louisraphael235@gmail.com. ("+error.message+")";}
  finally{send.disabled=false;send.textContent="Send report";}
 });
