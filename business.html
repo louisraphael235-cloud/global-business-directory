@@ -16,6 +16,40 @@ footer{background:#160D2B;color:#fff;text-align:center;padding:28px 5%;font-size
 @media(max-width:700px){.cover{height:220px}.identity{padding:0 16px 15px;gap:12px}.avatar{width:100px;height:100px;margin-top:-48px;border-radius:14px;font-size:38px}.identity h1{font-size:23px}.actions{padding:0 16px 17px}.content-grid{grid-template-columns:1fr}.panel{padding:18px}.tabs{padding:0 5px}.tabs a{padding:13px 11px}}
 @media(max-width:420px){.topnav{gap:10px}.identity{align-items:center;flex-wrap:wrap;gap:10px;padding:0 15px 14px;min-height:0}.identity-copy{padding-top:12px}.avatar{width:104px;height:104px;margin-top:-48px;border-radius:50%}.cover{height:175px}.action{flex:1}}
 </style>
+<style id="gbd-cross-device-compat">
+/* Shared phone, tablet and desktop usability improvements */
+html{width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{min-width:320px;max-width:100%;overflow-x:hidden}
+img,video,iframe,canvas,svg{max-width:100%}
+main,section,article,aside,form,.panel,.profile-card,.profile-shell{min-width:0}
+input,select,textarea,button{max-width:100%;touch-action:manipulation}
+input,select,textarea{scroll-margin-top:90px}
+button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
+@media(max-width:680px){
+  header,.topbar{padding-left:14px!important;padding-right:14px!important;gap:10px!important;flex-wrap:wrap}
+  header nav,.topnav,.toplinks{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px}
+  main{width:calc(100% - 24px)!important;max-width:100%!important;margin-left:auto!important;margin-right:auto!important}
+  .layout{width:100%;max-width:100%;padding-left:10px;padding-right:10px;grid-template-columns:minmax(0,1fr)!important}
+  .content-grid,.business-fields,.form-grid,.dashboard-grid,.stats-grid{grid-template-columns:minmax(0,1fr)!important}
+  .search-panel{grid-template-columns:minmax(0,1fr)!important}
+  .photo-grid,.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .toolbar,.actions,.post-actions,.compose-bottom{flex-wrap:wrap}
+  .toolbar>* ,.actions>*{max-width:100%}
+  .panel,.section,.profile-card{max-width:100%;overflow-wrap:anywhere}
+  .cover{max-width:100%}
+  input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}
+  button,.action,.gold-btn,.submit{min-height:42px}
+  table{display:block;max-width:100%;overflow-x:auto}
+}
+@media(max-width:380px){
+  header nav,.topnav,.toplinks{gap:8px;font-size:12px}
+  .identity h1,.center h1{font-size:21px}
+  .photo-grid,.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+}
+@media(hover:none){
+  button,.action,a{touch-action:manipulation}
+}
+</style>
 </head>
 <body>
 <header><a class="brand" href="index.html"><span class="brand-mark">G</span><span>Global Business Directory</span></a><nav class="topnav"><a href="index.html">Home</a><a href="businesses.html">For Businesses</a><a href="account.html">Sign In</a></nav></header>
