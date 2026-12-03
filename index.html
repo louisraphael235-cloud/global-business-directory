@@ -181,6 +181,18 @@
     .filter-check input{width:17px;height:17px;flex:none;accent-color:#49365F}
     @media(max-width:550px){.advanced-search-grid{grid-template-columns:1fr}}
 
+
+    .account-entry{max-width:950px;margin:34px auto 0;padding:28px 26px;background:#FFF9EF;border:1px solid rgba(216,174,85,.75);border-radius:18px;box-shadow:0 14px 38px rgba(10,5,25,.28);color:#21143D;display:flex;align-items:center;justify-content:space-between;gap:24px;text-align:left}
+    .account-entry-copy{max-width:570px}
+    .account-entry h3{font-size:clamp(22px,3vw,30px);line-height:1.2;margin:8px 0}
+    .account-entry p{margin:0;color:#655777;font-size:15px}
+    .account-entry-actions{display:flex;flex-direction:column;gap:11px;min-width:190px}
+    .account-entry-actions a{display:block;text-align:center;padding:14px 20px;border-radius:9px;font-weight:bold}
+    .account-signin{background:#21143D;color:#FFF9EF;border:1px solid #D8AE55}
+    .account-register{background:#D8AE55;color:#21143D}
+    .account-entry-actions a:hover{filter:brightness(1.07)}
+    @media(max-width:600px){.account-entry{margin-top:25px;padding:22px 17px;flex-direction:column;text-align:center}.account-entry-actions{width:100%;min-width:0}.account-entry-actions a{width:100%}}
+
     .section {
       padding: 65px 6%;
     }
@@ -482,54 +494,17 @@ nav a:hover{color:#FFE8A3}
         and connect with opportunities across borders. Use one account to build your personal presence and your business connections.
       </p>
 
-      <form class="search-panel" id="searchForm">
-        <input
-          type="search"
-          id="keyword"
-          placeholder="Business or keyword"
-          aria-label="Business or keyword"
-        >
-
-        <input
-          type="text"
-          id="city"
-          placeholder="City"
-          aria-label="City"
-        >
-
-        <select id="category" aria-label="Business category">
-          <option value="">All Categories</option>
-          <option>Technology</option>
-          <option>Food and Restaurants</option>
-          <option>Fashion and Beauty</option>
-          <option>Health and Wellness</option>
-          <option>Education</option>
-          <option>Construction</option>
-          <option>Travel and Tourism</option>
-          <option>Professional Services</option>
-          <option>Shopping and Retail</option>
-          <option>Other</option>
-        </select>
-
-        <button type="submit">Search</button>
-      </form>
-
-      <details class="advanced-search" id="advancedSearch">
-        <summary>Advanced search filters</summary>
-        <div class="advanced-search-grid">
-          <input type="search" id="countryFilter" placeholder="Country" aria-label="Filter by country">
-          <select id="sortResults" aria-label="Sort search results">
-            <option value="relevance">Sort: Recommended</option>
-            <option value="name">Business name: A–Z</option>
-            <option value="newest">Newest listings</option>
-          </select>
-          <label class="filter-check"><input type="checkbox" id="withPhotos"> Only businesses with photos</label>
-          <label class="filter-check"><input type="checkbox" id="withContact"> Only businesses with contact details</label>
+      <div class="account-entry" aria-label="Account access">
+        <div class="account-entry-copy">
+          <div class="eyebrow">Your global community starts here</div>
+          <h3>Welcome to Global Business Directory</h3>
+          <p>Sign in to your account or register once to create your personal profile and connect your business.</p>
         </div>
-      </details>
-
-      <p id="searchMessage" role="status" aria-live="polite" style="margin-top:15px;font-size:13px;"></p>
-      <div id="searchResults" aria-live="polite" style="max-width:950px;margin:18px auto 0;text-align:left;"></div>
+        <div class="account-entry-actions">
+          <a class="account-signin" href="account.html">Sign In</a>
+          <a class="account-register" href="account.html">Register Account</a>
+        </div>
+      </div>
     </section>
 
     <section class="section" id="verification-fee" style="padding-top:28px;padding-bottom:28px;">
@@ -940,17 +915,7 @@ nav a:hover{color:#FFE8A3}
       }
     }
 
-    form.addEventListener("submit", event => {
-      event.preventDefault();
-      searchBusinesses();
-    });
 
-    document.querySelectorAll(".category").forEach(item => {
-      item.addEventListener("click", () => {
-        document.getElementById("category").value = item.dataset.category;
-        searchBusinesses();
-      });
-    });
   </script>
 
 
