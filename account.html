@@ -168,7 +168,7 @@
           return;
         }
         await saveUserProfile(credential.user);
-        showMessage("You are signed in successfully. Your account is ready for the next directory features.", "success");
+        location.href = "member.html";
       }
     } catch (error) {
       const messages = {
@@ -190,7 +190,7 @@
     try {
       const credential = await signInWithPopup(auth, provider);
       await saveUserProfile(credential.user);
-      showMessage("You are signed in with Google successfully. Your account is ready for the next directory features.", "success");
+      location.href = "member.html";
     } catch (error) {
       const messages = {
         "auth/popup-closed-by-user": "The Google sign-in window was closed before completion.",
