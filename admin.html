@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#21143D">
+<link rel="manifest" href="/admin-manifest.json">
+<link rel="apple-touch-icon" href="/gbd-app-icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GBD Admin">
 <meta name="description" content="Administrator review dashboard for Global Business Directory.">
 <title>Admin Review | Global Business Directory</title>
 <style>
@@ -11,7 +16,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--ivory);color:var(--purple);font:15px/1.6 Arial,Helvetica,sans-serif}
 header{background:var(--purple);color:#fff;padding:16px 6%;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
 header a{color:#fff;text-decoration:none}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border:2px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-size:23px;font-weight:bold}
-.brand strong{display:block}.brand small{color:#E5D9C8;font-size:11px}nav{display:flex;gap:15px;flex-wrap:wrap}nav a{font-size:13px}
+.brand strong{display:block}.brand small{color:#E5D9C8;font-size:11px}nav{display:flex;gap:15px;flex-wrap:wrap;align-items:center}nav a{font-size:13px}#installAdminApp{border:1px solid var(--gold);background:var(--gold);color:var(--purple);font-weight:bold;border-radius:8px;padding:9px 13px;cursor:pointer}#installAdminApp:focus-visible{outline:3px solid #fff;outline-offset:3px}
 main{width:min(1000px,92%);margin:35px auto 60px}.eyebrow{color:#9A742B;font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase}
 h1{font-size:clamp(28px,5vw,40px);margin:7px 0}.lead,.meta{color:var(--muted)}.card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:clamp(18px,4vw,28px);margin:20px 0;box-shadow:0 8px 25px #21143D0a}
 .notice{padding:12px 14px;border-radius:8px;background:#F2EBDD;color:var(--purple);margin:14px 0}.notice.error{background:#FCE8E6;color:#8B1E16}.notice.success{background:#E8F5E9;color:#1B5E20}
@@ -22,7 +27,7 @@ h1{font-size:clamp(28px,5vw,40px);margin:7px 0}.lead,.meta{color:var(--muted)}.c
 <!-- Admin dashboard deployment check -->
 </head>
 <body>
-<header><a class="brand" href="index.html"><span class="logo">G</span><span><strong>Global Business Directory</strong><small>Administrator Review</small></span></a><nav><a href="index.html">Home</a><a href="businesses.html">Owner Portal</a><a href="account.html">Account</a></nav></header>
+<header><a class="brand" href="index.html"><span class="logo">G</span><span><strong>Global Business Directory</strong><small>Administrator Review</small></span></a><nav><a href="index.html">Home</a><a href="businesses.html">Owner Portal</a><a href="account.html">Account</a><button id="installAdminApp" type="button">Install Admin App</button></nav></header>
 <main>
 <div class="eyebrow">Private administrator area</div><h1>Business Listing Review</h1>
 <p class="lead">Review new submissions before they appear in the public directory. Only the designated administrator account can use this page.</p>
@@ -141,6 +146,33 @@ host.addEventListener("click",async event=>{
  try{await updateDoc(doc(db,"businesses",id),{status,updatedAt:serverTimestamp()});showNotice("Listing successfully marked "+status+".","success");await loadPending()}
  catch(e){showNotice("Could not update listing: "+e.message,"error");button.disabled=false;button.textContent=status==="approved"?"Approve listing":"Reject listing"}
 });
+
+// Make the administrator dashboard installable on Android and iPhone.
+let adminInstallPrompt=null;
+const adminInstallButton=document.getElementById("installAdminApp");
+window.addEventListener("beforeinstallprompt",event=>{
+ event.preventDefault();
+ adminInstallPrompt=event;
+ adminInstallButton.hidden=false;
+ adminInstallButton.textContent="Install Admin App";
+});
+adminInstallButton.addEventListener("click",async()=>{
+ if(adminInstallPrompt){
+  adminInstallPrompt.prompt();
+  await adminInstallPrompt.userChoice;
+  adminInstallPrompt=null;
+ }else{
+  showNotice("To save this admin dashboard: open Chrome's menu (⋮), choose 'Add to Home screen' or 'Install app', then confirm. If that option is missing, open this page in Chrome rather than an in-app browser.","success");
+ }
+});
+window.addEventListener("appinstalled",()=>{
+ adminInstallPrompt=null;
+ adminInstallButton.textContent="Admin App Installed";
+ showNotice("Global Business Directory Admin has been installed on this device.","success");
+});
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js").catch(error=>console.warn("Admin app offline setup:",error)));
+}
 </script>
 </body>
 </html>
