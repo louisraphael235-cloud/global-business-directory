@@ -173,6 +173,13 @@
     .search-panel button:hover {
       background: #E9C675;
     }
+    .advanced-search{max-width:950px;margin:12px auto 0;text-align:left;color:#fff}
+    .advanced-search summary{display:inline-block;cursor:pointer;font-size:13px;font-weight:bold;color:#FFE8A3;padding:7px 2px}
+    .advanced-search-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#fff;color:var(--purple);padding:13px;border-radius:9px;margin-top:7px}
+    .advanced-search-grid input[type="search"],.advanced-search-grid select{width:100%;min-width:0;padding:11px;border:1px solid var(--border);border-radius:7px;background:#fff;color:var(--purple)}
+    .filter-check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--purple);cursor:pointer}
+    .filter-check input{width:17px;height:17px;flex:none;accent-color:#49365F}
+    @media(max-width:550px){.advanced-search-grid{grid-template-columns:1fr}}
 
     .section {
       padding: 65px 6%;
@@ -476,6 +483,20 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
         <button type="submit">Search</button>
       </form>
 
+      <details class="advanced-search" id="advancedSearch">
+        <summary>Advanced search filters</summary>
+        <div class="advanced-search-grid">
+          <input type="search" id="countryFilter" placeholder="Country" aria-label="Filter by country">
+          <select id="sortResults" aria-label="Sort search results">
+            <option value="relevance">Sort: Recommended</option>
+            <option value="name">Business name: A–Z</option>
+            <option value="newest">Newest listings</option>
+          </select>
+          <label class="filter-check"><input type="checkbox" id="withPhotos"> Only businesses with photos</label>
+          <label class="filter-check"><input type="checkbox" id="withContact"> Only businesses with contact details</label>
+        </div>
+      </details>
+
       <p id="searchMessage" role="status" aria-live="polite" style="margin-top:15px;font-size:13px;"></p>
       <div id="searchResults" aria-live="polite" style="max-width:950px;margin:18px auto 0;text-align:left;"></div>
     </section>
@@ -712,6 +733,10 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       const keyword = document.getElementById("keyword").value.trim().toLowerCase();
       const city = document.getElementById("city").value.trim().toLowerCase();
       const category = document.getElementById("category").value.trim().toLowerCase();
+      const country = document.getElementById("countryFilter").value.trim().toLowerCase();
+      const sortMode = document.getElementById("sortResults").value;
+      const withPhotos = document.getElementById("withPhotos").checked;
+      const withContact = document.getElementById("withContact").checked;
 
       message.textContent = "Searching approved businesses...";
       results.replaceChildren();
@@ -724,8 +749,14 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
             .filter(Boolean).join(" ").toLowerCase();
           return (!keyword || searchable.includes(keyword))
             && (!city || String(b.city || "").toLowerCase().includes(city))
-            && (!category || String(b.category || "").toLowerCase() === category);
+            && (!country || String(b.country || "").toLowerCase().includes(country))
+            && (!category || String(b.category || "").toLowerCase() === category)
+            && (!withPhotos || (Array.isArray(b.photos) && b.photos.length > 0) || Boolean(b.coverPhoto) || Boolean(b.profilePhoto))
+            && (!withContact || Boolean(b.phone || b.website));
         });
+
+        if (sortMode === "name") businesses.sort((a,b) => String(a.businessName || "").localeCompare(String(b.businessName || "")));
+        if (sortMode === "newest") businesses.sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
 
         if (!businesses.length) {
           message.textContent = snapshot.empty
