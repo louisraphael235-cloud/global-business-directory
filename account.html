@@ -83,7 +83,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
   import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendEmailVerification, updateProfile, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-  import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
@@ -171,13 +171,35 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   loginTab.addEventListener("click", () => setMode("login"));
   registerTab.addEventListener("click", () => setMode("register"));
 
+  function makeUsername(displayName, uid, emailAddress) {
+    const baseName = (displayName || (emailAddress || "").split("@")[0] || "member")
+      .normalize("NFKD")
+      .replace(/[\\u0300-\\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 24) || "member";
+    // Firebase UIDs are unique. A long UID suffix makes the public handle distinct
+    // while keeping it readable and stable for the member.
+    const suffix = String(uid || "").replace(/[^a-zA-Z0-9]/g, "").slice(-10).toLowerCase();
+    return "@" + baseName + "_" + (suffix || "member");
+  }
+
   async function saveUserProfile(user, displayName) {
-    await setDoc(doc(db, "users", user.uid), {
+    const profileRef = doc(db, "users", user.uid);
+    const existing = await getDoc(profileRef);
+    const savedData = existing.exists() ? existing.data() : {};
+    const publicName = displayName || user.displayName || savedData.displayName || "";
+    const username = savedData.username || makeUsername(publicName, user.uid, user.email);
+    await setDoc(profileRef, {
       uid: user.uid,
       email: user.email || "",
-      displayName: displayName || user.displayName || "",
-      role: "customer",
-      createdAt: serverTimestamp()
+      displayName: publicName,
+      username,
+      usernameLower: username.toLowerCase(),
+      role: savedData.role || "customer",
+      createdAt: savedData.createdAt || serverTimestamp(),
+      updatedAt: serverTimestamp()
     }, { merge: true });
   }
 
