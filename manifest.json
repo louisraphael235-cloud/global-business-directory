@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "Global Business Directory",
+  "short_name": "Global Directory",
+  "description": "Discover businesses, products and services around the world.",
+  "start_url": "/index.html?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#21143D",
+  "theme_color": "#21143D",
+  "icons": [
+    {
+      "src": "/gbd-app-icon.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/gbd-app-icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
