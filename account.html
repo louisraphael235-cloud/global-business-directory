@@ -168,7 +168,7 @@
           return;
         }
         await saveUserProfile(credential.user);
-        location.href = "member.html";
+        location.href = "home.html";
       }
     } catch (error) {
       const messages = {
@@ -190,7 +190,7 @@
     try {
       const credential = await signInWithPopup(auth, provider);
       await saveUserProfile(credential.user);
-      location.href = "member.html";
+      location.href = "home.html";
     } catch (error) {
       const messages = {
         "auth/popup-closed-by-user": "The Google sign-in window was closed before completion.",
