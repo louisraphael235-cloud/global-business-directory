@@ -243,7 +243,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   });
   verifyPhoneCode.addEventListener("click", async () => {
     const code = phoneCode.value.trim();
-    if (!/^\\d{6}$/.test(code)) { showMessage("Enter the six-digit code sent to your phone.", "error"); return; }
+    if (!/^\d{6}$/.test(code)) { showMessage("Enter the six-digit code sent to your phone.", "error"); return; }
     verifyPhoneCode.disabled = true;
     try {
       const result = await phoneConfirmation.confirm(code);
