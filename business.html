@@ -58,7 +58,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
 <section class="profile-shell">
 <div class="cover" id="cover"></div>
 <div class="identity"><div class="avatar" id="avatar">G</div><div class="identity-copy"><h1 id="businessName">Business name</h1><div class="meta" id="businessMeta"></div></div></div>
-<div class="actions" id="actions"></div>
+<div class="actions" id="actions"></div><section class="panel" id="socialStats" style="margin:14px 0;padding:14px;display:flex;gap:18px;flex-wrap:wrap;align-items:center"><strong id="followerCount">0 Followers</strong><strong id="followingCount">0 Following</strong><strong id="likeCount">0 Likes received</strong><button class="action" id="followBusiness" type="button" hidden>Follow</button><span class="status" id="socialStatus" role="status"></span></section>
 <nav class="tabs"><a href="#overview">Home</a><a href="#about">About</a><a href="#photos">Photos</a><a href="#reviews">Reviews</a><a href="#contact">Contact</a></nav>
 </section>
 <div class="content-grid"><div>
@@ -73,7 +73,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
 <footer>Global Business Directory · <a href="about.html">About</a><a href="help.html">Help Centre</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a></footer>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import{getFirestore,doc,getDoc,collection,query,where,getDocs,setDoc,updateDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import{getFirestore,doc,getDoc,collection,query,where,getDocs,setDoc,deleteDoc,updateDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 const firebaseConfig={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c",measurementId:"G-6HS6X3TER0"};
 const app=initializeApp(firebaseConfig),db=getFirestore(app),auth=getAuth(app);let currentUser=null,currentBusiness=null,activePhoto=null;const CLOUD="xx3luuyj",PRESET="gbd_business_photos";
@@ -94,11 +94,46 @@ ownerInput.addEventListener("change",async()=>{const file=ownerInput.files&&owne
 $("photoDelete").addEventListener("click",async()=>{if(!activePhoto||!currentUser||!currentBusiness||currentUser.uid!==currentBusiness.ownerId)return;if(!confirm("Delete this business photo? This cannot be undone."))return;try{const changes={updatedAt:serverTimestamp()};if(activePhoto.kind==="gallery"){const photos=Array.isArray(currentBusiness.photos)?currentBusiness.photos.slice():[];photos.splice(activePhoto.index,1);changes.photos=photos}else if(activePhoto.kind==="cover")changes.coverPhoto="";else if(activePhoto.kind==="profile")changes.profilePhoto="";await updateDoc(doc(db,"businesses",businessId),changes);location.reload()}catch(e){alert(e.message||"Could not delete this photo.")}});
 $("photoSave").addEventListener("click",async()=>{if(!activePhoto)return;const button=$("photoSave");try{button.disabled=true;button.textContent="Saving…";const response=await fetch(activePhoto.url);if(!response.ok)throw new Error("Image download failed.");const blob=await response.blob(),objectUrl=URL.createObjectURL(blob),a=document.createElement("a");a.href=objectUrl;a.download="business-photo."+((blob.type.split("/")[1]||"jpg").replace("jpeg","jpg"));document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1500)}catch(e){window.open(activePhoto.url,"_blank","noopener");alert("If the image opens in a new tab, press and hold it and choose Save image.")}finally{button.disabled=false;button.textContent="Save"}});
 
+
+async function loadBusinessSocial(){
+const status=$("socialStatus"),button=$("followBusiness");
+try{
+const [followers,following]=await Promise.all([
+getDocs(query(collection(db,"follows"),where("targetId","==",businessId),where("targetType","==","business"))),
+getDocs(query(collection(db,"follows"),where("followerId","==",businessId),where("targetType","==","business")))
+]);
+$("followerCount").textContent=followers.size+" Followers";
+$("followingCount").textContent=following.size+" Following";
+let likes=0;
+if(currentBusiness.ownerId){
+const posts=await getDocs(query(collection(db,"posts"),where("authorId","==",currentBusiness.ownerId)));
+posts.forEach(p=>{const values=p.data().likes;if(Array.isArray(values))likes+=values.length});
+}
+$("likeCount").textContent=likes+" Likes received";
+if(currentUser&&currentUser.uid!==currentBusiness.ownerId){
+button.hidden=false;
+const followRef=doc(db,"follows",currentUser.uid+"_business_"+businessId);
+const mine=await getDoc(followRef);
+button.textContent=mine.exists()?"Following":"Follow";
+button.onclick=async()=>{
+button.disabled=true;
+try{
+const fresh=await getDoc(followRef);
+if(fresh.exists())await deleteDoc(followRef);
+else await setDoc(followRef,{followerId:currentUser.uid,targetId:businessId,targetType:"business",createdAt:serverTimestamp()});
+await loadBusinessSocial();
+}catch(e){status.textContent="Could not update your follow. Please check the Firestore rules.";console.error(e)}
+finally{button.disabled=false}
+};
+}else if(!currentUser){button.hidden=false;button.textContent="Sign in to follow";button.onclick=()=>location.href="account.html"}
+}catch(e){console.error(e);status.textContent="Social counts are unavailable. Check that the latest Firestore rules are published."}
+}
+
 async function loadProfile(){if(!businessId){throw new Error("A business ID was not provided in the profile link.")}const snap=await getDoc(doc(db,"businesses",businessId));if(!snap.exists()||snap.data().status!=="approved")throw new Error("This business may not exist or may not yet be approved for public viewing.");const b=snap.data();currentBusiness=b;const photos=Array.isArray(b.photos)?b.photos.map(safeImage).filter(Boolean).slice(0,10):[];$("businessName").textContent=b.businessName||"Business listing";document.title=($("businessName").textContent)+" | Global Business Directory";$("businessMeta").textContent=[b.category,[b.city,b.country].filter(Boolean).join(", ")].filter(Boolean).join(" · ");$("description").textContent=b.description||"Business information has not been added yet.";const cover=safeImage(b.coverPhoto)||photos[0];if(cover)$("cover").style.backgroundImage="url('"+cover.replace(/'/g,"%27")+"')";const avatar=safeImage(b.profilePhoto)||photos[0];if(cover){$("cover").style.cursor="zoom-in";$("cover").addEventListener("click",()=>openPhoto(cover,"cover"))}if(avatar){$("avatar").style.cursor="zoom-in";$("avatar").addEventListener("click",()=>openPhoto(avatar,"profile"))}if(avatar){const img=document.createElement("img");img.src=avatar;img.alt=($("businessName").textContent)+" profile photo";$("avatar").replaceChildren(img)}else $("avatar").textContent=($("businessName").textContent.trim().charAt(0)||"G").toUpperCase();const gallery=$("gallery");if(photos.length){photos.forEach((url,i)=>{const img=document.createElement("img");img.src=url;img.alt=($("businessName").textContent)+" photo "+(i+1);img.loading="lazy";img.addEventListener("click",()=>openPhoto(url,"gallery",i));gallery.appendChild(img)})}else gallery.innerHTML='<p class="empty">This business has not added photos yet.</p>';
 addInfo($("infoList"),"Category",b.category);addInfo($("infoList"),"Location",[b.address,b.city,b.country].filter(Boolean).join(", "));addInfo($("infoList"),"Business phone",b.phone);addInfo($("infoList"),"Website",b.website);addInfo($("infoList"),"Business description",b.description);
 const phone=phoneDigits(b.phone);if(currentUser&&currentUser.uid!==b.ownerId)addButton($("actions"),"Message Owner","messages.html?businessId="+encodeURIComponent(businessId),"secondary");else if(!currentUser)addButton($("actions"),"Message Owner","messages.html?businessId="+encodeURIComponent(businessId),"secondary");if(phone)addButton($("actions"),"Call business","tel:"+phone,"secondary");if(phone)addButton($("actions"),"WhatsApp","https://wa.me/"+phone);if(b.website){try{const u=new URL(b.website);if(["https:","http:"].includes(u.protocol))addButton($("actions"),"Visit website",u.href)}catch{}}const locationText=[b.address,b.city,b.country].filter(Boolean).join(", ");if(locationText)addButton($("actions"),"Get directions","https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(locationText));if(phone)addButton($("contactInfo"),"Call "+b.phone,"tel:"+phone,"secondary");if(phone)addButton($("contactInfo"),"Message on WhatsApp","https://wa.me/"+phone);if(b.website){try{const u=new URL(b.website);if(["https:","http:"].includes(u.protocol))addButton($("contactInfo"),"Open website",u.href)}catch{}}if(locationText)addButton($("contactInfo"),"Get directions","https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(locationText));if(!$("contactInfo").childElementCount)$("contactInfo").innerHTML='<p class="empty">Contact details have not been provided.</p>';
 if(!currentUser){const note=document.createElement("p");note.className="status";note.textContent="Sign in to leave a review.";const link=document.createElement("a");link.href="account.html";link.textContent="Sign in";link.className="action secondary";$("reviewForm").replaceWith(note,link)}
-$("loading").hidden=true;$("profile").hidden=false;await loadReviews()}
+$("loading").hidden=true;$("profile").hidden=false;await Promise.all([loadReviews(),loadBusinessSocial()])}
 onAuthStateChanged(auth,user=>{currentUser=user;loadProfile().catch(error=>{$("loading").hidden=true;$("error").hidden=false;$("errorText").textContent=error.message||"Please return to the directory and try again."})});
 </script>
 </body></html>
