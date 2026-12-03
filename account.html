@@ -18,7 +18,7 @@
     .primary,.google{width:100%;padding:13px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:16px}.primary{border:0;background:var(--gold);color:var(--purple)}.google{border:1px solid var(--border);background:white;color:var(--purple);margin-top:10px}
     .separator{text-align:center;color:var(--muted);font-size:12px;margin:13px 0}.message{display:none;padding:12px;border-radius:8px;margin-top:16px;font-size:14px;line-height:1.5;background:#F2EBDD}.message.error{background:#FCE8E6;color:#8B1E16}.message.success{background:#E8F5E9;color:#1B5E20}
     .hint{font-size:12px;color:var(--muted);margin-top:16px;line-height:1.5}footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}footer a{color:var(--plum)}
-    [hidden]{display:none!important}
+    .phone-choice{width:100%;border:1px solid var(--gold);background:#fffaf0;color:var(--purple);padding:12px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:10px}.phone-panel{border-top:1px solid var(--border);margin-top:18px;padding-top:14px}.phone-panel select{width:100%;padding:13px;border:1px solid var(--border);border-radius:8px;background:white;color:var(--purple);font:inherit}.phone-panel .primary{margin-top:12px}.phone-note{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 0}[hidden]{display:none!important}
   </style>
 <style id="gbd-cross-device-compat">
 /* Shared phone, tablet and desktop usability improvements */
@@ -73,6 +73,20 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       <label for="password">Password</label><div class="password-wrap"><input id="password" type="password" autocomplete="current-password" minlength="8" required><button class="toggle-password" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false">Show</button></div><div class="forgot-row" id="forgotRow"><button class="text-button" id="forgotPassword" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:5px" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Forgot password?</button></div>
       <button class="primary" id="submitButton" type="submit">Sign in</button>
     </form>
+    <button class="phone-choice" id="phoneChoice" type="button">Use mobile phone number instead</button>
+    <div class="phone-panel" id="phonePanel" hidden>
+      <strong>Continue with phone number</strong>
+      <p class="phone-note">Register or sign in using your mobile number. Gmail is not required. Choose your country and receive a six-digit SMS code.</p>
+      <div id="phoneNameWrap"><label for="phoneName">Full name (for new accounts)</label><input id="phoneName" autocomplete="name" maxlength="100" placeholder="Your full name"></div>
+      <label for="countryCode">Country</label>
+      <select id="countryCode">
+        <option value="+234" selected>Nigeria (+234)</option><option value="+1">United States / Canada (+1)</option><option value="+44">United Kingdom (+44)</option><option value="+233">Ghana (+233)</option><option value="+254">Kenya (+254)</option><option value="+27">South Africa (+27)</option><option value="+256">Uganda (+256)</option><option value="+255">Tanzania (+255)</option><option value="+251">Ethiopia (+251)</option><option value="+20">Egypt (+20)</option><option value="+212">Morocco (+212)</option><option value="+213">Algeria (+213)</option><option value="+216">Tunisia (+216)</option><option value="+225">Côte d’Ivoire (+225)</option><option value="+237">Cameroon (+237)</option><option value="+229">Benin (+229)</option><option value="+228">Togo (+228)</option><option value="+221">Senegal (+221)</option><option value="+220">Gambia (+220)</option><option value="+231">Liberia (+231)</option><option value="+232">Sierra Leone (+232)</option><option value="+250">Rwanda (+250)</option><option value="+971">UAE (+971)</option><option value="+966">Saudi Arabia (+966)</option><option value="+91">India (+91)</option><option value="+92">Pakistan (+92)</option><option value="+880">Bangladesh (+880)</option><option value="+86">China (+86)</option><option value="+81">Japan (+81)</option><option value="+82">South Korea (+82)</option><option value="+61">Australia (+61)</option><option value="+64">New Zealand (+64)</option><option value="+49">Germany (+49)</option><option value="+33">France (+33)</option><option value="+34">Spain (+34)</option><option value="+39">Italy (+39)</option><option value="+31">Netherlands (+31)</option><option value="+351">Portugal (+351)</option><option value="+353">Ireland (+353)</option><option value="+46">Sweden (+46)</option><option value="+47">Norway (+47)</option><option value="+45">Denmark (+45)</option><option value="+41">Switzerland (+41)</option><option value="+7">Russia / Kazakhstan (+7)</option><option value="+55">Brazil (+55)</option><option value="+52">Mexico (+52)</option><option value="+54">Argentina (+54)</option><option value="+56">Chile (+56)</option><option value="+57">Colombia (+57)</option><option value="+62">Indonesia (+62)</option><option value="+63">Philippines (+63)</option><option value="+60">Malaysia (+60)</option><option value="+65">Singapore (+65)</option><option value="+66">Thailand (+66)</option><option value="+90">Türkiye (+90)</option><option value="+972">Israel (+972)</option><option value="+98">Iran (+98)</option><option value="+964">Iraq (+964)</option><option value="+974">Qatar (+974)</option><option value="+968">Oman (+968)</option><option value="+973">Bahrain (+973)</option><option value="+965">Kuwait (+965)</option>
+      </select>
+      <label for="phoneNumber">Mobile number</label><input id="phoneNumber" type="tel" autocomplete="tel-national" placeholder="8012345678">
+      <button class="primary" id="sendPhoneCode" type="button">Send verification code</button>
+      <div id="codeWrap" hidden><label for="phoneCode">Six-digit SMS code</label><input id="phoneCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter code"><button class="primary" id="verifyPhoneCode" type="button">Verify and continue</button></div>
+      <div id="recaptcha-container"></div>
+    </div>
     <div class="separator">OR</div>
     <button class="google" id="googleButton" type="button">Continue with Google</button>
     <div class="message" id="message" role="status" aria-live="polite"></div>
@@ -82,7 +96,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
 <footer>© 2026 Global Business Directory<br><a href="help.html">Help Centre</a> · <a href="contact.html">Contact</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="cookies.html">Cookies</a></footer>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendEmailVerification, updateProfile, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendEmailVerification, updateProfile, signOut, sendPasswordResetEmail, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
   import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -102,6 +116,17 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   provider.setCustomParameters({ prompt: "select_account" });
 
   const form = document.getElementById("accountForm");
+  const phoneChoice = document.getElementById("phoneChoice");
+  const phonePanel = document.getElementById("phonePanel");
+  const phoneName = document.getElementById("phoneName");
+  const countryCode = document.getElementById("countryCode");
+  const phoneNumber = document.getElementById("phoneNumber");
+  const sendPhoneCode = document.getElementById("sendPhoneCode");
+  const phoneCode = document.getElementById("phoneCode");
+  const codeWrap = document.getElementById("codeWrap");
+  const verifyPhoneCode = document.getElementById("verifyPhoneCode");
+  let phoneConfirmation = null;
+  let phoneVerifier = null;
   const message = document.getElementById("message");
   const nameField = document.getElementById("nameField");
   const fullName = document.getElementById("fullName");
@@ -168,6 +193,11 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     }
   });
 
+  phoneChoice.addEventListener("click", () => {
+    phonePanel.hidden = !phonePanel.hidden;
+    phoneChoice.textContent = phonePanel.hidden ? "Use mobile phone number instead" : "Hide phone sign-in";
+    if (!phonePanel.hidden) phoneNumber.focus();
+  });
   loginTab.addEventListener("click", () => setMode("login"));
   registerTab.addEventListener("click", () => setMode("register"));
 
@@ -180,6 +210,61 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       createdAt: serverTimestamp()
     }, { merge: true });
   }
+
+  sendPhoneCode.addEventListener("click", async () => {
+    const digits = phoneNumber.value.replace(/[^0-9]/g, "");
+    if (digits.length < 6 || digits.length > 14) {
+      showMessage("Enter a valid mobile number without the country code. Select your country above.", "error");
+      phoneNumber.focus();
+      return;
+    }
+    const fullPhone = countryCode.value + digits.replace(/^0+/, "");
+    sendPhoneCode.disabled = true;
+    try {
+      if (phoneVerifier) { try { phoneVerifier.clear(); } catch (_) {} }
+      phoneVerifier = new RecaptchaVerifier(auth, "recaptcha-container", { size: "invisible" });
+      phoneConfirmation = await signInWithPhoneNumber(auth, fullPhone, phoneVerifier);
+      codeWrap.hidden = false;
+      showMessage("A six-digit verification code has been sent by SMS. Enter it below to continue.", "success");
+      phoneCode.focus();
+    } catch (error) {
+      const errors = {
+        "auth/invalid-phone-number": "That phone number is not valid. Check the country and number.",
+        "auth/too-many-requests": "Too many attempts. Please wait before requesting another code.",
+        "auth/quota-exceeded": "The Firebase SMS limit has been reached. Try again later.",
+        "auth/captcha-check-failed": "Security verification failed. Refresh the page and try again.",
+        "auth/unauthorized-domain": "This website domain is not authorized for phone sign-in in Firebase."
+      };
+      showMessage(errors[error.code] || "We could not send the SMS code. Please check the number and try again.", "error");
+      if (phoneVerifier) { try { phoneVerifier.clear(); } catch (_) {} phoneVerifier = null; }
+    } finally {
+      sendPhoneCode.disabled = false;
+    }
+  });
+  verifyPhoneCode.addEventListener("click", async () => {
+    const code = phoneCode.value.trim();
+    if (!/^\\d{6}$/.test(code)) { showMessage("Enter the six-digit code sent to your phone.", "error"); return; }
+    verifyPhoneCode.disabled = true;
+    try {
+      const result = await phoneConfirmation.confirm(code);
+      const name = phoneName.value.trim();
+      if (!result.user.displayName && name) await updateProfile(result.user, { displayName: name });
+      await setDoc(doc(db, "users", result.user.uid), {
+        uid: result.user.uid, email: "", phoneNumber: result.user.phoneNumber || "",
+        displayName: name || result.user.displayName || "", role: "customer",
+        authMethod: "phone", createdAt: serverTimestamp()
+      }, { merge: true });
+      location.href = "home.html";
+    } catch (error) {
+      const errors = {
+        "auth/invalid-verification-code": "That code is incorrect. Check the SMS and try again.",
+        "auth/code-expired": "That code has expired. Request a new verification code."
+      };
+      showMessage(errors[error.code] || "Phone verification failed. Please try again.", "error");
+    } finally {
+      verifyPhoneCode.disabled = false;
+    }
+  });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
