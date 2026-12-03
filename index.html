@@ -389,6 +389,10 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
 }
 </style>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Global Directory">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 
 <body>
@@ -425,6 +429,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       <a href="#join">For Businesses</a>
       <a href="account.html">Sign In</a>
       <a class="nav-button" href="account.html">Get Started</a>
+          <button id="installAppButton" type="button" class="nav-button" style="border:0;cursor:pointer;">Install App</button>
     </nav>
   </header>
 
@@ -874,6 +879,33 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       });
     });
   </script>
+
+
+<script>
+let gbdInstallPrompt = null;
+const gbdInstallButton = document.getElementById("installAppButton");
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  gbdInstallPrompt = event;
+});
+window.addEventListener("appinstalled", () => {
+  gbdInstallPrompt = null;
+  if (gbdInstallButton) { gbdInstallButton.textContent = "App Installed"; gbdInstallButton.disabled = true; }
+});
+if (gbdInstallButton) gbdInstallButton.addEventListener("click", async () => {
+  if (gbdInstallPrompt) {
+    gbdInstallPrompt.prompt();
+    await gbdInstallPrompt.userChoice;
+    gbdInstallPrompt = null;
+  } else {
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    alert(isIOS ? "To install: tap the Share button in Safari, choose Add to Home Screen, then tap Add." : "Open your browser menu (⋮) and choose Install app or Add to Home screen. For best results, use Chrome.");
+  }
+});
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js").catch(error => console.error("Offline setup failed:", error)));
+}
+</script>
 
 </body>
 </html>
