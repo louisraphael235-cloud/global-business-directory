@@ -1,5 +1,5 @@
-const CACHE_NAME = "gbd-admin-shell-v1";
-const ADMIN_SHELL = ["/admin/", "/admin/index.html", "/admin/admin-manifest.webmanifest", "/admin/admin-icon.svg"];
+const CACHE_NAME = "gbd-admin-shell-v2";
+const ADMIN_SHELL = ["/admin/", "/admin/index.html", "/admin/login.html", "/admin/admin-manifest.webmanifest", "/admin/admin-icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ADMIN_SHELL)));
   self.skipWaiting();
