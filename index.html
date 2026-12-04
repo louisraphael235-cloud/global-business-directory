@@ -442,6 +442,28 @@ footer{background:#160D2B}
 nav a:hover{color:#FFE8A3}
 @media(max-width:700px){.intro-wrap{grid-template-columns:1fr}.intro-section{padding:42px 5%}.intro-copy h2{font-size:25px}}
 </style>
+
+<style id="gbd-directory-search">
+.directory-search{background:#fff;border:1px solid #DED2EA;border-radius:18px;padding:clamp(18px,3vw,28px);max-width:1050px;margin:0 auto;box-shadow:0 8px 24px rgba(33,20,61,.08)}
+.directory-search h2{font-size:clamp(22px,3vw,30px);margin:0 0 7px;color:#21143D}
+.directory-search>p{color:#655777;margin:0 0 18px}
+.directory-search-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:11px}
+.directory-search-grid label{display:block;font-size:12px;font-weight:700;color:#49365F;margin:0 0 5px}
+.directory-search-grid input,.directory-search-grid select{width:100%;min-width:0;padding:12px;border:1px solid #DED2EA;border-radius:9px;background:#fff;color:#21143D}
+.directory-search-options{display:flex;gap:16px;flex-wrap:wrap;margin:13px 0;color:#49365F;font-size:13px}
+.directory-search-options label{display:flex;align-items:center;gap:7px}
+.directory-search-options input{accent-color:#49365F;width:17px;height:17px}
+.directory-search-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.directory-search-actions button{border:0;border-radius:9px;padding:12px 20px;background:#D8AE55;color:#21143D;font-weight:700;cursor:pointer}
+.directory-search-actions button:hover{background:#E9C675}
+.directory-search-message{font-size:13px;color:#655777;margin:15px 0 5px}
+.directory-search-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:12px}
+.directory-search-results>article{min-width:0!important;margin:0!important}
+.directory-search-results img{max-width:100%}
+@media(max-width:700px){.directory-search-grid{grid-template-columns:1fr 1fr}.directory-search-grid .wide{grid-column:1/-1}.directory-search-results{grid-template-columns:1fr}}
+@media(max-width:430px){.directory-search-grid{grid-template-columns:1fr}.directory-search-grid .wide{grid-column:auto}}
+</style>
+
 </head>
 
 <body>
@@ -496,6 +518,28 @@ nav a:hover{color:#FFE8A3}
           <a class="account-register" href="account.html">Register Account</a>
         </div>
       </div>
+    </section>
+
+
+    <section class="section" id="directory-search" style="padding-top:38px;padding-bottom:38px;">
+      <form class="directory-search" id="searchForm">
+        <h2>Find a business or service</h2>
+        <p>Search approved listings by business name, service, category or location.</p>
+        <div class="directory-search-grid">
+          <div class="wide"><label for="keyword">Business name or service</label><input id="keyword" type="search" placeholder="e.g. hair salon, plumber, clothing..." autocomplete="off"></div>
+          <div><label for="city">City or town</label><input id="city" type="search" placeholder="Enter city"></div>
+          <div><label for="countryFilter">Country</label><input id="countryFilter" type="search" placeholder="Enter country"></div>
+          <div><label for="category">Category</label><select id="category"><option value="">All categories</option><option>Technology</option><option>Food and Restaurants</option><option>Fashion and Beauty</option><option>Health and Wellness</option><option>Education</option><option>Construction</option><option>Travel and Tourism</option><option>Professional Services</option><option>Other</option></select></div>
+          <div><label for="sortResults">Sort results</label><select id="sortResults"><option value="newest">Newest first</option><option value="name">Business name (A–Z)</option></select></div>
+        </div>
+        <div class="directory-search-options">
+          <label><input type="checkbox" id="withPhotos"> Listings with photos</label>
+          <label><input type="checkbox" id="withContact"> Listings with contact details</label>
+        </div>
+        <div class="directory-search-actions"><button type="submit">Search businesses</button><button type="reset" style="background:#F0EAF7;color:#21143D;">Clear filters</button></div>
+        <p class="directory-search-message" id="searchMessage" role="status" aria-live="polite">Enter a search or choose a category to discover approved businesses.</p>
+        <div class="directory-search-results" id="searchResults"></div>
+      </form>
     </section>
 
     <section class="section" id="verification-fee" style="padding-top:28px;padding-bottom:28px;">
@@ -904,7 +948,33 @@ nav a:hover{color:#FFE8A3}
         console.error("Business search failed:", error);
         message.textContent = "We could not load business listings right now. Please try again shortly.";
       }
+
     }
+
+    if (form) {
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        searchBusinesses();
+      });
+      form.addEventListener("reset", () => {
+        window.setTimeout(() => {
+          results.replaceChildren();
+          message.textContent = "Enter a search or choose a category to discover approved businesses.";
+        }, 0);
+      });
+    }
+
+    document.querySelectorAll(".category[data-category]").forEach(categoryLink => {
+      categoryLink.addEventListener("click", () => {
+        const categorySelect = document.getElementById("category");
+        if (categorySelect) {
+          categorySelect.value = categoryLink.dataset.category;
+          window.setTimeout(() => {
+            if (form) form.requestSubmit();
+          }, 0);
+        }
+      });
+    });
 
 
   </script>
