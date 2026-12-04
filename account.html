@@ -202,7 +202,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   registerTab.addEventListener("click", () => setMode("register"));
 
   function usernameBase(name) {
-    const base = String(name || "member").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+    const base = String(name || "member").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
       .toLowerCase().replace(/[^a-z0-9_]/g, "").replace(/^_+|_+$/g, "").slice(0, 14);
     return base.length >= 3 ? base : "member";
   }
