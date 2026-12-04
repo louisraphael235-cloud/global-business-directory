@@ -27,7 +27,7 @@ h1{font-size:clamp(28px,5vw,40px);margin:7px 0}.lead,.meta{color:var(--muted)}.c
 <!-- Admin dashboard deployment check -->
 </head>
 <body>
-<header><a class="brand" href="/admin/"><span class="logo">G</span><span><strong>Global Business Directory</strong><small>Administrator Review</small></span></a><nav><a href="/admin/">Control Centre</a><a href="/admin/members.html">Members</a><a href="/admin/community.html">Community</a><a href="/admin/settings.html">Settings</a><a href="/admin/activity.html">Activity</a><button id="installAdminApp" type="button">Install Admin App</button></nav></header>
+<header><a class="brand" href="/admin/"><span class="logo">G</span><span><strong>Global Business Directory</strong><small>Administrator Review</small></span></a><nav><a href="/admin/">Control Centre</a><a href="/admin/members.html">Members</a><a href="/admin/community.html">Community</a><a href="/admin/settings.html">Settings</a><a href="/admin/activity.html">Activity</a><button id="installAdminApp" type="button">Install App</button></nav></header>
 <main>
 <div class="eyebrow">Private administrator area</div><h1>Business Listing Review</h1>
 <p class="lead">Review new submissions before they appear in the public directory. Only the designated administrator account can use this page.</p>
@@ -155,7 +155,7 @@ window.addEventListener("beforeinstallprompt",event=>{
  event.preventDefault();
  adminInstallPrompt=event;
  adminInstallButton.hidden=false;
- adminInstallButton.textContent="Install Admin App";
+ adminInstallButton.textContent="Install App";
 });
 adminInstallButton.addEventListener("click",async()=>{
  if(adminInstallPrompt){
@@ -168,7 +168,7 @@ adminInstallButton.addEventListener("click",async()=>{
 });
 window.addEventListener("appinstalled",()=>{
  adminInstallPrompt=null;
- adminInstallButton.textContent="Admin App Installed";
+ adminInstallButton.textContent="App Installed";
  showNotice("Global Business Directory Admin has been installed on this device.","success");
 });
 if("serviceWorker" in navigator){
