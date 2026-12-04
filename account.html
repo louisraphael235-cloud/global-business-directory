@@ -97,7 +97,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
   import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendEmailVerification, updateProfile, signOut, sendPasswordResetEmail, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-  import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
@@ -201,13 +201,32 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   loginTab.addEventListener("click", () => setMode("login"));
   registerTab.addEventListener("click", () => setMode("register"));
 
-  async function saveUserProfile(user, displayName) {
-    await setDoc(doc(db, "users", user.uid), {
+  async function saveUserProfile(user, displayName, extra = {}) {
+    const name = displayName || user.displayName || "";
+    const userRef = doc(db, "users", user.uid);
+    const userSnap = await getDoc(userRef);
+    await setDoc(userRef, {
       uid: user.uid,
       email: user.email || "",
-      displayName: displayName || user.displayName || "",
+      displayName: name,
       role: "customer",
-      createdAt: serverTimestamp()
+      ...extra,
+      ...(!userSnap.exists() ? { createdAt: serverTimestamp() } : {}),
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+
+    // Keep each member's public profile available for discovery and member messaging.
+    // Only the signed-in member can create or update their own public profile.
+    const publicRef = doc(db, "publicProfiles", user.uid);
+    const publicSnap = await getDoc(publicRef);
+    const existingPublic = publicSnap.exists() ? publicSnap.data() : {};
+    await setDoc(publicRef, {
+      userId: user.uid,
+      displayName: name || existingPublic.displayName || "Member",
+      profilePhoto: existingPublic.profilePhoto || "",
+      coverPhoto: existingPublic.coverPhoto || "",
+      bio: existingPublic.bio || "",
+      updatedAt: serverTimestamp()
     }, { merge: true });
   }
 
@@ -249,11 +268,10 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       const result = await phoneConfirmation.confirm(code);
       const name = phoneName.value.trim();
       if (!result.user.displayName && name) await updateProfile(result.user, { displayName: name });
-      await setDoc(doc(db, "users", result.user.uid), {
-        uid: result.user.uid, email: "", phoneNumber: result.user.phoneNumber || "",
-        displayName: name || result.user.displayName || "", role: "customer",
-        authMethod: "phone", createdAt: serverTimestamp()
-      }, { merge: true });
+      await saveUserProfile(result.user, name, {
+        phoneNumber: result.user.phoneNumber || "",
+        authMethod: "phone"
+      });
       location.href = "home.html";
     } catch (error) {
       const errors = {
