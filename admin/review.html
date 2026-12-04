@@ -45,13 +45,13 @@ import{getFirestore,collection,query,where,getDocs,doc,updateDoc,serverTimestamp
 import emailjs from "https://cdn.jsdelivr.net/npm/@emailjs/browser@4/+esm";
 const firebaseConfig={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c",measurementId:"G-6HS6X3TER0"};
 const ADMIN_UID="XWHEYBX7B0TMLIAC2UPhghngLZH3";
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const adminApp=initializeApp(firebaseConfig,"GBD_ADMIN"),auth=getAuth(adminApp),db=getFirestore(adminApp);
 const notice=document.getElementById("notice"),dashboard=document.getElementById("dashboard"),host=document.getElementById("listings"),refresh=document.getElementById("refreshButton"),supportInbox=document.getElementById("supportInbox"),reportsHost=document.getElementById("reports"),refreshReports=document.getElementById("refreshReports"),reviewsInbox=document.getElementById("reviewsInbox"),reviewsHost=document.getElementById("reviews"),refreshReviews=document.getElementById("refreshReviews"),verificationInbox=document.getElementById("verificationInbox"),verificationHost=document.getElementById("verificationRequests"),refreshVerifications=document.getElementById("refreshVerifications");
 function showNotice(text,type=""){notice.textContent=text;notice.className="notice"+(type?" "+type:"");notice.hidden=false}
 async function logAdminActivity(action,details){try{await addDoc(collection(db,"adminActivity"),{action,details,adminEmail:auth.currentUser?.email||"Administrator",adminUid:auth.currentUser?.uid||"",createdAt:serverTimestamp()})}catch(e){console.warn("Admin activity could not be recorded:",e)}}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 onAuthStateChanged(auth,async user=>{
- if(!user){dashboard.hidden=true;showNotice("Please sign in with the designated administrator account. ");const a=document.createElement("a");a.href="/account.html?returnTo=/admin/review.html";a.textContent="Go to sign in";notice.append(" ",a);return}
+ if(!user){dashboard.hidden=true;showNotice("Please sign in with the designated administrator account. ");const a=document.createElement("a");a.href="/admin/login.html?returnTo=/admin/review.html";a.textContent="Go to sign in";notice.append(" ",a);return}
  if(user.uid!==ADMIN_UID){dashboard.hidden=true;showNotice("Access denied. This account is not authorized to administer the directory.","error");return}
  showNotice("Administrator access confirmed for "+(user.email||"the authorized account")+".","success");dashboard.hidden=false;supportInbox.hidden=false;reviewsInbox.hidden=false;verificationInbox.hidden=false;await loadPending();await loadPendingReviews();await loadReports();await loadVerificationRequests();
 });
