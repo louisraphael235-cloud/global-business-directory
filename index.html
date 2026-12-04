@@ -129,6 +129,9 @@
       color: var(--gold);
     }
 
+    .install-nav-button { border:1px solid #D8AE55; background:#D8AE55; color:#21143D; font-weight:700; cursor:pointer; font:inherit; }
+    .install-nav-button:active { transform:translateY(2px); filter:brightness(.92); }
+    .install-nav-button:focus-visible { outline:3px solid #D8AE55; outline-offset:3px; }
     .nav-button {
       background: var(--gold);
       color: var(--purple);
@@ -541,6 +544,7 @@ nav a:hover{color:#FFE8A3}
       <a href="index.html" aria-current="page">Directory</a>
       <a href="member.html">Profile</a>
       <a class="nav-button" href="account.html">Sign In / Register</a>
+      <button class="nav-button install-nav-button" id="installAppButton" type="button">Install App</button>
     </nav>
   </header>
 
