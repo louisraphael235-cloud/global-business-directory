@@ -32,7 +32,7 @@ input,select,textarea,button{max-width:100%;touch-action:manipulation}
 <option value="">Choose a category</option><option>Fake or suspicious business</option><option>Incorrect business information</option><option>Account or sign-in problem</option><option>Broken button or website error</option><option>Inappropriate content</option><option>Suggestion or feedback</option><option>Other</option>
 </select>
 <label for="subject"><strong>Subject</strong></label><input id="subject" maxlength="120" required placeholder="Briefly describe the issue" style="width:100%;padding:12px;margin:7px 0 15px;border:1px solid var(--border);border-radius:8px">
-<label for="message"><strong>Details</strong></label><textarea id="message" maxlength="3000" required rows="6" placeholder="Tell us what happened. Include a business name or page link if relevant." style="width:100%;padding:12px;margin:7px 0 15px;border:1px solid var(--border);border-radius:8px"></textarea>
+<label for="message"><strong>Details</strong></label><textarea id="message" maxlength="3000" required rows="6" placeholder="Tell us what happened. Include a business name or page link if relevant." style="width:100%;padding:12px;margin:7px 0 15px;border:1px solid var(--border);border-radius:8px"></textarea><p id="messageCount" class="meta" aria-live="polite" style="margin:-8px 0 14px">0 / 3,000 characters</p>
 <label for="contactEmail"><strong>Your email (optional)</strong></label><input id="contactEmail" type="email" maxlength="254" placeholder="Where we can contact you if needed" style="width:100%;padding:12px;margin:7px 0 15px;border:1px solid var(--border);border-radius:8px">
 <label for="relatedBusiness"><strong>Business name or page link (optional)</strong></label><input id="relatedBusiness" maxlength="150" placeholder="If your report concerns a business" style="width:100%;padding:12px;margin:7px 0 15px;border:1px solid var(--border);border-radius:8px">
 <button type="submit" class="button" id="sendReport">Send report</button>
@@ -48,7 +48,7 @@ import emailjs from "https://cdn.jsdelivr.net/npm/@emailjs/browser@4/+esm";
 const firebaseConfig={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c",measurementId:"G-6HS6X3TER0"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const form=document.getElementById("reportForm"),messageBox=document.getElementById("reportMessage"),send=document.getElementById("sendReport");
-form.addEventListener("submit",async e=>{
+const reportMessageField=document.getElementById("message"),reportMessageCount=document.getElementById("messageCount");function updateReportMessageCount(){const count=reportMessageField.value.length;reportMessageCount.textContent=count.toLocaleString()+" / 3,000 characters";reportMessageCount.style.color=count>=2850?"#B42318":""}reportMessageField.addEventListener("input",updateReportMessageCount);updateReportMessageCount();form.addEventListener("submit",async e=>{
  e.preventDefault();send.disabled=true;send.textContent="Sending…";messageBox.textContent="";
  try{
   const report={
@@ -77,7 +77,7 @@ form.addEventListener("submit",async e=>{
    console.error("Support email notification failed:",emailError);
    emailNotice=" Your report is safely saved, but the email notification could not be sent.";
   }
-  form.reset();messageBox.textContent="Thank you. Your report has been saved privately for the support team."+emailNotice;
+  form.reset();updateReportMessageCount();messageBox.textContent="Thank you. Your report has been saved privately for the support team."+emailNotice;
  }catch(error){messageBox.textContent="We could not send your report. Please try again or email louisraphael235@gmail.com. ("+error.message+")";}
  finally{send.disabled=false;send.textContent="Send report";}
 });
