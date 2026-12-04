@@ -840,6 +840,20 @@ nav a:hover{color:#FFE8A3}
         businesses.forEach(b => {
           const card = document.createElement("article");
           card.style.cssText = "background:#fff;padding:20px;margin:12px 0;border:1px solid #E9E1D5;border-left:4px solid #D8AE55;border-radius:10px;color:#21143D;box-shadow:0 5px 18px #21143D10;";
+          const coverUrl = [b.profilePhoto, b.coverPhoto, ...(Array.isArray(b.photos) ? b.photos : [])].find(url => { if (typeof url !== "string") return false; try { const parsed = new URL(url); return parsed.protocol === "https:" && parsed.hostname === "res.cloudinary.com"; } catch (_) { return false; } });
+          if (coverUrl) {
+            const previewLink = document.createElement("a");
+            previewLink.href = "business.html?id=" + encodeURIComponent(b.id);
+            previewLink.setAttribute("aria-label", "View " + (b.businessName || "business") + " profile");
+            previewLink.style.cssText = "display:block;margin:-20px -20px 15px;overflow:hidden;border-radius:10px 10px 0 0;";
+            const previewImage = document.createElement("img");
+            previewImage.src = coverUrl;
+            previewImage.alt = (b.businessName || "Business") + " preview";
+            previewImage.loading = "lazy";
+            previewImage.style.cssText = "display:block;width:100%;height:190px;object-fit:cover;background:#F0EAF7;";
+            previewLink.appendChild(previewImage);
+            card.appendChild(previewLink);
+          }
           const profileTitle = document.createElement("a");
           profileTitle.href = "business.html?id=" + encodeURIComponent(b.id);
           profileTitle.style.cssText = "display:inline-block;color:#21143D;text-decoration:none;";
