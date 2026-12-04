@@ -201,13 +201,26 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   loginTab.addEventListener("click", () => setMode("login"));
   registerTab.addEventListener("click", () => setMode("register"));
 
-  async function saveUserProfile(user, displayName) {
+  async function saveUserProfile(user, displayName, extra = {}) {
+    const name = displayName || user.displayName || "";
     await setDoc(doc(db, "users", user.uid), {
       uid: user.uid,
       email: user.email || "",
-      displayName: displayName || user.displayName || "",
+      displayName: name,
       role: "customer",
-      createdAt: serverTimestamp()
+      ...extra,
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+
+    // Keep each member's public profile available for discovery and member messaging.
+    // Only the signed-in member can create or update their own public profile.
+    await setDoc(doc(db, "publicProfiles", user.uid), {
+      userId: user.uid,
+      displayName: name || "Member",
+      profilePhoto: user.photoURL || "",
+      coverPhoto: "",
+      bio: "",
+      updatedAt: serverTimestamp()
     }, { merge: true });
   }
 
@@ -249,11 +262,10 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       const result = await phoneConfirmation.confirm(code);
       const name = phoneName.value.trim();
       if (!result.user.displayName && name) await updateProfile(result.user, { displayName: name });
-      await setDoc(doc(db, "users", result.user.uid), {
-        uid: result.user.uid, email: "", phoneNumber: result.user.phoneNumber || "",
-        displayName: name || result.user.displayName || "", role: "customer",
-        authMethod: "phone", createdAt: serverTimestamp()
-      }, { merge: true });
+      await saveUserProfile(result.user, name, {
+        phoneNumber: result.user.phoneNumber || "",
+        authMethod: "phone"
+      });
       location.href = "home.html";
     } catch (error) {
       const errors = {
