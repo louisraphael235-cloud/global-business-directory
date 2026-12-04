@@ -831,7 +831,19 @@ nav a:hover{color:#FFE8A3}
         if (!businesses.length) {
           message.textContent = snapshot.empty
             ? "No approved businesses have been listed yet. Please check back soon."
-            : "No approved businesses matched your search. Try another keyword, city or category.";
+            : "No approved businesses matched your search. Try changing your keyword, city, country or filters.";
+          if (!snapshot.empty) {
+            const clearSearch = document.createElement("button");
+            clearSearch.type = "button";
+            clearSearch.textContent = "Clear filters and show all businesses";
+            clearSearch.setAttribute("aria-label", "Clear all directory search filters and show all approved businesses");
+            clearSearch.style.cssText = "display:block;margin:12px auto;padding:12px 18px;border:1px solid #D8AE55;border-radius:8px;background:#21143D;color:#FFF9EF;font-weight:bold;cursor:pointer;min-height:44px;";
+            clearSearch.addEventListener("click", () => {
+              form.reset();
+              window.setTimeout(() => searchBusinesses(), 0);
+            });
+            results.appendChild(clearSearch);
+          }
           return;
         }
 
