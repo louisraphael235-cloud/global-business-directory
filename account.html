@@ -114,6 +114,8 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   const auth = getAuth(app);
   const db = getFirestore(app);
   const provider = new GoogleAuthProvider();
+  const returnTo = new URLSearchParams(location.search).get("returnTo");
+  const postLoginDestination = returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "home.html";
   provider.setCustomParameters({ prompt: "select_account" });
 
   const form = document.getElementById("accountForm");
@@ -297,7 +299,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
         phoneNumber: result.user.phoneNumber || "",
         authMethod: "phone"
       });
-      location.href = "home.html";
+      location.href = postLoginDestination;
     } catch (error) {
       const errors = {
         "auth/invalid-verification-code": "That code is incorrect. Check the SMS and try again.",
@@ -333,7 +335,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
           return;
         }
         await saveUserProfile(credential.user);
-        location.href = "home.html";
+        location.href = postLoginDestination;
       }
     } catch (error) {
       const messages = {
@@ -357,7 +359,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     try {
       const credential = await signInWithPopup(auth, provider);
       await saveUserProfile(credential.user);
-      location.href = "home.html";
+      location.href = postLoginDestination;
     } catch (error) {
       const messages = {
         "auth/popup-closed-by-user": "The Google sign-in window was closed before completion.",
