@@ -1142,6 +1142,44 @@ nav a:hover{color:#FFE8A3}
 <script>
 let gbdInstallPrompt = null;
 const gbdInstallButton = document.getElementById("installAppButton");
+function showGBDInstallGuide() {
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isChromeIOS = /CriOS/i.test(navigator.userAgent);
+  const overlay = document.createElement("div");
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "Install Global Business Directory");
+  overlay.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(15,8,30,.72);display:flex;align-items:center;justify-content:center;padding:18px;font-family:Arial,sans-serif";
+  const panel = document.createElement("section");
+  panel.style.cssText = "width:min(100%,440px);background:#FFF9EF;color:#21143D;border:2px solid #D8AE55;border-radius:18px;padding:24px;box-shadow:0 18px 55px rgba(0,0,0,.35)";
+  const heading = document.createElement("h2");
+  heading.textContent = "Install Global Business Directory";
+  heading.style.cssText = "font-size:22px;margin:0 0 12px";
+  const intro = document.createElement("p");
+  intro.style.cssText = "margin:0 0 14px;color:#49365F";
+  const steps = document.createElement("ol");
+  steps.style.cssText = "padding-left:22px;margin:0 0 20px;line-height:1.65";
+  if (isIOS) {
+    intro.textContent = "Your iPhone installs websites from the browser menu. It does not download an installation file.";
+    const items = isChromeIOS
+      ? ["Tap the Share icon in Chrome (or open Chrome's menu).", "Choose Add to Home Screen. You may need to scroll the menu.", "Tap Add. The app icon will appear on your iPhone Home Screen."]
+      : ["Tap the Share button (the square with the upward arrow) in Safari.", "Choose Add to Home Screen.", "Tap Add. The app icon will appear on your iPhone Home Screen."];
+    items.forEach(item => { const li=document.createElement("li"); li.textContent=item; steps.append(li); });
+  } else {
+    intro.textContent = "Use your browser's install option to add the app to your device. No file needs to be downloaded.";
+    ["Open the browser menu (⋮).","Choose Install app or Add to Home screen.","Confirm Install or Add."].forEach(item => { const li=document.createElement("li"); li.textContent=item; steps.append(li); });
+  }
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "Got it";
+  close.style.cssText = "width:100%;padding:13px;border:0;border-radius:9px;background:#D8AE55;color:#21143D;font-weight:700;font-size:16px";
+  close.addEventListener("click", () => overlay.remove());
+  panel.append(heading,intro,steps,close);
+  overlay.append(panel);
+  overlay.addEventListener("click", event => { if(event.target===overlay) overlay.remove(); });
+  document.body.append(overlay);
+  close.focus();
+}
 window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
   gbdInstallPrompt = event;
@@ -1156,8 +1194,7 @@ if (gbdInstallButton) gbdInstallButton.addEventListener("click", async () => {
     await gbdInstallPrompt.userChoice;
     gbdInstallPrompt = null;
   } else {
-    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    alert(isIOS ? "To install: tap the Share button in Safari, choose Add to Home Screen, then tap Add." : "Open your browser menu (⋮) and choose Install app or Add to Home screen. For best results, use Chrome.");
+    showGBDInstallGuide();
   }
 });
 if ("serviceWorker" in navigator) {
