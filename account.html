@@ -16,7 +16,7 @@
     h1{font-size:27px;margin:0 0 8px}.intro{color:var(--muted);margin:0 0 24px;line-height:1.5}
     .tabs{display:grid;grid-template-columns:1fr 1fr;background:#F2EBDD;border-radius:9px;padding:4px;margin-bottom:22px}.tabs button{border:0;background:transparent;padding:11px;border-radius:7px;color:var(--purple);font-weight:bold;cursor:pointer}.tabs button.active{background:white;box-shadow:0 2px 8px #21143D14}
     label{display:block;font-size:13px;font-weight:bold;margin:14px 0 6px}input{width:100%;padding:13px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--purple)}input:focus{outline:2px solid #D8AE5580;border-color:var(--gold)}.password-wrap{display:flex;gap:8px;align-items:center}.password-wrap input{flex:1;min-width:0}.toggle-password{padding:12px 13px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--purple);font-weight:bold;cursor:pointer}.forgot-row{text-align:right;margin-top:8px}.text-button{border:0;background:transparent;color:var(--plum);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer;padding:4px}
-    .primary,.google{width:100%;padding:13px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:16px}.primary{border:0;background:var(--gold);color:var(--purple)}.google{border:1px solid var(--border);background:white;color:var(--purple);margin-top:10px}
+    .primary,.google{width:100%;padding:13px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:16px;min-height:48px;transition:background .15s ease,color .15s ease,transform .15s ease,box-shadow .15s ease,border-color .15s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation}.primary{border:1px solid #4930A8;background:#6246D8;color:#fff;box-shadow:0 4px 0 #38247F,0 7px 16px #38247F2B}.primary:hover:not(:disabled){background:#5136C4;box-shadow:0 4px 0 #38247F,0 9px 20px #38247F40}.primary:active:not(:disabled){background:#38247F;transform:translateY(3px);box-shadow:0 1px 0 #241650}.primary:focus-visible,.google:focus-visible{outline:3px solid #D8AE55;outline-offset:3px}.primary:disabled,.google:disabled{cursor:wait;opacity:.78;transform:translateY(2px);box-shadow:0 2px 0 #38247F}.google{border:1px solid #CFC5E8;background:#F7F4FF;color:#38247F;margin-top:10px;box-shadow:0 3px 0 #DDD5EF}.google:hover:not(:disabled){background:#EEE9FF;border-color:#A99AE0}.google:active:not(:disabled){background:#DED5FF;transform:translateY(2px);box-shadow:0 1px 0 #C7BCEB}.google:disabled{box-shadow:0 1px 0 #DDD5EF}
     .separator{text-align:center;color:var(--muted);font-size:12px;margin:13px 0}.message{display:none;padding:12px;border-radius:8px;margin-top:16px;font-size:14px;line-height:1.5;background:#F2EBDD}.message.error{background:#FCE8E6;color:#8B1E16}.message.success{background:#E8F5E9;color:#1B5E20}
     .hint{font-size:12px;color:var(--muted);margin-top:16px;line-height:1.5}footer{text-align:center;padding:20px;color:var(--muted);font-size:12px}footer a{color:var(--plum)}
     .phone-choice{width:100%;border:1px solid var(--gold);background:#fffaf0;color:var(--purple);padding:12px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:10px}.phone-panel{border-top:1px solid var(--border);margin-top:18px;padding-top:14px}.phone-panel select{width:100%;padding:13px;border:1px solid var(--border);border-radius:8px;background:white;color:var(--purple);font:inherit}.phone-panel .primary{margin-top:12px}.phone-note{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 0}[hidden]{display:none!important}
@@ -312,6 +312,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     submitButton.disabled = true;
+    submitButton.textContent = mode === "register" ? "Creating account..." : "Signing in...";
     try {
       if (mode === "register") {
         const name = fullName.value.trim();
@@ -346,11 +347,13 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       showMessage(messages[error.code] || error.message || "Something went wrong. Please try again.", "error");
     } finally {
       submitButton.disabled = false;
+      submitButton.textContent = mode === "register" ? "Create account" : "Sign in";
     }
   });
 
   googleButton.addEventListener("click", async () => {
     googleButton.disabled = true;
+    googleButton.textContent = "Connecting to Google...";
     try {
       const credential = await signInWithPopup(auth, provider);
       await saveUserProfile(credential.user);
@@ -363,6 +366,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       showMessage(messages[error.code] || error.message || "Google sign-in could not be completed.", "error");
     } finally {
       googleButton.disabled = false;
+      googleButton.textContent = "Continue with Google";
     }
   });
 </script>
