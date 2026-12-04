@@ -997,6 +997,26 @@ nav a:hover{color:#FFE8A3}
 
           results.appendChild(card);
         });
+
+        const directoryCards = Array.from(results.querySelectorAll(":scope > article"));
+        let visibleDirectoryCards = 10;
+        directoryCards.forEach((card, index) => { if (index >= visibleDirectoryCards) card.hidden = true; });
+        if (directoryCards.length > visibleDirectoryCards) {
+          const loadMore = document.createElement("button");
+          loadMore.type = "button";
+          loadMore.textContent = "Load more businesses (" + (directoryCards.length - visibleDirectoryCards) + " remaining)";
+          loadMore.setAttribute("aria-label", "Load more approved business listings");
+          loadMore.style.cssText = "grid-column:1/-1;justify-self:center;margin:12px auto;padding:12px 20px;border:1px solid #D8AE55;border-radius:9px;background:#21143D;color:#FFF9EF;font-weight:bold;cursor:pointer;min-height:44px;";
+          loadMore.addEventListener("click", () => {
+            const nextLimit = visibleDirectoryCards + 10;
+            directoryCards.slice(visibleDirectoryCards, nextLimit).forEach(card => { card.hidden = false; });
+            visibleDirectoryCards = nextLimit;
+            const remaining = directoryCards.length - visibleDirectoryCards;
+            if (remaining > 0) loadMore.textContent = "Load more businesses (" + remaining + " remaining)";
+            else loadMore.remove();
+          });
+          results.appendChild(loadMore);
+        }
       } catch (error) {
         console.error("Business search failed:", error);
         message.textContent = "We could not load business listings right now. Please try again shortly.";
