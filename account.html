@@ -97,7 +97,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
   import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendEmailVerification, updateProfile, signOut, sendPasswordResetEmail, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-  import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
@@ -214,12 +214,15 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
 
     // Keep each member's public profile available for discovery and member messaging.
     // Only the signed-in member can create or update their own public profile.
-    await setDoc(doc(db, "publicProfiles", user.uid), {
+    const publicRef = doc(db, "publicProfiles", user.uid);
+    const publicSnap = await getDoc(publicRef);
+    const existingPublic = publicSnap.exists() ? publicSnap.data() : {};
+    await setDoc(publicRef, {
       userId: user.uid,
-      displayName: name || "Member",
-      profilePhoto: user.photoURL || "",
-      coverPhoto: "",
-      bio: "",
+      displayName: name || existingPublic.displayName || "Member",
+      profilePhoto: existingPublic.profilePhoto || "",
+      coverPhoto: existingPublic.coverPhoto || "",
+      bio: existingPublic.bio || "",
       updatedAt: serverTimestamp()
     }, { merge: true });
   }
