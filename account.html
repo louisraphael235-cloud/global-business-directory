@@ -97,7 +97,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
   import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendEmailVerification, updateProfile, signOut, sendPasswordResetEmail, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-  import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, setDoc, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
@@ -201,6 +201,12 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   loginTab.addEventListener("click", () => setMode("login"));
   registerTab.addEventListener("click", () => setMode("register"));
 
+  function usernameBase(name) {
+    const base = String(name || "member").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+      .toLowerCase().replace(/[^a-z0-9_]/g, "").replace(/^_+|_+$/g, "").slice(0, 14);
+    return base.length >= 3 ? base : "member";
+  }
+
   async function saveUserProfile(user, displayName, extra = {}) {
     const name = displayName || user.displayName || "";
     const userRef = doc(db, "users", user.uid);
@@ -215,19 +221,37 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       updatedAt: serverTimestamp()
     }, { merge: true });
 
-    // Keep each member's public profile available for discovery and member messaging.
-    // Only the signed-in member can create or update their own public profile.
+    // Reserve a unique, searchable handle atomically for email, Google and phone accounts.
     const publicRef = doc(db, "publicProfiles", user.uid);
-    const publicSnap = await getDoc(publicRef);
-    const existingPublic = publicSnap.exists() ? publicSnap.data() : {};
-    await setDoc(publicRef, {
-      userId: user.uid,
-      displayName: name || existingPublic.displayName || "Member",
-      profilePhoto: existingPublic.profilePhoto || "",
-      coverPhoto: existingPublic.coverPhoto || "",
-      bio: existingPublic.bio || "",
-      updatedAt: serverTimestamp()
-    }, { merge: true });
+    const username = await runTransaction(db, async transaction => {
+      const publicSnap = await transaction.get(publicRef);
+      const existing = publicSnap.exists() ? publicSnap.data() : {};
+      if (existing.username) return existing.username;
+
+      const base = usernameBase(name || existing.displayName || user.email?.split("@")[0] || "member");
+      const candidates = [base, ...Array.from({ length: 30 }, (_, i) => base.slice(0, 11) + String(i + 1).padStart(2, "0"))];
+      const refs = candidates.map(handle => doc(db, "usernames", handle));
+      const snaps = [];
+      for (const ref of refs) snaps.push(await transaction.get(ref));
+      const available = candidates.find((handle, index) => !snaps[index].exists());
+      if (!available) throw new Error("We could not create a unique username right now. Please try again.");
+      transaction.set(refs[candidates.indexOf(available)], {
+        userId: user.uid,
+        username: available,
+        createdAt: serverTimestamp()
+      });
+      transaction.set(publicRef, {
+        userId: user.uid,
+        username: available,
+        displayName: name || existing.displayName || "Member",
+        profilePhoto: existing.profilePhoto || "",
+        coverPhoto: existing.coverPhoto || "",
+        bio: existing.bio || "",
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      return available;
+    });
+    return username;
   }
 
   sendPhoneCode.addEventListener("click", async () => {
