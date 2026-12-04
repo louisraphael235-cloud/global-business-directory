@@ -133,7 +133,7 @@ finally{button.disabled=false}
 }
 
 async function loadProfile(){if(!businessId){throw new Error("A business ID was not provided in the profile link.")}const snap=await getDoc(doc(db,"businesses",businessId));if(!snap.exists()||snap.data().status!=="approved")throw new Error("This business may not exist or may not yet be approved for public viewing.");const b=snap.data();currentBusiness=b;const photos=Array.isArray(b.photos)?b.photos.map(safeImage).filter(Boolean).slice(0,10):[];$("businessName").textContent=b.businessName||"Business listing";if(b.verified===true){const badge=document.createElement("span");badge.className="verified";badge.textContent="✓ VERIFIED";badge.setAttribute("aria-label","Verified business");$("businessName").appendChild(badge)}document.title=(b.businessName||"Business listing")+" | Global Business Directory";
-const publicDescription=String(b.description||("Discover "+(b.businessName||"this business")+" on Global Business Directory.")).replace(/\\s+/g," ").trim().slice(0,300);
+const publicDescription=String(b.description||("Discover "+(b.businessName||"this business")+" on Global Business Directory.")).replace(/\s+/g," ").trim().slice(0,300);
 const publicUrl=location.origin+location.pathname+"?id="+encodeURIComponent(businessId);
 function setPublicMeta(selector,attribute,value,content){let tag=document.head.querySelector(selector);if(!tag){tag=document.createElement("meta");tag.setAttribute(attribute,value);document.head.appendChild(tag)}tag.setAttribute("content",content)}
 setPublicMeta('meta[name="description"]',"name","description",publicDescription);
