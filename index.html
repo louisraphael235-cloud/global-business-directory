@@ -821,6 +821,7 @@ nav a:hover{color:#FFE8A3}
           row.style.cssText = "padding:9px 0;border-top:1px solid #F0EAE1;";
           const name = document.createElement("strong");
           name.textContent = item.reviewerName || "Directory member";
+          if ((item.reviewerId || item.userId) === "XWHEYBX7B0TMLIAC2UPhghngLZH3") { const verified = document.createElement("span"); verified.className = "verified-check"; verified.textContent = "✓"; verified.setAttribute("role","img"); verified.setAttribute("aria-label","Verified owner"); verified.style.cssText = "display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;vertical-align:middle;border-radius:50%;background:#1877F2;color:#fff;font:700 11px/1 Arial,sans-serif"; name.appendChild(verified); }
           const stars = document.createElement("span");
           stars.textContent = "  " + "★".repeat(Math.max(0, Math.min(5, Number(item.rating) || 0)));
           stars.style.color = "#B88628";
