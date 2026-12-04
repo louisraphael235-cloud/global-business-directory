@@ -99,6 +99,7 @@ $("photoSave").addEventListener("click",async()=>{if(!activePhoto)return;const b
 
 async function loadBusinessSocial(){
 const status=$("socialStatus"),button=$("followBusiness");
+if(!currentUser){$("followerCount").textContent="Sign in to view followers";$("followingCount").textContent="";$("likeCount").textContent="";button.hidden=false;button.textContent="Sign in to follow";button.onclick=()=>location.href="account.html";return;}
 try{
 const [followers,following]=await Promise.all([
 getDocs(query(collection(db,"follows"),where("targetId","==",businessId),where("targetType","==","business"))),
