@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#21143D">
+<link rel="manifest" href="/admin/admin-manifest.webmanifest">
+<link rel="apple-touch-icon" href="/admin/admin-icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GBD Admin">
+<meta name="description" content="Administrator review dashboard for Global Business Directory.">
+<title>GBD Admin | Private Control Centre</title>
+<style>
+:root{--purple:#21143D;--plum:#49365F;--gold:#D8AE55;--ivory:#FFF9EF;--muted:#70677B;--border:#E9E1D5}
+*{box-sizing:border-box}body{margin:0;background:var(--ivory);color:var(--purple);font:15px/1.6 Arial,Helvetica,sans-serif}
+header{background:var(--purple);color:#fff;padding:16px 6%;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border:2px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-size:23px;font-weight:bold}
+.brand strong{display:block}.brand small{color:#E5D9C8;font-size:11px}nav{display:flex;gap:15px;flex-wrap:wrap;align-items:center}nav a{font-size:13px}#installAdminApp{border:1px solid var(--gold);background:var(--gold);color:var(--purple);font-weight:bold;border-radius:8px;padding:9px 13px;cursor:pointer}#installAdminApp:focus-visible{outline:3px solid #fff;outline-offset:3px}
+main{width:min(1000px,92%);margin:35px auto 60px}.eyebrow{color:#9A742B;font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase}
+h1{font-size:clamp(28px,5vw,40px);margin:7px 0}.lead,.meta{color:var(--muted)}.card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:clamp(18px,4vw,28px);margin:20px 0;box-shadow:0 8px 25px #21143D0a}
+.notice{padding:12px 14px;border-radius:8px;background:#F2EBDD;color:var(--purple);margin:14px 0}.notice.error{background:#FCE8E6;color:#8B1E16}.notice.success{background:#E8F5E9;color:#1B5E20}
+.button{border:0;background:var(--gold);color:var(--purple);font-weight:bold;padding:11px 17px;border-radius:8px;cursor:pointer;margin:5px 7px 5px 0}.secondary{background:var(--purple);color:white}.danger{background:#FCE8E6;color:#8B1E16}.button:disabled{opacity:.55;cursor:wait}
+.listing{border:1px solid var(--border);border-radius:10px;padding:17px;margin:14px 0}.listing h3{margin:0 0 4px}.details{white-space:pre-wrap;overflow-wrap:anywhere}.actions{margin-top:12px}.status{font-weight:bold;text-transform:capitalize}footer{background:#160D2B;color:#fff;text-align:center;padding:24px}
+@media(max-width:600px){header{justify-content:center;text-align:center}nav{justify-content:center}}
+</style>
+<!-- Admin dashboard deployment check -->
+</head>
+<body>
+<header><a class="brand" href="/admin/"><span class="logo">G</span><span><strong>Global Business Directory</strong><small>Private Administration</small></span></a><nav><a href="#dashboard">Overview</a><a href="#verificationInbox">Verification</a><a href="#reviewsInbox">Reviews</a><a href="#supportInbox">Support</a><button id="signOutAdmin" type="button" class="button secondary">Sign out</button><button id="installAdminApp" type="button">Install Admin App</button></nav></header>
+<main>
+<div class="eyebrow">Private administrator area</div><h1>Admin Control Centre</h1>
+<p class="lead">Manage business approvals, verification, customer reviews and support requests from this private administration area. Only the designated administrator account can use this app.</p>
+<div id="notice" class="notice">Checking administrator access…</div>
+<section id="dashboard" class="card" hidden><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Pending submissions</h2><button class="button secondary" id="refreshButton" type="button">Refresh list</button></div><p class="meta">Approve accurate listings or reject submissions that should not be published.</p><div id="listings"><p class="meta">Loading submissions…</p></div></section>
+<section id="verificationInbox" class="card" hidden><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Business Verification Requests</h2><button class="button secondary" id="refreshVerifications" type="button">Refresh requests</button></div><p class="meta">Review business verification requests. Approving displays the verified badge on the public business profile.</p><div id="verificationRequests"><p class="meta">Loading verification requests…</p></div></section>
+<section id="reviewsInbox" class="card" hidden><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Customer Reviews</h2><button class="button secondary" id="refreshReviews" type="button">Refresh reviews</button></div><p class="meta">Review customer feedback before it appears publicly on business listings.</p><div id="reviews"><p class="meta">Loading reviews…</p></div></section>
+<section id="supportInbox" class="card" hidden><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Help &amp; Support Inbox</h2><button class="button secondary" id="refreshReports" type="button">Refresh reports</button></div><p class="meta">Private reports submitted through the Contact page. Only the administrator can view these messages.</p><div id="reports"><p class="meta">Loading reports…</p></div></section>
+</main>
+<footer>© 2026 Global Business Directory</footer>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import{getAuth,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import{getFirestore,collection,query,where,getDocs,doc,updateDoc,serverTimestamp,arrayUnion,addDoc}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import emailjs from "https://cdn.jsdelivr.net/npm/@emailjs/browser@4/+esm";
+const firebaseConfig={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c",measurementId:"G-6HS6X3TER0"};
+const ADMIN_UID="MRnQWDQ2vhh8abwFwSWJUMdVK4Y2";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const notice=document.getElementById("notice"),dashboard=document.getElementById("dashboard"),host=document.getElementById("listings"),refresh=document.getElementById("refreshButton"),supportInbox=document.getElementById("supportInbox"),reportsHost=document.getElementById("reports"),refreshReports=document.getElementById("refreshReports"),reviewsInbox=document.getElementById("reviewsInbox"),reviewsHost=document.getElementById("reviews"),refreshReviews=document.getElementById("refreshReviews"),verificationInbox=document.getElementById("verificationInbox"),verificationHost=document.getElementById("verificationRequests"),refreshVerifications=document.getElementById("refreshVerifications");
+function showNotice(text,type=""){notice.textContent=text;notice.className="notice"+(type?" "+type:"");notice.hidden=false}
+async function logAdminActivity(action,details){try{await addDoc(collection(db,"adminActivity"),{action,details,adminEmail:auth.currentUser?.email||"Administrator",adminUid:auth.currentUser?.uid||"",createdAt:serverTimestamp()})}catch(e){console.warn("Admin activity could not be recorded:",e)}}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+onAuthStateChanged(auth,async user=>{
+ if(!user){dashboard.hidden=true;showNotice("Please sign in with the designated administrator account. ");const a=document.createElement("a");a.href="account.html";a.textContent="Go to sign in";notice.append(" ",a);return}
+ if(user.uid!==ADMIN_UID){dashboard.hidden=true;showNotice("Access denied. This account is not authorized to administer the directory.","error");return}
+ showNotice("Administrator access confirmed for "+(user.email||"the authorized account")+".","success");dashboard.hidden=false;supportInbox.hidden=false;reviewsInbox.hidden=false;verificationInbox.hidden=false;await loadPending();await loadPendingReviews();await loadReports();await loadVerificationRequests();
+});
+async function loadVerificationRequests(){verificationHost.innerHTML='<p class="meta">Loading verification requests…</p>';refreshVerifications.disabled=true;try{const snap=await getDocs(query(collection(db,"businesses"),where("verificationStatus","==","pending")));if(snap.empty){verificationHost.innerHTML='<p class="meta">There are no pending verification requests.</p>';return}verificationHost.replaceChildren();snap.forEach(s=>{const d=s.data(),article=document.createElement("article");article.className="listing";article.innerHTML='<h3>'+esc(d.businessName||"Business")+'</h3><p class="meta">'+esc(d.category)+' · '+esc(d.city)+', '+esc(d.country)+'</p><p class="details">'+esc(d.description)+'</p><p><strong>Owner:</strong> '+esc(d.ownerEmail||"Not provided")+'</p><p><strong>Business ID:</strong> '+esc(s.id)+'</p><div class="actions"><button class="button" type="button" data-verification-id="'+esc(s.id)+'" data-verification-action="approved">Approve verification</button><button class="button danger" type="button" data-verification-id="'+esc(s.id)+'" data-verification-action="rejected">Reject verification</button></div>';verificationHost.appendChild(article)})}catch(e){verificationHost.innerHTML='<p class="notice error">Could not load verification requests: '+esc(e.message)+'</p>'}finally{refreshVerifications.disabled=false}}
+refreshVerifications.addEventListener("click",loadVerificationRequests);
+verificationHost.addEventListener("click",async event=>{const button=event.target.closest("button[data-verification-id][data-verification-action]");if(!button)return;const id=button.dataset.verificationId,status=button.dataset.verificationAction;if(!["approved","rejected"].includes(status))return;if(!confirm(status==="approved"?"Verify this business and display its verified badge publicly?":"Reject this business verification request?"))return;button.disabled=true;button.textContent="Saving…";try{await updateDoc(doc(db,"businesses",id),{verified:status==="approved",verificationStatus:status,verificationReviewedAt:serverTimestamp(),updatedAt:serverTimestamp()});await logAdminActivity(status==="approved"?"Business verification approved":"Business verification rejected",id);showNotice(status==="approved"?"Business verified. The public profile will display its verified badge.":"Verification request rejected.", "success");await loadVerificationRequests()}catch(e){showNotice("Could not update verification: "+e.message,"error");button.disabled=false;button.textContent=status==="approved"?"Approve verification":"Reject verification"}});
+async function loadPending(){
+ host.innerHTML='<p class="meta">Loading pending submissions…</p>';refresh.disabled=true;
+ try{
+  const q=query(collection(db,"businesses"),where("status","==","pending"));
+  const snap=await getDocs(q);
+  if(snap.empty){host.innerHTML='<p class="meta">There are no pending business listings right now.</p>';return}
+  host.innerHTML="";
+  snap.forEach(s=>{
+   const d=s.data(),article=document.createElement("article");article.className="listing";
+   article.innerHTML='<h3>'+esc(d.businessName)+'</h3><p class="meta">'+esc(d.category)+' · '+esc(d.city)+', '+esc(d.country)+'</p><p class="details">'+esc(d.description)+'</p><p><strong>Address/service area:</strong> '+esc(d.address||"Not provided")+'</p><p><strong>Phone:</strong> '+esc(d.phone||"Not provided")+'</p><p><strong>Website:</strong> '+(d.website?'<a href="'+esc(d.website)+'" target="_blank" rel="noopener noreferrer">'+esc(d.website)+'</a>':"Not provided")+'</p><p class="meta">Owner: '+esc(d.ownerEmail||"Not provided")+'</p><div class="actions"><button class="button" type="button" data-id="'+esc(s.id)+'" data-action="approved">Approve listing</button><button class="button danger" type="button" data-id="'+esc(s.id)+'" data-action="rejected">Reject listing</button></div>';
+   host.appendChild(article);
+  });
+ }catch(e){host.innerHTML='<p class="notice error">Could not load submissions: '+esc(e.message)+'</p>'}
+ finally{refresh.disabled=false}
+}
+refresh.addEventListener("click",loadPending);
+refreshReports.addEventListener("click",loadReports);
+
+refreshReviews.addEventListener("click",loadPendingReviews);
+async function loadPendingReviews(){
+ reviewsHost.innerHTML='<p class="meta">Loading pending reviews…</p>';refreshReviews.disabled=true;
+ try{
+  const q=query(collection(db,"reviews"),where("status","==","pending"));
+  const snap=await getDocs(q);
+  if(snap.empty){reviewsHost.innerHTML='<p class="meta">There are no pending customer reviews right now.</p>';return}
+  reviewsHost.innerHTML="";
+  snap.forEach(s=>{
+   const d=s.data(),article=document.createElement("article");article.className="listing";
+   const date=d.createdAt?.toDate?d.createdAt.toDate().toLocaleString():"Date unavailable";
+   const stars="★".repeat(Math.max(0,Math.min(5,Number(d.rating)||0)));
+   article.innerHTML='<h3>'+esc(d.businessName||"Business")+'</h3><p class="meta">'+esc(d.reviewerName||"Customer")+' · '+esc(date)+'</p><p><strong>Rating:</strong> '+stars+'</p><p class="details">'+esc(d.comment||"No written comment")+'</p><p class="meta">Business ID: '+esc(d.businessId||"Not provided")+'</p><div class="actions"><button class="button" type="button" data-review-id="'+esc(s.id)+'" data-review-action="approved">Approve review</button><button class="button danger" type="button" data-review-id="'+esc(s.id)+'" data-review-action="rejected">Reject review</button></div>';
+   reviewsHost.appendChild(article);
+  });
+ }catch(e){reviewsHost.innerHTML='<p class="notice error">Could not load pending reviews: '+esc(e.message)+'</p>'}
+ finally{refreshReviews.disabled=false}
+}
+reviewsHost.addEventListener("click",async event=>{
+ const button=event.target.closest("button[data-review-id][data-review-action]");if(!button)return;
+ const id=button.dataset.reviewId,status=button.dataset.reviewAction;
+ if(!["approved","rejected"].includes(status))return;
+ if(!confirm(status==="approved"?"Approve this customer review and publish it?":"Reject this customer review?"))return;
+ button.disabled=true;button.textContent="Saving…";
+ try{await updateDoc(doc(db,"reviews",id),{status});await logAdminActivity("Customer review "+status,id);showNotice("Customer review "+status+".","success");await loadPendingReviews()}
+ catch(e){showNotice("Could not update customer review: "+e.message,"error");button.disabled=false;button.textContent=status==="approved"?"Approve review":"Reject review"}
+});
+
+async function loadReports(){
+ reportsHost.innerHTML='<p class="meta">Loading reports…</p>';refreshReports.disabled=true;
+ try{
+  const snap=await getDocs(collection(db,"supportReports"));
+  if(snap.empty){reportsHost.innerHTML='<p class="meta">No support reports have been submitted yet.</p>';return}
+  const rows=snap.docs.map(s=>({id:s.id,...s.data()})).sort((x,y)=>(y.createdAt?.toMillis?.()||0)-(x.createdAt?.toMillis?.()||0));
+  reportsHost.innerHTML="";
+  rows.forEach(d=>{
+   const article=document.createElement("article");article.className="listing";
+   const date=d.createdAt?.toDate?d.createdAt.toDate().toLocaleString():"Date unavailable";
+   article.innerHTML='<h3>'+esc(d.subject)+'</h3><p class="meta">'+esc(d.category)+' · '+esc(date)+'</p><p class="details">'+esc(d.message)+'</p><p><strong>Contact email:</strong> '+esc(d.contactEmail||"Not provided")+'</p><p><strong>Reporter account:</strong> '+esc(d.reporterUid||"Guest")+'</p><p><strong>Related business:</strong> '+esc(d.relatedBusiness||"Not provided")+'</p><p><strong>Status:</strong> <span class="status">'+esc(d.status||"New")+'</span></p><label>Update status: <select data-status-for="'+esc(d.id)+'" style="padding:9px;border:1px solid var(--border);border-radius:7px"><option '+((d.status||"New")==="New"?"selected":"")+' value="New">New</option><option '+(d.status==="Reviewing"?"selected":"")+' value="Reviewing">Reviewing</option><option '+(d.status==="Resolved"?"selected":"")+' value="Resolved">Resolved</option></select></label><p><label>Private admin note (optional)<br><textarea data-note-for="'+esc(d.id)+'" maxlength="1000" rows="2" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:7px">'+esc(d.adminNote||"")+'</textarea></label></p><button class="button" type="button" data-save-report="'+esc(d.id)+'">Save report update</button>'+(d.contactEmail?'<hr style="border:0;border-top:1px solid var(--border);margin:18px 0"><h3>Reply to this report</h3><p class="meta">This email will be sent to '+esc(d.contactEmail)+'.</p><p><label>Reply subject<br><input data-reply-subject maxlength="150" value="Re: '+esc(d.subject||"Support request")+'" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:7px"></label></p><p><label>Your message<br><textarea data-reply-message maxlength="5000" rows="5" placeholder="Write your response here…" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:7px"></textarea></label></p><button class="button secondary" type="button" data-send-reply data-report-id="'+esc(d.id)+'" data-to-email="'+esc(d.contactEmail)+'">Send email reply</button><p class="meta" data-reply-result aria-live="polite"></p>':'<p class="meta">A reply cannot be sent because this report has no contact email address.</p>');
+   const historyItems=Array.isArray(d.replyHistory)?d.replyHistory:[];if(historyItems.length){const history=document.createElement("section");history.style.cssText="margin-top:16px;padding:14px;background:#F8F5EF;border:1px solid var(--border);border-radius:9px";const heading=document.createElement("h3");heading.textContent="Reply history ("+historyItems.length+")";heading.style.margin="0 0 10px";history.appendChild(heading);historyItems.slice().reverse().forEach(item=>{const entry=document.createElement("div");entry.style.cssText="padding:10px 0;border-top:1px solid var(--border)";const title=document.createElement("strong");title.textContent=item.subject||"Support reply";const body=document.createElement("p");body.textContent=item.message||"";body.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0";const sent=document.createElement("small");const sentDate=item.sentAt?.toDate?item.sentAt.toDate().toLocaleString():"Date unavailable";sent.textContent="Sent to "+(item.toEmail||d.contactEmail||"reporter")+" · "+sentDate;entry.append(title,body,sent);history.appendChild(entry)});article.appendChild(history)}
+   reportsHost.appendChild(article);
+  });
+ }catch(e){reportsHost.innerHTML='<p class="notice error">Could not load support reports: '+esc(e.message)+'</p>'}
+ finally{refreshReports.disabled=false}
+}
+reportsHost.addEventListener("click",async event=>{
+ const sendButton=event.target.closest("button[data-send-reply]");if(!sendButton)return;
+ const article=sendButton.closest("article"),subject=article.querySelector("[data-reply-subject]")?.value.trim(),message=article.querySelector("[data-reply-message]")?.value.trim(),result=article.querySelector("[data-reply-result]");
+ if(!sendButton.dataset.toEmail||!subject||!message){result.textContent="Please enter both a subject and a message.";return}
+ if(!confirm("Send this email reply to "+sendButton.dataset.toEmail+"?"))return;
+ sendButton.disabled=true;sendButton.textContent="Sending…";result.textContent="Sending reply…";
+ try{await emailjs.send("service_5z3m6mb","template_qmszplu",{to_email:sendButton.dataset.toEmail,reply_subject:subject,reply_message:message},"HJCBdcNqEt46bsG0S");try{await updateDoc(doc(db,"supportReports",sendButton.dataset.reportId),{replyHistory:arrayUnion({toEmail:sendButton.dataset.toEmail,subject,message,sentBy:auth.currentUser?.email||"Administrator",sentAt:serverTimestamp()})});await logAdminActivity("Support reply sent",sendButton.dataset.reportId+" · "+sendButton.dataset.toEmail);result.textContent="Reply email sent and saved to report history.";result.className="notice success";article.querySelector("[data-reply-message]").value="";await loadReports()}catch(historyError){result.textContent="The email was sent, but its history could not be saved: "+historyError.message;result.className="notice error";}}
+ catch(e){result.textContent="Could not send reply: "+(e?.text||e?.message||"Please try again.");result.className="notice error";}
+ finally{sendButton.disabled=false;sendButton.textContent="Send email reply"}
+});
+reportsHost.addEventListener("click",async event=>{
+ const button=event.target.closest("button[data-save-report]");if(!button)return;
+ const id=button.dataset.saveReport,select=reportsHost.querySelector('[data-status-for="'+id+'"]'),note=reportsHost.querySelector('[data-note-for="'+id+'"]');
+ button.disabled=true;button.textContent="Saving…";
+ try{await updateDoc(doc(db,"supportReports",id),{status:select.value,adminNote:note.value.trim(),updatedAt:serverTimestamp()});await logAdminActivity("Support report updated",id+" · "+select.value);showNotice("Support report updated.","success");await loadReports()}
+ catch(e){showNotice("Could not update support report: "+e.message,"error");button.disabled=false;button.textContent="Save report update"}
+});
+host.addEventListener("click",async event=>{
+ const button=event.target.closest("button[data-id][data-action]");if(!button)return;
+ const id=button.dataset.id,status=button.dataset.action;
+ if(!["approved","rejected"].includes(status))return;
+ if(!confirm(status==="approved"?"Approve this business listing and make it public?":"Reject this business listing?"))return;
+ button.disabled=true;button.textContent="Saving…";
+ try{await updateDoc(doc(db,"businesses",id),{status,updatedAt:serverTimestamp()});await logAdminActivity("Business listing "+status,id);showNotice("Listing successfully marked "+status+".","success");await loadPending()}
+ catch(e){showNotice("Could not update listing: "+e.message,"error");button.disabled=false;button.textContent=status==="approved"?"Approve listing":"Reject listing"}
+});
+
+// Make the administrator dashboard installable on Android and iPhone.
+let adminInstallPrompt=null;
+const adminInstallButton=document.getElementById("installAdminApp");
+window.addEventListener("beforeinstallprompt",event=>{
+ event.preventDefault();
+ adminInstallPrompt=event;
+ adminInstallButton.hidden=false;
+ adminInstallButton.textContent="Install Admin App";
+});
+adminInstallButton.addEventListener("click",async()=>{
+ if(adminInstallPrompt){
+  adminInstallPrompt.prompt();
+  await adminInstallPrompt.userChoice;
+  adminInstallPrompt=null;
+ }else{
+  showNotice("To save this admin dashboard: open Chrome's menu (⋮), choose 'Add to Home screen' or 'Install app', then confirm. If that option is missing, open this page in Chrome rather than an in-app browser.","success");
+ }
+});
+window.addEventListener("appinstalled",()=>{
+ adminInstallPrompt=null;
+ adminInstallButton.textContent="Admin App Installed";
+ showNotice("Global Business Directory Admin has been installed on this device.","success");
+});
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>navigator.serviceWorker.register("/admin/admin-service-worker.js",{scope:"/admin/"}).catch(error=>console.warn("Admin app offline setup:",error)));
+}
+const signOutAdminButton=document.getElementById("signOutAdmin");
+signOutAdminButton.addEventListener("click",async()=>{signOutAdminButton.disabled=true;try{await signOut(auth);dashboard.hidden=true;showNotice("You have signed out of the private admin dashboard.","success");}catch(e){showNotice("Could not sign out: "+e.message,"error");signOutAdminButton.disabled=false;}});
+</script>
+</body>
+</html>
