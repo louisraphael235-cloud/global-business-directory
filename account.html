@@ -218,9 +218,11 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       uid: user.uid,
       email: user.email || "",
       displayName: name,
-      role: "customer",
       ...extra,
-      ...(!userSnap.exists() ? { createdAt: serverTimestamp() } : {}),
+      ...(!userSnap.exists() ? {
+        role: "customer",
+        createdAt: serverTimestamp()
+      } : {}),
       updatedAt: serverTimestamp()
     }, { merge: true });
 
