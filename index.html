@@ -108,6 +108,20 @@
       font-weight: bold;
     }
 
+    nav a[aria-current="page"] {
+      color: var(--gold);
+      text-decoration: underline;
+      text-underline-offset: 6px;
+    }
+
+    .directory-nav { gap: 16px; }
+
+    @media(max-width:550px) {
+      .directory-nav { width:100%; justify-content:center; gap:12px; }
+      .directory-nav a { font-size:12px; }
+      .directory-nav .nav-button { padding:8px 12px; }
+    }
+
     .hero {
       background: linear-gradient(135deg, #21143D, #49365F);
       color: white;
@@ -493,7 +507,12 @@ nav a:hover{color:#FFE8A3}
       </div>
     </a>
 
-
+    <nav class="directory-nav" aria-label="Main navigation">
+      <a href="home.html">Home</a>
+      <a href="index.html" aria-current="page">Directory</a>
+      <a href="member.html">Profile</a>
+      <a class="nav-button" href="account.html">Sign In / Register</a>
+    </nav>
   </header>
 
   <main>
