@@ -163,7 +163,7 @@ adminInstallButton.addEventListener("click",async()=>{
   await adminInstallPrompt.userChoice;
   adminInstallPrompt=null;
  }else{
-  showNotice("To save this admin dashboard: open Chrome's menu (⋮), choose 'Add to Home screen' or 'Install app', then confirm. If that option is missing, open this page in Chrome rather than an in-app browser.","success");
+  showNotice(/iphone|ipad|ipod/i.test(navigator.userAgent)?"On your iPhone, tap the browser Share button (square with an upward arrow), choose Add to Home Screen, then tap Add. This saves the private admin app to your Home Screen; it does not download a file.":"Open the browser menu (⋮), choose Install app or Add to Home screen, then confirm. No installation file needs to be downloaded.","success");
  }
 });
 window.addEventListener("appinstalled",()=>{
