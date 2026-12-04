@@ -863,6 +863,7 @@ nav a:hover{color:#FFE8A3}
             previewImage.alt = (b.businessName || "Business") + " preview";
             previewImage.loading = "lazy";
             previewImage.style.cssText = "display:block;width:100%;height:190px;object-fit:cover;background:#F0EAF7;";
+            previewImage.addEventListener("error", () => previewLink.remove(), { once: true });
             previewLink.appendChild(previewImage);
             card.appendChild(previewLink);
           }
@@ -893,6 +894,7 @@ nav a:hover{color:#FFE8A3}
                 image.loading = "lazy";
                 image.style.cssText = "width:100%;height:135px;object-fit:cover;border-radius:8px;border:1px solid #E9E1D5;";
                 const photoLink = document.createElement("a");
+                image.addEventListener("error", () => photoLink.remove(), { once: true });
                 photoLink.href = "business.html?id=" + encodeURIComponent(b.id);
                 photoLink.setAttribute("aria-label", "Open " + (b.businessName || "business") + " profile");
                 photoLink.appendChild(image);
