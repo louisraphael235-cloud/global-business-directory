@@ -51,7 +51,7 @@ function showNotice(text,type=""){notice.textContent=text;notice.className="noti
 async function logAdminActivity(action,details){try{await addDoc(collection(db,"adminActivity"),{action,details,adminEmail:auth.currentUser?.email||"Administrator",adminUid:auth.currentUser?.uid||"",createdAt:serverTimestamp()})}catch(e){console.warn("Admin activity could not be recorded:",e)}}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 onAuthStateChanged(auth,async user=>{
- if(!user){dashboard.hidden=true;showNotice("Please sign in with the designated administrator account. ");const a=document.createElement("a");a.href="account.html";a.textContent="Go to sign in";notice.append(" ",a);return}
+ if(!user){dashboard.hidden=true;showNotice("Please sign in with the designated administrator account. ");const a=document.createElement("a");a.href="/account.html";a.textContent="Go to sign in";notice.append(" ",a);return}
  if(user.uid!==ADMIN_UID){dashboard.hidden=true;showNotice("Access denied. This account is not authorized to administer the directory.","error");return}
  showNotice("Administrator access confirmed for "+(user.email||"the authorized account")+".","success");dashboard.hidden=false;supportInbox.hidden=false;reviewsInbox.hidden=false;verificationInbox.hidden=false;await loadPending();await loadPendingReviews();await loadReports();await loadVerificationRequests();
 });
