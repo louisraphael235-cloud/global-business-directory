@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://global-business-director-7b2ee.web.app/sitemap.xml
