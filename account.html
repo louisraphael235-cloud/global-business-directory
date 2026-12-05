@@ -71,7 +71,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     <form id="accountForm">
       <div id="nameField" hidden><label for="fullName">Full name</label><input id="fullName" autocomplete="name" maxlength="100"></div>
       <label for="email">Email address</label><input id="email" type="email" autocomplete="email" required>
-      <label for="password">Password</label><div class="password-wrap"><input id="password" type="password" autocomplete="current-password" minlength="8" required><button class="toggle-password" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false">Show</button></div><div class="forgot-row" id="forgotRow"><button class="text-button" id="forgotPassword" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:5px" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Forgot password?</button></div>
+      <label for="password" id="passwordLabel">Password</label><div class="password-wrap"><input id="password" type="password" autocomplete="current-password" minlength="8" required><button class="toggle-password" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false">Show</button></div><div id="newPasswordHint" class="hint" hidden>Choose a new password just for Global Business Directory. It does not need to match your email or Gmail password.</div><div id="confirmPasswordField" hidden><label for="confirmPassword">Confirm your new password</label><div class="password-wrap"><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8"><button class="toggle-password" id="toggleConfirmPassword" type="button" aria-label="Show confirmation password" aria-pressed="false">Show</button></div></div><div class="forgot-row" id="forgotRow"><button class="text-button" id="forgotPassword" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:5px" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Forgot password?</button></div>
       <button class="primary" id="submitButton" type="submit">Sign in</button>
     </form>
     <button class="phone-choice" id="phoneChoice" type="button">Use mobile phone number instead</button>
@@ -135,6 +135,11 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   const fullName = document.getElementById("fullName");
   const email = document.getElementById("email");
   const password = document.getElementById("password");
+  const passwordLabel = document.getElementById("passwordLabel");
+  const confirmPasswordField = document.getElementById("confirmPasswordField");
+  const confirmPassword = document.getElementById("confirmPassword");
+  const newPasswordHint = document.getElementById("newPasswordHint");
+  const toggleConfirmPassword = document.getElementById("toggleConfirmPassword");
   const heading = document.getElementById("heading");
   const submitButton = document.getElementById("submitButton");
   const loginTab = document.getElementById("loginTab");
@@ -157,6 +162,10 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     nameField.hidden = !registering;
     forgotRow.hidden = registering;
     fullName.required = registering;
+    confirmPasswordField.hidden = !registering;
+    confirmPassword.required = registering;
+    newPasswordHint.hidden = !registering;
+    passwordLabel.textContent = registering ? "Create a new password" : "Password";
     password.autocomplete = registering ? "new-password" : "current-password";
     heading.textContent = registering ? "Create your account" : "Welcome back";
     submitButton.textContent = registering ? "Create account" : "Sign in";
@@ -172,6 +181,13 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     togglePassword.textContent = showing ? "Show" : "Hide";
     togglePassword.setAttribute("aria-label", showing ? "Show password" : "Hide password");
     togglePassword.setAttribute("aria-pressed", String(!showing));
+  });
+  toggleConfirmPassword.addEventListener("click", () => {
+    const showing = confirmPassword.type === "text";
+    confirmPassword.type = showing ? "password" : "text";
+    toggleConfirmPassword.textContent = showing ? "Show" : "Hide";
+    toggleConfirmPassword.setAttribute("aria-label", showing ? "Show confirmation password" : "Hide confirmation password");
+    toggleConfirmPassword.setAttribute("aria-pressed", String(!showing));
   });
   forgotPassword.addEventListener("click", async () => {
     const address = email.value.trim();
@@ -321,6 +337,8 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       if (mode === "register") {
         const name = fullName.value.trim();
         if (!name) throw new Error("Please enter your full name.");
+        if (password.value.length < 8) throw new Error("Create a password with at least 8 characters.");
+        if (password.value !== confirmPassword.value) throw new Error("The two passwords do not match. Please check and try again.");
         const credential = await createUserWithEmailAndPassword(auth, email.value.trim(), password.value);
         await updateProfile(credential.user, { displayName: name });
         await saveUserProfile(credential.user, name);
