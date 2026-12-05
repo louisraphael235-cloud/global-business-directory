@@ -365,7 +365,7 @@ async function acceptLiveCall(){
    senderId:me.uid,recipientId:data.callerId,kind:"answer",
    payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()
   });
-  await updateDoc(doc(db,"calls",callId),{status:"accepted",updatedAt:serverTimestamp()});
+  await updateDoc(doc(db,"calls",callId),{status:"accepted",acceptedAt:serverTimestamp(),updatedAt:serverTimestamp()});
   watchCallDocument(callId);watchCallSignals(callId,"callee");
   callTitle.textContent=(data.callType==="video"?"Video":"Voice")+" call";
   setCallState("Connecting…");callButtons("active");
@@ -516,9 +516,13 @@ function setupPeerPresence(conversation){
  },()=>{status.textContent="Status unavailable";status.style.color="#8A8490"});
 }
 \nconst pendingIncomingCallIds=new Set();
-function showMissedCallAlert(data){
+function showMissedCallAlert(data,id){
  const kind=data.callType==="video"?"video":"voice";
- notice("Missed "+kind+" call. Open Messages to call back.","");
+ let seen=false;
+ try{seen=localStorage.getItem("gbd-missed-call-"+id)==="1"}catch{}
+ if(seen)return;
+ try{localStorage.setItem("gbd-missed-call-"+id,"1")}catch{}
+ notice("Missed "+kind+" call. Open the conversation in Messages to call back.","");
  if("Notification" in window&&Notification.permission==="granted"&&document.hidden){
   try{new Notification("Missed "+kind+" call",{body:"You have a missed call in Global Business Directory."})}catch(e){}
  }
@@ -530,12 +534,16 @@ function watchIncomingCalls(){
    if(data.calleeId!==me.uid)return;
    if(change.type==="added"){
     if(data.status==="ringing")pendingIncomingCallIds.add(id);
+    else if(data.status==="ended"&&!data.acceptedAt){
+     const created=data.createdAt?.toMillis?.()||0;
+     if(created&&Date.now()-created<30*24*60*60*1000)showMissedCallAlert(data,id);
+    }
    }else if(change.type==="modified"){
     if(data.status==="accepted"||data.status==="rejected"){
      pendingIncomingCallIds.delete(id);
     }else if(data.status==="ended"&&pendingIncomingCallIds.has(id)){
      pendingIncomingCallIds.delete(id);
-     showMissedCallAlert(data);
+     showMissedCallAlert(data,id);
     }
    }
    if(data.status!=="ringing"||data.calleeId!==me.uid||activeCallId||callBusy)return;
