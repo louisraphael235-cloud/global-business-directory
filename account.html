@@ -226,6 +226,14 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     return base.length >= 3 ? base : "member";
   }
 
+  async function ensureAccountIsEnabled(user) {
+    const controlSnap = await getDoc(doc(db, "accountControls", user.uid));
+    if (controlSnap.exists() && controlSnap.data().status === "disabled") {
+      await signOut(auth);
+      throw new Error("This account has been temporarily disabled by the website administrator. If you believe this is a mistake, please contact support.");
+    }
+  }
+
   async function saveUserProfile(user, displayName, extra = {}) {
     const name = displayName || user.displayName || "";
     const userRef = doc(db, "users", user.uid);
@@ -313,6 +321,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       const result = await phoneConfirmation.confirm(code);
       const name = phoneName.value.trim();
       if (!result.user.displayName && name) await updateProfile(result.user, { displayName: name });
+      await ensureAccountIsEnabled(result.user);
       await saveUserProfile(result.user, name, {
         phoneNumber: result.user.phoneNumber || "",
         authMethod: "phone"
@@ -354,6 +363,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
           showMessage("Please verify your email before signing in. We have sent you another verification email.", "error");
           return;
         }
+        await ensureAccountIsEnabled(credential.user);
         await saveUserProfile(credential.user);
         location.href = postLoginDestination;
       }
@@ -378,6 +388,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     googleButton.textContent = "Connecting to Google...";
     try {
       const credential = await signInWithPopup(auth, provider);
+      await ensureAccountIsEnabled(credential.user);
       await saveUserProfile(credential.user);
       location.href = postLoginDestination;
     } catch (error) {
