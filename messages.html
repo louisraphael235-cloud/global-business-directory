@@ -102,7 +102,57 @@ html.gbd-call-open,body.gbd-call-open{overflow:hidden!important}
 .call-controls button{width:66px!important;height:66px!important;min-width:66px!important}
 @media(min-width:760px){.call-panel{max-width:none!important;height:100dvh!important;min-height:100dvh!important;padding:24px 32px 30px!important}.call-video-stage{max-height:none!important}}
 @media(max-width:680px){.call-panel{padding:calc(18px + env(safe-area-inset-top,0px)) 12px calc(26px + env(safe-area-inset-bottom,0px))!important}.call-video-stage{max-height:none!important;border-radius:0!important}.call-controls button{width:60px!important;height:60px!important;min-width:60px!important}}
-</style></head>
+</style>
+<style id="gbd-messenger-chat-refresh">
+/* Messenger-inspired conversation layout; keeps existing Firebase message and call logic intact. */
+.messaging{background:#fff;border:1px solid #E4E6EB;border-radius:16px;box-shadow:0 8px 30px rgba(28,30,33,.08)}
+.inbox{background:#fff;border-right:1px solid #E4E6EB}
+.inbox-head{font-size:19px;color:#1C1E21;padding:18px 16px 14px}
+.inbox-search{background:#F0F2F5;border:0;border-radius:22px;padding:12px 15px;color:#1C1E21}
+.followed-section{background:#fff;border-bottom:1px solid #E4E6EB}
+.followed-title{color:#65676B;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.followed-avatar{border:2px solid #1877F2;background:#E7F3FF;color:#1877F2}
+.followed-message{background:#E7F3FF;border:0;border-radius:18px;color:#0866FF;padding:6px 12px}
+.conversation{padding:13px 14px;border-bottom:0;border-radius:12px;margin:3px 7px;color:#1C1E21}
+.conversation:hover,.conversation.active{background:#F0F2F5}
+.conversation strong{font-size:14px}
+.conversation small{color:#65676B}
+.chat{background:#fff;min-height:0}
+.chat-head{display:flex;align-items:center;gap:10px;padding:12px 18px;min-height:68px;border-bottom:1px solid #E4E6EB;background:#fff;color:#1C1E21}
+.chat-peer-name{font-size:16px;font-weight:700;min-width:0;flex:1}
+.chat-call-actions{display:flex;align-items:center;gap:9px;margin-left:auto}
+.chat-call-button{width:42px;height:42px;min-width:42px;border:0;border-radius:50%;display:grid;place-items:center;background:#E7F3FF;color:#0866FF;cursor:pointer;transition:background .15s,transform .15s}
+.chat-call-button:hover{background:#D8EBFF;transform:translateY(-1px)}
+.chat-messages{background:#fff;padding:20px 18px;gap:12px;scroll-behavior:smooth}
+.bubble{max-width:min(78%,520px);padding:10px 14px;border-radius:18px;background:#F0F2F5;color:#1C1E21;align-self:flex-start}
+.bubble.mine{background:#1877F2;color:#fff;align-self:flex-end}
+.bubble small{color:#65676B}
+.bubble.mine small{color:rgba(255,255,255,.82)}
+.bubble .verified-check{flex-shrink:0}
+.media-caption{white-space:pre-wrap;overflow-wrap:anywhere}
+.bubble-media-image{display:block;max-width:min(100%,300px);max-height:340px;object-fit:contain;border-radius:12px;margin-top:7px;cursor:zoom-in}
+.bubble audio{display:block;max-width:100%;margin-top:7px}
+.composer{align-items:flex-end;gap:8px;padding:12px 14px;background:#fff;border-top:1px solid #E4E6EB}
+.message-compose-field{background:#F0F2F5;border-radius:22px;padding:7px 13px;gap:2px}
+.composer textarea{min-height:34px;max-height:110px;padding:5px 0;border:0!important;outline:0;background:transparent;color:#1C1E21}
+.composer textarea:focus{outline:0}
+.composer button,.composer .media-tool{width:42px;height:42px;min-width:42px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:#E7F3FF;color:#0866FF;font-size:19px;cursor:pointer}
+.composer button[type=submit]{background:#1877F2;color:#fff;font-size:20px}
+.composer button:disabled{opacity:.45;cursor:not-allowed}
+.composer .hint{font-size:10px!important}
+.back-mobile{color:#0866FF!important}
+@media(max-width:680px){
+ main{height:auto}
+ .messaging{height:calc(100dvh - 130px);min-height:460px;border-radius:0;border-left:0;border-right:0}
+ .chat-head{padding:10px 12px;min-height:62px}
+ .chat-messages{padding:16px 12px}
+ .composer{padding:9px 10px calc(9px + env(safe-area-inset-bottom,0px))}
+ .composer button,.composer .media-tool{width:39px;height:39px;min-width:39px}
+ .bubble{max-width:86%}
+}
+@media(prefers-reduced-motion:reduce){.chat-messages{scroll-behavior:auto}.chat-call-button{transition:none}}
+</style>
+</head>
 <body>
 <header><a class="brand" href="home.html"><span class="mark" aria-label="Global Business Directory logo"><svg viewBox="0 0 64 64" role="img" aria-label="Global Business Directory" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gbdGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE8A3"/><stop offset="1" stop-color="#D8AE55"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="url(#gbdGold)" stroke-width="2.8"/><path d="M6.8 32h50.4M12.5 19.5h39M12.5 44.5h39" fill="none" stroke="#E8D4A4" stroke-width="1.25" opacity=".72"/><path d="M32 6c-8 7-12 16-12 26s4 19 12 26M32 6c8 7 12 16 12 26s-4 19-12 26" fill="none" stroke="#E8D4A4" stroke-width="1.35" opacity=".8"/><path d="M43.5 22.5a14 14 0 1 0 1.2 17.2H33.5v-7h18v4.1A21 21 0 1 1 47 18.5" fill="#FFF9EF" stroke="#D8AE55" stroke-width="1.2" stroke-linejoin="round"/><circle cx="48.5" cy="15.5" r="3.2" fill="#FFE8A3"/><circle cx="54" cy="25" r="2.1" fill="#FFE8A3"/><path d="M48.5 15.5 54 25" stroke="#FFE8A3" stroke-width="1.4"/></svg></span><span>Global Business Directory</span></a><nav><a href="home.html">Home</a><a href="member.html">My Profile</a><a href="businesses.html">My Business</a><a href="notifications.html">Notifications</a></nav></header>
 <style id="gbd-live-call-ui">
