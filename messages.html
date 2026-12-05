@@ -427,7 +427,7 @@ $("enableMessageNotifications")?.addEventListener("click",async()=>{
 });
 updateNotificationPermissionUI();
 function notifyForIncomingConversation(conversation){
- if(!conversation||conversation.id===activeId)return;
+ if(!conversation||(conversation.id===activeId&&!document.hidden))return;
  if((conversation.mutedBy||[]).includes(me.uid))return;
  const unread=Number(conversation.unreadCounts?.[me.uid]||0);
  if(!inboxSnapshotReady)return;
