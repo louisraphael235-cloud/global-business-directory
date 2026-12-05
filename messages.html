@@ -72,7 +72,19 @@ body[data-theme="dark"] .item{border-color:#34313D!important}
 body[data-theme="dark"] .cover{filter:brightness(.82)}
 </style>
 <style id="gbd-private-page-guard">body:not([data-authenticated="true"]){visibility:hidden!important}</style>
-</head>
+<style id="gbd-messenger-refresh">
+:root{--purple:#1877F2;--plum:#145DBF;--gold:#1877F2;--ivory:#F0F2F5;--muted:#65676B;--border:#E4E6EB}
+body{background:#F0F2F5;color:#1C1E21;font-family:Arial,Helvetica,sans-serif}
+header{position:sticky;top:0;z-index:30;background:#fff;color:#1C1E21;padding:10px max(14px,calc((100% - 1180px)/2));box-shadow:0 1px 3px #0002;border-bottom:1px solid #E4E6EB}
+header a{color:#1877F2}.mark{border:0;background:#E7F3FF;color:#1877F2;border-radius:12px}
+main{width:min(1180px,96%);margin:18px auto 40px}.heading h1{font-size:25px;color:#1C1E21}.heading p{color:#65676B}
+.notice{background:#E7F3FF;color:#145DBF;border:1px solid #D5E7FF}.notice.error{background:#FCE8E6;color:#8B1E16}.notice.success{background:#E7F3FF;color:#145DBF}
+.messaging{height:min(760px,calc(100vh - 165px));min-height:500px;border:1px solid #DADDE1;border-radius:14px;box-shadow:0 2px 12px #0000000c;background:#fff}
+.inbox{border-color:#E4E6EB}.inbox-head{color:#1C1E21;border-color:#E4E6EB}.inbox-search{border:0;border-radius:22px;background:#F0F2F5;outline-color:#1877F2}.followed-section{background:#fff;border-color:#E4E6EB}.followed-title{color:#1C1E21}.followed-avatar{border:2px solid #1877F2;background:#E7F3FF;color:#1877F2}.followed-message{border:0;border-radius:18px;background:#E7F3FF;color:#1877F2}.conversation{border-color:#F0F2F5}.conversation:hover,.conversation.active{background:#E7F3FF}.conversation strong{color:#1C1E21}.conversation small{color:#65676B}
+.chat-head{border-color:#E4E6EB;color:#1C1E21;background:#fff}.chat-messages{background:#fff;padding:20px}.bubble{background:#F0F2F5;color:#1C1E21;border-radius:18px;max-width:min(78%,540px)}.bubble.mine{background:#1877F2;color:#fff;border-bottom-right-radius:5px}.bubble small{color:inherit;opacity:.68}
+.composer{align-items:center;border-color:#E4E6EB;padding:12px 15px}.composer textarea{border:0;border-radius:22px;background:#F0F2F5;padding:12px 16px;min-height:44px;outline-color:#1877F2}.composer button{background:#1877F2;color:#fff;border-radius:22px;padding:11px 18px}.composer button:disabled{opacity:.5}
+@media(max-width:680px){main{width:100%;margin:0}.heading{padding:14px 16px 0}.messaging{height:calc(100dvh - 145px);min-height:450px;border-radius:0}.chat-messages{padding:14px}.composer{padding:10px}.composer textarea{font-size:16px}}
+</style></head>
 <body>
 <header><a class="brand" href="home.html"><span class="mark" aria-label="Global Business Directory logo"><svg viewBox="0 0 64 64" role="img" aria-label="Global Business Directory" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gbdGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE8A3"/><stop offset="1" stop-color="#D8AE55"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="url(#gbdGold)" stroke-width="2.8"/><path d="M6.8 32h50.4M12.5 19.5h39M12.5 44.5h39" fill="none" stroke="#E8D4A4" stroke-width="1.25" opacity=".72"/><path d="M32 6c-8 7-12 16-12 26s4 19 12 26M32 6c8 7 12 16 12 26s-4 19-12 26" fill="none" stroke="#E8D4A4" stroke-width="1.35" opacity=".8"/><path d="M43.5 22.5a14 14 0 1 0 1.2 17.2H33.5v-7h18v4.1A21 21 0 1 1 47 18.5" fill="#FFF9EF" stroke="#D8AE55" stroke-width="1.2" stroke-linejoin="round"/><circle cx="48.5" cy="15.5" r="3.2" fill="#FFE8A3"/><circle cx="54" cy="25" r="2.1" fill="#FFE8A3"/><path d="M48.5 15.5 54 25" stroke="#FFE8A3" stroke-width="1.4"/></svg></span><span>Global Business Directory</span></a><nav><a href="home.html">Home</a><a href="member.html">My Profile</a><a href="businesses.html">My Business</a><a href="notifications.html">Notifications</a></nav></header>
 <main><div class="heading"><h1>Messages</h1><p>Have private conversations with customers and business owners.</p></div><div id="notice" class="notice">Loading your messages…</div>
