@@ -317,7 +317,7 @@ async function setupPeerConnection(callData){
  peerConnection.onicecandidate=e=>{if(e.candidate)addIceSignal(e.candidate).catch(err=>console.warn("ICE signal failed",err))};
  peerConnection.onconnectionstatechange=()=>{
   const state=peerConnection?.connectionState;
-  if(state==="connected")stopDirectoryRingtone();setCallState("Connected");
+  if(state==="connected"){stopDirectoryRingtone();setCallState("Connected")}
   else if(state==="connecting")setCallState("Connecting…");
   else if(state==="failed")setCallState("Connection failed. A TURN relay may be required.");
   else if(state==="disconnected")setCallState("Connection interrupted…");
