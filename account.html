@@ -227,7 +227,13 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   }
 
   async function ensureAccountIsEnabled(user) {
-    const controlSnap = await getDoc(doc(db, "accountControls", user.uid));
+    let controlSnap;
+    try {
+      controlSnap = await getDoc(doc(db, "accountControls", user.uid));
+    } catch (error) {
+      await signOut(auth);
+      throw new Error("We could not verify this account’s access status. Please try again shortly. If this continues, contact support.");
+    }
     if (controlSnap.exists() && controlSnap.data().status === "disabled") {
       await signOut(auth);
       throw new Error("This account has been temporarily disabled by the website administrator. If you believe this is a mistake, please contact support.");
