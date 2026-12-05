@@ -108,7 +108,7 @@ function addOwnerCheck(el,uid){if(!uid)return;const add=()=>{if(el.querySelector
 
 /* Secure WebRTC calling. STUN is included; a TURN relay is recommended for reliable
    connections across restrictive mobile networks and NATs. */
-let activeCallId=null, activeCallType=null, activeCallRole=null, peerConnection=null;
+let activeCallId=null, activeCallType=null, activeCallRole=null, activeCallParticipants=[], peerConnection=null;
 let localCallStream=null, remoteCallStream=null, stopCallDoc=null, stopCallSignals=null;
 let queuedIceCandidates=[], processedSignals=new Set(), callBusy=false, incomingCallData=null;
 const callOverlay=$("gbdCallOverlay"), callTitle=$("gbdCallTitle"), callState=$("gbdCallState");
@@ -217,7 +217,7 @@ async function startLiveCall(type){
    participants:[me.uid,peer],callType:type,status:"ringing",
    createdAt:serverTimestamp()
   });
-  activeCallId=ref.id;activeCallType=type;activeCallRole="caller";
+  activeCallId=ref.id;activeCallType=type;activeCallRole="caller";activeCallParticipants=[me.uid,peer];
   callTitle.textContent=(type==="video"?"Video":"Voice")+" call";
   setCallState("Calling… waiting for the other person");
   callButtons("active");callUi(true);
@@ -240,7 +240,7 @@ async function acceptLiveCall(){
  callBusy=true;
  const data=incomingCallData,callId=activeCallId;
  try{
-  activeCallType=data.callType;activeCallRole="callee";
+  activeCallType=data.callType;activeCallRole="callee";activeCallParticipants=data.participants||[];
   await acquireCallMedia(data.callType);
   await setupPeerConnection(data);
   const offerSnap=await getDoc(doc(db,"calls",callId,"signaling","offer"));
@@ -291,7 +291,7 @@ function watchIncomingCalls(){
    if(change.type!=="added"&&change.type!=="modified")return;
    const data=change.doc.data();
    if(data.status!=="ringing"||activeCallId||callBusy)return;
-   activeCallId=change.doc.id;activeCallType=data.callType;activeCallRole="callee";incomingCallData=data;
+   activeCallId=change.doc.id;activeCallType=data.callType;activeCallRole="callee";activeCallParticipants=data.participants||[];incomingCallData=data;
    callTitle.textContent="Incoming "+(data.callType==="video"?"video":"voice")+" call";
    setCallState("Someone is calling you");callButtons("incoming");callUi(true);
   });
