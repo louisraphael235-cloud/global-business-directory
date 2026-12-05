@@ -439,13 +439,31 @@ function setupPeerPresence(conversation){
   status.style.color=online?"#31A24C":"#65676B";
  },()=>{status.textContent="Status unavailable";status.style.color="#8A8490"});
 }
-\nfunction watchIncomingCalls(){
+\nconst pendingIncomingCallIds=new Set();
+function showMissedCallAlert(data){
+ const kind=data.callType==="video"?"video":"voice";
+ notice("Missed "+kind+" call. Open Messages to call back.","");
+ if("Notification" in window&&Notification.permission==="granted"&&document.hidden){
+  try{new Notification("Missed "+kind+" call",{body:"You have a missed call in Global Business Directory."})}catch(e){}
+ }
+}
+function watchIncomingCalls(){
  onSnapshot(query(collection(db,"calls"),where("participants","array-contains",me.uid)),snap=>{
   snap.docChanges().forEach(change=>{
-   if(change.type!=="added"&&change.type!=="modified")return;
-   const data=change.doc.data();
+   const data=change.doc.data(),id=change.doc.id;
+   if(data.calleeId!==me.uid)return;
+   if(change.type==="added"){
+    if(data.status==="ringing")pendingIncomingCallIds.add(id);
+   }else if(change.type==="modified"){
+    if(data.status==="accepted"||data.status==="rejected"){
+     pendingIncomingCallIds.delete(id);
+    }else if(data.status==="ended"&&pendingIncomingCallIds.has(id)){
+     pendingIncomingCallIds.delete(id);
+     showMissedCallAlert(data);
+    }
+   }
    if(data.status!=="ringing"||data.calleeId!==me.uid||activeCallId||callBusy)return;
-   activeCallId=change.doc.id;activeCallType=data.callType;activeCallRole="callee";activeCallParticipants=data.participants||[];incomingCallData=data;
+   activeCallId=id;activeCallType=data.callType;activeCallRole="callee";activeCallParticipants=data.participants||[];incomingCallData=data;
    callTitle.textContent="Incoming "+(data.callType==="video"?"video":"voice")+" call";
    setCallState("Someone is calling you");callButtons("incoming");callUi(true);
   });
