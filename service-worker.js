@@ -49,3 +49,18 @@ self.addEventListener("fetch", event => {
     }))
   );
 });
+
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/messages.html", self.location.origin).href;
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(clientList => {
+    for (const client of clientList) {
+      if (new URL(client.url).origin === self.location.origin) {
+        if (typeof client.navigate === "function") client.navigate(target);
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(target);
+  }));
+});
