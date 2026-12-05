@@ -90,6 +90,10 @@ main{width:min(1180px,96%);margin:18px auto 40px}.heading h1{font-size:25px;colo
 </style><style id="gbd-call-action-style">.chat-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.chat-peer-name{flex:1;min-width:80px;overflow-wrap:anywhere}.chat-call-actions{display:flex;align-items:center;gap:7px;margin-left:auto}.chat-call-button{width:38px;height:38px;border:0;border-radius:50%;background:#E7F3FF;color:#1877F2;font-size:19px;font-weight:700;cursor:pointer}.chat-call-button:hover{background:#D5E7FF}.chat-call-button:focus-visible{outline:2px solid #1877F2;outline-offset:2px}@media(max-width:680px){.chat-call-actions{margin-left:auto}.chat-call-button{width:36px;height:36px}}</style></head>
 <body>
 <header><a class="brand" href="home.html"><span class="mark" aria-label="Global Business Directory logo"><svg viewBox="0 0 64 64" role="img" aria-label="Global Business Directory" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gbdGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE8A3"/><stop offset="1" stop-color="#D8AE55"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="url(#gbdGold)" stroke-width="2.8"/><path d="M6.8 32h50.4M12.5 19.5h39M12.5 44.5h39" fill="none" stroke="#E8D4A4" stroke-width="1.25" opacity=".72"/><path d="M32 6c-8 7-12 16-12 26s4 19 12 26M32 6c8 7 12 16 12 26s-4 19-12 26" fill="none" stroke="#E8D4A4" stroke-width="1.35" opacity=".8"/><path d="M43.5 22.5a14 14 0 1 0 1.2 17.2H33.5v-7h18v4.1A21 21 0 1 1 47 18.5" fill="#FFF9EF" stroke="#D8AE55" stroke-width="1.2" stroke-linejoin="round"/><circle cx="48.5" cy="15.5" r="3.2" fill="#FFE8A3"/><circle cx="54" cy="25" r="2.1" fill="#FFE8A3"/><path d="M48.5 15.5 54 25" stroke="#FFE8A3" stroke-width="1.4"/></svg></span><span>Global Business Directory</span></a><nav><a href="home.html">Home</a><a href="member.html">My Profile</a><a href="businesses.html">My Business</a><a href="notifications.html">Notifications</a></nav></header>
+<style id="gbd-live-call-ui">
+.call-overlay{position:fixed;inset:0;z-index:10050;background:rgba(14,20,34,.94);color:#fff;display:none;align-items:center;justify-content:center;padding:18px}.call-overlay.open{display:flex}.call-panel{width:min(520px,100%);background:#fff;color:#1c1e21;border-radius:18px;padding:18px;box-shadow:0 18px 60px #0005}.call-title{font-size:20px;font-weight:700;margin:0 0 6px}.call-state{color:#65676b;margin:0 0 14px}.call-video-stage{position:relative;background:#111;border-radius:14px;overflow:hidden;min-height:220px;aspect-ratio:16/9}.call-remote-video{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}.call-local-video{position:absolute;right:10px;bottom:10px;width:28%;max-height:38%;aspect-ratio:4/3;object-fit:cover;border:2px solid #fff;border-radius:10px;background:#222}.call-audio-placeholder{padding:48px 12px;text-align:center;font-size:42px;color:#1877F2}.call-controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:16px}.call-controls button{border:0;border-radius:22px;background:#1877F2;color:#fff;padding:12px 18px;font-weight:700;min-width:82px}.call-controls button.danger{background:#D93025}.call-controls button.secondary{background:#E7F3FF;color:#1877F2}.call-controls button:disabled{opacity:.5}@media(max-width:680px){.call-overlay{padding:10px}.call-panel{padding:14px}.call-video-stage{min-height:200px}}
+</style>
+<div id="gbdCallOverlay" class="call-overlay" role="dialog" aria-modal="true" aria-label="Voice or video call"><div class="call-panel"><h2 id="gbdCallTitle" class="call-title">Call</h2><p id="gbdCallState" class="call-state">Connecting…</p><div id="gbdCallVideoStage" class="call-video-stage"><div id="gbdCallAudioPlaceholder" class="call-audio-placeholder">☎</div><video id="gbdRemoteVideo" class="call-remote-video" autoplay playsinline></video><video id="gbdLocalVideo" class="call-local-video" autoplay muted playsinline></video></div><div class="call-controls"><button id="gbdAcceptCall" type="button">Accept</button><button id="gbdMuteCall" class="secondary" type="button" hidden>Mute</button><button id="gbdCameraCall" class="secondary" type="button" hidden>Camera off</button><button id="gbdRejectCall" class="danger" type="button">Reject</button><button id="gbdEndCall" class="danger" type="button" hidden>End call</button></div></div></div>
 <main><div class="heading"><h1>Messages</h1><p>Have private conversations with customers and business owners.</p></div><div id="notice" class="notice">Loading your messages…</div>
 <div class="messaging" id="messaging" hidden><aside class="inbox"><div class="inbox-head">Your conversations<input id="conversationSearch" class="inbox-search" type="search" placeholder="Search people or messages…" aria-label="Search conversations" autocomplete="off"></div><section class="followed-section" aria-label="People you follow"><h2 class="followed-title">People you follow</h2><div class="followed-list" id="followedList"><div class="followed-empty">Loading people you follow…</div></div></section><div class="conversation-list" id="conversationList"><div class="empty">No conversations yet.</div></div></aside><section class="chat"><div class="chat-head" id="chatHead"><button class="back-mobile" id="backToInbox" type="button">← Back</button>Select a conversation</div><div class="chat-messages" id="chatMessages"><div class="empty">Choose a conversation to read messages.</div></div><form class="composer" id="composer"><input id="messagePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><button id="attachPhotoButton" type="button" class="media-tool" title="Share a picture" aria-label="Share a picture" disabled>＋</button><div class="message-compose-field"><textarea id="messageText" maxlength="2000" placeholder="Write a message…" required disabled></textarea><div id="messageCharacterCount" class="hint" aria-live="polite" style="text-align:right;font-size:11px;color:var(--muted)">0 / 2,000</div></div><button id="sendButton" type="submit" disabled aria-label="Send message">➤</button><button id="recordVoiceButton" type="button" class="media-tool" title="Record a voice message" aria-label="Record a voice message" disabled>🎙</button></form></section></div>
 </main>
@@ -101,6 +105,199 @@ const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"globa
 const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 let me=null,activeId=null,activeData=null,stopInbox=null,stopMessages=null,conversations=[],followedPeople=[];
 function addOwnerCheck(el,uid){if(!uid)return;const add=()=>{if(el.querySelector&&el.querySelector(".verified-check"))return;const b=document.createElement("span");b.className="verified-check";b.textContent="✓";b.setAttribute("role","img");b.setAttribute("aria-label","Verified account");b.style.cssText="display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;vertical-align:middle;border-radius:50%;background:#1877F2;color:#fff;font:700 11px/1 Arial,sans-serif";el.appendChild(b)};if(uid==="XWHEYBX7B0TMLIAC2UPhghngLZH3"){add();return}getDoc(doc(db,"publicProfiles",uid)).then(s=>{if(s.exists()){const p=s.data();if(p.verified===true||p.isVerified===true||p.verificationStatus==="approved")add()}}).catch(()=>{})}
+
+/* Secure WebRTC calling. STUN is included; a TURN relay is recommended for reliable
+   connections across restrictive mobile networks and NATs. */
+let activeCallId=null, activeCallType=null, activeCallRole=null, peerConnection=null;
+let localCallStream=null, remoteCallStream=null, stopCallDoc=null, stopCallSignals=null;
+let queuedIceCandidates=[], processedSignals=new Set(), callBusy=false, incomingCallData=null;
+const callOverlay=$("gbdCallOverlay"), callTitle=$("gbdCallTitle"), callState=$("gbdCallState");
+const remoteVideo=$("gbdRemoteVideo"), localVideo=$("gbdLocalVideo");
+const audioPlaceholder=$("gbdCallAudioPlaceholder");
+function callUi(show){callOverlay.classList.toggle("open",!!show)}
+function callButtons(mode){
+ $("gbdAcceptCall").hidden=mode!=="incoming";
+ $("gbdRejectCall").hidden=mode!=="incoming";
+ $("gbdMuteCall").hidden=mode!=="active";
+ $("gbdCameraCall").hidden=mode!=="active"||activeCallType!=="video";
+ $("gbdEndCall").hidden=mode!=="active";
+}
+function setCallState(t){callState.textContent=t}
+function stopCallResources(){
+ if(stopCallDoc){stopCallDoc();stopCallDoc=null}
+ if(stopCallSignals){stopCallSignals();stopCallSignals=null}
+ if(peerConnection){peerConnection.ontrack=null;peerConnection.onicecandidate=null;peerConnection.close();peerConnection=null}
+ if(localCallStream){localCallStream.getTracks().forEach(t=>t.stop());localCallStream=null}
+ if(remoteCallStream){remoteCallStream.getTracks().forEach(t=>t.stop());remoteCallStream=null}
+ remoteVideo.srcObject=null;localVideo.srcObject=null;
+ queuedIceCandidates=[];processedSignals.clear();callBusy=false;
+}
+function clearCallUi(){stopCallResources();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
+async function addIceSignal(candidate){
+ if(!activeCallId||!me)return;
+ const recipient=(activeData?.participants||[]).find(uid=>uid!==me.uid) ||
+   (incomingCallData?.participants||[]).find(uid=>uid!==me.uid);
+ if(!recipient)return;
+ await addDoc(collection(db,"calls",activeCallId,"signaling"),{
+  senderId:me.uid,recipientId:recipient,kind:"ice",
+  payload:candidate.toJSON(),createdAt:serverTimestamp()
+ });
+}
+async function setupPeerConnection(callData){
+ peerConnection=new RTCPeerConnection({iceServers:[
+  {urls:"stun:stun.l.google.com:19302"},
+  {urls:"stun:stun1.l.google.com:19302"}
+ ]});
+ remoteCallStream=new MediaStream();
+ remoteVideo.srcObject=remoteCallStream;
+ peerConnection.ontrack=e=>{
+  e.streams[0]?.getTracks().forEach(track=>remoteCallStream.addTrack(track));
+  if(!e.streams.length)remoteCallStream.addTrack(e.track);
+  remoteVideo.play().catch(()=>{});
+ };
+ peerConnection.onicecandidate=e=>{if(e.candidate)addIceSignal(e.candidate).catch(err=>console.warn("ICE signal failed",err))};
+ peerConnection.onconnectionstatechange=()=>{
+  const state=peerConnection?.connectionState;
+  if(state==="connected")setCallState("Connected");
+  else if(state==="connecting")setCallState("Connecting…");
+  else if(state==="failed")setCallState("Connection failed. A TURN relay may be required.");
+  else if(state==="disconnected")setCallState("Connection interrupted…");
+ };
+ if(localCallStream)localCallStream.getTracks().forEach(track=>peerConnection.addTrack(track,localCallStream));
+ for(const candidate of queuedIceCandidates.splice(0)){
+  try{await peerConnection.addIceCandidate(new RTCIceCandidate(candidate))}catch(e){console.warn("Queued ICE candidate rejected",e)}
+ }
+}
+async function acquireCallMedia(type){
+ if(!navigator.mediaDevices?.getUserMedia)throw new Error("Microphone and camera access require a supported secure browser.");
+ localCallStream=await navigator.mediaDevices.getUserMedia({audio:true,video:type==="video"});
+ localVideo.srcObject=localCallStream;
+ localVideo.style.display=type==="video"?"block":"none";
+ audioPlaceholder.hidden=type==="video";
+}
+function watchCallSignals(callId,role){
+ if(stopCallSignals)stopCallSignals();
+ stopCallSignals=onSnapshot(collection(db,"calls",callId,"signaling"),async snap=>{
+  for(const change of snap.docChanges()){
+   if(change.type!=="added"||processedSignals.has(change.doc.id))continue;
+   processedSignals.add(change.doc.id);
+   const signal=change.doc.data();
+   if(signal.senderId===me.uid)continue;
+   try{
+    if(signal.kind==="answer"&&role==="caller"&&peerConnection&&!peerConnection.currentRemoteDescription){
+     await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
+     setCallState("Connecting…");
+    }else if(signal.kind==="ice"&&signal.payload){
+     if(peerConnection?.remoteDescription)await peerConnection.addIceCandidate(new RTCIceCandidate(signal.payload));
+     else queuedIceCandidates.push(signal.payload);
+    }
+   }catch(e){console.warn("Could not process call signal",e)}
+  }
+ },e=>{setCallState("Call signalling error: "+e.message)});
+}
+function watchCallDocument(callId){
+ if(stopCallDoc)stopCallDoc();
+ stopCallDoc=onSnapshot(doc(db,"calls",callId),snap=>{
+  if(!snap.exists()){clearCallUi();return}
+  const data=snap.data();
+  if(["rejected","ended"].includes(data.status)){
+   setCallState(data.status==="rejected"?"Call declined":"Call ended");
+   setTimeout(()=>{if(activeCallId===callId)clearCallUi()},900);
+  }else if(data.status==="accepted"&&activeCallRole==="caller")setCallState("Accepted · connecting…");
+ },e=>setCallState("Call status error: "+e.message));
+}
+async function startLiveCall(type){
+ if(callBusy||!activeId||!activeData||!me)return;
+ const peer=(activeData.participants||[]).find(uid=>uid!==me.uid);
+ if(!peer){notice("This conversation does not have another participant.","error");return}
+ callBusy=true;
+ try{
+  const ref=await addDoc(collection(db,"calls"),{
+   conversationId:activeId,callerId:me.uid,calleeId:peer,
+   participants:[me.uid,peer],callType:type,status:"ringing",
+   createdAt:serverTimestamp()
+  });
+  activeCallId=ref.id;activeCallType=type;activeCallRole="caller";
+  callTitle.textContent=(type==="video"?"Video":"Voice")+" call";
+  setCallState("Calling… waiting for the other person");
+  callButtons("active");callUi(true);
+  await acquireCallMedia(type);
+  await setupPeerConnection({callType:type});
+  watchCallDocument(ref.id);watchCallSignals(ref.id,"caller");
+  const offer=await peerConnection.createOffer();
+  await peerConnection.setLocalDescription(offer);
+  await setDoc(doc(db,"calls",ref.id,"signaling","offer"),{
+   senderId:me.uid,recipientId:peer,kind:"offer",
+   payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()
+  });
+ }catch(e){
+  if(activeCallId){updateDoc(doc(db,"calls",activeCallId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{})}
+  clearCallUi();notice("Could not start the call: "+e.message,"error");
+ }finally{callBusy=false}
+}
+async function acceptLiveCall(){
+ if(!incomingCallData||callBusy)return;
+ callBusy=true;
+ const data=incomingCallData,callId=activeCallId;
+ try{
+  activeCallType=data.callType;activeCallRole="callee";
+  await acquireCallMedia(data.callType);
+  await setupPeerConnection(data);
+  const offerSnap=await getDoc(doc(db,"calls",callId,"signaling","offer"));
+  if(!offerSnap.exists())throw new Error("The caller's offer has not arrived. Please try again.");
+  await peerConnection.setRemoteDescription(new RTCSessionDescription(offerSnap.data().payload));
+  const answer=await peerConnection.createAnswer();
+  await peerConnection.setLocalDescription(answer);
+  await setDoc(doc(db,"calls",callId,"signaling","answer"),{
+   senderId:me.uid,recipientId:data.callerId,kind:"answer",
+   payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()
+  });
+  await updateDoc(doc(db,"calls",callId),{status:"accepted",updatedAt:serverTimestamp()});
+  watchCallDocument(callId);watchCallSignals(callId,"callee");
+  callTitle.textContent=(data.callType==="video"?"Video":"Voice")+" call";
+  setCallState("Connecting…");callButtons("active");
+ }catch(e){
+  notice("Could not accept the call: "+e.message,"error");
+  updateDoc(doc(db,"calls",callId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
+  clearCallUi();
+ }finally{callBusy=false}
+}
+async function rejectLiveCall(){
+ if(!activeCallId)return;
+ const id=activeCallId;
+ try{await updateDoc(doc(db,"calls",id),{status:"rejected",updatedAt:serverTimestamp()})}catch(e){notice("Could not decline call: "+e.message,"error")}
+ clearCallUi();
+}
+async function endLiveCall(){
+ if(!activeCallId)return;
+ const id=activeCallId;
+ try{await updateDoc(doc(db,"calls",id),{status:"ended",updatedAt:serverTimestamp()})}catch(e){notice("Call ended locally; status could not sync: "+e.message,"error")}
+ clearCallUi();
+}
+$("gbdAcceptCall").addEventListener("click",acceptLiveCall);
+$("gbdRejectCall").addEventListener("click",rejectLiveCall);
+$("gbdEndCall").addEventListener("click",endLiveCall);
+$("gbdMuteCall").addEventListener("click",()=>{
+ const track=localCallStream?.getAudioTracks()[0];if(!track)return;
+ track.enabled=!track.enabled;$("gbdMuteCall").textContent=track.enabled?"Mute":"Unmute";
+});
+$("gbdCameraCall").addEventListener("click",()=>{
+ const track=localCallStream?.getVideoTracks()[0];if(!track)return;
+ track.enabled=!track.enabled;$("gbdCameraCall").textContent=track.enabled?"Camera off":"Camera on";
+});
+function watchIncomingCalls(){
+ onSnapshot(query(collection(db,"calls"),where("calleeId","==",me.uid)),snap=>{
+  snap.docChanges().forEach(change=>{
+   if(change.type!=="added"&&change.type!=="modified")return;
+   const data=change.doc.data();
+   if(data.status!=="ringing"||activeCallId||callBusy)return;
+   activeCallId=change.doc.id;activeCallType=data.callType;activeCallRole="callee";incomingCallData=data;
+   callTitle.textContent="Incoming "+(data.callType==="video"?"video":"voice")+" call";
+   setCallState("Someone is calling you");callButtons("incoming");callUi(true);
+  });
+ },e=>console.warn("Incoming call listener failed",e));
+}
+
 function notice(t,type=""){const n=$("notice");n.textContent=t;n.className="notice"+(type?" "+type:"")}
 function nameFor(c){if(c.conversationType==="member")return c.customerId===me.uid?(c.ownerName||"Member"):(c.customerName||"Member");return c.customerId===me.uid?(c.ownerName||"Business owner"):(c.customerName||"Customer")}
 function dateText(ts){try{return ts?.toDate?ts.toDate().toLocaleString(): ""}catch{return""}}
@@ -108,7 +305,7 @@ async function loadFollowedPeople(){const host=$("followedList");host.replaceChi
 function renderInbox(){const host=$("conversationList");host.replaceChildren();if(!conversations.length){const p=document.createElement("div");p.className="empty";p.textContent="No conversations yet. Find a member or business and choose Message to start one.";host.appendChild(p);const actions=document.createElement("div");actions.className="inbox-empty-actions";[["members.html","Discover members"],["index.html","Browse businesses"]].forEach(([href,label])=>{const a=document.createElement("a");a.href=href;a.textContent=label;actions.appendChild(a)});host.appendChild(actions);return}
 const term=$("conversationSearch").value.trim().toLowerCase();const visible=conversations.filter(c=>[nameFor(c),c.businessName,c.lastMessage,c.customerName,c.ownerName].some(v=>typeof v==="string"&&v.toLowerCase().includes(term)));if(!visible.length){const p=document.createElement("div");p.className="empty";p.textContent="No conversations match your search.";host.appendChild(p);const clear=document.createElement("button");clear.type="button";clear.className="inbox-clear-search";clear.textContent="Clear search";clear.addEventListener("click",()=>{$("conversationSearch").value="";renderInbox();$("conversationSearch").focus()});host.appendChild(clear);return}
 visible.sort((a,b)=>(b.lastMessageAt?.toMillis?.()||0)-(a.lastMessageAt?.toMillis?.()||0));visible.forEach(c=>{const item=document.createElement("div");item.className="conversation"+(c.id===activeId?" active":"");const title=document.createElement("strong");title.textContent=c.conversationType==="member"?nameFor(c):(c.businessName||nameFor(c));if(c.conversationType==="member")addOwnerCheck(title,c.customerId===me.uid?c.ownerId:c.customerId);else if(c.businessId)getDoc(doc(db,"businesses",c.businessId)).then(s=>{if(s.exists()&&s.data().verified===true){const b=document.createElement("span");b.className="verified-check";b.textContent="✓";b.setAttribute("role","img");b.setAttribute("aria-label","Verified business");b.style.cssText="display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;vertical-align:middle;border-radius:50%;background:#1877F2;color:#fff;font:700 11px/1 Arial,sans-serif";title.appendChild(b)}}).catch(()=>{});const who=document.createElement("small");who.textContent=c.conversationType==="member"?"Private member conversation":(c.customerId===me.uid?"To: "+(c.ownerName||"Owner"):"Customer: "+(c.customerName||"Customer"));if(c.conversationType!=="member")addOwnerCheck(who,c.customerId===me.uid?c.ownerId:c.customerId);const last=document.createElement("small");last.textContent=c.lastMessage||"Conversation started";const updated=document.createElement("small");updated.textContent=c.lastMessageAt?dateText(c.lastMessageAt):"";updated.style.fontSize="11px";updated.style.opacity=".8";item.append(title,who,last,updated);item.addEventListener("click",()=>openConversation(c.id,c));host.appendChild(item)})}
-async function openConversation(id,data){activeId=id;activeData=data;$("messaging").classList.add("chat-open");$("chatHead").innerHTML='<button class="back-mobile" id="backToInbox" type="button">← Back</button><span class="chat-peer-name">'+escapeHtml(((data.conversationType==="member")?nameFor(data):(data.businessName||nameFor(data))))+'</span><div class="chat-call-actions"><button id="voiceCallButton" class="chat-call-button" type="button" title="Voice call" aria-label="Voice call">☎</button><button id="videoCallButton" class="chat-call-button" type="button" title="Video call" aria-label="Video call">▣</button></div>';$("voiceCallButton").addEventListener("click",()=>notice("Voice calling is not connected yet. Secure call setup is still required.","error"));$("videoCallButton").addEventListener("click",()=>notice("Video calling is not connected yet. Secure call setup is still required.","error"));if(data.conversationType==="member")addOwnerCheck($("chatHead"),data.customerId===me.uid?data.ownerId:data.customerId);else if(data.businessId)getDoc(doc(db,"businesses",data.businessId)).then(s=>{if(s.exists()&&s.data().verified===true){const b=document.createElement("span");b.className="verified-check";b.textContent="✓";b.setAttribute("role","img");b.setAttribute("aria-label","Verified business");b.style.cssText="display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;vertical-align:middle;border-radius:50%;background:#1877F2;color:#fff;font:700 11px/1 Arial,sans-serif";$("chatHead").appendChild(b)}}).catch(()=>{});$("backToInbox").addEventListener("click",()=>$("messaging").classList.remove("chat-open"));$("messageText").disabled=false;$("sendButton").disabled=false;setMediaControls(true);renderInbox();if(stopMessages)stopMessages();$("chatMessages").innerHTML='<div class="empty">Loading messages…</div>';const q=query(collection(db,"conversations",id,"messages"),orderBy("createdAt","asc"));stopMessages=onSnapshot(q,snap=>{const host=$("chatMessages");host.replaceChildren();snap.forEach(d=>{const m=d.data(),bubble=document.createElement("div");bubble.className="bubble"+(m.senderId===me.uid?" mine":"");const body=document.createElement("div");const sender=document.createElement("strong");sender.textContent=m.senderId===me.uid?"You":(m.senderName||"Member");addOwnerCheck(sender,m.senderId);const messageText=document.createElement("div");messageText.className="media-caption";messageText.textContent=m.text||"";body.append(sender);if(m.mediaType==="image"&&typeof m.mediaUrl==="string"&&m.mediaUrl.startsWith("https://res.cloudinary.com/")){const img=document.createElement("img");img.className="bubble-media-image";img.src=m.mediaUrl;img.alt="Shared picture";img.loading="lazy";img.addEventListener("click",()=>window.open(m.mediaUrl,"_blank","noopener"));body.appendChild(img)}else if(m.mediaType==="audio"&&typeof m.mediaUrl==="string"&&m.mediaUrl.startsWith("https://res.cloudinary.com/")){const audio=document.createElement("audio");audio.controls=true;audio.preload="metadata";audio.src=m.mediaUrl;body.appendChild(audio);if(m.durationSeconds){const duration=document.createElement("small");duration.textContent="Voice message · "+Math.round(m.durationSeconds)+" sec";body.appendChild(duration)}}if(m.text)body.append(messageText);const time=document.createElement("small");time.textContent=(m.senderId===me.uid?"You":"")+(m.createdAt?" · "+dateText(m.createdAt):"");bubble.append(body,time);if(m.senderId===me.uid){const recipient=(activeData?.participants||[]).find(uid=>uid!==me.uid);const delivered=!!recipient&&(m.deliveredTo||[]).includes(recipient);const read=!!recipient&&(m.readBy||[]).includes(recipient);const ticks=document.createElement("span");ticks.textContent=delivered?" ✓✓":" ✓";ticks.title=read?"Read":delivered?"Delivered":"Sent";ticks.setAttribute("aria-label",ticks.title);ticks.style.cssText="font-size:12px;font-weight:bold;color:"+(read?"#1685E8":"#8A8490");time.appendChild(ticks)}host.appendChild(bubble);if(m.senderId!==me.uid){const messageRef=doc(db,"conversations",id,"messages",d.id);updateDoc(messageRef,{deliveredTo:arrayUnion(me.uid)}).then(()=>{if(document.visibilityState==="visible"&&activeId===id)return updateDoc(messageRef,{readBy:arrayUnion(me.uid)})}).catch(err=>console.warn("Could not update message receipt",err))}});host.scrollTop=host.scrollHeight;if(!snap.size){const p=document.createElement("div");p.className="empty";p.textContent="Start the conversation with a message.";host.appendChild(p)}},e=>notice("Could not load messages: "+e.message,"error"))}
+async function openConversation(id,data){activeId=id;activeData=data;$("messaging").classList.add("chat-open");$("chatHead").innerHTML='<button class="back-mobile" id="backToInbox" type="button">← Back</button><span class="chat-peer-name">'+escapeHtml(((data.conversationType==="member")?nameFor(data):(data.businessName||nameFor(data))))+'</span><div class="chat-call-actions"><button id="voiceCallButton" class="chat-call-button" type="button" title="Voice call" aria-label="Voice call">☎</button><button id="videoCallButton" class="chat-call-button" type="button" title="Video call" aria-label="Video call">▣</button></div>';$("voiceCallButton").addEventListener("click",()=>startLiveCall("voice"));$("videoCallButton").addEventListener("click",()=>startLiveCall("video"));if(data.conversationType==="member")addOwnerCheck($("chatHead"),data.customerId===me.uid?data.ownerId:data.customerId);else if(data.businessId)getDoc(doc(db,"businesses",data.businessId)).then(s=>{if(s.exists()&&s.data().verified===true){const b=document.createElement("span");b.className="verified-check";b.textContent="✓";b.setAttribute("role","img");b.setAttribute("aria-label","Verified business");b.style.cssText="display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;vertical-align:middle;border-radius:50%;background:#1877F2;color:#fff;font:700 11px/1 Arial,sans-serif";$("chatHead").appendChild(b)}}).catch(()=>{});$("backToInbox").addEventListener("click",()=>$("messaging").classList.remove("chat-open"));$("messageText").disabled=false;$("sendButton").disabled=false;setMediaControls(true);renderInbox();if(stopMessages)stopMessages();$("chatMessages").innerHTML='<div class="empty">Loading messages…</div>';const q=query(collection(db,"conversations",id,"messages"),orderBy("createdAt","asc"));stopMessages=onSnapshot(q,snap=>{const host=$("chatMessages");host.replaceChildren();snap.forEach(d=>{const m=d.data(),bubble=document.createElement("div");bubble.className="bubble"+(m.senderId===me.uid?" mine":"");const body=document.createElement("div");const sender=document.createElement("strong");sender.textContent=m.senderId===me.uid?"You":(m.senderName||"Member");addOwnerCheck(sender,m.senderId);const messageText=document.createElement("div");messageText.className="media-caption";messageText.textContent=m.text||"";body.append(sender);if(m.mediaType==="image"&&typeof m.mediaUrl==="string"&&m.mediaUrl.startsWith("https://res.cloudinary.com/")){const img=document.createElement("img");img.className="bubble-media-image";img.src=m.mediaUrl;img.alt="Shared picture";img.loading="lazy";img.addEventListener("click",()=>window.open(m.mediaUrl,"_blank","noopener"));body.appendChild(img)}else if(m.mediaType==="audio"&&typeof m.mediaUrl==="string"&&m.mediaUrl.startsWith("https://res.cloudinary.com/")){const audio=document.createElement("audio");audio.controls=true;audio.preload="metadata";audio.src=m.mediaUrl;body.appendChild(audio);if(m.durationSeconds){const duration=document.createElement("small");duration.textContent="Voice message · "+Math.round(m.durationSeconds)+" sec";body.appendChild(duration)}}if(m.text)body.append(messageText);const time=document.createElement("small");time.textContent=(m.senderId===me.uid?"You":"")+(m.createdAt?" · "+dateText(m.createdAt):"");bubble.append(body,time);if(m.senderId===me.uid){const recipient=(activeData?.participants||[]).find(uid=>uid!==me.uid);const delivered=!!recipient&&(m.deliveredTo||[]).includes(recipient);const read=!!recipient&&(m.readBy||[]).includes(recipient);const ticks=document.createElement("span");ticks.textContent=delivered?" ✓✓":" ✓";ticks.title=read?"Read":delivered?"Delivered":"Sent";ticks.setAttribute("aria-label",ticks.title);ticks.style.cssText="font-size:12px;font-weight:bold;color:"+(read?"#1685E8":"#8A8490");time.appendChild(ticks)}host.appendChild(bubble);if(m.senderId!==me.uid){const messageRef=doc(db,"conversations",id,"messages",d.id);updateDoc(messageRef,{deliveredTo:arrayUnion(me.uid)}).then(()=>{if(document.visibilityState==="visible"&&activeId===id)return updateDoc(messageRef,{readBy:arrayUnion(me.uid)})}).catch(err=>console.warn("Could not update message receipt",err))}});host.scrollTop=host.scrollHeight;if(!snap.size){const p=document.createElement("div");p.className="empty";p.textContent="Start the conversation with a message.";host.appendChild(p)}},e=>notice("Could not load messages: "+e.message,"error"))}
 function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function startForBusiness(id){const snap=await getDoc(doc(db,"businesses",id));if(!snap.exists()||snap.data().status!=="approved")throw new Error("This business is not available for messaging.");const b=snap.data();if(b.ownerId===me.uid)throw new Error("You cannot start a customer conversation with your own business.");if(!b.ownerId)throw new Error("This business does not have an available owner account.");const userSnap=await getDoc(doc(db,"users",me.uid)),customerName=userSnap.data()?.displayName||me.displayName||me.email?.split("@")[0]||"Customer";const ownerSnap=await getDoc(doc(db,"users",b.ownerId)),ownerName=ownerSnap.data()?.displayName||"Business owner";const conversationId=id;const ref=doc(db,"conversations",conversationId+"_"+me.uid);const existing=await getDoc(ref);if(!existing.exists()){const data={businessId:conversationId,businessName:b.businessName||"Business",customerId:me.uid,customerName,ownerId:b.ownerId,ownerName,participants:[me.uid,b.ownerId],lastMessage:"",createdAt:serverTimestamp(),lastMessageAt:serverTimestamp()};await setDoc(ref,data);return{id:ref.id,...data,businessName:data.businessName,customerId:me.uid,ownerId:b.ownerId,customerName,ownerName}}return{id:ref.id,...existing.data()}}
 async function startForMember(id){if(!id||id===me.uid)throw new Error("You cannot message your own profile.");const targetSnap=await getDoc(doc(db,"publicProfiles",id));if(!targetSnap.exists())throw new Error("This member profile is not available.");const target=targetSnap.data();const meSnap=await getDoc(doc(db,"users",me.uid));const customerName=meSnap.data()?.displayName||me.displayName||"Member";const ownerName=target.displayName||"Member";const participants=[me.uid,id].sort();const ref=doc(db,"conversations","member_"+participants.join("_"));const existingSnap=await getDocs(query(collection(db,"conversations"),where("participants","array-contains",me.uid)));const existing=existingSnap.docs.find(d=>d.id===ref.id);if(existing)return{id:ref.id,...existing.data()};const data={conversationType:"member",businessId:"",businessName:ownerName,customerId:me.uid,customerName,ownerId:id,ownerName,participants,lastMessage:"",createdAt:serverTimestamp(),lastMessageAt:serverTimestamp()};await setDoc(ref,data);return{id:ref.id,...data}}
@@ -159,7 +356,7 @@ voiceButton.addEventListener("click",async()=>{
  }catch(e){stopVoiceTracks();notice("Microphone access was not available: "+e.message,"error")}
 });
 
-onAuthStateChanged(auth,async user=>{if(!user){location.replace("account.html");return}document.body.dataset.authenticated="true";me=user;$("messaging").hidden=false;try{await loadFollowedPeople();if(stopInbox)stopInbox();const q=query(collection(db,"conversations"),where("participants","array-contains",me.uid));stopInbox=onSnapshot(q,snap=>{conversations=snap.docs.map(d=>({id:d.id,...d.data()}));renderInbox();if(!activeId&&idFromParam){const found=conversations.find(c=>c.businessId===idFromParam);if(found)openConversation(found.id,found)}if(!activeId&&memberIdFromParam){const found=conversations.find(c=>c.conversationType==="member"&&c.participants?.includes(memberIdFromParam));if(found)openConversation(found.id,found)}},e=>notice("Messages are not ready yet. Firestore messaging permissions may need to be added. "+e.message,"error"));if(idFromParam){const c=await startForBusiness(idFromParam);await openConversation(c.id,c)}else if(memberIdFromParam){const c=await startForMember(memberIdFromParam);await openConversation(c.id,c)}else notice("Your private inbox is ready.","success")}catch(e){notice("Could not open this conversation: "+e.message,"error")}});
+onAuthStateChanged(auth,async user=>{if(!user){location.replace("account.html");return}document.body.dataset.authenticated="true";me=user;$("messaging").hidden=false;watchIncomingCalls();try{await loadFollowedPeople();if(stopInbox)stopInbox();const q=query(collection(db,"conversations"),where("participants","array-contains",me.uid));stopInbox=onSnapshot(q,snap=>{conversations=snap.docs.map(d=>({id:d.id,...d.data()}));renderInbox();if(!activeId&&idFromParam){const found=conversations.find(c=>c.businessId===idFromParam);if(found)openConversation(found.id,found)}if(!activeId&&memberIdFromParam){const found=conversations.find(c=>c.conversationType==="member"&&c.participants?.includes(memberIdFromParam));if(found)openConversation(found.id,found)}},e=>notice("Messages are not ready yet. Firestore messaging permissions may need to be added. "+e.message,"error"));if(idFromParam){const c=await startForBusiness(idFromParam);await openConversation(c.id,c)}else if(memberIdFromParam){const c=await startForMember(memberIdFromParam);await openConversation(c.id,c)}else notice("Your private inbox is ready.","success")}catch(e){notice("Could not open this conversation: "+e.message,"error")}});
 </script><script id="gbd-unified-mobile-navigation-script">(()=>{const links=[{href:"home.html",label:"Home",icon:"⌂",match:["home.html"]},{href:"members.html",label:"Discover",icon:"◎",match:["members.html","public-member.html","member-connections.html"]},{href:"businesses.html",label:"Directory",icon:"▦",match:["businesses.html","business.html","business-guide.html"]},{href:"notifications.html",label:"Alerts",icon:"♧",match:["notifications.html"]},{href:"messages.html",label:"Messages",icon:"✉",match:["messages.html"]},{href:"member.html",label:"Profile",icon:"●",match:["member.html"]},{href:"settings.html",label:"Settings",icon:"⚙",match:["settings.html"]}];const nav=document.createElement("nav");nav.className="gbd-mobile-nav";nav.setAttribute("aria-label","Main navigation");const page=location.pathname.split("/").pop()||"index.html";links.forEach(item=>{const a=document.createElement("a");a.href=item.href;const icon=document.createElement("span");icon.className="gbd-nav-icon";icon.setAttribute("aria-hidden","true");icon.textContent=item.icon;const label=document.createElement("span");label.textContent=item.label;a.append(icon,label);if(item.match.includes(page))a.setAttribute("aria-current","page");nav.append(a)});document.body.append(nav)})();</script><script id="gbd-shared-theme-init">(()=>{try{const theme=localStorage.getItem("gbd-theme")==="dark"?"dark":"light";document.body.dataset.theme=theme;window.addEventListener("storage",e=>{if(e.key==="gbd-theme")document.body.dataset.theme=e.newValue==="dark"?"dark":"light"});}catch(e){document.body.dataset.theme="light"}})();</script>
 <script id="gbd-private-page-bfcache-guard">(()=>{window.addEventListener("pagehide",()=>{document.body.dataset.authenticated="false";document.body.style.visibility="hidden"});window.addEventListener("pageshow",event=>{if(event.persisted)location.reload()})})();</script>
 </body></html>
