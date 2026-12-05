@@ -286,7 +286,7 @@ $("gbdCameraCall").addEventListener("click",()=>{
  track.enabled=!track.enabled;$("gbdCameraCall").textContent=track.enabled?"Camera off":"Camera on";
 });
 function watchIncomingCalls(){
- onSnapshot(query(collection(db,"calls"),where("calleeId","==",me.uid)),snap=>{
+ onSnapshot(query(collection(db,"calls"),where("participants","array-contains",me.uid)),snap=>{
   snap.docChanges().forEach(change=>{
    if(change.type!=="added"&&change.type!=="modified")return;
    const data=change.doc.data();
