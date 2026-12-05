@@ -528,6 +528,7 @@ $("enableMessageNotifications")?.addEventListener("click",async()=>{
  updateNotificationPermissionUI();
 });
 updateNotificationPermissionUI();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/service-worker.js").catch(e=>console.warn("Notification service worker registration failed",e));
 function notifyForIncomingConversation(conversation){
  if(!conversation||(conversation.id===activeId&&!document.hidden))return;
  if((conversation.mutedBy||[]).includes(me.uid))return;
@@ -627,7 +628,10 @@ function showMissedCallAlert(data,id){
  try{localStorage.setItem("gbd-missed-call-"+id,"1")}catch{}
  notice("Missed "+kind+" call. Open the conversation in Messages to call back.","");
  if("Notification" in window&&Notification.permission==="granted"&&document.hidden){
-  try{new Notification("Missed "+kind+" call",{body:"You have a missed call in Global Business Directory."})}catch(e){}
+  const title="Missed "+kind+" call";
+  const body="You have a missed call in Global Business Directory.";
+  if("serviceWorker" in navigator)navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,tag:"gbd-missed-"+id,data:{url:"/messages.html"}})).catch(e=>console.warn("Missed call notification unavailable",e));
+  else try{new Notification(title,{body})}catch(e){}
  }
 }
 function watchIncomingCalls(){
