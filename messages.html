@@ -227,6 +227,11 @@ html.gbd-call-open,body.gbd-call-open{overflow:hidden!important}
 @media(min-width:760px){.call-panel{max-width:980px;min-height:0;height:min(900px,100dvh);padding:35px 40px}.call-video-stage{max-height:58vh}}
 @media(max-width:680px){.call-panel{padding:calc(24px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px))}.call-avatar{width:104px;height:104px;margin:24px auto 14px}.call-video-stage{border-radius:18px;max-height:50vh}.call-controls{gap:22px}.call-controls button{width:58px;height:58px;min-width:58px}.call-controls button:after{transform:translateY(44px)}}
 </style>
+<style id="gbd-round-caller-avatar">
+.call-audio-placeholder.has-caller-avatar:before{display:none!important}
+.gbd-caller-avatar{width:clamp(160px,38vw,270px);aspect-ratio:1;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#1877F2;color:#fff;font:700 clamp(54px,13vw,92px)/1 Arial,sans-serif;box-shadow:0 0 0 18px #1877f21a,0 0 0 42px #1877f20c}
+.gbd-caller-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+</style>
 <div id="gbdCallOverlay" class="call-overlay" role="dialog" aria-modal="true" aria-label="Voice or video call"><div class="call-panel"><div class="call-top"><h2 id="gbdCallTitle" class="call-title">Call</h2><p id="gbdCallState" class="call-state">Connecting…</p><div id="gbdCallAvatar" class="call-avatar" aria-hidden="true">☎</div></div><div id="gbdCallVideoStage" class="call-video-stage"><div id="gbdCallAudioPlaceholder" class="call-audio-placeholder"></div><video id="gbdRemoteVideo" class="call-remote-video" autoplay playsinline></video><video id="gbdLocalVideo" class="call-local-video" autoplay muted playsinline></video></div><div class="call-controls"><button id="gbdAcceptCall" type="button" title="Accept call" aria-label="Accept call">✓</button><button id="gbdMuteCall" class="secondary" type="button" title="Mute microphone" aria-label="Mute microphone" hidden>🎙</button><button id="gbdSpeakerCall" class="secondary" type="button" title="Turn speaker off" aria-label="Turn speaker off" hidden>🔊</button><button id="gbdCameraCall" class="secondary" type="button" title="Turn camera off" aria-label="Turn camera off" hidden>▣</button><button id="gbdRejectCall" class="danger" type="button" title="Decline call" aria-label="Decline call">✕</button><button id="gbdEndCall" class="danger" type="button" title="End call" aria-label="End call" hidden>☎</button></div></div></div></div>
 <main><div class="heading"><h1>Messages</h1><p>Have private conversations with customers and business owners.</p></div><div id="notice" class="notice">Loading your messages…</div>
 <div class="messaging" id="messaging" hidden><aside class="inbox"><div class="inbox-head">Your conversations<button id="openSavedMessages" class="saved-messages-button" type="button">☆ Saved messages</button><button id="toggleArchivedConversations" class="saved-messages-button" type="button">▣ Show archived</button><button id="enableMessageNotifications" type="button" class="inbox-notification-toggle">Enable notifications</button><small id="messageNotificationStatus" class="inbox-notification-status" aria-live="polite"></small><input id="conversationSearch" class="inbox-search" type="search" placeholder="Search people or messages…" aria-label="Search conversations" autocomplete="off"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0"><div id="inboxFilterTabs" role="group" aria-label="Filter conversations" style="display:flex;gap:6px;flex-wrap:wrap;margin:0"><button type="button" data-inbox-filter="all" aria-pressed="true">All</button><button type="button" data-inbox-filter="unread" aria-pressed="false">Unread</button><button type="button" data-inbox-filter="pinned" aria-pressed="false">Pinned</button><button type="button" data-inbox-filter="drafts" aria-pressed="false">Drafts</button></div><button id="markAllReadButton" type="button" aria-label="Mark all inbox conversations as read" style="border:1px solid #D8E1EC;border-radius:18px;background:#fff;color:#1877F2;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer">Mark all read</button><button id="inboxSortToggle" type="button" aria-label="Change conversation sorting" style="border:1px solid #D8E1EC;border-radius:18px;background:#fff;color:#475467;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer">Sort: Recent</button></div></div><section class="followed-section" aria-label="People you follow"><h2 class="followed-title">People you follow</h2><div class="followed-list" id="followedList"><div class="followed-empty">Loading people you follow…</div></div></section><div class="conversation-list" id="conversationList"><div class="empty">No conversations yet.</div></div></aside><section class="chat"><div class="chat-head" id="chatHead"><button class="back-mobile" id="backToInbox" type="button">← Back</button>Select a conversation</div><div class="bulk-message-bar" id="bulkMessageBar" aria-live="polite"></div><div class="chat-messages" id="chatMessages"><div class="empty">Choose a conversation to read messages.</div></div><button id="scrollLatestButton" class="gbd-scroll-latest" type="button" aria-label="Jump to latest messages">↓ Latest messages</button><form class="composer" id="composer"><input id="messagePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><button id="attachPhotoButton" type="button" class="media-tool" title="Share a picture" aria-label="Share a picture" disabled>＋</button><button id="emojiPickerToggle" type="button" class="media-tool" title="Choose an emoji" aria-label="Choose an emoji" aria-expanded="false" disabled>☺</button><div class="message-compose-field"><textarea id="messageText" maxlength="2000" placeholder="Write a message…" required disabled></textarea><div id="messageCharacterCount" class="hint" aria-live="polite" style="text-align:right;font-size:11px;color:var(--muted)">0 / 2,000</div><div id="draftSaveStatus" aria-live="polite" style="font-size:10px;color:#1685E8;text-align:right;min-height:13px"></div></div><button id="enterModeButton" type="button" class="media-tool" style="font-size:10px;white-space:nowrap;padding:5px 7px" title="Change what Enter does">Enter: Send</button><button id="sendButton" type="submit" disabled aria-label="Send message">➤</button><button id="recordVoiceButton" type="button" class="media-tool" title="Record a voice message" aria-label="Record a voice message" disabled>🎙</button></form></section></div>
@@ -283,7 +288,44 @@ let localCallStream=null, remoteCallStream=null, stopCallDoc=null, stopCallSigna
 let queuedIceCandidates=[], processedSignals=new Set(), callBusy=false, incomingCallData=null;
 const callOverlay=$("gbdCallOverlay"), callTitle=$("gbdCallTitle"), callState=$("gbdCallState");
 const remoteVideo=$("gbdRemoteVideo"), localVideo=$("gbdLocalVideo");
+
 const audioPlaceholder=$("gbdCallAudioPlaceholder");
+async function setCallAvatar(uid,fallbackName){
+ if(!audioPlaceholder)return;
+ audioPlaceholder.classList.add("has-caller-avatar");
+ const avatar=document.createElement("div");
+ avatar.className="gbd-caller-avatar";
+ avatar.textContent="👤";
+ audioPlaceholder.replaceChildren(avatar);
+ if(!uid)return;
+ try{
+  const snap=await getDoc(doc(db,"publicProfiles",uid));
+  if(!snap.exists())return;
+  const profile=snap.data()||{};
+  const name=String(profile.displayName||profile.fullName||profile.name||profile.username||fallbackName||"Caller").trim();
+  const photo=profile.profilePhoto||profile.photoURL||profile.avatarUrl||profile.photoUrl;
+  if(name){
+   const callKind=activeCallType==="video"?"Video":"Voice";
+   callTitle.textContent=(activeCallRole==="callee"?"Incoming ":"")+callKind+" call · "+name;
+  }
+  if(typeof photo==="string"&&/^https:\/\//i.test(photo)){
+   const img=document.createElement("img");img.src=photo;img.alt=name+" profile picture";img.referrerPolicy="no-referrer";
+   img.onerror=()=>{img.remove();avatar.textContent="👤"};
+   avatar.replaceChildren(img);
+  }else avatar.textContent=(name.charAt(0)||"👤").toUpperCase();
+ }catch(e){console.warn("Caller profile unavailable",e)}
+}
+async function notifyIncomingCall(data,id){
+ if(!document.hidden||!("Notification" in window)||Notification.permission!=="granted")return;
+ const kind=data.callType==="video"?"video":"voice";
+ try{
+  if("serviceWorker" in navigator){
+   const registration=await navigator.serviceWorker.ready;
+   await registration.showNotification("Incoming "+kind+" call",{body:"Someone is calling you on Global Business Directory.",tag:"gbd-call-"+id,renotify:true,requireInteraction:true,data:{url:"/messages.html",callId:id}});
+  }else new Notification("Incoming "+kind+" call",{body:"Someone is calling you on Global Business Directory."});
+ }catch(e){console.warn("Incoming call notification unavailable",e)}
+}
+
 function callUi(show){callOverlay.dataset.callType=activeCallType||"";callOverlay.classList.toggle("open",!!show);document.documentElement.classList.toggle("gbd-call-open",!!show);document.body.classList.toggle("gbd-call-open",!!show)}
 function callButtons(mode){
  $("gbdAcceptCall").hidden=mode!=="incoming";
@@ -303,7 +345,7 @@ function stopCallResources(){
  remoteVideo.srcObject=null;remoteVideo.muted=false;localVideo.srcObject=null;
  queuedIceCandidates=[];processedSignals.clear();callBusy=false;
 }
-function clearCallUi(){stopDirectoryRingtone();stopCallResources();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
+function clearCallUi(){stopDirectoryRingtone();stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
 async function addIceSignal(candidate){
  if(!activeCallId||!me)return;
  const recipient=(activeData?.participants||[]).find(uid=>uid!==me.uid) ||
@@ -390,6 +432,7 @@ async function startLiveCall(type){
   });
   activeCallId=ref.id;activeCallType=type;activeCallRole="caller";activeCallParticipants=[me.uid,peer];
   callTitle.textContent=(type==="video"?"Video":"Voice")+" call";
+  setCallAvatar(peer,"Contact");
   setCallState("Calling… waiting for the other person");
   callButtons("active");callUi(true);
   await acquireCallMedia(type);
@@ -481,7 +524,7 @@ function updateNotificationPermissionUI(){
 }
 $("enableMessageNotifications")?.addEventListener("click",async()=>{
  if(!("Notification" in window)){updateNotificationPermissionUI();return}
- try{await Notification.requestPermission()}catch(e){console.warn("Notification permission request failed",e)}
+ try{if("serviceWorker" in navigator)await navigator.serviceWorker.register("/service-worker.js");await Notification.requestPermission()}catch(e){console.warn("Notification permission or service worker setup failed",e)}
  updateNotificationPermissionUI();
 });
 updateNotificationPermissionUI();
@@ -609,6 +652,8 @@ function watchIncomingCalls(){
    if(data.status!=="ringing"||data.calleeId!==me.uid||activeCallId||callBusy)return;
    activeCallId=id;activeCallType=data.callType;activeCallRole="callee";activeCallParticipants=data.participants||[];incomingCallData=data;
    callTitle.textContent="Incoming "+(data.callType==="video"?"video":"voice")+" call";
+   setCallAvatar(data.callerId,"Caller");
+   notifyIncomingCall(data,id);
    setCallState("Someone is calling you");callButtons("incoming");callUi(true);
   });
  },e=>console.warn("Incoming call listener failed",e));
