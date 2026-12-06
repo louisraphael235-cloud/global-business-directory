@@ -1,4 +1,4 @@
-const CACHE_NAME = "gbd-shell-v2";
+const CACHE_NAME = "gbd-shell-v3";
 const APP_SHELL = ["/", "/index.html", "/manifest.json", "/favicon.svg", "/gbd-app-icon.svg"];
 
 self.addEventListener("install", event => {
@@ -50,6 +50,33 @@ self.addEventListener("fetch", event => {
   );
 });
 
+
+self.addEventListener("push", event => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = { title: "Global Business Directory", body: "You have a new notification." };
+  }
+
+  const isCall = payload.type === "incoming-call";
+  const title = payload.title || (isCall ? "Incoming call" : "Global Business Directory");
+  const options = {
+    body: payload.body || (isCall ? "Someone is calling you." : "You have a new notification."),
+    icon: "/gbd-app-icon.svg",
+    badge: "/favicon.svg",
+    tag: isCall ? "gbd-call-" + (payload.callId || Date.now()) : "gbd-notification",
+    renotify: isCall,
+    requireInteraction: isCall,
+    data: {
+      url: payload.url || "/messages.html",
+      callId: payload.callId || "",
+      type: payload.type || ""
+    }
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
 
 self.addEventListener("notificationclick", event => {
   event.notification.close();
