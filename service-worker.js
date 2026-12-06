@@ -1,10 +1,8 @@
-const CACHE_NAME = "gbd-shell-v5";
-const APP_SHELL = ["/", "/index.html", "/manifest.json", "/favicon.svg", "/gbd-app-icon.svg"];
+const CACHE_NAME = "gbd-shell-v6";
+const APP_SHELL = ["/manifest.json", "/favicon.svg", "/gbd-app-icon.svg"];
 
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL))
-  );
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
   self.skipWaiting();
 });
 
@@ -23,73 +21,26 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  // The private admin app has its own worker and cache scope. Never intercept its routes.
   if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return;
 
+  // Never cache HTML pages: private pages must always re-check Firebase sign-in.
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).then(response => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-        }
-        return response;
-      }).catch(() =>
-        caches.match(request).then(cached => cached || caches.match("/index.html"))
-      )
+      fetch(request).catch(() => new Response(
+        "You are offline. Reconnect to the internet and sign in to Global Business Directory.",
+        { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } }
+      ))
     );
     return;
   }
 
   event.respondWith(
     caches.match(request).then(cached => cached || fetch(request).then(response => {
-      if (response.ok) {
+      if (response.ok && response.type === "basic") {
         const copy = response.clone();
         caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
       }
       return response;
     }))
   );
-});
-
-
-self.addEventListener("push", event => {
-  let payload = {};
-  try {
-    payload = event.data ? event.data.json() : {};
-  } catch {
-    payload = { title: "Global Business Directory", body: "You have a new notification." };
-  }
-
-  const isCall = payload.type === "incoming-call";
-  const title = payload.title || (isCall ? "Incoming call" : "Global Business Directory");
-  const options = {
-    body: payload.body || (isCall ? "Someone is calling you." : "You have a new notification."),
-    icon: "/gbd-app-icon.svg",
-    badge: "/favicon.svg",
-    tag: isCall ? "gbd-call-" + (payload.callId || Date.now()) : "gbd-notification",
-    renotify: isCall,
-    requireInteraction: isCall,
-    data: {
-      url: payload.url || "/messages.html",
-      callId: payload.callId || "",
-      type: payload.type || ""
-    }
-  };
-
-  event.waitUntil(self.registration.showNotification(title, options));
-});
-
-self.addEventListener("notificationclick", event => {
-  event.notification.close();
-  const target = new URL(event.notification.data?.url || "/messages.html", self.location.origin).href;
-  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(clientList => {
-    for (const client of clientList) {
-      if (new URL(client.url).origin === self.location.origin) {
-        if (typeof client.navigate === "function") client.navigate(target);
-        return client.focus();
-      }
-    }
-    return self.clients.openWindow(target);
-  }));
 });
