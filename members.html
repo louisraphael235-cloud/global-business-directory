@@ -26,4 +26,7 @@ body[data-theme="light"] :where(header,.topbar,.gbd-mobile-nav,.inbox-head,.chat
 body[data-theme="light"] :where(input,textarea,select){background:#FFFFFF!important;color:#1C1E21!important;border-color:#CCD0D5!important}
 body[data-theme="light"] a{color:inherit}
 body[data-theme="light"] :where(.muted,.hint,.desc,.sub,.meta,.post-date,small){color:#65676B}
-</style></body></html>
+</style><!-- GBD MOBILE BRAND/NAV CONSISTENCY -->
+<style id="gbd-mobile-purple-navigation-fix">@media(max-width:680px){.gbd-mobile-nav a{color:#70677B!important}.gbd-mobile-nav a[aria-current="page"]{color:#49365F!important}.gbd-mobile-nav{background:#fff!important;border-top:1px solid #E9E1D5!important}.gbd-mobile-nav a:focus-visible{outline-color:#D8AE55!important}}</style>
+<script id="gbd-five-item-navigation-fix">(()=>{const nav=document.querySelector(".gbd-mobile-nav");if(!nav)return;for(const a of [...nav.querySelectorAll("a")]){const label=(a.innerText||"").trim().toLowerCase();if(label==="directory"||label==="alerts")a.remove()}const links=[...nav.querySelectorAll("a")];if(!links.some(a=>(a.innerText||"").trim().toLowerCase()==="create")){const a=document.createElement("a");a.href="home.html#postText";a.setAttribute("aria-label","Create a post");const i=document.createElement("span");i.className="gbd-nav-icon";i.textContent="+";i.setAttribute("aria-hidden","true");const l=document.createElement("span");l.textContent="Create";a.append(i,l);nav.insertBefore(a,links.find(x=>(x.innerText||"").trim().toLowerCase()==="messages")||null)}})();</script>
+</body></html>
