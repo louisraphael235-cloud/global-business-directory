@@ -105,9 +105,10 @@ html.gbd-call-open,body.gbd-call-open{overflow:hidden!important}
 .call-controls button{width:66px!important;height:66px!important;min-width:66px!important}
 /* WhatsApp-style video call: self preview while ringing, remote video full-screen after answer. */
 .call-overlay[data-call-type="video"] .call-video-stage{background:#111!important}
-.call-overlay[data-call-type="video"] .call-audio-placeholder{display:none!important}
 .call-overlay[data-call-type="video"] .call-remote-video{display:none!important}
-.call-overlay[data-call-type="video"] .call-local-video{display:block!important;position:absolute!important;inset:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-height:none!important;aspect-ratio:auto!important;object-fit:cover!important;border:0!important;border-radius:0!important;z-index:2!important}
+.call-overlay[data-call-type="video"] .call-local-video{display:none!important}
+.call-overlay[data-call-type="video"].video-call-preview-ready .call-audio-placeholder,.call-overlay[data-call-type="video"].video-call-connected .call-audio-placeholder{display:none!important}
+.call-overlay[data-call-type="video"].video-call-preview-ready .call-local-video{display:block!important;position:absolute!important;inset:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-height:none!important;aspect-ratio:auto!important;object-fit:cover!important;border:0!important;border-radius:0!important;z-index:2!important}
 .call-overlay[data-call-type="video"].video-call-connected .call-remote-video{display:block!important;z-index:1!important}
 .call-overlay[data-call-type="video"].video-call-connected .call-local-video{inset:auto!important;top:calc(16px + env(safe-area-inset-top,0px))!important;right:16px!important;bottom:auto!important;width:clamp(105px,25vw,190px)!important;height:auto!important;max-height:30%!important;aspect-ratio:4/3!important;object-fit:cover!important;border:2px solid #fff!important;border-radius:15px!important;z-index:4!important;box-shadow:0 3px 14px #0006!important}
 .call-overlay[data-call-type="video"] #gbdSwitchCameraCall{background:#1877F2!important;color:#fff!important}
@@ -348,7 +349,7 @@ async function notifyIncomingCall(data,id){
  }catch(e){console.warn("Incoming call notification unavailable",e)}
 }
 
-function callUi(show){callOverlay.dataset.callType=activeCallType||"";callOverlay.classList.toggle("open",!!show);document.documentElement.classList.toggle("gbd-call-open",!!show);document.body.classList.toggle("gbd-call-open",!!show)}
+function callUi(show){callOverlay.dataset.callType=activeCallType||"";if(!show)callOverlay.classList.remove("video-call-connected","video-call-preview-ready");callOverlay.classList.toggle("open",!!show);document.documentElement.classList.toggle("gbd-call-open",!!show);document.body.classList.toggle("gbd-call-open",!!show)}
 function callButtons(mode){
  $("gbdAcceptCall").hidden=mode!=="incoming";
  $("gbdRejectCall").hidden=mode!=="incoming";
@@ -368,7 +369,7 @@ function stopCallResources(){
  remoteVideo.srcObject=null;remoteVideo.muted=false;localVideo.srcObject=null;
  queuedIceCandidates=[];processedSignals.clear();callBusy=false;
 }
-function clearCallUi(){stopDirectoryRingtone();callOverlay.classList.remove("video-call-connected");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
+function clearCallUi(){stopDirectoryRingtone();callOverlay.classList.remove("video-call-connected","video-call-preview-ready");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
 async function addIceSignal(candidate){
  if(!activeCallId||!me)return;
  const recipient=(activeData?.participants||[]).find(uid=>uid!==me.uid) ||
@@ -407,11 +408,11 @@ async function setupPeerConnection(callData){
 async function acquireCallMedia(type){
  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Microphone and camera access require a supported secure browser.");
  currentCameraFacing="environment";
- localCallStream=await navigator.mediaDevices.getUserMedia({audio:true,video:type?{facingMode:{ideal:"environment"}}:false});
+ localCallStream=await navigator.mediaDevices.getUserMedia({audio:true,video:type==="video"?{facingMode:{ideal:"environment"}}:false});
  localVideo.srcObject=localCallStream;
  localVideo.style.display=type==="video"?"block":"none";
- audioPlaceholder.hidden=type==="video";
- if(type==="video")localVideo.play().catch(()=>{});
+ audioPlaceholder.hidden=false;
+ if(type==="video"){callOverlay.classList.add("video-call-preview-ready");localVideo.play().catch(()=>{})}
 }
 async function switchLiveCallCamera(){
  if(activeCallType!=="video"||!localCallStream||!peerConnection)return;
@@ -458,6 +459,7 @@ function watchCallDocument(callId){
   if(!snap.exists()){clearCallUi();return}
   const data=snap.data();
   if(["rejected","ended"].includes(data.status)){
+   stopDirectoryRingtone();
    setCallState(data.status==="rejected"?"Call declined":"Call ended");
    setTimeout(()=>{if(activeCallId===callId)clearCallUi()},900);
   }else if(data.status==="accepted"&&activeCallRole==="caller"){stopDirectoryRingtone();setCallState("Accepted · connecting…");}
@@ -467,13 +469,13 @@ async function startLiveCall(type){
  if(callBusy||!activeId||!activeData||!me)return;
  const peer=(activeData.participants||[]).find(uid=>uid!==me.uid);
  if(!peer){notice("This conversation does not have another participant.","error");return}
+ playDirectoryTone(type,true);
  let peerPresence="unknown";
  try{
   const peerSnap=await getDoc(doc(db,"users",peer));
   if(peerSnap.exists())peerPresence=peerSnap.data()?.presence?.state||"offline";
  }catch(e){console.warn("Contact presence unavailable",e)}
  callBusy=true;
- playDirectoryTone(type,true);
  try{
   const ref=await addDoc(collection(db,"calls"),{
    conversationId:activeId,callerId:me.uid,calleeId:peer,
