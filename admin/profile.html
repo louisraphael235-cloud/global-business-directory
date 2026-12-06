@@ -11,9 +11,10 @@
 </section></main><footer>© 2026 Global Business Directory · Authorized administrator only</footer>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import{getAuth,onAuthStateChanged,updateProfile,sendPasswordResetEmail,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import{getAuth,onAuthStateChanged,updateProfile,sendPasswordResetEmail,setPersistence,browserLocalPersistence,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 const cfg={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
 const ADMIN_UID="XWHEYBX7B0TMLIAC2UPhghngLZH3",adminApp=initializeApp(cfg,"GBD_ADMIN"),auth=getAuth(adminApp),notice=document.getElementById("notice"),panel=document.getElementById("panel"),nameInput=document.getElementById("displayName"),emailInput=document.getElementById("email");
+try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Admin local persistence unavailable; using Firebase default.",error)}
 try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Admin local persistence unavailable; using Firebase default.",error)}
 function message(t,type=""){notice.textContent=t;notice.className="notice"+(type?" "+type:"")}
 onAuthStateChanged(auth,user=>{if(!user){panel.hidden=true;message("Please sign in with your administrator account. Redirecting to sign in…");setTimeout(()=>location.href="/admin/login.html?returnTo=/admin/profile.html",1000);return}if(user.uid!==ADMIN_UID){panel.hidden=true;message("Access denied. This account is not authorized.","error");return}panel.hidden=false;nameInput.value=user.displayName||"";emailInput.value=user.email||"";message("Administrator access confirmed.")});
