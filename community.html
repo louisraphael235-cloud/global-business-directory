@@ -12,11 +12,11 @@
 <section class="panel" id="composer" hidden><h2 style="margin:0 0 10px">Create a post</h2><textarea id="postText" maxlength="2000" placeholder="What would you like to share? (Up to 2,000 characters)"></textarea><p class="small">You can publish text on its own or attach one JPG, PNG or WebP photo (maximum 5 MB).</p><input id="postPhoto" type="file" accept="image/jpeg,image/png,image/webp"><div class="row" style="margin-top:12px"><span class="small" id="counter">0 / 2000</span><button class="btn" id="publish" type="button">Publish post</button></div></section>
 <h2>Community posts</h2><div id="feed"><div class="status">Loading posts…</div></div></main>
 <script type="module">
-import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,collection,addDoc,query,where,orderBy,limit,getDocs,deleteDoc,doc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const config={apiKey:"AIzaSyBdPWgxqj_U-POd6G6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
-const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app);
+const app=getApps().length ? getApp() : initializeApp(config),auth=getAuth(app),db=getFirestore(app);
 const CLOUD="xx3luuyj",PRESET="gbd_business_photos",status=document.getElementById("status"),composer=document.getElementById("composer"),feed=document.getElementById("feed");
 let user=null,profile={};
 function addOwnerCheck(el,uid){if(!uid)return;const add=()=>{if(el.querySelector&&el.querySelector(".verified-check"))return;const b=document.createElement("span");b.className="verified-check";b.textContent="✓";b.setAttribute("role","img");b.setAttribute("aria-label","Verified account");b.style.cssText="display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;vertical-align:middle;border-radius:50%;background:#1877F2;color:#fff;font:700 11px/1 Arial,sans-serif";el.appendChild(b)};if(uid==="XWHEYBX7B0TMLIAC2UPhghngLZH3"){add();return}getDoc(doc(db,"publicProfiles",uid)).then(s=>{if(s.exists()){const p=s.data();if(p.verified===true||p.isVerified===true||p.verificationStatus==="approved")add()}}).catch(()=>{})}
