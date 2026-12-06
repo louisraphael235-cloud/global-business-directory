@@ -364,6 +364,26 @@ body[data-theme="dark"] .gbd-emoji-panel{background:#1B1D28;border-color:#454252
 .message-bubble>small{display:block!important;margin-top:3px!important;font-size:11px!important;color:#667781!important;text-align:right!important}
 .gbd-audio-speed{display:none!important}
 </style>
+
+<style id="gbd-whatsapp-conversation-refresh">
+/* WhatsApp-inspired chat presentation; Firebase messaging, media and call logic remain unchanged. */
+.messaging{border:0!important;border-radius:0!important;box-shadow:none!important;background:#efeae2!important}
+.inbox,.inbox-head,.followed-section{background:#fff!important}
+.chat{background:#efeae2!important}
+.chat-head{background:#075e54!important;color:#fff!important;border:0!important}
+.chat-head .chat-peer-name,.chat-head .chat-peer-presence,.chat-head .back-mobile{color:#fff!important}
+.chat-head .chat-call-button{background:rgba(255,255,255,.16)!important;color:#fff!important}
+.chat-messages{background-color:#efeae2!important;background-image:radial-gradient(rgba(90,75,55,.055) .7px,transparent .7px)!important;background-size:8px 8px!important;padding:18px 14px!important}
+.chat-messages .bubble{background:#fff!important;color:#111b21!important;border-radius:8px 8px 8px 2px!important;box-shadow:0 1px 1px rgba(0,0,0,.10)!important;max-width:min(82%,540px)!important;padding:8px 10px!important}
+.chat-messages .bubble.mine{background:#d9fdd3!important;color:#111b21!important;border-radius:8px 8px 2px 8px!important}
+.chat-messages .bubble small,.chat-messages .bubble.mine small{color:#667781!important;opacity:1!important}
+.composer{background:#f0f2f5!important;border-top:1px solid #d7dcdf!important}
+.message-compose-field,.composer textarea{background:#fff!important;color:#111b21!important}
+.composer button[type=submit]{background:#075e54!important;color:#fff!important}
+.composer button,.composer .media-tool{background:#fff!important;color:#54656f!important}
+.chat-messages .message-date-separator{background:#fff!important;color:#54656f!important;border:0!important;border-radius:8px!important;box-shadow:0 1px 1px #0001!important}
+@media(max-width:680px){.messaging{height:calc(100dvh - 130px)!important}.chat-messages{padding:14px 10px!important}.chat-head{background:#075e54!important}}
+</style>
 </head>
 <body>
 <header><a class="brand" href="home.html"><span class="mark" aria-label="Global Business Directory logo"><svg viewBox="0 0 64 64" role="img" aria-label="Global Business Directory" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gbdGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE8A3"/><stop offset="1" stop-color="#D8AE55"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="url(#gbdGold)" stroke-width="2.8"/><path d="M6.8 32h50.4M12.5 19.5h39M12.5 44.5h39" fill="none" stroke="#E8D4A4" stroke-width="1.25" opacity=".72"/><path d="M32 6c-8 7-12 16-12 26s4 19 12 26M32 6c8 7 12 16 12 26s-4 19-12 26" fill="none" stroke="#E8D4A4" stroke-width="1.35" opacity=".8"/><path d="M43.5 22.5a14 14 0 1 0 1.2 17.2H33.5v-7h18v4.1A21 21 0 1 1 47 18.5" fill="#FFF9EF" stroke="#D8AE55" stroke-width="1.2" stroke-linejoin="round"/><circle cx="48.5" cy="15.5" r="3.2" fill="#FFE8A3"/><circle cx="54" cy="25" r="2.1" fill="#FFE8A3"/><path d="M48.5 15.5 54 25" stroke="#FFE8A3" stroke-width="1.4"/></svg></span><span>Global Business Directory</span></a><nav><a href="home.html">Home</a><a href="member.html">My Profile</a><a href="businesses.html">My Business</a><a href="notifications.html">Notifications</a></nav></header>
