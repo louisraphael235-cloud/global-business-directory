@@ -704,6 +704,7 @@ function watchIncomingCalls(){
      pendingIncomingCallIds.delete(id);
      if(activeCallId===id)stopDirectoryRingtone();
     }else if(data.status==="ended"&&pendingIncomingCallIds.has(id)){
+     if(activeCallId===id)stopDirectoryRingtone();
      pendingIncomingCallIds.delete(id);
      showMissedCallAlert(data,id);
     }
