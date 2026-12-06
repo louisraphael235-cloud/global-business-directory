@@ -437,6 +437,11 @@ async function startLiveCall(type){
  if(callBusy||!activeId||!activeData||!me)return;
  const peer=(activeData.participants||[]).find(uid=>uid!==me.uid);
  if(!peer){notice("This conversation does not have another participant.","error");return}
+ let peerPresence="unknown";
+ try{
+  const peerSnap=await getDoc(doc(db,"users",peer));
+  if(peerSnap.exists())peerPresence=peerSnap.data()?.presence?.state||"offline";
+ }catch(e){console.warn("Contact presence unavailable",e)}
  callBusy=true;
  try{
   const ref=await addDoc(collection(db,"calls"),{
@@ -447,7 +452,7 @@ async function startLiveCall(type){
   activeCallId=ref.id;activeCallType=type;activeCallRole="caller";activeCallParticipants=[me.uid,peer];
   callTitle.textContent=(type==="video"?"Video":"Voice")+" call";
   setCallAvatar(peer,"Contact");
-  setCallState("Calling… waiting for the other person");
+  setCallState(peerPresence==="online"?"Ringing…":peerPresence==="away"?"Contact is away…":peerPresence==="offline"?"Not connected — trying to reach them…":"Calling… waiting for the other person");
   callButtons("active");callUi(true);
   await acquireCallMedia(type);
   await setupPeerConnection({callType:type});
