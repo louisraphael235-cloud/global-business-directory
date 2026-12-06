@@ -11,6 +11,7 @@ import{getAuth,onAuthStateChanged,setPersistence,browserLocalPersistence,signInW
 const cfg={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
 const ADMIN_UID="XWHEYBX7B0TMLIAC2UPhghngLZH3",adminApp=initializeApp(cfg,"GBD_ADMIN"),auth=getAuth(adminApp),provider=new GoogleAuthProvider();
 try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Admin local persistence unavailable; using Firebase default.",error)}
+try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Admin local persistence unavailable; using Firebase default.",error)}
 provider.setCustomParameters({prompt:"select_account"});
 const $=id=>document.getElementById(id),notice=$("notice"),form=$("loginForm"),submit=$("submit"),email=$("email"),password=$("password");
 const params=new URLSearchParams(location.search),requested=params.get("returnTo");
