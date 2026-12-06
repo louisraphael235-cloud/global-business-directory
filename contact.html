@@ -56,12 +56,12 @@ input,select,textarea,button{max-width:100%;touch-action:manipulation}
 </section>
 <p class="callout">Please do not include passwords, verification codes, payment details or sensitive identity documents in a report. For a reply, provide an email address.</p></main>
 <script type="module">
-import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,collection,addDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import emailjs from "https://cdn.jsdelivr.net/npm/@emailjs/browser@4/+esm";
 const firebaseConfig={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c",measurementId:"G-6HS6X3TER0"};
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const app=getApps().length ? getApp() : initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const form=document.getElementById("reportForm"),messageBox=document.getElementById("reportMessage"),send=document.getElementById("sendReport");
 let reportInFlight=false;const reportMessageField=document.getElementById("message"),reportMessageCount=document.getElementById("messageCount");function updateReportMessageCount(){const count=reportMessageField.value.length;reportMessageCount.textContent=count.toLocaleString()+" / 3,000 characters";reportMessageCount.style.color=count>=2850?"#B42318":""}reportMessageField.addEventListener("input",updateReportMessageCount);updateReportMessageCount();form.addEventListener("submit",async e=>{
  e.preventDefault();if(reportInFlight)return;reportInFlight=true;send.disabled=true;send.textContent="Sending…";messageBox.textContent="";
