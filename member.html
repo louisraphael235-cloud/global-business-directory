@@ -202,11 +202,11 @@ body:not([data-theme="dark"]) footer{background:#1C1E21!important;color:#fff!imp
 </main>
 <div class="photo-viewer" id="photoViewer" hidden role="dialog" aria-modal="true" aria-label="Photo preview"><button class="viewer-close" type="button" id="closePhotoViewer" aria-label="Close photo">×</button><img id="photoViewerImage" alt="Expanded photo"><div class="viewer-actions"><button type="button" id="viewerAdd">＋ Add</button><button type="button" class="delete-photo" id="viewerDelete">Delete</button><button type="button" id="viewerSave">Save</button></div></div>
 <script type="module">
-import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,updateDoc,serverTimestamp,collection,addDoc,query,where,getDocs,runTransaction}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
-const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),status=document.getElementById("status"),profile=document.getElementById("profile");
+const app=getApps().length ? getApp() : initializeApp(config),auth=getAuth(app),db=getFirestore(app),status=document.getElementById("status"),profile=document.getElementById("profile");
 try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Local sign-in persistence unavailable; using Firebase default.",error)}
 const CLOUD="xx3luuyj",PRESET="gbd_business_photos";let currentUser=null,profileData={},photos=[];
 function note(t,type=""){status.textContent=t;status.className="notice"+(type?" "+type:"")}
