@@ -13,7 +13,7 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith("/admin/")) return;
-  if (request.mode === "navigate" || /\\.(?:js|css|html)$/.test(url.pathname)) {
+  if (request.mode === "navigate" || /\.(?:js|css|html)$/.test(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));
       return response;
