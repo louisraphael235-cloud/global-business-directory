@@ -1,24 +1,117 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#21143D"><title>Member Management | GBD Admin</title>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#21143D">
+<title>Account Management | GBD Admin</title>
 <style>
-:root{--p:#21143D;--pl:#49365F;--g:#D8AE55;--iv:#FFF9EF;--muted:#70677B;--line:#E9E1D5}*{box-sizing:border-box}body{margin:0;background:var(--iv);color:var(--p);font:15px/1.5 Arial,sans-serif}header{background:linear-gradient(130deg,var(--p),var(--pl));color:white;padding:17px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header a{color:white;text-decoration:none}main{width:min(950px,92%);margin:25px auto 60px}h1{font-size:clamp(25px,5vw,34px);margin:5px 0}.muted{color:var(--muted)}.notice{background:#F2EBDD;padding:13px 15px;border-radius:10px;margin:15px 0}.notice.error{background:#FCE8E6;color:#8B1E16}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.toolbar input{flex:1;min-width:180px;padding:12px;border:1px solid var(--line);border-radius:9px;font:inherit}.btn{border:0;border-radius:9px;background:var(--g);color:var(--p);font-weight:bold;padding:11px 15px;cursor:pointer}.member{background:white;border:1px solid var(--line);border-radius:13px;padding:16px;margin:12px 0;display:flex;gap:14px;align-items:center}.avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;background:#EEE7F5;display:grid;place-items:center;font-weight:bold;flex-shrink:0}.member h2{font-size:17px;margin:0}.member p{font-size:13px;color:var(--muted);margin:3px 0;overflow-wrap:anywhere}.count{font-size:13px;color:var(--muted)}footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}@media(max-width:520px){header{justify-content:center;text-align:center;width:100%}.member{align-items:flex-start}}
-</style></head><body>
-<header><strong>GBD Admin · Member Management</strong><nav><a href="/admin/">← Admin Control Centre</a></nav></header>
-<main><div class="muted">PRIVATE ADMINISTRATION</div><h1>Member Directory</h1><p class="muted">Search members by name, email or profile ID. Temporarily disable or restore website access without deleting the member’s content.</p>
+:root{--p:#21143D;--pl:#49365F;--g:#D8AE55;--iv:#FFF9EF;--muted:#70677B;--line:#E9E1D5}
+*{box-sizing:border-box}body{margin:0;background:var(--iv);color:var(--p);font:15px/1.5 Arial,sans-serif}
+header{background:linear-gradient(130deg,var(--p),var(--pl));color:white;padding:17px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header a{color:white;text-decoration:none}main{width:min(950px,92%);margin:25px auto 60px}
+h1{font-size:clamp(25px,5vw,34px);margin:5px 0}.muted{color:var(--muted)}
+.notice{background:#F2EBDD;padding:13px 15px;border-radius:10px;margin:15px 0}.notice.error{background:#FCE8E6;color:#8B1E16}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.toolbar input{flex:1;min-width:180px;padding:12px;border:1px solid var(--line);border-radius:9px;font:inherit}
+.btn{border:0;border-radius:9px;background:var(--g);color:var(--p);font-weight:bold;padding:11px 15px;cursor:pointer}.btn:disabled{opacity:.5;cursor:not-allowed}
+.account{background:white;border:1px solid var(--line);border-radius:13px;padding:16px;margin:12px 0;display:flex;gap:14px;align-items:center}
+.avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;background:#EEE7F5;display:grid;place-items:center;font-weight:bold;flex-shrink:0}
+.account h2{font-size:17px;margin:0}.account p{font-size:13px;color:var(--muted);margin:3px 0;overflow-wrap:anywhere}
+.kind{display:inline-block;font-size:11px;font-weight:bold;border-radius:20px;padding:3px 8px;background:#F2EBDD;margin:4px 5px 0 0}
+.disabled{color:#9b2c24}.active{color:#26734d}.count{font-size:13px;color:var(--muted)}
+footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
+@media(max-width:520px){header{justify-content:center;text-align:center}.account{align-items:flex-start;flex-wrap:wrap}.account .actions{width:100%}.account .actions button{width:100%}}
+</style>
+</head>
+<body>
+<header><strong>GBD Admin · Account Management</strong><nav><a href="/admin/">← Admin Control Centre</a></nav></header>
+<main>
+<div class="muted">PRIVATE ADMINISTRATION</div>
+<h1>Members &amp; Businesses</h1>
+<p class="muted">Search member accounts and business listings. Disable or restore website access for an account. Existing posts, messages, profiles and business listings are preserved.</p>
 <div id="notice" class="notice">Checking administrator access…</div>
-<section id="panel" hidden><div class="toolbar"><input id="search" type="search" placeholder="Search members by name or profile ID" aria-label="Search members"><button class="btn" id="refresh" type="button">Refresh</button></div><div id="count" class="count"></div><div id="members"></div></section>
-</main><footer>© 2026 Global Business Directory · Authorized administrator only</footer>
+<section id="panel" hidden>
+<div class="toolbar"><input id="search" type="search" placeholder="Search name, email, business or account ID" aria-label="Search accounts"><button class="btn" id="refresh" type="button">Refresh</button></div>
+<div id="count" class="count"></div><div id="accounts"></div>
+</section>
+</main>
+<footer>© 2026 Global Business Directory · Authorized administrator only</footer>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,collection,getDocs,doc,setDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const cfg={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
-const ADMIN_UID="XWHEYBX7B0TMLIAC2UPhghngLZH3",adminApp=initializeApp(cfg,"GBD_ADMIN"),auth=getAuth(adminApp),db=getFirestore(adminApp);
-const notice=document.getElementById("notice"),panel=document.getElementById("panel"),host=document.getElementById("members"),search=document.getElementById("search"),count=document.getElementById("count");let rows=[];
+const ADMIN_UID="XWHEYBX7B0TMLIAC2UPhghngLZH3",app=initializeApp(cfg,"GBD_ACCOUNT_MANAGEMENT"),auth=getAuth(app),db=getFirestore(app);
+const notice=document.getElementById("notice"),panel=document.getElementById("panel"),host=document.getElementById("accounts"),search=document.getElementById("search"),count=document.getElementById("count");
+let rows=[];
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function render(){const term=search.value.trim().toLowerCase(),filtered=rows.filter(x=>(x.name+" "+x.email+" "+x.id+" "+x.bio).toLowerCase().includes(term));count.textContent=filtered.length+" member account(s) shown";host.replaceChildren();if(!filtered.length){host.innerHTML='<p class="notice">No matching member accounts were found.</p>';return}filtered.forEach(x=>{const item=document.createElement("article");item.className="member";const avatar=x.photo?'<img class="avatar" src="'+esc(x.photo)+'" alt="">':'<div class="avatar">'+esc((x.name||"M").slice(0,1).toUpperCase())+'</div>';const isSelf=auth.currentUser&&auth.currentUser.uid===x.id;const action=x.status==="disabled"?"enable":"disable";const label=x.status==="disabled"?"Enable account":"Disable account";item.innerHTML=avatar+'<div style="min-width:0;flex:1"><h2>'+esc(x.name||"Member")+(x.status==="disabled"?' <span style="color:#9b2c24;font-size:12px">· DISABLED</span>':' <span style="color:#26734d;font-size:12px">· ACTIVE</span>')+'</h2><p>'+esc(x.email||"No email on file")+'</p><p>'+esc(x.bio||"No public introduction added.")+'</p><p>Profile ID: '+esc(x.id)+'</p></div><div><button class="btn" type="button" data-account-action="'+action+'" data-uid="'+esc(x.id)+'" '+(isSelf?"disabled title=\"You cannot disable your own administrator account\"":"")+'>'+label+'</button></div>';host.append(item)})}
-async function load(){host.innerHTML='<p class="notice">Loading member accounts…</p>';document.getElementById("refresh").disabled=true;try{const [profiles,users,controls]=await Promise.all([getDocs(collection(db,"publicProfiles")),getDocs(collection(db,"users")),getDocs(collection(db,"accountControls"))]);const userMap=new Map(users.docs.map(s=>[s.id,s.data()])),controlMap=new Map(controls.docs.map(s=>[s.id,s.data()]));const ids=new Set([...profiles.docs.map(s=>s.id),...users.docs.map(s=>s.id)]);rows=[...ids].map(id=>{const p=profiles.docs.find(s=>s.id===id)?.data()||{},u=userMap.get(id)||{},c=controlMap.get(id)||{};return{id,name:p.displayName||u.displayName||"Member",email:u.email||"",bio:p.bio||"",photo:p.profilePhoto||"",status:c.status==="disabled"?"disabled":"active"}}).sort((a,b)=>a.name.localeCompare(b.name));render();notice.textContent="Member accounts loaded successfully."}catch(e){host.innerHTML='<p class="notice error">Could not load member accounts: '+esc(e.message)+'</p>';notice.textContent="Member management could not be loaded.";notice.className="notice error"}finally{document.getElementById("refresh").disabled=false}}
-search.addEventListener("input",render);document.getElementById("refresh").addEventListener("click",load);
-host.addEventListener("click",async event=>{const button=event.target.closest("button[data-account-action]");if(!button)return;const uid=button.dataset.uid,action=button.dataset.accountAction;if(!uid||uid===ADMIN_UID){alert("For security, you cannot disable the administrator account.");return}const disabling=action==="disable";if(!confirm(disabling?"Disable this member’s access to the website? Their profile, posts, messages and business listings will be preserved.":"Restore this member’s access to the website?"))return;button.disabled=true;try{await setDoc(doc(db,"accountControls",uid),{uid,status:disabling?"disabled":"active",reason:disabling?"Disabled by administrator":"",disabledAt:disabling?serverTimestamp():null,disabledBy:auth.currentUser.uid,updatedAt:serverTimestamp()},{merge:true});await load();notice.textContent=disabling?"Member account disabled. Existing content has been preserved.":"Member account re-enabled."}catch(e){button.disabled=false;notice.textContent="Could not update account status: "+e.message;notice.className="notice error"}});
-onAuthStateChanged(auth,user=>{if(!user){notice.textContent="Please sign in with your administrator account.";setTimeout(()=>location.href="/admin/login.html?returnTo=/admin/members.html",1000);return}if(user.uid!==ADMIN_UID){notice.textContent="Access denied. This account is not authorized.";notice.className="notice error";return}panel.hidden=false;notice.textContent="Administrator access confirmed.";load()});
-</script></body></html>
+function render(){
+ const term=search.value.trim().toLowerCase();
+ const filtered=rows.filter(x=>(x.name+" "+x.email+" "+x.id+" "+x.bio+" "+x.businessName+" "+x.type).toLowerCase().includes(term));
+ count.textContent=filtered.length+" account/listing record(s) shown";
+ host.replaceChildren();
+ if(!filtered.length){host.innerHTML='<p class="notice">No matching accounts were found.</p>';return}
+ filtered.forEach(x=>{
+  const item=document.createElement("article");item.className="account";
+  const avatar=x.photo?'<img class="avatar" src="'+esc(x.photo)+'" alt="">':'<div class="avatar">'+esc((x.name||x.businessName||"A").slice(0,1).toUpperCase())+'</div>';
+  const isSelf=x.ownerId===auth.currentUser?.uid;
+  const action=x.status==="disabled"?"enable":"disable";
+  const label=x.status==="disabled"?"Restore account access":"Disable account access";
+  const state=x.status==="disabled"?'<span class="disabled">· DISABLED</span>':'<span class="active">· ACTIVE</span>';
+  const details='<div style="min-width:0;flex:1"><h2>'+esc(x.name||x.businessName||"Account")+state+'</h2><span class="kind">'+esc(x.type)+'</span><p>'+esc(x.email||"No email on file")+'</p>'+(x.businessName?'<p>Business: '+esc(x.businessName)+'</p>':'')+(x.bio?'<p>'+esc(x.bio)+'</p>':'')+'<p>Account owner ID: '+esc(x.ownerId||x.id)+'</p>'+(x.businessId?'<p>Business listing ID: '+esc(x.businessId)+'</p>':'')+'</div>';
+  item.innerHTML=avatar+details+'<div class="actions"><button class="btn" type="button" data-action="'+action+'" data-uid="'+esc(x.ownerId||x.id)+'" '+(isSelf?"disabled title=\"You cannot disable your administrator account\"":"")+'>'+label+'</button></div>';
+  host.append(item);
+ });
+}
+async function load(){
+ host.innerHTML='<p class="notice">Loading member and business accounts…</p>';
+ document.getElementById("refresh").disabled=true;
+ try{
+  const [profilesSnap,usersSnap,controlsSnap,businessesSnap]=await Promise.all([
+   getDocs(collection(db,"publicProfiles")),getDocs(collection(db,"users")),
+   getDocs(collection(db,"accountControls")),getDocs(collection(db,"businesses"))
+  ]);
+  const profiles=new Map(profilesSnap.docs.map(s=>[s.id,s.data()]));
+  const users=new Map(usersSnap.docs.map(s=>[s.id,s.data()]));
+  const controls=new Map(controlsSnap.docs.map(s=>[s.id,s.data()]));
+  const ids=new Set([...profiles.keys(),...users.keys()]);
+  const memberRows=[...ids].map(id=>{
+   const p=profiles.get(id)||{},u=users.get(id)||{},c=controls.get(id)||{};
+   return{id,ownerId:id,type:"Member account",name:p.displayName||u.displayName||"Member",email:u.email||"",bio:p.bio||"",photo:p.profilePhoto||"",status:c.status==="disabled"?"disabled":"active"};
+  });
+  const businessRows=businessesSnap.docs.map(s=>{
+   const b=s.data(),ownerId=b.ownerId||"",u=users.get(ownerId)||{},p=profiles.get(ownerId)||{},c=controls.get(ownerId)||{};
+   return{id:ownerId||s.id,ownerId,type:"Business account",name:b.businessName||"Business",businessName:b.businessName||"",businessId:s.id,email:u.email||"",bio:b.description||"",photo:b.profilePhoto||"",status:c.status==="disabled"?"disabled":"active"};
+  });
+  rows=[...memberRows,...businessRows].sort((a,b)=>a.name.localeCompare(b.name));
+  render();notice.textContent="Member accounts and business listings loaded.";
+ }catch(e){
+  host.innerHTML='<p class="notice error">Could not load accounts: '+esc(e.message)+'</p>';
+  notice.textContent="Account management could not be loaded.";notice.className="notice error";
+ }finally{document.getElementById("refresh").disabled=false}
+}
+search.addEventListener("input",render);
+document.getElementById("refresh").addEventListener("click",load);
+host.addEventListener("click",async event=>{
+ const button=event.target.closest("button[data-action]");if(!button)return;
+ const uid=button.dataset.uid,action=button.dataset.action;
+ if(!uid||uid===ADMIN_UID){alert("For security, you cannot disable the administrator account.");return}
+ const disabling=action==="disable";
+ if(!confirm(disabling?"Disable this account owner’s access to the website? Their content and business listings will be preserved.":"Restore this account owner’s access to the website?"))return;
+ button.disabled=true;
+ try{
+  await setDoc(doc(db,"accountControls",uid),{
+   uid,status:disabling?"disabled":"active",reason:disabling?"Disabled by administrator":"",
+   disabledAt:disabling?serverTimestamp():null,disabledBy:auth.currentUser.uid,updatedAt:serverTimestamp()
+  },{merge:true});
+  await load();
+  notice.textContent=disabling?"Account disabled. Its content and listings have been preserved.":"Account access restored.";
+ }catch(e){button.disabled=false;notice.textContent="Could not update account status: "+e.message;notice.className="notice error"}
+});
+onAuthStateChanged(auth,user=>{
+ if(!user){notice.textContent="Please sign in with your administrator account.";setTimeout(()=>location.href="/admin/login.html?returnTo=/admin/members.html",700);return}
+ if(user.uid!==ADMIN_UID){notice.textContent="Access denied. This account is not authorized.";notice.className="notice error";return}
+ panel.hidden=false;notice.textContent="Administrator access confirmed.";load();
+});
+</script>
+</body>
+</html>
