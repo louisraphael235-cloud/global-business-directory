@@ -407,12 +407,33 @@ async function setupPeerConnection(callData){
 }
 async function acquireCallMedia(type){
  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Microphone and camera access require a supported secure browser.");
- currentCameraFacing="environment";
- localCallStream=await navigator.mediaDevices.getUserMedia({audio:true,video:type==="video"?{facingMode:{ideal:"environment"}}:false});
+ currentCameraFacing="user";
+ let mediaConstraints={audio:true,video:false};
+ if(type==="video"){
+  mediaConstraints.video={facingMode:{exact:"user"}};
+  try{localCallStream=await navigator.mediaDevices.getUserMedia(mediaConstraints)}
+  catch(frontCameraError){
+   mediaConstraints.video={facingMode:{ideal:"user"}};
+   try{localCallStream=await navigator.mediaDevices.getUserMedia(mediaConstraints)}
+   catch(fallbackError){
+    throw new Error("The front camera could not be opened. Check camera permission and try again. "+(fallbackError.message||""));
+   }
+  }
+ }else{
+  localCallStream=await navigator.mediaDevices.getUserMedia(mediaConstraints);
+ }
+ localVideo.muted=true;
+ localVideo.playsInline=true;
  localVideo.srcObject=localCallStream;
  localVideo.style.display=type==="video"?"block":"none";
  audioPlaceholder.hidden=false;
- if(type==="video"){callOverlay.classList.add("video-call-preview-ready");localVideo.play().catch(()=>{})}
+ if(type==="video"){
+  callOverlay.classList.add("video-call-preview-ready");
+  const switchButton=$("gbdSwitchCameraCall");
+  switchButton.title="Switch to rear camera";
+  switchButton.setAttribute("aria-label","Switch to rear camera");
+  localVideo.play().catch(()=>{});
+ }
 }
 async function switchLiveCallCamera(){
  if(activeCallType!=="video"||!localCallStream||!peerConnection)return;
