@@ -47,6 +47,10 @@ body:not([data-theme="dark"]) .empty{background:#F0F2F5!important;color:#65676B!
 body:not([data-theme="dark"]) .owner-badge{background:#E7F3FF!important;color:#145DBF!important;border-color:#BBD7FF!important}
 body:not([data-theme="dark"]) footer{background:#1C1E21!important;color:#fff!important}
 </style>
+
+  <script>document.documentElement.classList.add("gbd-auth-pending");</script>
+  <style id="gbd-auth-gate-style">html.gbd-auth-pending body{visibility:hidden!important}</style>
+  <script type="module" src="/auth-guard.js"></script>
 </head><body><header><strong>🌐 Global Business Directory</strong><nav><a href="home.html">Home</a><a href="member.html">My Profile</a><a href="messages.html">Messages</a><a href="notifications.html">Notifications</a></nav></header>
 <main><h1>Notifications Centre</h1><p class="muted">See recent followers and updates to your private conversations.</p><div id="notice" class="notice">Checking your activity…</div><div class="tools" id="notificationTools" hidden><input id="notificationSearch" type="search" placeholder="Search notifications…" aria-label="Search notifications"><select id="notificationFilter" aria-label="Filter notifications"><option value="all">All activity</option><option value="follow">New followers</option><option value="message">Messages</option></select></div><section id="items" class="panel"><div class="empty">Loading activity…</div></section></main>
 <script type="module">
