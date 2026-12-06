@@ -85,6 +85,7 @@ body[data-theme="dark"] .cover{filter:brightness(.82)}
 .top-actions{display:flex;align-items:center;gap:8px;flex:none}
 .top-actions a{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--bg);color:var(--fb)}
 .top-actions svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#gbdHomeInstallButton{min-height:38px;padding:0 11px;border:1px solid #D8AE55;border-radius:20px;background:#49365F;color:#FFF9EF;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}#gbdHomeInstallButton:disabled{opacity:.7;cursor:default}
 .gbd-launch-screen{position:fixed;inset:0;z-index:100000;background:#21143D;color:#FFF9EF;display:grid;place-items:center;opacity:1;visibility:visible;transition:opacity .28s ease,visibility .28s ease}
 .gbd-launch-screen.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
 .gbd-launch-content{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:24px}
@@ -111,7 +112,7 @@ body[data-theme="dark"] .cover{filter:brightness(.82)}
 <div id="gbdLaunchScreen" class="gbd-launch-screen" role="status" aria-live="polite" aria-label="Opening Global Business Directory"><div class="gbd-launch-content"><div class="gbd-launch-mark" aria-hidden="true"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gbdGoldLaunch" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE8A3"/><stop offset="1" stop-color="#D8AE55"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="url(#gbdGoldLaunch)" stroke-width="2.8"/><path d="M6.8 32h50.4M12.5 19.5h39M12.5 44.5h39" fill="none" stroke="#E8D4A4" stroke-width="1.25" opacity=".72"/><path d="M32 6c-8 7-12 16-12 26s4 19 12 26M32 6c8 7 12 16 12 26s-4 19-12 26" fill="none" stroke="#E8D4A4" stroke-width="1.35" opacity=".8"/><path d="M43.5 22.5a14 14 0 1 0 1.2 17.2H33.5v-7h18v4.1A21 21 0 1 1 47 18.5" fill="#FFF9EF" stroke="#D8AE55" stroke-width="1.2" stroke-linejoin="round"/><circle cx="48.5" cy="15.5" r="3.2" fill="#FFE8A3"/><circle cx="54" cy="25" r="2.1" fill="#FFE8A3"/><path d="M48.5 15.5 54 25" stroke="#FFE8A3" stroke-width="1.4"/></svg></div><strong>Global Business Directory</strong><span>Find What Matters. Connect Without Borders.</span><small>Loading your community…</small></div></div>
 <header class="topbar">
 <a class="brand" href="home.html"><span class="logo" aria-label="Global Business Directory logo"><svg viewBox="0 0 64 64" role="img" aria-label="Global Business Directory" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gbdGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE8A3"/><stop offset="1" stop-color="#D8AE55"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="url(#gbdGold)" stroke-width="2.8"/><path d="M6.8 32h50.4M12.5 19.5h39M12.5 44.5h39" fill="none" stroke="#E8D4A4" stroke-width="1.25" opacity=".72"/><path d="M32 6c-8 7-12 16-12 26s4 19 12 26M32 6c8 7 12 16 12 26s-4 19-12 26" fill="none" stroke="#E8D4A4" stroke-width="1.35" opacity=".8"/><path d="M43.5 22.5a14 14 0 1 0 1.2 17.2H33.5v-7h18v4.1A21 21 0 1 1 47 18.5" fill="#FFF9EF" stroke="#D8AE55" stroke-width="1.2" stroke-linejoin="round"/><circle cx="48.5" cy="15.5" r="3.2" fill="#FFE8A3"/><circle cx="54" cy="25" r="2.1" fill="#FFE8A3"/><path d="M48.5 15.5 54 25" stroke="#FFE8A3" stroke-width="1.4"/></svg></span><span>Global Business Directory</span></a>
-<div class="search"><input id="siteSearch" type="search" placeholder="Search businesses and services" aria-label="Search businesses"></div><div class="top-actions" aria-label="Quick actions"><a href="notifications.html" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></a><a href="messages.html" aria-label="Messages" title="Messages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 1 1 21 11.5Z"/></svg></a></div>
+<div class="search"><input id="siteSearch" type="search" placeholder="Search businesses and services" aria-label="Search businesses"></div><div class="top-actions" aria-label="Quick actions"><button id="gbdHomeInstallButton" type="button" aria-label="Install Global Business Directory" title="Install app">Install App</button><a href="notifications.html" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></a><a href="messages.html" aria-label="Messages" title="Messages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 1 1 21 11.5Z"/></svg></a></div>
 <nav class="toplinks"><a class="active" href="home.html">Home</a><a href="index.html">Directory</a><a href="member.html">Profile</a><a href="settings.html">Settings</a><a href="#" id="logout">Sign out</a></nav>
 </header>
 <div class="layout">
@@ -225,5 +226,38 @@ if ("serviceWorker" in navigator) {
       .catch(error => console.error("App update check failed:", error));
   });
 }
+</script>
+<script id="gbd-home-install-control">
+(()=> {
+ const button=document.getElementById("gbdHomeInstallButton");
+ if(!button)return;
+ let installPrompt=null;
+ window.addEventListener("beforeinstallprompt",event=>{
+   event.preventDefault();
+   installPrompt=event;
+   button.hidden=false;
+ });
+ window.addEventListener("appinstalled",()=>{
+   installPrompt=null;
+   button.textContent="App Installed";
+   button.disabled=true;
+ });
+ button.addEventListener("click",async()=>{
+   if(!installPrompt){
+     alert("To install Global Business Directory, open your browser menu and choose 'Install app' or 'Add to Home screen'.");
+     return;
+   }
+   button.disabled=true;
+   try{
+     await installPrompt.prompt();
+     await installPrompt.userChoice;
+   }catch(error){
+     console.error("App installation prompt failed:",error);
+   }finally{
+     installPrompt=null;
+     button.disabled=false;
+   }
+ });
+})();
 </script>
 </body></html>
