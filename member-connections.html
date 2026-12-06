@@ -45,10 +45,11 @@ body:not([data-theme="dark"]) footer{background:#1C1E21!important;color:#fff!imp
 </style>
 </head><body><header><a href="members.html" style="color:white">← Discover Members</a></header><main><h1 id="title">Connections</h1><div id="notice" class="notice">Loading…</div><section id="list"></section></main><script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import{getAuth,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,collection,query,where,getDocs,doc,getDoc}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const config={apiKey:"AIzaSyBdPWgxqj_U-POd6Gm6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
 const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),params=new URLSearchParams(location.search),id=params.get("id"),type=params.get("type")==="following"?"following":"followers";
+try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Local sign-in persistence unavailable; using Firebase default.",error)}
 document.getElementById("title").textContent=type==="followers"?"Followers":"Following";
 const notice=document.getElementById("notice"),host=document.getElementById("list");
 function addOwnerCheck(el,uid){if(!uid)return;const add=()=>{if(el.querySelector&&el.querySelector(".verified-check"))return;const b=document.createElement("span");b.className="verified-check";b.textContent="✓";b.setAttribute("role","img");b.setAttribute("aria-label","Verified account");b.style.cssText="display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;vertical-align:middle;border-radius:50%;background:#1877F2;color:#fff;font:700 11px/1 Arial,sans-serif";el.appendChild(b)};if(uid==="XWHEYBX7B0TMLIAC2UPhghngLZH3"){add();return}getDoc(doc(db,"publicProfiles",uid)).then(s=>{if(s.exists()){const p=s.data();if(p.verified===true||p.isVerified===true||p.verificationStatus==="approved")add()}}).catch(()=>{})}
