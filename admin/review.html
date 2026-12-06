@@ -25,7 +25,7 @@ h1{font-size:clamp(28px,5vw,40px);margin:7px 0}.lead,.meta{color:var(--muted)}.c
 @media(max-width:600px){header{justify-content:center;text-align:center}nav{justify-content:center}}
 </style>
 <!-- Admin dashboard deployment check -->
-<style>html.gbd-admin-pending body{visibility:hidden!important}</style></head>
+<script>document.documentElement.classList.add("gbd-admin-pending")</script><style>html.gbd-admin-pending body{visibility:hidden!important}</style></head>
 <body>
 <header><a class="brand" href="/admin/"><span class="logo">G</span><span><strong>Global Business Directory</strong><small>Administrator Review</small></span></a><nav><a href="/admin/">Control Centre</a><a href="/admin/members.html">Members</a><a href="/admin/community.html">Community</a><a href="/admin/settings.html">Settings</a><a href="/admin/activity.html">Activity</a><button id="installAdminApp" type="button">Install App</button></nav></header>
 <main>
