@@ -24,6 +24,10 @@ body:not([data-theme="dark"]) .empty{background:#F0F2F5!important;color:#65676B!
 body:not([data-theme="dark"]) .owner-badge{background:#E7F3FF!important;color:#145DBF!important;border-color:#BBD7FF!important}
 body:not([data-theme="dark"]) footer{background:#1C1E21!important;color:#fff!important}
 </style>
+
+  <script>document.documentElement.classList.add("gbd-auth-pending");</script>
+  <style id="gbd-auth-gate-style">html.gbd-auth-pending body{visibility:hidden!important}</style>
+  <script type="module" src="/auth-guard.js"></script>
 </head><body>
 <header><a class="brand" href="home.html"><span class="mark">G</span>Global Business Directory</a><nav><a href="home.html">Home</a><a href="member.html">My Profile</a><a href="businesses.html">Directory</a><a href="#" id="signOut">Sign out</a></nav></header>
 <main><h1>⚙ Settings</h1><p class="sub">Manage your account, privacy, notifications and business preferences.</p><div id="status" class="notice">Checking your sign-in…</div>
