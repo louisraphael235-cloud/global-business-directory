@@ -225,6 +225,112 @@ html.gbd-call-open,body.gbd-call-open{overflow:hidden!important}
 .conversation-icon-actions .action-menu-trigger{width:30px;height:30px;min-width:30px}
 @media(max-width:680px){.action-menu-popup{min-width:165px}.action-menu-trigger{width:36px;height:36px;min-width:36px}}
 </style>
+
+<style id="gbd-whatsapp-chat-and-voice-call">
+/* WhatsApp-inspired chat conversation */
+#chatMessages{
+ background:linear-gradient(145deg,#18221e 0%,#344238 38%,#171d1a 72%,#3d382e 100%)!important;
+ background-attachment:local!important;
+ padding:18px 12px!important;gap:10px!important
+}
+#chatMessages .message-date-separator{background:#26332ddd!important;color:#f4f4f4!important;border:0!important}
+#chatMessages .bubble{
+ max-width:min(84%,540px)!important;padding:9px 12px!important;
+ border-radius:17px!important;background:rgba(27,31,31,.92)!important;
+ color:#fff!important;box-shadow:0 1px 2px #0004!important
+}
+#chatMessages .bubble.mine{
+ background:rgba(67,70,72,.96)!important;color:#fff!important;
+ border-bottom-right-radius:5px!important
+}
+#chatMessages .bubble small{color:#e5e7eb!important;opacity:.82}
+#chatMessages .bubble .media-caption{font-size:14px;line-height:1.4}
+#chatMessages .bubble audio{width:min(290px,100%)!important;max-width:100%;filter:invert(.88) hue-rotate(180deg);border-radius:20px}
+#chatMessages .bubble .gbd-audio-speed{color:#e5e7eb!important}
+#chatMessages .bubble .gbd-audio-speed select{background:#303638!important;color:#fff!important;border-color:#66706c!important}
+#chatMessages .bubble .message-action-icon{color:#dce8ff!important}
+#chatMessages .bubble .message-action-icon:hover{background:#ffffff20!important}
+#chatMessages .bubble .verified-check{background:#1877f2!important}
+#chatMessages .bubble .media-caption:empty{display:none}
+#chatMessages .bubble .message-select-control{color:#fff!important}
+#chatMessages .bubble .message-select-control input{accent-color:#60a5fa}
+#chatMessages .bubble .bubble-media-image{border-radius:12px}
+#chatMessages .bubble .gbd-audio-speed select{min-height:28px}
+#composer{
+ background:#111918!important;border:0!important;padding:9px 8px calc(9px + env(safe-area-inset-bottom,0px))!important;
+ align-items:center!important;gap:7px!important
+}
+#composer .message-compose-field{
+ background:#26302e!important;border-radius:24px!important;padding:0 13px!important;
+ border:1px solid #45504b!important;min-height:44px
+}
+#composer textarea{color:#fff!important;background:transparent!important;font-size:16px!important}
+#composer textarea::placeholder{color:#c3cbc6!important}
+#composer #emojiPickerToggle,#composer #attachPhotoButton,#composer #recordVoiceButton{
+ background:transparent!important;color:#d8e0dc!important;border:0!important
+}
+#composer #sendButton{background:#1877f2!important;color:#fff!important}
+#chatHead{background:#101514!important;color:#fff!important;border-color:#343d39!important}
+#chatHead .chat-peer-name{color:#fff!important}
+#chatHead .chat-call-button{background:#263b34!important;color:#fff!important}
+#chatMessages .empty{color:#e7eee9!important}
+@media(max-width:680px){
+ #chatMessages{padding:14px 9px!important}
+ #chatMessages .bubble{max-width:88%!important}
+ #composer{gap:5px!important;padding-left:6px!important;padding-right:6px!important}
+ #composer .media-tool,#composer #sendButton{width:38px!important;height:38px!important;min-width:38px!important}
+}
+/* Clean full-screen voice-call layout: timer, caller photo/name, three large controls */
+#gbdCallOverlay[data-call-type="voice"]{background:#f8fffb!important;color:#242424!important}
+#gbdCallOverlay[data-call-type="voice"] .call-panel{position:relative!important;background:#f8fffb!important;color:#242424!important;justify-content:center!important;gap:0!important;padding:20px 16px calc(34px + env(safe-area-inset-bottom,0px))!important}
+#gbdCallOverlay[data-call-type="voice"] .call-top{position:static!important;width:100%!important;display:contents!important}
+#gbdCallOverlay[data-call-type="voice"] .call-state{
+ position:absolute!important;top:18%!important;left:0!important;right:0!important;
+ color:#555!important;background:transparent!important;font-size:29px!important;font-weight:400!important
+}
+#gbdCallOverlay[data-call-type="voice"] .call-title{
+ position:absolute!important;top:calc(50% + 168px)!important;left:12px!important;right:12px!important;
+ display:block!important;color:#424242!important;font-size:27px!important;font-weight:700!important;text-align:center!important
+}
+#gbdCallOverlay[data-call-type="voice"] .call-avatar{display:none!important}
+#gbdCallOverlay[data-call-type="voice"] .call-video-stage{
+ position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
+ width:min(68vw,310px)!important;height:min(68vw,310px)!important;min-height:0!important;max-height:none!important;
+ margin:0!important;border-radius:50%!important;background:transparent!important;overflow:visible!important
+}
+#gbdCallOverlay[data-call-type="voice"] .call-audio-placeholder{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;padding:0!important;
+ display:grid!important;place-items:center!important;background:transparent!important
+}
+#gbdCallOverlay[data-call-type="voice"] .call-audio-placeholder:before{display:none!important}
+#gbdCallOverlay[data-call-type="voice"] .gbd-caller-avatar{
+ width:100%!important;height:100%!important;max-width:310px!important;aspect-ratio:1!important;
+ border-radius:50%!important;overflow:hidden!important;background:#d8d5cf!important;
+ box-shadow:none!important;font-size:70px!important
+}
+#gbdCallOverlay[data-call-type="voice"] .gbd-caller-avatar img{width:100%!important;height:100%!important;object-fit:cover!important}
+#gbdCallOverlay[data-call-type="voice"] video{display:none!important}
+#gbdCallOverlay[data-call-type="voice"] .call-controls{
+ position:absolute!important;left:0!important;right:0!important;bottom:calc(9% + env(safe-area-inset-bottom,0px))!important;
+ width:100%!important;max-width:none!important;justify-content:center!important;align-items:center!important;
+ gap:clamp(28px,9vw,58px)!important;margin:0!important
+}
+#gbdCallOverlay[data-call-type="voice"] .call-controls button{
+ width:clamp(76px,20vw,104px)!important;height:clamp(76px,20vw,104px)!important;
+ min-width:clamp(76px,20vw,104px)!important;border-radius:50%!important;
+ background:#080808!important;color:#fff!important;font-size:30px!important;box-shadow:none!important
+}
+#gbdCallOverlay[data-call-type="voice"] #gbdEndCall,
+#gbdCallOverlay[data-call-type="voice"] #gbdRejectCall{background:#e53920!important;color:#fff!important}
+#gbdCallOverlay[data-call-type="voice"] #gbdAcceptCall{background:#159447!important;color:#fff!important}
+#gbdCallOverlay[data-call-type="voice"] .call-controls button:after{display:none!important}
+@media(max-width:420px){
+ #gbdCallOverlay[data-call-type="voice"] .call-state{top:18%!important;font-size:27px!important}
+ #gbdCallOverlay[data-call-type="voice"] .call-title{top:calc(50% + 39vw)!important;font-size:25px!important}
+ #gbdCallOverlay[data-call-type="voice"] .call-video-stage{width:68vw!important;height:68vw!important}
+ #gbdCallOverlay[data-call-type="voice"] .call-controls{bottom:calc(10% + env(safe-area-inset-bottom,0px))!important;gap:12vw!important}
+}
+</style>
 </head>
 <body>
 <header><a class="brand" href="home.html"><span class="mark" aria-label="Global Business Directory logo"><svg viewBox="0 0 64 64" role="img" aria-label="Global Business Directory" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gbdGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE8A3"/><stop offset="1" stop-color="#D8AE55"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="url(#gbdGold)" stroke-width="2.8"/><path d="M6.8 32h50.4M12.5 19.5h39M12.5 44.5h39" fill="none" stroke="#E8D4A4" stroke-width="1.25" opacity=".72"/><path d="M32 6c-8 7-12 16-12 26s4 19 12 26M32 6c8 7 12 16 12 26s-4 19-12 26" fill="none" stroke="#E8D4A4" stroke-width="1.35" opacity=".8"/><path d="M43.5 22.5a14 14 0 1 0 1.2 17.2H33.5v-7h18v4.1A21 21 0 1 1 47 18.5" fill="#FFF9EF" stroke="#D8AE55" stroke-width="1.2" stroke-linejoin="round"/><circle cx="48.5" cy="15.5" r="3.2" fill="#FFE8A3"/><circle cx="54" cy="25" r="2.1" fill="#FFE8A3"/><path d="M48.5 15.5 54 25" stroke="#FFE8A3" stroke-width="1.4"/></svg></span><span>Global Business Directory</span></a><nav><a href="home.html">Home</a><a href="member.html">My Profile</a><a href="businesses.html">My Business</a><a href="notifications.html">Notifications</a></nav></header>
@@ -404,7 +510,7 @@ async function setCallAvatar(uid,fallbackName){
   const photo=profile.profilePhoto||profile.photoURL||profile.avatarUrl||profile.photoUrl;
   if(name){
    const callKind=activeCallType==="video"?"Video":"Voice";
-   callTitle.textContent=(activeCallRole==="callee"?"Incoming ":"")+callKind+" call · "+name;
+   callTitle.textContent=name;
   }
   if(typeof photo==="string"&&/^https:\/\//i.test(photo)){
    const img=document.createElement("img");img.src=photo;img.alt=name+" profile picture";img.referrerPolicy="no-referrer";
@@ -434,6 +540,14 @@ function callButtons(mode){
  $("gbdSwitchCameraCall").hidden=mode!=="active"||activeCallType!=="video";
  $("gbdEndCall").hidden=mode!=="active";
 }
+let callTimerInterval=null,callConnectedAt=0;
+function stopCallTimer(){if(callTimerInterval){clearInterval(callTimerInterval);callTimerInterval=null}callConnectedAt=0}
+function startCallTimer(){
+ if(callTimerInterval)return;
+ callConnectedAt=Date.now();
+ const tick=()=>{const seconds=Math.max(0,Math.floor((Date.now()-callConnectedAt)/1000));callState.textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0")};
+ tick();callTimerInterval=setInterval(tick,1000);
+}
 function setCallState(t){callState.textContent=t}
 function stopCallResources(){
  if(stopCallDoc){stopCallDoc();stopCallDoc=null}
@@ -444,7 +558,7 @@ function stopCallResources(){
  remoteVideo.srcObject=null;remoteVideo.muted=false;localVideo.srcObject=null;
  queuedIceCandidates=[];processedSignals.clear();callBusy=false;
 }
-function clearCallUi(){stopDirectoryRingtone();callOverlay.classList.remove("video-call-connected","video-call-preview-ready");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
+function clearCallUi(){stopCallTimer();stopDirectoryRingtone();callOverlay.classList.remove("video-call-connected","video-call-preview-ready");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
 async function addIceSignal(candidate){
  if(!activeCallId||!me)return;
  const recipient=(activeData?.participants||[]).find(uid=>uid!==me.uid) ||
@@ -586,7 +700,7 @@ function watchCallDocument(callId){
    stopDirectoryRingtone();
    setCallState(data.status==="rejected"?"Call declined":"Call ended");
    setTimeout(()=>{if(activeCallId===callId)clearCallUi()},900);
-  }else if(data.status==="accepted"&&activeCallRole==="caller"){stopDirectoryRingtone();setCallState("Accepted · connecting…");}
+  }else if(data.status==="accepted"&&activeCallRole==="caller"){stopDirectoryRingtone();startCallTimer();}
  },e=>setCallState("Call status error: "+e.message));
 }
 async function startLiveCall(type){
@@ -652,8 +766,8 @@ async function acceptLiveCall(){
   });
   await updateDoc(doc(db,"calls",callId),{status:"accepted",acceptedAt:serverTimestamp(),updatedAt:serverTimestamp()});
   watchCallDocument(callId);watchCallSignals(callId,"callee");
-  callTitle.textContent=(data.callType==="video"?"Video":"Voice")+" call";
-  setCallState("Connecting…");callButtons("active");
+  callTitle.textContent=callTitle.textContent||"Caller";
+  startCallTimer();callButtons("active");
  }catch(e){
   notice("Could not accept the call: "+e.message,"error");
   updateDoc(doc(db,"calls",callId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
