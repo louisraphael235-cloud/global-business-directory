@@ -266,6 +266,81 @@ import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/11.10.
 import{getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,onSnapshot,addDoc,orderBy,serverTimestamp,getDocs,arrayUnion,arrayRemove,increment,writeBatch}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
 const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
+const GBD_CALL_WORKER = "https://gbd-call-notifications.louisraphael235.workers.dev";
+let callPushReady = false;
+
+function vapidKeyToBytes(value) {
+ const normalized=value.replace(/-/g,"+").replace(/_/g,"/");
+ const padded=normalized+"=".repeat((4-normalized.length%4)%4);
+ return Uint8Array.from(atob(padded),c=>c.charCodeAt(0));
+}
+
+async function enableCallPushNotifications() {
+ if(!me)throw new Error("Please sign in again before enabling call alerts.");
+ if(!("serviceWorker" in navigator)||!("PushManager" in window))throw new Error("Push notifications are not supported by this browser.");
+ if(!("Notification" in window))throw new Error("Browser notifications are not supported.");
+
+ let permission=Notification.permission;
+ if(permission!=="granted")permission=await Notification.requestPermission();
+ if(permission!=="granted")throw new Error("Please allow notifications in your browser settings.");
+
+ const registration=await navigator.serviceWorker.register("/service-worker.js");
+ await navigator.serviceWorker.ready;
+
+ const keyResponse=await fetch(GBD_CALL_WORKER+"/public-key");
+ const keyData=await keyResponse.json();
+ if(!keyResponse.ok||!keyData.publicKey)throw new Error(keyData.error||"Could not load notification public key.");
+
+ let subscription=await registration.pushManager.getSubscription();
+ if(!subscription) {
+  subscription=await registration.pushManager.subscribe({
+   userVisibleOnly:true,
+   applicationServerKey:vapidKeyToBytes(keyData.publicKey)
+  });
+ }
+
+ const idToken=await me.getIdToken(true);
+ const response=await fetch(GBD_CALL_WORKER+"/subscribe",{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({idToken,subscription:subscription.toJSON()})
+ });
+ const result=await response.json();
+ if(!response.ok||!result.success)throw new Error(result.error||"Could not register this phone for call notifications.");
+
+ callPushReady=true;
+ updateNotificationPermissionUI();
+ return true;
+}
+
+async function sendIncomingCallPush(targetUid,callType,callId) {
+ if(!me)return;
+ const idToken=await me.getIdToken();
+ let callerName=me.displayName||me.email||"A GBD member";
+ let callerPhoto="";
+ try {
+  const profile=await getDoc(doc(db,"publicProfiles",me.uid));
+  if(profile.exists()) {
+   const data=profile.data()||{};
+   callerName=data.displayName||data.fullName||data.name||data.username||callerName;
+   callerPhoto=data.profilePhoto||data.photoURL||data.avatarUrl||data.photoUrl||"";
+  }
+ } catch(e) { console.warn("Caller profile for push unavailable",e); }
+
+ const response=await fetch(GBD_CALL_WORKER+"/notify",{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({
+   idToken,targetUid,callType,callId,
+   callerName:String(callerName).slice(0,80),
+   callerPhoto:typeof callerPhoto==="string"&&callerPhoto.startsWith("https://")?callerPhoto:""
+  })
+ });
+ const result=await response.json();
+ if(!response.ok||!result.success)throw new Error(result.error||"Call notification could not be sent.");
+ return result;
+}
+
 let me=null,activeId=null,activeData=null,stopInbox=null,stopMessages=null,stopTypingWatch=null,typingTimer=null,conversations=[],followedPeople=[];
 let messageSelectionMode=false,selectedMessageIds=new Set(),ownMessageIds=[],pendingSavedMessageId=null,showArchivedConversations=false,activePeerBlocked=false,activeInboxFilter="all";let inboxSortMode="recent";
 function syncMessageSelectionControls(){
@@ -545,6 +620,13 @@ async function startLiveCall(type){
    senderId:me.uid,recipientId:peer,kind:"offer",
    payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()
   });
+  try {
+   const pushResult=await sendIncomingCallPush(peer,type,ref.id);
+   console.log("Incoming call push result",pushResult);
+  } catch(pushError) {
+   console.warn("Incoming call push could not be sent",pushError);
+   notice("Call started, but the recipient's push alert could not be delivered. They may still see the call while Messages is open.","");
+  }
  }catch(e){
   if(activeCallId){updateDoc(doc(db,"calls",activeCallId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{})}
   clearCallUi();notice("Could not start the call: "+e.message,"error");
@@ -621,14 +703,25 @@ function updateNotificationPermissionUI(){
  const button=$("enableMessageNotifications"),status=$("messageNotificationStatus");
  if(!button||!status)return;
  if(!("Notification" in window)){button.hidden=true;status.textContent="Browser notifications are not supported on this device.";return}
- if(Notification.permission==="granted"){button.textContent="Notifications enabled";button.disabled=true;status.textContent="You'll be notified about new messages when this page is in the background."}
- else if(Notification.permission==="denied"){button.textContent="Notifications blocked";button.disabled=true;status.textContent="Allow notifications in your browser or phone settings to enable them."}
- else{button.textContent="Enable notifications";button.disabled=false;status.textContent="Optional alerts for new messages when this page is in the background."}
+ if(Notification.permission==="denied"){button.textContent="Notifications blocked";button.disabled=true;status.textContent="Allow notifications in your browser or phone settings to enable them."}
+ else if(callPushReady){button.textContent="Notifications enabled";button.disabled=true;status.textContent="Call and message notifications are enabled on this phone."}
+ else if(Notification.permission==="granted"){button.textContent="Finish call notification setup";button.disabled=false;status.textContent="Allow GBD to register this phone for incoming call alerts."}
+ else{button.textContent="Enable call notifications";button.disabled=false;status.textContent="Enable alerts for incoming voice and video calls, even when Messages is closed."}
 }
 $("enableMessageNotifications")?.addEventListener("click",async()=>{
- if(!("Notification" in window)){updateNotificationPermissionUI();return}
- try{if("serviceWorker" in navigator)await navigator.serviceWorker.register("/service-worker.js");await Notification.requestPermission()}catch(e){console.warn("Notification permission or service worker setup failed",e)}
- updateNotificationPermissionUI();
+ const button=$("enableMessageNotifications"),status=$("messageNotificationStatus");
+ if(button)button.disabled=true;
+ if(status)status.textContent="Setting up call notifications…";
+ try {
+  await enableCallPushNotifications();
+  if(status)status.textContent="Call and message notifications are enabled on this phone.";
+  if(button)button.textContent="Notifications enabled";
+ } catch(e) {
+  console.warn("Push notification setup failed",e);
+  if(status)status.textContent=e.message||"Could not enable notifications.";
+ } finally {
+  if(button)button.disabled=Notification.permission==="denied";
+ }
 });
 updateNotificationPermissionUI();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/service-worker.js").catch(e=>console.warn("Notification service worker registration failed",e));
