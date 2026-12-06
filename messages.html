@@ -352,6 +352,13 @@ html.gbd-call-open,body.gbd-call-open{overflow:hidden!important}
 body[data-theme="dark"] .gbd-emoji-panel{background:#1B1D28;border-color:#454252}
 @media(max-width:420px){.gbd-emoji-panel-grid{grid-template-columns:repeat(7,minmax(0,1fr))}}
 </style>
+<style id="gbd-whatsapp-contact-header">
+#chatHead{display:flex!important;align-items:center!important;gap:10px!important;position:relative}
+#chatHead .chat-contact-avatar{width:42px;height:42px;flex:0 0 42px}
+#chatHead #chatPeerProfile{flex:1 1 auto!important;min-width:0!important;text-align:left!important}
+#chatHead .chat-peer-name{font-size:16px!important;font-weight:600!important;color:#1C1E21!important}
+#chatHead .chat-peer-presence{font-size:12px!important;color:#25A55B!important}
+</style>
 </head>
 <body>
 <header><a class="brand" href="home.html"><span class="mark" aria-label="Global Business Directory logo"><svg viewBox="0 0 64 64" role="img" aria-label="Global Business Directory" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gbdGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE8A3"/><stop offset="1" stop-color="#D8AE55"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="url(#gbdGold)" stroke-width="2.8"/><path d="M6.8 32h50.4M12.5 19.5h39M12.5 44.5h39" fill="none" stroke="#E8D4A4" stroke-width="1.25" opacity=".72"/><path d="M32 6c-8 7-12 16-12 26s4 19 12 26M32 6c8 7 12 16 12 26s-4 19-12 26" fill="none" stroke="#E8D4A4" stroke-width="1.35" opacity=".8"/><path d="M43.5 22.5a14 14 0 1 0 1.2 17.2H33.5v-7h18v4.1A21 21 0 1 1 47 18.5" fill="#FFF9EF" stroke="#D8AE55" stroke-width="1.2" stroke-linejoin="round"/><circle cx="48.5" cy="15.5" r="3.2" fill="#FFE8A3"/><circle cx="54" cy="25" r="2.1" fill="#FFE8A3"/><path d="M48.5 15.5 54 25" stroke="#FFE8A3" stroke-width="1.4"/></svg></span><span>Global Business Directory</span></a><nav><a href="home.html">Home</a><a href="member.html">My Profile</a><a href="businesses.html">My Business</a><a href="notifications.html">Notifications</a></nav></header>
@@ -938,17 +945,18 @@ function setupChatContactAvatar(conversation){
 function setupPeerPresence(conversation){
  if(stopPeerPresence){stopPeerPresence();stopPeerPresence=null}
  const peer=(conversation.participants||[]).find(uid=>uid!==me.uid);
- const name=$("chatHead").querySelector(".chat-peer-name");if(!peer||!name)return;
- const status=document.createElement("small");status.className="chat-peer-presence";status.textContent="Checking status…";
- status.style.cssText="display:block;font-size:11px;font-weight:500;color:#65676B;margin-top:2px";
+ const name=$("chatPeerProfile");if(!peer||!name)return;
+ name.style.cssText+=";display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:2px!important;min-width:0!important;line-height:1.2!important";
+ const status=document.createElement("small");status.className="chat-peer-presence";status.textContent="";status.hidden=true;
+ status.style.cssText="display:block;font-size:12px;font-weight:400;color:#25A55B;margin:0;line-height:1.2";
  name.appendChild(status);
  stopPeerPresence=onSnapshot(doc(db,"users",peer),snap=>{
   const p=snap.exists()?snap.data().presence||{}:{};
   const fresh=p.lastSeen?.toMillis?Date.now()-p.lastSeen.toMillis()<90000:false;
   const online=p.state==="online"&&fresh;
-  status.textContent=online?"● Online":p.lastSeen?"Last seen "+p.lastSeen.toDate().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"Offline";
-  status.style.color=online?"#31A24C":"#65676B";
- },()=>{status.textContent="Status unavailable";status.style.color="#8A8490"});
+  status.textContent=online?"online":"";
+  status.hidden=!online;
+ },()=>{status.textContent="";status.hidden=true});
 }
 
 const pendingIncomingCallIds=new Set();
