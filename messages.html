@@ -742,11 +742,24 @@ function watchTyping(id){
 function applyChatWallpaper(value){
  const host=$("chatMessages");if(!host)return;
  host.classList.remove("chat-wallpaper-soft","chat-wallpaper-night","chat-wallpaper-nature","chat-wallpaper-warm","chat-wallpaper-photo");
- host.style.backgroundImage="";
- if(["soft","night","nature","warm"].includes(value))host.classList.add("chat-wallpaper-"+value);
- else if(typeof value==="string"&&value.startsWith("https://res.cloudinary.com/")){
+ const wallpapers={
+  soft:"linear-gradient(135deg,#FCE7F3 0%,#EDE9FE 100%)",
+  night:"linear-gradient(135deg,#101827 0%,#263B61 100%)",
+  nature:"linear-gradient(135deg,#DDEBD8 0%,#9BC5A5 100%)",
+  warm:"linear-gradient(135deg,#FFF1D6 0%,#EED7BD 100%)"
+ };
+ host.style.backgroundColor="#FCFAF6";
+ host.style.backgroundImage="none";
+ host.style.backgroundSize="cover";
+ host.style.backgroundPosition="center";
+ host.style.backgroundRepeat="no-repeat";
+ if(Object.prototype.hasOwnProperty.call(wallpapers,value)){
+  host.style.backgroundImage=wallpapers[value];
+  host.classList.add("chat-wallpaper-"+value);
+ }else if(typeof value==="string"&&value.startsWith("https://res.cloudinary.com/")){
+  host.style.backgroundImage='url("'+value.replace(/["\\]/g,"")+'")';
+  host.style.backgroundSize="cover";
   host.classList.add("chat-wallpaper-photo");
-  host.style.backgroundImage="url("+JSON.stringify(value)+")";
  }
  document.querySelectorAll("[data-wallpaper]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.wallpaper===value)));
 }
