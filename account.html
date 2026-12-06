@@ -139,6 +139,7 @@ input:focus,select:focus,textarea:focus{outline-color:#1877F2!important;border-c
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
+  try { await setPersistence(auth, browserLocalPersistence); } catch (error) { console.warn("Local sign-in persistence unavailable; Firebase default remains active.", error); }
   try { await setPersistence(auth, browserLocalPersistence); } catch (error) { console.warn("Could not set local sign-in persistence; Firebase default persistence remains active.", error); }
   const db = getFirestore(app);
   const provider = new GoogleAuthProvider();
