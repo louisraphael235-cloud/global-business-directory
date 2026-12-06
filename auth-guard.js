@@ -17,7 +17,6 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const currentPath = window.location.pathname;
 const isEntryPage = currentPath === "/" || currentPath === "/index.html";
-let checkingAccount = false;
 
 function showLogin(message = "") {
   const returnTo = window.location.pathname + window.location.search + window.location.hash;
@@ -36,9 +35,6 @@ window.addEventListener("pageshow", event => {
 });
 
 onAuthStateChanged(auth, async user => {
-  if (checkingAccount) return;
-  checkingAccount = true;
-
   if (!user) {
     showLogin();
     return;
@@ -60,7 +56,6 @@ onAuthStateChanged(auth, async user => {
     document.documentElement.classList.remove("gbd-auth-pending");
   } catch (error) {
     console.error("Could not verify account access:", error);
-    document.documentElement.classList.remove("gbd-auth-pending");
     alert("We could not verify your account access. Please check your connection and sign in again.");
     await signOut(auth);
     showLogin("check");
