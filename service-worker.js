@@ -23,6 +23,8 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // The private admin app has its own worker and cache scope. Never fall back to public index.html for /admin/.
+  if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return;
   // The private administrator app has its own service worker and cache scope.
   // Never let the public worker substitute the public homepage for an /admin/ route.
   if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return;
