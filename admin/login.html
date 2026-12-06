@@ -14,6 +14,10 @@ try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn
 provider.setCustomParameters({prompt:"select_account"});
 const $=id=>document.getElementById(id),notice=$("notice"),form=$("loginForm"),submit=$("submit"),email=$("email"),password=$("password");
 const params=new URLSearchParams(location.search),requested=params.get("returnTo");
+const loginNotice=params.get("notice");
+if(loginNotice==="signedout") show("You have been signed out of GBD Admin.","success");
+else if(loginNotice==="unauthorized") show("Access denied. Please sign in with the authorized administrator account.","error");
+else if(loginNotice==="disabled") show("This administrator account does not have active access.","error");
 const destination=requested&&requested.startsWith("/admin/")&&!requested.startsWith("/admin/login")?requested:"/admin/";
 function show(text,type=""){notice.textContent=text;notice.className="notice"+(type?" "+type:"")}
 async function accept(user){if(user.uid!==ADMIN_UID){await signOut(auth);show("Access denied. This account is not authorized to administer the directory. Please choose the authorized administrator account.","error");return false}show("Administrator sign-in successful. Opening the control centre…","success");location.replace(destination);return true}
