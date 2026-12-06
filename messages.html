@@ -437,22 +437,50 @@ async function acquireCallMedia(type){
 }
 async function switchLiveCallCamera(){
  if(activeCallType!=="video"||!localCallStream||!peerConnection)return;
- const button=$("gbdSwitchCameraCall"),next=currentCameraFacing==="environment"?"user":"environment";
+ const button=$("gbdSwitchCameraCall");
+ const sender=peerConnection.getSenders().find(item=>item.track?.kind==="video");
+ if(!sender){notice("The video connection is not ready yet.","error");return}
+ const previousFacing=currentCameraFacing||"user";
+ const next=previousFacing==="user"?"environment":"user";
+ const oldTrack=localCallStream.getVideoTracks()[0];
  button.disabled=true;
  try{
-  let cameraStream;
-  try{cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:next}},audio:false})}
-  catch(firstError){cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:next}},audio:false})}
-  const nextTrack=cameraStream.getVideoTracks()[0];if(!nextTrack)throw new Error("The selected camera is unavailable.");
-  const sender=peerConnection.getSenders().find(item=>item.track?.kind==="video");
-  if(!sender)throw new Error("The video connection is not ready yet.");
+  // Android devices often cannot open both physical cameras simultaneously.
+  // Stop the active camera before requesting the other one.
+  if(oldTrack){await sender.replaceTrack(null);localCallStream.removeTrack(oldTrack);oldTrack.stop()}
+  let nextStream;
+  try{
+   nextStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:next}},audio:false});
+  }catch(exactError){
+   nextStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:next}},audio:false});
+  }
+  const nextTrack=nextStream.getVideoTracks()[0];
+  if(!nextTrack)throw new Error("The selected camera did not return a video track.");
   await sender.replaceTrack(nextTrack);
-  const oldTracks=localCallStream.getVideoTracks();oldTracks.forEach(track=>{localCallStream.removeTrack(track);track.stop()});
-  localCallStream.addTrack(nextTrack);localVideo.srcObject=localCallStream;localVideo.play().catch(()=>{});
-  currentCameraFacing=next;button.title=next==="environment"?"Switch to front camera":"Switch to rear camera";button.setAttribute("aria-label",button.title);
- }catch(error){notice("Could not switch camera: "+error.message,"error")}
- finally{button.disabled=false;cameraStreamCleanup();}
- function cameraStreamCleanup(){/* The active replacement track remains attached to the call. */}
+  localCallStream.addTrack(nextTrack);
+  localVideo.srcObject=localCallStream;
+  localVideo.muted=true;localVideo.playsInline=true;
+  await localVideo.play().catch(()=>{});
+  currentCameraFacing=next;
+  button.title=next==="environment"?"Switch to front camera":"Switch to rear camera";
+  button.setAttribute("aria-label",button.title);
+ }catch(error){
+  // Restore the previous camera if the requested camera cannot be opened.
+  try{
+   let restoreStream;
+   try{restoreStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:previousFacing}},audio:false})}
+   catch(restoreExactError){restoreStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:previousFacing}},audio:false})}
+   const restoredTrack=restoreStream.getVideoTracks()[0];
+   if(restoredTrack){
+    await sender.replaceTrack(restoredTrack);
+    localCallStream.addTrack(restoredTrack);
+    localVideo.srcObject=localCallStream;
+    await localVideo.play().catch(()=>{});
+    currentCameraFacing=previousFacing;
+   }
+  }catch(restoreError){console.warn("Could not restore previous camera",restoreError)}
+  notice("Could not switch camera: "+(error.message||"The phone could not start that camera."),"error");
+ }finally{button.disabled=false}
 }
 function watchCallSignals(callId,role){
  if(stopCallSignals)stopCallSignals();
