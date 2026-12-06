@@ -21,7 +21,7 @@ h1{font-size:clamp(25px,5vw,34px);margin:5px 0}.muted{color:var(--muted)}
 footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
 @media(max-width:520px){header{justify-content:center;text-align:center}.account{align-items:flex-start;flex-wrap:wrap}.account .actions{width:100%}.account .actions button{width:100%}}
 </style>
-</head>
+<style>html.gbd-admin-pending body{visibility:hidden!important}</style></head>
 <body>
 <header><strong>GBD Admin · Account Management</strong><nav><a href="/admin/">← Admin Control Centre</a></nav></header>
 <main>
@@ -113,5 +113,5 @@ onAuthStateChanged(auth,user=>{
  panel.hidden=false;notice.textContent="Administrator access confirmed.";load();
 });
 </script>
-</body>
+<script type="module" src="/admin/admin-guard.js"></script></body>
 </html>
