@@ -625,7 +625,7 @@ async function startLiveCall(type){
    console.log("Incoming call push result",pushResult);
   } catch(pushError) {
    console.warn("Incoming call push could not be sent",pushError);
-   notice("Call started, but the recipient's push alert could not be delivered. They may still see the call while Messages is open.","");
+   notice("Call started, but the recipient's push alert could not be delivered: "+(pushError?.message||"Unknown notification error")+". They may still see the call while Messages is open.","error");
   }
  }catch(e){
   if(activeCallId){updateDoc(doc(db,"calls",activeCallId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{})}
