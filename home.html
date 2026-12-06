@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#21143D">
+<link rel="manifest" href="/manifest.json">
 <meta name="description" content="Your Global Business Directory community home feed.">
 <title>Home Feed | Global Business Directory</title>
 <meta name="robots" content="noindex, nofollow">
@@ -215,4 +216,14 @@ body[data-theme="light"] :where(header,.topbar,.gbd-mobile-nav,.inbox-head,.chat
 body[data-theme="light"] :where(input,textarea,select){background:#FFFFFF!important;color:#1C1E21!important;border-color:#CCD0D5!important}
 body[data-theme="light"] a{color:inherit}
 body[data-theme="light"] :where(.muted,.hint,.desc,.sub,.meta,.post-date,small){color:#65676B}
-</style></body></html>
+</style>
+<script id="gbd-home-pwa-registration">
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js", { updateViaCache: "none" })
+      .then(registration => registration.update())
+      .catch(error => console.error("App update check failed:", error));
+  });
+}
+</script>
+</body></html>
