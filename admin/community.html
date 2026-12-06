@@ -15,7 +15,7 @@ h1{font-size:clamp(26px,5vw,36px);margin:5px 0}.muted{color:var(--muted)}.notice
 select{padding:9px;border:1px solid var(--line);border-radius:7px;background:white;color:var(--p)}.empty{padding:18px;background:#fff;border:1px dashed var(--line);border-radius:10px;color:var(--muted)}
 [hidden]{display:none!important}@media(max-width:560px){header{justify-content:center;text-align:center}.top>*{flex:1}}
 </style>
-</head>
+<style>html.gbd-admin-pending body{visibility:hidden!important}</style></head>
 <body>
 <header><a href="/admin/">← GBD Admin Control Centre</a><span>Private moderation workspace</span></header>
 <main>
@@ -51,5 +51,5 @@ document.getElementById("postsTab").addEventListener("click",()=>{document.getEl
 document.getElementById("reportsTab").addEventListener("click",()=>{document.getElementById("postsPanel").hidden=true;document.getElementById("reportsPanel").hidden=false;document.getElementById("reportsTab").classList.add("active");document.getElementById("postsTab").classList.remove("active")});
 onAuthStateChanged(auth,async user=>{if(!user){workspace.hidden=true;message("Please sign in with the designated administrator account. Open the Admin Control Centre to sign in.","error");return}if(user.uid!==ADMIN_UID){workspace.hidden=true;message("Access denied. This account is not authorized to administer the directory.","error");return}workspace.hidden=false;message("Administrator access confirmed.","success");await refreshAll()});
 </script>
-</body>
+<script type="module" src="/admin/admin-guard.js"></script></body>
 </html>
