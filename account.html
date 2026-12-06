@@ -402,6 +402,27 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       googleButton.textContent = "Continue with Google";
     }
   });
+
+  // If Firebase restores an existing session while this page opens, return the
+  // member to the app. Waiting for the initial auth state avoids racing with
+  // a new Google sign-in or registration started on this page.
+  (async () => {
+    try {
+      await auth.authStateReady();
+      const existingUser = auth.currentUser;
+      if (!existingUser) return;
+      const controlSnap = await getDoc(doc(db, "accountControls", existingUser.uid));
+      if (controlSnap.exists() && controlSnap.data().status === "disabled") {
+        await signOut(auth);
+        showMessage("This account is currently disabled. Please contact support if you believe this is a mistake.", "error");
+        return;
+      }
+      location.replace(postLoginDestination);
+    } catch (error) {
+      console.error("Could not restore the existing account session:", error);
+      showMessage("We could not verify your account access. Please check your connection and try again.", "error");
+    }
+  })();
 </script>
 </body>
 </html>
