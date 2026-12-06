@@ -1,5 +1,5 @@
-const CACHE_NAME = "gbd-admin-shell-v2";
-const ADMIN_SHELL = ["/admin/", "/admin/index.html", "/admin/login.html", "/admin/admin-manifest.webmanifest", "/admin/admin-icon.svg"];
+const CACHE_NAME = "gbd-admin-shell-v3";
+const ADMIN_SHELL = ["/admin/", "/admin/index.html", "/admin/login.html", "/admin/admin-manifest.webmanifest", "/admin/admin-icon.svg", "/admin/admin-guard.js"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ADMIN_SHELL)));
   self.skipWaiting();
@@ -13,7 +13,7 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith("/admin/")) return;
-  if (request.mode === "navigate") {
+  if (request.mode === "navigate" || /\\.(?:js|css|html)$/.test(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
       if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));
       return response;
