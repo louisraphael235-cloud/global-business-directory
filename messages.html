@@ -103,6 +103,14 @@ html.gbd-call-open,body.gbd-call-open{overflow:hidden!important}
 .call-avatar{display:none!important}
 .call-controls{width:100%!important;max-width:none!important;flex:0 0 auto!important;margin:10px auto 4px!important;gap:clamp(18px,5vw,42px)!important}
 .call-controls button{width:66px!important;height:66px!important;min-width:66px!important}
+/* WhatsApp-style video call: self preview while ringing, remote video full-screen after answer. */
+.call-overlay[data-call-type="video"] .call-video-stage{background:#111!important}
+.call-overlay[data-call-type="video"] .call-audio-placeholder{display:none!important}
+.call-overlay[data-call-type="video"] .call-remote-video{display:none!important}
+.call-overlay[data-call-type="video"] .call-local-video{display:block!important;position:absolute!important;inset:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;max-height:none!important;aspect-ratio:auto!important;object-fit:cover!important;border:0!important;border-radius:0!important;z-index:2!important}
+.call-overlay[data-call-type="video"].video-call-connected .call-remote-video{display:block!important;z-index:1!important}
+.call-overlay[data-call-type="video"].video-call-connected .call-local-video{inset:auto!important;top:calc(16px + env(safe-area-inset-top,0px))!important;right:16px!important;bottom:auto!important;width:clamp(105px,25vw,190px)!important;height:auto!important;max-height:30%!important;aspect-ratio:4/3!important;object-fit:cover!important;border:2px solid #fff!important;border-radius:15px!important;z-index:4!important;box-shadow:0 3px 14px #0006!important}
+.call-overlay[data-call-type="video"] #gbdSwitchCameraCall{background:#1877F2!important;color:#fff!important}
 @media(min-width:760px){.call-panel{max-width:none!important;height:100dvh!important;min-height:100dvh!important;padding:24px 32px 30px!important}.call-video-stage{max-height:none!important}}
 @media(max-width:680px){.call-panel{padding:calc(18px + env(safe-area-inset-top,0px)) 12px calc(26px + env(safe-area-inset-bottom,0px))!important}.call-video-stage{max-height:none!important;border-radius:0!important}.call-controls button{width:60px!important;height:60px!important;min-width:60px!important}}
 </style>
@@ -246,7 +254,7 @@ html.gbd-call-open,body.gbd-call-open{overflow:hidden!important}
 .gbd-caller-avatar{width:clamp(160px,38vw,270px);aspect-ratio:1;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#1877F2;color:#fff;font:700 clamp(54px,13vw,92px)/1 Arial,sans-serif;box-shadow:0 0 0 18px #1877f21a,0 0 0 42px #1877f20c}
 .gbd-caller-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
 </style>
-<div id="gbdCallOverlay" class="call-overlay" role="dialog" aria-modal="true" aria-label="Voice or video call"><div class="call-panel"><div class="call-top"><h2 id="gbdCallTitle" class="call-title">Call</h2><p id="gbdCallState" class="call-state">Connecting…</p><div id="gbdCallAvatar" class="call-avatar" aria-hidden="true">☎</div></div><div id="gbdCallVideoStage" class="call-video-stage"><div id="gbdCallAudioPlaceholder" class="call-audio-placeholder"></div><video id="gbdRemoteVideo" class="call-remote-video" autoplay playsinline></video><video id="gbdLocalVideo" class="call-local-video" autoplay muted playsinline></video></div><div class="call-controls"><button id="gbdAcceptCall" type="button" title="Accept call" aria-label="Accept call">✓</button><button id="gbdMuteCall" class="secondary" type="button" title="Mute microphone" aria-label="Mute microphone" hidden>🎙</button><button id="gbdSpeakerCall" class="secondary" type="button" title="Turn speaker off" aria-label="Turn speaker off" hidden>🔊</button><button id="gbdCameraCall" class="secondary" type="button" title="Turn camera off" aria-label="Turn camera off" hidden>▣</button><button id="gbdRejectCall" class="danger" type="button" title="Decline call" aria-label="Decline call">✕</button><button id="gbdEndCall" class="danger" type="button" title="End call" aria-label="End call" hidden>☎</button></div></div></div></div>
+<div id="gbdCallOverlay" class="call-overlay" role="dialog" aria-modal="true" aria-label="Voice or video call"><div class="call-panel"><div class="call-top"><h2 id="gbdCallTitle" class="call-title">Call</h2><p id="gbdCallState" class="call-state">Connecting…</p><div id="gbdCallAvatar" class="call-avatar" aria-hidden="true">☎</div></div><div id="gbdCallVideoStage" class="call-video-stage"><div id="gbdCallAudioPlaceholder" class="call-audio-placeholder"></div><video id="gbdRemoteVideo" class="call-remote-video" autoplay playsinline></video><video id="gbdLocalVideo" class="call-local-video" autoplay muted playsinline></video></div><div class="call-controls"><button id="gbdAcceptCall" type="button" title="Accept call" aria-label="Accept call">✓</button><button id="gbdMuteCall" class="secondary" type="button" title="Mute microphone" aria-label="Mute microphone" hidden>🎙</button><button id="gbdSpeakerCall" class="secondary" type="button" title="Turn speaker off" aria-label="Turn speaker off" hidden>🔊</button><button id="gbdCameraCall" class="secondary" type="button" title="Turn camera off" aria-label="Turn camera off" hidden>▣</button><button id="gbdSwitchCameraCall" class="secondary" type="button" title="Switch front or rear camera" aria-label="Switch front or rear camera" hidden>↻</button><button id="gbdRejectCall" class="danger" type="button" title="Decline call" aria-label="Decline call">✕</button><button id="gbdEndCall" class="danger" type="button" title="End call" aria-label="End call" hidden>☎</button></div></div></div></div>
 <main><div class="heading"><h1>Messages</h1><p>Have private conversations with customers and business owners.</p></div><div id="notice" class="notice">Loading your messages…</div>
 <div class="messaging" id="messaging" hidden><aside class="inbox"><div class="inbox-head">Your conversations<button id="openSavedMessages" class="saved-messages-button" type="button">☆ Saved messages</button><button id="toggleArchivedConversations" class="saved-messages-button" type="button">▣ Show archived</button><button id="enableMessageNotifications" type="button" class="inbox-notification-toggle">Enable notifications</button><small id="messageNotificationStatus" class="inbox-notification-status" aria-live="polite"></small><input id="conversationSearch" class="inbox-search" type="search" placeholder="Search people or messages…" aria-label="Search conversations" autocomplete="off"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0"><div id="inboxFilterTabs" role="group" aria-label="Filter conversations" style="display:flex;gap:6px;flex-wrap:wrap;margin:0"><button type="button" data-inbox-filter="all" aria-pressed="true">All</button><button type="button" data-inbox-filter="unread" aria-pressed="false">Unread</button><button type="button" data-inbox-filter="pinned" aria-pressed="false">Pinned</button><button type="button" data-inbox-filter="drafts" aria-pressed="false">Drafts</button></div><button id="markAllReadButton" type="button" aria-label="Mark all inbox conversations as read" style="border:1px solid #D8E1EC;border-radius:18px;background:#fff;color:#1877F2;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer">Mark all read</button><button id="inboxSortToggle" type="button" aria-label="Change conversation sorting" style="border:1px solid #D8E1EC;border-radius:18px;background:#fff;color:#475467;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer">Sort: Recent</button></div></div><section class="followed-section" aria-label="People you follow"><h2 class="followed-title">People you follow</h2><div class="followed-list" id="followedList"><div class="followed-empty">Loading people you follow…</div></div></section><div class="conversation-list" id="conversationList"><div class="empty">No conversations yet.</div></div></aside><section class="chat"><div class="chat-head" id="chatHead"><button class="back-mobile" id="backToInbox" type="button">← Back</button>Select a conversation</div><div class="bulk-message-bar" id="bulkMessageBar" aria-live="polite"></div><div class="chat-messages" id="chatMessages"><div class="empty">Choose a conversation to read messages.</div></div><button id="scrollLatestButton" class="gbd-scroll-latest" type="button" aria-label="Jump to latest messages">↓ Latest messages</button><form class="composer" id="composer"><input id="messagePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><button id="attachPhotoButton" type="button" class="media-tool" title="Share a picture" aria-label="Share a picture" disabled>＋</button><button id="emojiPickerToggle" type="button" class="media-tool" title="Choose an emoji" aria-label="Choose an emoji" aria-expanded="false" disabled>☺</button><div class="message-compose-field"><textarea id="messageText" maxlength="2000" placeholder="Write a message…" required disabled></textarea><div id="messageCharacterCount" class="hint" aria-live="polite" style="text-align:right;font-size:11px;color:var(--muted)">0 / 2,000</div><div id="draftSaveStatus" aria-live="polite" style="font-size:10px;color:#1685E8;text-align:right;min-height:13px"></div></div><button id="enterModeButton" type="button" class="media-tool" style="font-size:10px;white-space:nowrap;padding:5px 7px" title="Change what Enter does">Enter: Send</button><button id="sendButton" type="submit" disabled aria-label="Send message">➤</button><button id="recordVoiceButton" type="button" class="media-tool" title="Record a voice message" aria-label="Record a voice message" disabled>🎙</button></form></section></div>
 </main>
@@ -298,7 +306,7 @@ function addOwnerCheck(el,uid){if(!uid)return;const add=()=>{if(el.querySelector
 /* Secure WebRTC calling. STUN is included; a TURN relay is recommended for reliable
    connections across restrictive mobile networks and NATs. */
 let activeCallId=null, activeCallType=null, activeCallRole=null, activeCallParticipants=[], peerConnection=null;
-let localCallStream=null, remoteCallStream=null, stopCallDoc=null, stopCallSignals=null;
+let localCallStream=null, remoteCallStream=null, stopCallDoc=null, stopCallSignals=null, currentCameraFacing="environment";
 let queuedIceCandidates=[], processedSignals=new Set(), callBusy=false, incomingCallData=null;
 const callOverlay=$("gbdCallOverlay"), callTitle=$("gbdCallTitle"), callState=$("gbdCallState");
 const remoteVideo=$("gbdRemoteVideo"), localVideo=$("gbdLocalVideo");
@@ -347,6 +355,7 @@ function callButtons(mode){
  $("gbdMuteCall").hidden=mode!=="active";
  $("gbdSpeakerCall").hidden=mode!=="active";
  $("gbdCameraCall").hidden=mode!=="active"||activeCallType!=="video";
+ $("gbdSwitchCameraCall").hidden=mode!=="active"||activeCallType!=="video";
  $("gbdEndCall").hidden=mode!=="active";
 }
 function setCallState(t){callState.textContent=t}
@@ -359,7 +368,7 @@ function stopCallResources(){
  remoteVideo.srcObject=null;remoteVideo.muted=false;localVideo.srcObject=null;
  queuedIceCandidates=[];processedSignals.clear();callBusy=false;
 }
-function clearCallUi(){stopDirectoryRingtone();stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
+function clearCallUi(){stopDirectoryRingtone();callOverlay.classList.remove("video-call-connected");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
 async function addIceSignal(candidate){
  if(!activeCallId||!me)return;
  const recipient=(activeData?.participants||[]).find(uid=>uid!==me.uid) ||
@@ -380,12 +389,12 @@ async function setupPeerConnection(callData){
  peerConnection.ontrack=e=>{
   e.streams[0]?.getTracks().forEach(track=>remoteCallStream.addTrack(track));
   if(!e.streams.length)remoteCallStream.addTrack(e.track);
-  remoteVideo.play().catch(()=>{});
+  remoteVideo.play().catch(()=>{});callOverlay.classList.add("video-call-connected");stopDirectoryRingtone();setCallState("Connected");
  };
  peerConnection.onicecandidate=e=>{if(e.candidate)addIceSignal(e.candidate).catch(err=>console.warn("ICE signal failed",err))};
  peerConnection.onconnectionstatechange=()=>{
   const state=peerConnection?.connectionState;
-  if(state==="connected"){stopDirectoryRingtone();setCallState("Connected")}
+  if(state==="connected"){stopDirectoryRingtone();callOverlay.classList.add("video-call-connected");setCallState("Connected")}
   else if(state==="connecting")setCallState("Connecting…");
   else if(state==="failed")setCallState("Connection failed. A TURN relay may be required.");
   else if(state==="disconnected")setCallState("Connection interrupted…");
@@ -397,10 +406,31 @@ async function setupPeerConnection(callData){
 }
 async function acquireCallMedia(type){
  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Microphone and camera access require a supported secure browser.");
- localCallStream=await navigator.mediaDevices.getUserMedia({audio:true,video:type==="video"});
+ currentCameraFacing="environment";
+ localCallStream=await navigator.mediaDevices.getUserMedia({audio:true,video:type?{facingMode:{ideal:"environment"}}:false});
  localVideo.srcObject=localCallStream;
  localVideo.style.display=type==="video"?"block":"none";
  audioPlaceholder.hidden=type==="video";
+ if(type==="video")localVideo.play().catch(()=>{});
+}
+async function switchLiveCallCamera(){
+ if(activeCallType!=="video"||!localCallStream||!peerConnection)return;
+ const button=$("gbdSwitchCameraCall"),next=currentCameraFacing==="environment"?"user":"environment";
+ button.disabled=true;
+ try{
+  let cameraStream;
+  try{cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:next}},audio:false})}
+  catch(firstError){cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:next}},audio:false})}
+  const nextTrack=cameraStream.getVideoTracks()[0];if(!nextTrack)throw new Error("The selected camera is unavailable.");
+  const sender=peerConnection.getSenders().find(item=>item.track?.kind==="video");
+  if(!sender)throw new Error("The video connection is not ready yet.");
+  await sender.replaceTrack(nextTrack);
+  const oldTracks=localCallStream.getVideoTracks();oldTracks.forEach(track=>{localCallStream.removeTrack(track);track.stop()});
+  localCallStream.addTrack(nextTrack);localVideo.srcObject=localCallStream;localVideo.play().catch(()=>{});
+  currentCameraFacing=next;button.title=next==="environment"?"Switch to front camera":"Switch to rear camera";button.setAttribute("aria-label",button.title);
+ }catch(error){notice("Could not switch camera: "+error.message,"error")}
+ finally{button.disabled=false;cameraStreamCleanup();}
+ function cameraStreamCleanup(){/* The active replacement track remains attached to the call. */}
 }
 function watchCallSignals(callId,role){
  if(stopCallSignals)stopCallSignals();
@@ -430,7 +460,7 @@ function watchCallDocument(callId){
   if(["rejected","ended"].includes(data.status)){
    setCallState(data.status==="rejected"?"Call declined":"Call ended");
    setTimeout(()=>{if(activeCallId===callId)clearCallUi()},900);
-  }else if(data.status==="accepted"&&activeCallRole==="caller")setCallState("Accepted · connecting…");
+  }else if(data.status==="accepted"&&activeCallRole==="caller"){stopDirectoryRingtone();setCallState("Accepted · connecting…");}
  },e=>setCallState("Call status error: "+e.message));
 }
 async function startLiveCall(type){
@@ -443,6 +473,7 @@ async function startLiveCall(type){
   if(peerSnap.exists())peerPresence=peerSnap.data()?.presence?.state||"offline";
  }catch(e){console.warn("Contact presence unavailable",e)}
  callBusy=true;
+ playDirectoryTone(type,true);
  try{
   const ref=await addDoc(collection(db,"calls"),{
    conversationId:activeId,callerId:me.uid,calleeId:peer,
@@ -452,7 +483,7 @@ async function startLiveCall(type){
   activeCallId=ref.id;activeCallType=type;activeCallRole="caller";activeCallParticipants=[me.uid,peer];
   callTitle.textContent=(type==="video"?"Video":"Voice")+" call";
   setCallAvatar(peer,"Contact");
-  setCallState(peerPresence==="online"?"Ringing…":peerPresence==="away"?"Contact is away…":peerPresence==="offline"?"Not connected — trying to reach them…":"Calling… waiting for the other person");
+  setCallState("Ringing…");
   callButtons("active");callUi(true);
   await acquireCallMedia(type);
   await setupPeerConnection({callType:type});
@@ -520,6 +551,7 @@ $("gbdCameraCall").addEventListener("click",()=>{
  const track=localCallStream?.getVideoTracks()[0];if(!track)return;
  track.enabled=!track.enabled;$("gbdCameraCall").textContent=track.enabled?"▣":"◻";$("gbdCameraCall").title=track.enabled?"Turn camera off":"Turn camera on";
 });
+$("gbdSwitchCameraCall").addEventListener("click",switchLiveCallCamera);
 
 let messageSoundPrefs={voice:"classic",video:"soft",message:"digital",volume:70},ringTimer=null,ringContext=null,seenMessageSnapshot=false;
 try{const cached=JSON.parse(localStorage.getItem("gbd-sounds")||"null");if(cached)messageSoundPrefs={...messageSoundPrefs,...cached}}catch{}
