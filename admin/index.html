@@ -23,10 +23,11 @@
 </section></main><footer>© 2026 Global Business Directory · Private administrator access</footer>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import{getAuth,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import{getAuth,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,collection,getCountFromServer,query,where}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const cfg={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
 const ADMIN_UID="XWHEYBX7B0TMLIAC2UPhghngLZH3",adminApp=initializeApp(cfg,"GBD_ADMIN"),auth=getAuth(adminApp),db=getFirestore(adminApp),notice=document.getElementById("notice"),area=document.getElementById("adminArea"),out=document.getElementById("signOut");
+try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Admin local persistence unavailable; using Firebase default.",error)}
 function msg(t,error=false){notice.textContent=t;notice.className="notice"+(error?" error":"")}
 async function count(name,id,filters=[]){try{const base=collection(db,name),target=filters.length?query(base,...filters):base,s=await getCountFromServer(target);document.getElementById(id).textContent=s.data().count.toLocaleString()}catch(e){document.getElementById(id).textContent="—";console.warn("Could not count "+name,e)}}
 let refreshing=false;
