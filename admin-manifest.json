@@ -1,28 +1,28 @@
 {
-  "id": "/admin.html",
+  "id": "/admin/",
   "name": "Global Business Directory Admin",
   "short_name": "GBD Admin",
   "description": "Administrator dashboard for Global Business Directory.",
-  "start_url": "/admin.html?source=installed-admin",
-  "scope": "/",
+  "start_url": "/admin/",
+  "scope": "/admin/",
   "display": "standalone",
   "background_color": "#FFF9EF",
   "theme_color": "#21143D",
   "icons": [
     {
-      "src": "/admin-icon.svg",
+      "src": "/admin/admin-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/admin-icon.svg",
+      "src": "/admin/admin-icon.svg",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/admin-icon.svg",
+      "src": "/admin/admin-icon.svg",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
