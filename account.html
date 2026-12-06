@@ -364,7 +364,8 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
           showMessage("Please verify your email before signing in. We have sent you another verification email.", "error");
           return;
         }
-        await saveUserProfile(credential.user);
+        // Existing accounts are already provisioned during registration. Do not
+        // rewrite Firestore profile/username documents on every successful login.
         location.href = postLoginDestination;
       }
     } catch (error) {
