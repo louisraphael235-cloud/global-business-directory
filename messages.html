@@ -331,7 +331,7 @@ async function sendIncomingCallPush(targetUid,callType,callId) {
   method:"POST",
   headers:{"Content-Type":"application/json"},
   body:JSON.stringify({
-   idToken,targetUid,callType,callId,
+   idToken,targetUid,callType:callType==="voice"?"audio":callType,callId,
    callerName:String(callerName).slice(0,80),
    callerPhoto:typeof callerPhoto==="string"&&callerPhoto.startsWith("https://")?callerPhoto:""
   })
