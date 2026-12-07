@@ -65,9 +65,11 @@ window.addEventListener("pageshow", event => {
 });
 
 let authCheckVersion = 0;
+let activePresenceStop = null;
 if (!isPublicPage) onIdTokenChanged(auth, async user => {
   const checkVersion = ++authCheckVersion;
   if (!user) {
+    if (activePresenceStop) { activePresenceStop(); activePresenceStop = null; }
     showLogin();
     return;
   }
@@ -83,7 +85,8 @@ if (!isPublicPage) onIdTokenChanged(auth, async user => {
 
     if (checkVersion !== authCheckVersion) return;
 
-    startPresence(db, user.uid);
+    if (activePresenceStop) activePresenceStop();
+    activePresenceStop = startPresence(db, user.uid);
 
     if (isEntryPage) {
       window.location.replace("/home.html");
