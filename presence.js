@@ -1,6 +1,5 @@
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getDatabase, ref, onValue, push, set, remove, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
-import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const config = {
   apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
@@ -55,9 +54,20 @@ export function watchPresence(callback) {
   }, error => console.warn("Online status could not be loaded:", error));
 }
 
-export function startPresence(firestore, uid) {
+export async function setOnlineStatusPreference(uid, enabled) {
+  if (!uid) throw new Error("Sign in to change your online status setting.");
+  await set(ref(realtime, "presenceSettings/" + uid), { showOnlineStatus: !!enabled });
+}
+
+export function watchOnlineStatusPreference(uid, callback) {
   if (!uid) return () => {};
-  const userRef = doc(firestore, "users", uid);
+  return onValue(ref(realtime, "presenceSettings/" + uid), snapshot => {
+    callback(!snapshot.exists() || snapshot.val()?.showOnlineStatus !== false);
+  }, error => console.warn("Online status setting could not be read:", error));
+}
+
+export function startPresence(_firestore, uid) {
+  if (!uid) return () => {};
   const connectedRef = ref(realtime, ".info/connected");
   let allowed = true;
   let connected = false;
@@ -92,9 +102,8 @@ export function startPresence(firestore, uid) {
     }
   }
 
-  const stopUser = onSnapshot(userRef, snapshot => {
-    const preferences = snapshot.exists() ? snapshot.data().preferences || {} : {};
-    allowed = preferences.showOnlineStatus !== false;
+  const stopUser = onValue(ref(realtime, "presenceSettings/" + uid), snapshot => {
+    allowed = !snapshot.exists() || snapshot.val()?.showOnlineStatus !== false;
     publishIfAllowed();
   }, error => console.warn("Online status preference could not be read:", error));
 
