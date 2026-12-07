@@ -491,7 +491,12 @@ body[data-theme="dark"] .gbd-emoji-panel{background:#1B1D28;border-color:#454252
 }
 </style>
   <link rel="stylesheet" href="/social.css?v=1">
-</head>
+<style id="gbd-call-hidden-control-fix">
+/* Keep inactive controls genuinely hidden under the WhatsApp-style voice-call rules. */
+#gbdCallOverlay[data-call-type="voice"] .call-controls button[hidden],
+#gbdCallOverlay .call-controls button[hidden]{display:none!important}
+#gbdCallOverlay .call-controls button:disabled{opacity:.48;cursor:not-allowed}
+</style></head>
 <body>
 <header><a class="brand" href="home.html"><span class="mark" aria-label="Global Business Directory logo"><svg viewBox="0 0 64 64" role="img" aria-label="Global Business Directory" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gbdGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE8A3"/><stop offset="1" stop-color="#D8AE55"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="url(#gbdGold)" stroke-width="2.8"/><path d="M6.8 32h50.4M12.5 19.5h39M12.5 44.5h39" fill="none" stroke="#E8D4A4" stroke-width="1.25" opacity=".72"/><path d="M32 6c-8 7-12 16-12 26s4 19 12 26M32 6c8 7 12 16 12 26s-4 19-12 26" fill="none" stroke="#E8D4A4" stroke-width="1.35" opacity=".8"/><path d="M43.5 22.5a14 14 0 1 0 1.2 17.2H33.5v-7h18v4.1A21 21 0 1 1 47 18.5" fill="#FFF9EF" stroke="#D8AE55" stroke-width="1.2" stroke-linejoin="round"/><circle cx="48.5" cy="15.5" r="3.2" fill="#FFE8A3"/><circle cx="54" cy="25" r="2.1" fill="#FFE8A3"/><path d="M48.5 15.5 54 25" stroke="#FFE8A3" stroke-width="1.4"/></svg></span><span>Global Business Directory</span></a><nav><a href="home.html">Home</a><a href="member.html">My Profile</a><a href="businesses.html">My Business</a><a href="notifications.html">Notifications</a></nav></header>
 <style id="gbd-live-call-ui">
@@ -700,6 +705,9 @@ function callButtons(mode){
  $("gbdCameraCall").hidden=mode!=="active"||activeCallType!=="video";
  $("gbdSwitchCameraCall").hidden=mode!=="active"||activeCallType!=="video";
  $("gbdEndCall").hidden=mode!=="active";
+ updateCallToggle($("gbdMuteCall"),true,"Mute microphone","Unmute microphone");
+ $("gbdSpeakerCall").classList.remove("is-muted");$("gbdSpeakerCall").setAttribute("aria-pressed","false");$("gbdSpeakerCall").title="Choose audio output";$("gbdSpeakerCall").setAttribute("aria-label","Choose audio output");
+ updateCallToggle($("gbdCameraCall"),true,"Turn camera off","Turn camera on");
 }
 let callTimerInterval=null,callConnectedAt=0;
 function stopCallTimer(){if(callTimerInterval){clearInterval(callTimerInterval);callTimerInterval=null}callConnectedAt=0}
@@ -737,10 +745,11 @@ async function setupPeerConnection(callData){
  ]});
  remoteCallStream=new MediaStream();
  remoteVideo.srcObject=remoteCallStream;
+ remoteVideo.muted=false;remoteVideo.volume=1;
  peerConnection.ontrack=e=>{
   e.streams[0]?.getTracks().forEach(track=>remoteCallStream.addTrack(track));
   if(!e.streams.length)remoteCallStream.addTrack(e.track);
-  remoteVideo.play().catch(()=>{});callOverlay.classList.add("video-call-connected");stopDirectoryRingtone();setCallState("Connected");
+  remoteVideo.muted=false;remoteVideo.volume=1;remoteVideo.play().catch(error=>console.warn("Remote call audio playback needs a user gesture",error));callOverlay.classList.add("video-call-connected");stopDirectoryRingtone();setCallState("Connected");
  };
  peerConnection.onicecandidate=e=>{if(e.candidate)addIceSignal(e.candidate).catch(err=>console.warn("ICE signal failed",err))};
  peerConnection.onconnectionstatechange=()=>{
@@ -996,17 +1005,49 @@ async function endLiveCall(){
 $("gbdAcceptCall").addEventListener("click",acceptLiveCall);
 $("gbdRejectCall").addEventListener("click",rejectLiveCall);
 $("gbdEndCall").addEventListener("click",endLiveCall);
+function updateCallToggle(button,enabled,onTitle,offTitle){
+ button.classList.toggle("is-muted",!enabled);
+ button.setAttribute("aria-pressed",String(!enabled));
+ button.title=enabled?onTitle:offTitle;
+ button.setAttribute("aria-label",button.title);
+}
 $("gbdMuteCall").addEventListener("click",()=>{
- const track=localCallStream?.getAudioTracks()[0];if(!track)return;
- track.enabled=!track.enabled;$("gbdMuteCall").classList.toggle("is-muted",!track.enabled);$("gbdMuteCall").title=track.enabled?"Mute microphone":"Unmute microphone";
+ const track=localCallStream?.getAudioTracks().find(item=>item.readyState==="live");
+ if(!track){notice("The microphone is not available. Check microphone permission and reconnect the call.","error");return}
+ track.enabled=!track.enabled;
+ updateCallToggle($("gbdMuteCall"),track.enabled,"Mute microphone","Unmute microphone");
 });
-$("gbdSpeakerCall").addEventListener("click",()=>{remoteVideo.muted=!remoteVideo.muted;$("gbdSpeakerCall").classList.toggle("is-muted",remoteVideo.muted);$("gbdSpeakerCall").title=remoteVideo.muted?"Turn speaker on":"Turn speaker off";});
+$("gbdSpeakerCall").addEventListener("click",async()=>{
+ const button=$("gbdSpeakerCall");
+ try{
+  remoteVideo.muted=false;remoteVideo.volume=1;await remoteVideo.play();
+  if(navigator.mediaDevices?.selectAudioOutput&&typeof remoteVideo.setSinkId==="function"){
+   const output=await navigator.mediaDevices.selectAudioOutput();
+   if(output?.deviceId){await remoteVideo.setSinkId(output.deviceId);notice("Call audio output selected: "+(output.label||"your chosen device"),"success")}
+  }else{
+   notice("Call audio is enabled. This phone/browser does not let websites force loudspeaker mode. Use your phone's call audio output selector to choose Speaker.","info");
+  }
+  button.classList.remove("is-muted");button.setAttribute("aria-pressed","false");button.title="Choose audio output";button.setAttribute("aria-label","Choose audio output");
+ }catch(error){
+  notice("Could not change the call audio output: "+(error.message||"Check your phone's audio settings."),"error");
+ }
+});
 $("gbdCameraCall").addEventListener("click",()=>{
- const track=localCallStream?.getVideoTracks()[0];if(!track)return;
- track.enabled=!track.enabled;$("gbdCameraCall").textContent=track.enabled?"▣":"◻";$("gbdCameraCall").title=track.enabled?"Turn camera off":"Turn camera on";
+ const track=localCallStream?.getVideoTracks().find(item=>item.readyState==="live");
+ if(!track){notice("The camera is not available in this call. Switch to video or check camera permission.","error");return}
+ track.enabled=!track.enabled;
+ updateCallToggle($("gbdCameraCall"),track.enabled,"Turn camera off","Turn camera on");
 });
-$("gbdSwitchCameraCall").addEventListener("click",switchLiveCallCamera);
-$("gbdUpgradeVideoCall").addEventListener("click",switchLiveCallToVideo);
+$("gbdSwitchCameraCall").addEventListener("click",()=>{
+ if(activeCallType!=="video"){notice("Camera switching is available during a video call.","info");return}
+ if(!peerConnection||!localCallStream?.getVideoTracks().length){notice("The video connection is not ready yet. Wait for the camera preview and try again.","info");return}
+ switchLiveCallCamera();
+});
+$("gbdUpgradeVideoCall").addEventListener("click",()=>{
+ if(activeCallType==="video"){notice("Your call is already using video.","info");return}
+ if(!activeCallId||!peerConnection||!localCallStream){notice("The voice call is still connecting. Try again once it is connected.","info");return}
+ switchLiveCallToVideo();
+});
 
 let messageSoundPrefs={voice:"classic",video:"soft",message:"digital",volume:70},ringTimer=null,ringContext=null,seenMessageSnapshot=false;
 try{const cached=JSON.parse(localStorage.getItem("gbd-sounds")||"null");if(cached)messageSoundPrefs={...messageSoundPrefs,...cached}}catch{}
