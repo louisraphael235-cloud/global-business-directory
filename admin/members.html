@@ -53,12 +53,14 @@ function render(){
  filtered.forEach(x=>{
   const item=document.createElement("article");item.className="account";
   const avatar=x.photo?'<img class="avatar" src="'+esc(x.photo)+'" alt="">':'<div class="avatar">'+esc((x.name||x.businessName||"A").slice(0,1).toUpperCase())+'</div>';
-  const isSelf=x.ownerId===auth.currentUser?.uid;
+  const hasOwner=Boolean(x.ownerId);
+  const isSelf=hasOwner&&x.ownerId===auth.currentUser?.uid;
   const action=x.status==="disabled"?"enable":"disable";
-  const label=x.status==="disabled"?"Restore account access":"Disable account access";
+  const label=!hasOwner?"Owner account unavailable":(x.status==="disabled"?"Restore account access":"Disable account access");
   const state=x.status==="disabled"?'<span class="disabled">· DISABLED</span>':'<span class="active">· ACTIVE</span>';
   const details='<div style="min-width:0;flex:1"><h2>'+esc(x.name||x.businessName||"Account")+state+'</h2><span class="kind">'+esc(x.type)+'</span><p>'+esc(x.email||"No email on file")+'</p>'+(x.businessName?'<p>Business: '+esc(x.businessName)+'</p>':'')+(x.bio?'<p>'+esc(x.bio)+'</p>':'')+'<p>Account owner ID: '+esc(x.ownerId||x.id)+'</p>'+(x.businessId?'<p>Business listing ID: '+esc(x.businessId)+'</p>':'')+'</div>';
-  item.innerHTML=avatar+details+'<div class="actions"><button class="btn" type="button" data-action="'+action+'" data-uid="'+esc(x.ownerId||x.id)+'" '+(isSelf?"disabled title=\"You cannot disable your administrator account\"":"")+'>'+label+'</button></div>';
+  const buttonLock=!hasOwner?"disabled title=\"This business record has no owner ID, so account access cannot be changed safely\"":(isSelf?"disabled title=\"You cannot disable your administrator account\"":"");
+  item.innerHTML=avatar+details+'<div class="actions"><button class="btn" type="button" data-action="'+action+'" data-uid="'+esc(x.ownerId)+'" '+buttonLock+'>'+label+'</button></div>';
   host.append(item);
  });
 }
