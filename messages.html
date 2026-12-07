@@ -534,7 +534,7 @@ body[data-theme="dark"] .gbd-emoji-panel{background:#1B1D28;border-color:#454252
 <script type="module">import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,onSnapshot,addDoc,orderBy,serverTimestamp,getDocs,arrayUnion,arrayRemove,increment,writeBatch}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
+const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",databaseURL:"https://global-business-director-7b2ee-default-rtdb.europe-west1.firebasedatabase.app",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
 const app=getApps().length ? getApp() : initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Local sign-in persistence unavailable; using Firebase default.",error)}
 const GBD_CALL_WORKER = "https://gbd-call-notifications.louisraphael235.workers.dev";
@@ -1166,7 +1166,7 @@ function setupChatContactDetails(conversation){
 function setupChatContactAvatar(conversation){
  const peer=(conversation.participants||[]).find(uid=>uid!==me.uid);
  const button=$("chatPeerProfile");if(!button)return;
- const avatar=document.createElement("span");avatar.className="chat-contact-avatar";avatar.setAttribute("aria-hidden","true");
+ const avatar=document.createElement("span");avatar.className="chat-contact-avatar";if(peer)avatar.dataset.gbdPresenceUid=peer;avatar.setAttribute("aria-hidden","true");
  avatar.textContent=(button.textContent||"M").trim().charAt(0).toUpperCase()||"M";
  button.insertAdjacentElement("beforebegin",avatar);
  if(!peer)return;
@@ -1183,18 +1183,8 @@ function setupChatContactAvatar(conversation){
 function setupPeerPresence(conversation){
  if(stopPeerPresence){stopPeerPresence();stopPeerPresence=null}
  const peer=(conversation.participants||[]).find(uid=>uid!==me.uid);
- const name=$("chatPeerProfile");if(!peer||!name)return;
- name.style.cssText+=";display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:2px!important;min-width:0!important;line-height:1.2!important";
- const status=document.createElement("small");status.className="chat-peer-presence";status.textContent="";status.hidden=true;
- status.style.cssText="display:block;font-size:12px;font-weight:400;color:#25A55B;margin:0;line-height:1.2";
- name.appendChild(status);
- stopPeerPresence=onSnapshot(doc(db,"users",peer),snap=>{
-  const p=snap.exists()?snap.data().presence||{}:{};
-  const fresh=p.lastSeen?.toMillis?Date.now()-p.lastSeen.toMillis()<90000:false;
-  const online=p.state==="online"&&fresh;
-  status.textContent=online?"online":"";
-  status.hidden=!online;
- },()=>{status.textContent="";status.hidden=true});
+ const avatar=document.querySelector("#chatHead .chat-contact-avatar");
+ if(avatar&&peer)avatar.dataset.gbdPresenceUid=peer;
 }
 
 const pendingIncomingCallIds=new Set();
@@ -1630,4 +1620,5 @@ body[data-theme="light"] :where(.muted,.hint,.desc,.sub,.meta,.post-date,small){
 .gbd-mobile-nav a{min-width:0!important;gap:3px!important;padding-left:1px!important;padding-right:1px!important;font-size:10px!important}
 .gbd-mobile-nav .gbd-nav-icon{font-size:19px!important}
 @media(max-width:380px){.gbd-mobile-nav a{font-size:9px!important}.gbd-mobile-nav .gbd-nav-icon{font-size:17px!important}}
-</style></body></html>
+</style><script type="module" src="/presence.js"></script>
+</body></html>
