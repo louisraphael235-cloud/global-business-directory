@@ -65,7 +65,7 @@ function addOwnerCheck(el,uid){if(!uid)return;const add=()=>{if(el.querySelector
 function addItem(icon,title,detail,time,href){const row=document.createElement("article");row.className="item";const badge=document.createElement("div");badge.className="symbol";badge.textContent=icon;const body=document.createElement("div");const strong=document.createElement("strong");strong.textContent=title;const p=document.createElement("p");p.textContent=detail;const small=document.createElement("small");small.textContent=time||"Recent activity";body.append(strong,p,small);if(href){const a=document.createElement("a");a.className="button";a.href=href;a.textContent="View";body.append(a)}row.append(badge,body);host.append(row)}
 function timeText(ts){try{return ts?.toDate?ts.toDate().toLocaleString():""}catch{return""}}
 const readKey=userId=>"gbd-notification-read-"+userId;
-let activeUser=null,followDocs=[],conversationDocs=[],postDocs=[],stopWatchers=[],refreshing=false,refreshAgain=false,currentEntries=[];
+let activeUser=null,followDocs=[],conversationDocs=[],postDocs=[],businessDocs=[],businessFollowDocs={},commentDocsByPost={},commentWatcherIds=new Set(),stopWatchers=[],refreshing=false,refreshAgain=false,currentEntries=[];
 let readIds=new Set();
 const profileNames=new Map();
 function saveReadState(){try{localStorage.setItem(readKey(activeUser.uid),JSON.stringify([...readIds].slice(-1000)))}catch{}}
@@ -120,11 +120,15 @@ async function refreshNotifications(){
     entries.push(makeEntry("message:"+c.id+":"+(d.lastMessageAt?.toMillis?.()||"latest"),"message","New message from "+name,d.lastMessage,d.lastMessageAt,"messages.html"));
    }
    const authoredPosts=postDocs.slice(0,25);
-   const commentGroups=await Promise.all(authoredPosts.map(async p=>{try{return{post:p,comments:await getDocs(collection(db,"posts",p.id,"comments"))}}catch(error){console.warn("Could not load post comments",p.id,error);return{post:p,comments:{docs:[]}}}}));
+   const commentGroups=authoredPosts.map(p=>({post:p,comments:commentDocsByPost[p.id]||[]}));
    for(const p of authoredPosts){
     const d=p.data(),postHref=d.authorType==="business"&&d.businessId?"business.html?id="+encodeURIComponent(d.businessId):"home.html?post="+encodeURIComponent(p.id);
     const likes=Array.isArray(d.likes)?d.likes.filter(uid=>uid&&uid!==activeUser.uid).slice(0,15):[];
     for(const uid of likes){const name=await profileName(uid);entries.push(makeEntry("like:"+p.id+":"+uid,"like",name+" liked your post","Someone liked your update.",d.createdAt,postHref))}
+   }
+   for(const business of businessDocs){
+    const followers=businessFollowDocs[business.id]||[];
+    for(const f of followers){const d=f.data();if(!d.followerId||d.followerId===activeUser.uid)continue;const name=await profileName(d.followerId);entries.push(makeEntry("business-follow:"+f.id,"follow",name+" followed "+(business.data().businessName||"your business"),"Your business has a new follower.",d.createdAt,"business.html?id="+encodeURIComponent(business.id)))}
    }
    for(const group of commentGroups){
     const p=group.post,d=p.data(),postHref=d.authorType==="business"&&d.businessId?"business.html?id="+encodeURIComponent(d.businessId):"home.html?post="+encodeURIComponent(p.id);
@@ -139,7 +143,7 @@ async function refreshNotifications(){
  }while(refreshAgain);
  refreshing=false;
 }
-function stopNotificationWatchers(){stopWatchers.forEach(stop=>{try{stop()}catch{}});stopWatchers=[]}
+function stopNotificationWatchers(){stopWatchers.forEach(stop=>{try{stop()}catch{}});stopWatchers=[];commentWatcherIds=new Set();commentDocsByPost={};businessFollowDocs={};}
 onAuthStateChanged(auth,user=>{
  stopNotificationWatchers();
  if(!user){location.replace("account.html");return}
@@ -149,7 +153,18 @@ onAuthStateChanged(auth,user=>{
  const watch=(q,assign,label)=>stopWatchers.push(onSnapshot(q,snap=>{assign(snap.docs);refreshNotifications()},error=>{console.error(label,error);notice.textContent="Could not sync "+label+": "+error.message;notice.className="notice error"}));
  watch(query(collection(db,"follows"),where("targetId","==",user.uid),where("targetType","==","user")),docs=>{followDocs=docs},"followers");
  watch(query(collection(db,"conversations"),where("participants","array-contains",user.uid)),docs=>{conversationDocs=docs},"messages");
- watch(query(collection(db,"posts"),where("authorId","==",user.uid),limit(25)),docs=>{postDocs=docs},"your posts");
+ watch(query(collection(db,"posts"),where("authorId","==",user.uid),limit(25)),docs=>{
+  postDocs=docs;
+  const liveIds=new Set(docs.map(p=>p.id));
+  for(const p of docs){if(commentWatcherIds.has(p.id))continue;commentWatcherIds.add(p.id);stopWatchers.push(onSnapshot(collection(db,"posts",p.id,"comments"),snap=>{commentDocsByPost[p.id]=snap.docs;refreshNotifications()},error=>console.warn("Comment notification listener failed",p.id,error)))}
+  Object.keys(commentDocsByPost).forEach(id=>{if(!liveIds.has(id))delete commentDocsByPost[id]});
+  refreshNotifications();
+ },"your posts");
+ watch(query(collection(db,"businesses"),where("ownerId","==",user.uid)),docs=>{
+  businessDocs=docs;
+  for(const business of docs){if(businessFollowDocs[business.id]!==undefined)continue;businessFollowDocs[business.id]=[];stopWatchers.push(onSnapshot(query(collection(db,"follows"),where("targetId","==",business.id),where("targetType","==","business")),snap=>{businessFollowDocs[business.id]=snap.docs;refreshNotifications()},error=>console.warn("Business follower notifications unavailable",business.id,error)))}
+  refreshNotifications();
+ },"your businesses");
 });
 search.addEventListener("input",()=>renderNotifications(currentEntries));
 filter.addEventListener("change",()=>renderNotifications(currentEntries));
