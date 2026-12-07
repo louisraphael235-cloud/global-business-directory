@@ -706,7 +706,7 @@ function callButtons(mode){
  $("gbdSwitchCameraCall").hidden=mode!=="active"||activeCallType!=="video";
  $("gbdEndCall").hidden=mode!=="active";
  updateCallToggle($("gbdMuteCall"),true,"Mute microphone","Unmute microphone");
- updateCallToggle($("gbdSpeakerCall"),true,"Turn speaker audio off","Turn speaker audio on");
+ $("gbdSpeakerCall").classList.remove("is-muted");$("gbdSpeakerCall").setAttribute("aria-pressed","false");$("gbdSpeakerCall").title="Choose audio output";$("gbdSpeakerCall").setAttribute("aria-label","Choose audio output");
  updateCallToggle($("gbdCameraCall"),true,"Turn camera off","Turn camera on");
 }
 let callTimerInterval=null,callConnectedAt=0;
@@ -1018,23 +1018,18 @@ $("gbdMuteCall").addEventListener("click",()=>{
  updateCallToggle($("gbdMuteCall"),track.enabled,"Mute microphone","Unmute microphone");
 });
 $("gbdSpeakerCall").addEventListener("click",async()=>{
- const button=$("gbdSpeakerCall"),enable=remoteVideo.muted;
+ const button=$("gbdSpeakerCall");
  try{
-  if(enable){
-   remoteVideo.muted=false;remoteVideo.volume=1;
-   if(navigator.mediaDevices?.selectAudioOutput&&typeof remoteVideo.setSinkId==="function"&&!remoteVideo.dataset.audioOutputSelected){
-    const output=await navigator.mediaDevices.selectAudioOutput();
-    if(output?.deviceId){await remoteVideo.setSinkId(output.deviceId);remoteVideo.dataset.audioOutputSelected="true"}
-   }
-   await remoteVideo.play();
-  }else remoteVideo.muted=true;
-  updateCallToggle(button,!remoteVideo.muted,"Turn speaker audio off","Turn speaker audio on");
-  if(typeof remoteVideo.setSinkId!=="function"&&enable)notice("Call audio is enabled. This browser does not expose a speaker-routing control; use your phone's audio output selector if it stays on the earpiece.","info");
+  remoteVideo.muted=false;remoteVideo.volume=1;await remoteVideo.play();
+  if(navigator.mediaDevices?.selectAudioOutput&&typeof remoteVideo.setSinkId==="function"){
+   const output=await navigator.mediaDevices.selectAudioOutput();
+   if(output?.deviceId){await remoteVideo.setSinkId(output.deviceId);notice("Call audio output selected: "+(output.label||"your chosen device"),"success")}
+  }else{
+   notice("Call audio is enabled. This phone/browser does not let websites force loudspeaker mode. Use your phone's call audio output selector to choose Speaker.","info");
+  }
+  button.classList.remove("is-muted");button.setAttribute("aria-pressed","false");button.title="Choose audio output";button.setAttribute("aria-label","Choose audio output");
  }catch(error){
-  remoteVideo.muted=false;
-  try{await remoteVideo.play()}catch{}
-  updateCallToggle(button,true,"Turn speaker audio off","Turn speaker audio on");
-  notice("Audio could not be changed: "+(error.message||"Check your phone's audio settings."),"error");
+  notice("Could not change the call audio output: "+(error.message||"Check your phone's audio settings."),"error");
  }
 });
 $("gbdCameraCall").addEventListener("click",()=>{
