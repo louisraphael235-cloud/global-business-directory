@@ -206,7 +206,7 @@ body:not([data-theme="dark"]) footer{background:#1C1E21!important;color:#fff!imp
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,updateDoc,serverTimestamp,collection,addDoc,query,where,getDocs,runTransaction}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
+const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",databaseURL:"https://global-business-director-7b2ee-default-rtdb.europe-west1.firebasedatabase.app",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
 const app=getApps().length ? getApp() : initializeApp(config),auth=getAuth(app),db=getFirestore(app),status=document.getElementById("status"),profile=document.getElementById("profile");
 try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Local sign-in persistence unavailable; using Firebase default.",error)}
 const CLOUD="xx3luuyj",PRESET="gbd_business_photos";let currentUser=null,profileData={},photos=[];
@@ -290,4 +290,5 @@ nav.insertBefore(a,links.find(x=>(x.innerText||"").trim().toLowerCase()==="messa
 if(![...nav.querySelectorAll("a")].some(a=>(a.innerText||"").trim().toLowerCase()==="settings")){const s=document.createElement("a");s.href="settings.html";const i=document.createElement("span");i.className="gbd-nav-icon";i.textContent="⚙";i.setAttribute("aria-hidden","true");const l=document.createElement("span");l.textContent="Settings";s.append(i,l);nav.append(s)}
 })();
 </script>
+<script type="module" src="/presence.js"></script>
 </body></html>
