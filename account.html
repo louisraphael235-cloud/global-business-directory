@@ -377,7 +377,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
         "auth/popup-closed-by-user": "The Google sign-in window was closed before completion.",
         "auth/unauthorized-domain": "This website domain is not yet authorized in Firebase Authentication."
       };
-      showMessage(messages[error.code] || error.message || "Something went wrong. Please try again.", "error");
+      showMessage(messages[error.code] || "We could not complete this account action. Check your connection and try again.", "error");
     } finally {
       submitButton.disabled = false;
       submitButton.textContent = mode === "register" ? "Create account" : "Sign in";
@@ -396,7 +396,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
         "auth/popup-closed-by-user": "The Google sign-in window was closed before completion.",
         "auth/unauthorized-domain": "This website domain is not yet authorized in Firebase Authentication."
       };
-      showMessage(messages[error.code] || error.message || "Google sign-in could not be completed.", "error");
+      showMessage(messages[error.code] || "Google sign-in could not be completed. Check your connection and try again.", "error");
     } finally {
       googleButton.disabled = false;
       googleButton.textContent = "Continue with Google";
