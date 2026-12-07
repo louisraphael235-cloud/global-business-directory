@@ -932,7 +932,7 @@ function playDirectoryTone(kind,repeat=false){
  const play=()=>seq.forEach(([freq,delay])=>{const t=ctx.currentTime+delay/1000,o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.value=freq;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(Math.min(.75,volume/100*.75),t+.025);g.gain.exponentialRampToValueAtTime(.001,t+.24);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.21)});
  play();if(repeat)ringTimer=setInterval(()=>{if(ringContext===ctx)play()},1800);else setTimeout(()=>{if(ringContext===ctx)stopDirectoryRingtone()},1250);
 }
-async function loadDirectorySoundPrefs(){try{const p=await getDoc(doc(db,"users",me.uid));const prefs=p.exists()?p.data().preferences?.sounds:null;if(prefs){messageSoundPrefs={...messageSoundPrefs,...prefs};localStorage.setItem("gbd-sounds",JSON.stringify(messageSoundPrefs))}}catch(e){console.warn("Sound preferences unavailable",e)}}
+async async function loadDirectorySoundPrefs(){try{const p=await getDoc(doc(db,"users",me.uid));const data=p.exists()?p.data():{},prefs=data.preferences?.sounds;if(prefs){messageSoundPrefs={...messageSoundPrefs,...prefs};localStorage.setItem("gbd-sounds",JSON.stringify(messageSoundPrefs))}const savedColor=data.preferences?.messageTextColor;const allowedColors=["#FFFFFF","#111111","#8B5CF6","#F97316"];if(allowedColors.includes(savedColor)){savedMessageTextColor=savedColor;localStorage.setItem("gbd-chat-message-text",savedColor);document.documentElement.style.setProperty("--gbd-chat-message-text",savedColor)}}catch(e){console.warn("Chat preferences unavailable",e)}}
 
 let inboxSnapshotReady=false,previousUnreadCounts=new Map();
 function updateNotificationPermissionUI(){
