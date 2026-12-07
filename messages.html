@@ -1400,7 +1400,7 @@ voiceButton.addEventListener("click",async()=>{
    showVoicePreview(file,durationSeconds);notice("Listen to your recording before sending.");
   };
   mediaRecorder.start();voiceButton.classList.add("recording");voiceButton.textContent="■ 00:00";
-  recordingClock=setInterval(()=>{if(mediaRecorder?.state==="recording")voiceButton.textContent="■ "+formatVoiceTime((Date.now()-recordingStarted)/1000)},250);
+  recordingClock=setInterval(()=>{if(mediaRecorder?.state!=="recording")return;const elapsed=(Date.now()-recordingStarted)/1000;voiceButton.textContent="■ "+formatVoiceTime(elapsed);if(elapsed>=120){clearInterval(recordingClock);recordingClock=null;voiceButton.disabled=true;voiceButton.textContent="Processing…";mediaRecorder.stop();notice("The 2-minute voice-message limit was reached. Preparing your recording.")}},250);
   notice("Recording… tap the stop button when you're finished.");
  }catch(e){stopVoiceTracks();voiceButton.disabled=false;voiceButton.textContent="🎙";notice("Microphone access was not available: "+e.message,"error")}
 });
