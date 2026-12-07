@@ -125,7 +125,13 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   const db = getFirestore(app);
   const provider = new GoogleAuthProvider();
   const returnTo = new URLSearchParams(location.search).get("returnTo");
-  const postLoginDestination = returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "home.html";
+  const postLoginDestination = (() => {
+    try {
+      const target = new URL(returnTo || "/home.html", location.origin);
+      if (target.origin !== location.origin || ["/account.html", "/index.html", "/"].includes(target.pathname)) return "/home.html";
+      return target.pathname + target.search + target.hash;
+    } catch (_) { return "/home.html"; }
+  })();
   provider.setCustomParameters({ prompt: "select_account" });
 
   const form = document.getElementById("accountForm");
@@ -405,15 +411,22 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     }
   });
 
-  // Always require the visitor to use the email and password form when
-  // opening this page, even if Firebase restored an earlier session.
+  // Do not silently sign out a valid member merely because they opened the account page.
+  // A real logout returns here with no Firebase user.
   (async () => {
     try {
       await auth.authStateReady();
-      if (auth.currentUser) await signOut(auth);
+      const current = auth.currentUser;
+      if (current) {
+        if (current.email && !current.emailVerified) {
+          await signOut(auth);
+          return;
+        }
+        location.replace("/home.html");
+      }
     } catch (error) {
-      console.error("Could not reset the previous sign-in session:", error);
-      showMessage("We could not prepare sign-in. Please refresh and try again.", "error");
+      console.error("Could not check the existing sign-in session:", error);
+      showMessage("We could not verify your sign-in session. Please refresh and try again.", "error");
     }
   })();
 </script>
