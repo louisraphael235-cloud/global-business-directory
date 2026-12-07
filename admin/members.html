@@ -42,7 +42,7 @@ import{getFirestore,collection,getDocs,doc,setDoc,serverTimestamp}from"https://w
 const cfg={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
 const ADMIN_UID="XWHEYBX7B0TMLIAC2UPhghngLZH3",app=initializeApp(cfg,"GBD_ADMIN"),auth=getAuth(app),db=getFirestore(app);
 const notice=document.getElementById("notice"),panel=document.getElementById("panel"),host=document.getElementById("accounts"),search=document.getElementById("search"),count=document.getElementById("count");
-let rows=[];
+let rows=[];const requestedSearch=new URLSearchParams(location.search).get("search");if(requestedSearch)search.value=requestedSearch;
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function render(){
  const term=search.value.trim().toLowerCase();
