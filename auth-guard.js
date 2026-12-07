@@ -1,6 +1,7 @@
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, onIdTokenChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { startPresence } from "/presence.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
@@ -81,6 +82,8 @@ if (!isPublicPage) onIdTokenChanged(auth, async user => {
     }
 
     if (checkVersion !== authCheckVersion) return;
+
+    startPresence(db, user.uid);
 
     if (isEntryPage) {
       window.location.replace("/home.html");
