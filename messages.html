@@ -1166,7 +1166,7 @@ function setupChatContactDetails(conversation){
 function setupChatContactAvatar(conversation){
  const peer=(conversation.participants||[]).find(uid=>uid!==me.uid);
  const button=$("chatPeerProfile");if(!button)return;
- const avatar=document.createElement("span");avatar.className="chat-contact-avatar";avatar.setAttribute("aria-hidden","true");
+ const avatar=document.createElement("span");avatar.className="chat-contact-avatar";if(peer)avatar.dataset.gbdPresenceUid=peer;avatar.setAttribute("aria-hidden","true");
  avatar.textContent=(button.textContent||"M").trim().charAt(0).toUpperCase()||"M";
  button.insertAdjacentElement("beforebegin",avatar);
  if(!peer)return;
@@ -1183,18 +1183,8 @@ function setupChatContactAvatar(conversation){
 function setupPeerPresence(conversation){
  if(stopPeerPresence){stopPeerPresence();stopPeerPresence=null}
  const peer=(conversation.participants||[]).find(uid=>uid!==me.uid);
- const name=$("chatPeerProfile");if(!peer||!name)return;
- name.style.cssText+=";display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:2px!important;min-width:0!important;line-height:1.2!important";
- const status=document.createElement("small");status.className="chat-peer-presence";status.textContent="";status.hidden=true;
- status.style.cssText="display:block;font-size:12px;font-weight:400;color:#25A55B;margin:0;line-height:1.2";
- name.appendChild(status);
- stopPeerPresence=onSnapshot(doc(db,"users",peer),snap=>{
-  const p=snap.exists()?snap.data().presence||{}:{};
-  const fresh=p.lastSeen?.toMillis?Date.now()-p.lastSeen.toMillis()<90000:false;
-  const online=p.state==="online"&&fresh;
-  status.textContent=online?"online":"";
-  status.hidden=!online;
- },()=>{status.textContent="";status.hidden=true});
+ const avatar=document.querySelector("#chatHead .chat-contact-avatar");
+ if(avatar&&peer)avatar.dataset.gbdPresenceUid=peer;
 }
 
 const pendingIncomingCallIds=new Set();
