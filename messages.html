@@ -1040,10 +1040,12 @@ $("gbdCameraCall").addEventListener("click",()=>{
 });
 $("gbdSwitchCameraCall").addEventListener("click",()=>{
  if(activeCallType!=="video"){notice("Camera switching is available during a video call.","info");return}
+ if(!peerConnection||!localCallStream?.getVideoTracks().length){notice("The video connection is not ready yet. Wait for the camera preview and try again.","info");return}
  switchLiveCallCamera();
 });
 $("gbdUpgradeVideoCall").addEventListener("click",()=>{
  if(activeCallType==="video"){notice("Your call is already using video.","info");return}
+ if(!activeCallId||!peerConnection||!localCallStream){notice("The voice call is still connecting. Try again once it is connected.","info");return}
  switchLiveCallToVideo();
 });
 
