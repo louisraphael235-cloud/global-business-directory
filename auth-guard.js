@@ -1,6 +1,7 @@
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, onIdTokenChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { startPresence } from "/presence.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
@@ -64,9 +65,11 @@ window.addEventListener("pageshow", event => {
 });
 
 let authCheckVersion = 0;
+let activePresenceStop = null;
 if (!isPublicPage) onIdTokenChanged(auth, async user => {
   const checkVersion = ++authCheckVersion;
   if (!user) {
+    if (activePresenceStop) { activePresenceStop(); activePresenceStop = null; }
     showLogin();
     return;
   }
@@ -81,6 +84,9 @@ if (!isPublicPage) onIdTokenChanged(auth, async user => {
     }
 
     if (checkVersion !== authCheckVersion) return;
+
+    if (activePresenceStop) activePresenceStop();
+    activePresenceStop = startPresence(db, user.uid);
 
     if (isEntryPage) {
       window.location.replace("/home.html");
