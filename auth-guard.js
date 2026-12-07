@@ -1,5 +1,5 @@
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, onIdTokenChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -35,6 +35,18 @@ if (isPublicPage) {
   document.documentElement.classList.remove("gbd-auth-pending");
 }
 
+window.gbdSecureSignOut = async function () {
+  document.documentElement.classList.add("gbd-auth-pending");
+  try {
+    await signOut(auth);
+    try { sessionStorage.clear(); } catch (_) {}
+    window.location.replace("/account.html?loggedOut=1");
+  } catch (error) {
+    document.documentElement.classList.remove("gbd-auth-pending");
+    throw error;
+  }
+};
+
 function showLogin(message = "") {
   const returnTo = window.location.pathname + window.location.search + window.location.hash;
   const suffix = message ? "&notice=" + encodeURIComponent(message) : "";
@@ -51,7 +63,9 @@ window.addEventListener("pageshow", event => {
   if (event.persisted) window.location.reload();
 });
 
-if (!isPublicPage) onAuthStateChanged(auth, async user => {
+let authCheckVersion = 0;
+if (!isPublicPage) onIdTokenChanged(auth, async user => {
+  const checkVersion = ++authCheckVersion;
   if (!user) {
     showLogin();
     return;
@@ -59,11 +73,14 @@ if (!isPublicPage) onAuthStateChanged(auth, async user => {
 
   try {
     const control = await getDoc(doc(db, "accountControls", user.uid));
-    if (control.exists() && control.data().status === "disabled") {
+    if (checkVersion !== authCheckVersion) return;
+    if (control.exists() && ["disabled", "suspended", "removed"].includes(control.data().status)) {
       await signOut(auth);
       showLogin("disabled");
       return;
     }
+
+    if (checkVersion !== authCheckVersion) return;
 
     if (isEntryPage) {
       window.location.replace("/home.html");
@@ -72,6 +89,7 @@ if (!isPublicPage) onAuthStateChanged(auth, async user => {
 
     document.documentElement.classList.remove("gbd-auth-pending");
   } catch (error) {
+    if (checkVersion !== authCheckVersion) return;
     console.error("Could not verify account access:", error);
     alert("We could not verify your account access. Please check your connection and sign in again.");
     await signOut(auth);
