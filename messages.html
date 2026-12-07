@@ -763,20 +763,33 @@ async function setupPeerConnection(callData){
   try{await peerConnection.addIceCandidate(new RTCIceCandidate(candidate))}catch(e){console.warn("Queued ICE candidate rejected",e)}
  }
 }
+async function getCallVideoStream(facing="user",includeAudio=false){
+ const facingMode={ideal:facing};
+ const attempts=[
+  {facingMode,width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}},
+  {facingMode,width:{ideal:960},height:{ideal:540},frameRate:{ideal:24,max:30}},
+  {facingMode}
+ ];
+ let lastError=null;
+ for(const video of attempts){
+  try{
+   const stream=await navigator.mediaDevices.getUserMedia({audio:includeAudio,video});
+   const track=stream.getVideoTracks()[0];
+   if(track){
+    try{await track.applyConstraints({width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}})}catch(constraintError){console.info("Camera is using its supported default quality",constraintError)}
+   }
+   return stream;
+  }catch(error){lastError=error}
+ }
+ throw lastError||new Error("The camera could not be started.");
+}
 async function acquireCallMedia(type){
  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Microphone and camera access require a supported secure browser.");
  currentCameraFacing="user";
  let mediaConstraints={audio:true,video:false};
  if(type==="video"){
-  mediaConstraints.video={facingMode:{exact:"user"}};
-  try{localCallStream=await navigator.mediaDevices.getUserMedia(mediaConstraints)}
-  catch(frontCameraError){
-   mediaConstraints.video={facingMode:{ideal:"user"}};
-   try{localCallStream=await navigator.mediaDevices.getUserMedia(mediaConstraints)}
-   catch(fallbackError){
-    throw new Error("The front camera could not be opened. Check camera permission and try again. "+(fallbackError.message||""));
-   }
-  }
+  try{localCallStream=await getCallVideoStream("user",true)}
+  catch(cameraError){throw new Error("The front camera could not be opened. Check camera permission and try again. "+(cameraError.message||""))}
  }else{
   localCallStream=await navigator.mediaDevices.getUserMedia(mediaConstraints);
  }
@@ -798,7 +811,7 @@ async function switchLiveCallToVideo(){
  const button=$("gbdUpgradeVideoCall");button.disabled=true;callBusy=true;
  try{
   setCallState("Opening camera…");
-  const cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"user"}},audio:false});
+  const cameraStream=await getCallVideoStream("user",false);
   const cameraTrack=cameraStream.getVideoTracks()[0];
   if(!cameraTrack)throw new Error("The camera did not provide a video track.");
   localCallStream.addTrack(cameraTrack);
@@ -833,9 +846,9 @@ async function switchLiveCallCamera(){
   if(oldTrack){await sender.replaceTrack(null);localCallStream.removeTrack(oldTrack);oldTrack.stop()}
   let nextStream;
   try{
-   nextStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:next}},audio:false});
+   nextStream=await getCallVideoStream(next,false);
   }catch(exactError){
-   nextStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:next}},audio:false});
+   nextStream=await getCallVideoStream(next,false);
   }
   const nextTrack=nextStream.getVideoTracks()[0];
   if(!nextTrack)throw new Error("The selected camera did not return a video track.");
@@ -851,8 +864,8 @@ async function switchLiveCallCamera(){
   // Restore the previous camera if the requested camera cannot be opened.
   try{
    let restoreStream;
-   try{restoreStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:previousFacing}},audio:false})}
-   catch(restoreExactError){restoreStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:previousFacing}},audio:false})}
+   try{restoreStream=await getCallVideoStream(previousFacing,false)}
+   catch(restoreExactError){restoreStream=await getCallVideoStream(previousFacing,false)}
    const restoredTrack=restoreStream.getVideoTracks()[0];
    if(restoredTrack){
     await sender.replaceTrack(restoredTrack);
