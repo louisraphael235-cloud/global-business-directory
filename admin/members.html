@@ -43,6 +43,8 @@ const cfg={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-b
 const ADMIN_UID="XWHEYBX7B0TMLIAC2UPhghngLZH3",app=initializeApp(cfg,"GBD_ADMIN"),auth=getAuth(app),db=getFirestore(app);
 const notice=document.getElementById("notice"),panel=document.getElementById("panel"),host=document.getElementById("accounts"),search=document.getElementById("search"),count=document.getElementById("count");
 let rows=[];
+const requestedAccountId=new URLSearchParams(location.search).get("search");
+if(requestedAccountId){search.value=requestedAccountId;}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function render(){
  const term=search.value.trim().toLowerCase();
