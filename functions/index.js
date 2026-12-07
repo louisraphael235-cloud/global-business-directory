@@ -28,7 +28,10 @@ exports.setMemberAccess=onCall({region:"europe-west1",maxInstances:5},async(requ
   const db=getFirestore();
   const shouldDisable=action==="disable";
 
+  let previousDisabled;
   try{
+    const existingUser=await auth.getUser(targetUid);
+    previousDisabled=existingUser.disabled===true;
     await auth.updateUser(targetUid,{disabled:shouldDisable});
   }catch(error){
     if(error.code==="auth/user-not-found"){
@@ -49,9 +52,9 @@ exports.setMemberAccess=onCall({region:"europe-west1",maxInstances:5},async(requ
       accessManagedBy:"secure-admin-function"
     },{merge:true});
   }catch(error){
-    // Roll back the Auth change if the matching control record cannot be saved.
+    // Restore the exact prior Auth state if the matching control record cannot be saved.
     try{
-      await auth.updateUser(targetUid,{disabled:!shouldDisable});
+      await auth.updateUser(targetUid,{disabled:previousDisabled});
     }catch(rollbackError){
       console.error("CRITICAL: Auth rollback failed after account-control write failure.",rollbackError);
     }
