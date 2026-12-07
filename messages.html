@@ -217,8 +217,7 @@ html.gbd-call-open,body.gbd-call-open{overflow:hidden!important}
 .action-menu-trigger{width:34px;height:34px;min-width:34px;border:1px solid #DADDE1;border-radius:50%;background:#fff;color:#1877F2;font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
 .action-menu-popup{position:absolute;z-index:10020;right:0;top:calc(100% + 5px);display:none;min-width:174px;padding:6px;background:#fff;border:1px solid #DADDE1;border-radius:12px;box-shadow:0 8px 28px #0002}
 .action-menu-wrap.open .action-menu-popup{display:flex;flex-direction:column;gap:3px}
-.action-menu-popup button{display:flex!important;align-items:center;gap:10px;width:100%!important;min-width:0!important;min-height:40px!important;margin:0!important;padding:8px 10px!important;border:0!important;border-radius:8px!important;background:#fff!important;color:#1C1E21!important;text-align:left;font:600 13px Arial,sans-serif!important;float:none!important}
-.action-menu-popup button:hover{background:#F0F2F5!important}
+.action-menu-popup button{display:flex!important;align-items:center;gap:10px;width:100%!important;min-width:0!important;min-height:40px!important;margin:0!important;padding:8px 10px!important;border:0!important;border-radius:8px!important;background:#fff!important;color:#1C1E21!important;text-align:left;font:600 13px Arial,sans-serif!important;float:none!important}.action-menu-popup button:hover{background:#F0F2F5!important}
 .action-menu-popup button.action-delete{color:#B42318!important}
 .message-action-icon{width:auto!important;height:auto!important}
 .conversation-icon-actions{display:flex;justify-content:flex-end;align-items:center;gap:4px;min-height:34px}
@@ -402,6 +401,36 @@ body[data-theme="dark"] .gbd-emoji-panel{background:#1B1D28;border-color:#454252
  #chatHead .chat-header-media-button,#chatHead .chat-call-button{width:30px!important;height:30px!important;min-width:30px!important;flex-basis:30px!important}
 }
 </style>
+<style id="gbd-whatsapp-clean-chat-layout">
+/* Remove confusing overflow menus and give the conversation the available phone height. */
+.gbd-chat-menu-wrap,.action-menu-wrap{display:none!important}
+#chatHead .gbd-chat-menu-trigger,#chatHead .action-menu-trigger{display:none!important}
+#composer #enterModeButton{display:none!important}
+#composer{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:7px!important;padding:9px 8px calc(9px + env(safe-area-inset-bottom,0px))!important}
+#composer #emojiPickerToggle,#composer #attachPhotoButton,#composer #recordVoiceButton{
+ display:grid!important;position:static!important;flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;
+ border:0!important;border-radius:50%!important;background:transparent!important;color:#54656f!important;padding:0!important;place-items:center!important
+}
+#composer #emojiPickerToggle{font-size:23px!important}
+#composer #attachPhotoButton{font-size:24px!important}
+#composer #recordVoiceButton{font-size:20px!important}
+#composer .message-compose-field{flex:1 1 auto!important;min-width:0!important}
+#composer textarea{min-height:44px!important;max-height:130px!important}
+@media(max-width:680px){
+ body:has(#messaging.chat-open) main{width:100%!important;margin:0!important;padding:0!important}
+ body:has(#messaging.chat-open) .heading,
+ body:has(#messaging.chat-open) #notice{display:none!important}
+ #messaging.chat-open{height:calc(100dvh - 140px)!important;min-height:0!important;border-radius:0!important}
+ #messaging.chat-open .chat{min-height:0!important;height:100%!important}
+ #messaging.chat-open .chat-messages{flex:1 1 auto!important;min-height:0!important;padding:12px 10px!important}
+ #messaging.chat-open .chat-head{min-height:58px!important;padding:8px 10px!important}
+ #messaging.chat-open #composer{gap:4px!important;padding-left:5px!important;padding-right:5px!important}
+ #messaging.chat-open #composer #emojiPickerToggle,
+ #messaging.chat-open #composer #attachPhotoButton,
+ #messaging.chat-open #composer #recordVoiceButton{flex-basis:36px!important;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important}
+ #messaging.chat-open #composer #sendButton{flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important}
+}
+</style>
 </head>
 <body>
 <header><a class="brand" href="home.html"><span class="mark" aria-label="Global Business Directory logo"><svg viewBox="0 0 64 64" role="img" aria-label="Global Business Directory" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gbdGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE8A3"/><stop offset="1" stop-color="#D8AE55"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="url(#gbdGold)" stroke-width="2.8"/><path d="M6.8 32h50.4M12.5 19.5h39M12.5 44.5h39" fill="none" stroke="#E8D4A4" stroke-width="1.25" opacity=".72"/><path d="M32 6c-8 7-12 16-12 26s4 19 12 26M32 6c8 7 12 16 12 26s-4 19-12 26" fill="none" stroke="#E8D4A4" stroke-width="1.35" opacity=".8"/><path d="M43.5 22.5a14 14 0 1 0 1.2 17.2H33.5v-7h18v4.1A21 21 0 1 1 47 18.5" fill="#FFF9EF" stroke="#D8AE55" stroke-width="1.2" stroke-linejoin="round"/><circle cx="48.5" cy="15.5" r="3.2" fill="#FFE8A3"/><circle cx="54" cy="25" r="2.1" fill="#FFE8A3"/><path d="M48.5 15.5 54 25" stroke="#FFE8A3" stroke-width="1.4"/></svg></span><span>Global Business Directory</span></a><nav><a href="home.html">Home</a><a href="member.html">My Profile</a><a href="businesses.html">My Business</a><a href="notifications.html">Notifications</a></nav></header>
@@ -437,8 +466,7 @@ body[data-theme="dark"] .gbd-emoji-panel{background:#1B1D28;border-color:#454252
 <div class="messaging" id="messaging" hidden><aside class="inbox"><div class="inbox-head">Your conversations<button id="openSavedMessages" class="saved-messages-button" type="button">☆ Saved messages</button><button id="toggleArchivedConversations" class="saved-messages-button" type="button">▣ Show archived</button><button id="enableMessageNotifications" type="button" class="inbox-notification-toggle">Enable notifications</button><small id="messageNotificationStatus" class="inbox-notification-status" aria-live="polite"></small><input id="conversationSearch" class="inbox-search" type="search" placeholder="Search people or messages…" aria-label="Search conversations" autocomplete="off"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0"><div id="inboxFilterTabs" role="group" aria-label="Filter conversations" style="display:flex;gap:6px;flex-wrap:wrap;margin:0"><button type="button" data-inbox-filter="all" aria-pressed="true">All</button><button type="button" data-inbox-filter="unread" aria-pressed="false">Unread</button><button type="button" data-inbox-filter="pinned" aria-pressed="false">Pinned</button><button type="button" data-inbox-filter="drafts" aria-pressed="false">Drafts</button></div><button id="markAllReadButton" type="button" aria-label="Mark all inbox conversations as read" style="border:1px solid #D8E1EC;border-radius:18px;background:#fff;color:#1877F2;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer">Mark all read</button><button id="inboxSortToggle" type="button" aria-label="Change conversation sorting" style="border:1px solid #D8E1EC;border-radius:18px;background:#fff;color:#475467;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer">Sort: Recent</button></div></div><section class="followed-section" aria-label="People you follow"><h2 class="followed-title">People you follow</h2><div class="followed-list" id="followedList"><div class="followed-empty">Loading people you follow…</div></div></section><div class="conversation-list" id="conversationList"><div class="empty">No conversations yet.</div></div></aside><section class="chat"><div class="chat-head" id="chatHead"><button class="back-mobile" id="backToInbox" type="button">← Back</button>Select a conversation</div><div class="bulk-message-bar" id="bulkMessageBar" aria-live="polite"></div><div class="chat-messages" id="chatMessages"><div class="empty">Choose a conversation to read messages.</div></div><button id="scrollLatestButton" class="gbd-scroll-latest" type="button" aria-label="Jump to latest messages">↓ Latest messages</button><form class="composer" id="composer"><input id="messagePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><button id="attachPhotoButton" type="button" class="media-tool" title="Share a picture" aria-label="Share a picture" disabled>＋</button><button id="emojiPickerToggle" type="button" class="media-tool" title="Choose emoji" aria-label="Choose emoji" aria-expanded="false" disabled>☺</button><div class="message-compose-field"><textarea id="messageText" maxlength="2000" placeholder="Write a message…" required disabled></textarea><div id="messageCharacterCount" class="hint" aria-live="polite" style="text-align:right;font-size:11px;color:var(--muted)">0 / 2,000</div><div id="draftSaveStatus" aria-live="polite" style="font-size:10px;color:#1685E8;text-align:right;min-height:13px"></div></div><button id="enterModeButton" type="button" class="media-tool" style="font-size:10px;white-space:nowrap;padding:5px 7px" title="Change what Enter does">Enter: Send</button><button id="sendButton" type="submit" disabled aria-label="Send message">➤</button><button id="recordVoiceButton" type="button" class="media-tool" title="Record a voice message" aria-label="Record a voice message" disabled><svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button></form></section></div>
 </main>
 <div class="saved-messages-overlay" id="savedMessagesOverlay" role="dialog" aria-modal="true" aria-labelledby="savedMessagesTitle"><div class="saved-messages-dialog"><button type="button" id="closeSavedMessages" class="saved-messages-close" aria-label="Close saved messages">×</button><h2 id="savedMessagesTitle">Saved messages</h2><p id="savedMessagesStatus" style="color:#65676B;font-size:13px">Loading your saved messages…</p><div id="savedMessagesList"></div></div></div>
-<script type="module">
-import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+<script type="module">import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,onSnapshot,addDoc,orderBy,serverTimestamp,getDocs,arrayUnion,arrayRemove,increment,writeBatch}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
@@ -657,8 +685,7 @@ async function setupPeerConnection(callData){
  peerConnection.onicecandidate=e=>{if(e.candidate)addIceSignal(e.candidate).catch(err=>console.warn("ICE signal failed",err))};
  peerConnection.onconnectionstatechange=()=>{
   const state=peerConnection?.connectionState;
-  if(state==="connected"){stopDirectoryRingtone();callOverlay.classList.add("video-call-connected");setCallState("Connected")}
-  else if(state==="connecting")setCallState("Connecting…");
+  if(state==="connected"){stopDirectoryRingtone();callOverlay.classList.add("video-call-connected");setCallState("Connected")}  else if(state==="connecting")setCallState("Connecting…");
   else if(state==="failed")setCallState("Connection failed. A TURN relay may be required.");
   else if(state==="disconnected")setCallState("Connection interrupted…");
  };
@@ -877,8 +904,7 @@ async function acceptLiveCall(){
   await acquireCallMedia(data.callType);
   await setupPeerConnection(data);
   const offerSnap=await getDoc(doc(db,"calls",callId,"signaling","offer"));
-  if(!offerSnap.exists())throw new Error("The caller's offer has not arrived. Please try again.");
-  await peerConnection.setRemoteDescription(new RTCSessionDescription(offerSnap.data().payload));
+  if(!offerSnap.exists())throw new Error("The caller's offer has not arrived. Please try again.");  await peerConnection.setRemoteDescription(new RTCSessionDescription(offerSnap.data().payload));
   const answer=await peerConnection.createAnswer();
   await peerConnection.setLocalDescription(answer);
   await setDoc(doc(db,"calls",callId,"signaling","answer"),{
@@ -1098,7 +1124,6 @@ function watchIncomingCalls(){
   });
  },e=>console.warn("Incoming call listener failed",e));
 }
-
 function notice(t,type=""){const n=$("notice");n.textContent=t;n.className="notice"+(type?" "+type:"")}
 function nameFor(c){if(c.conversationType==="member")return c.customerId===me.uid?(c.ownerName||"Member"):(c.customerName||"Member");return c.customerId===me.uid?(c.ownerName||"Business owner"):(c.customerName||"Customer")}
 function dateText(ts){try{return ts?.toDate?ts.toDate().toLocaleString(): ""}catch{return""}}
@@ -1159,10 +1184,14 @@ if(callActions){
  const videoButton=$("videoCallButton"),voiceButton=$("voiceCallButton");
  if(videoButton)callActions.appendChild(videoButton);
  if(voiceButton)callActions.appendChild(voiceButton);
- // Move the three media tools out of the message composer and into the chat header.
- // Moving the existing nodes preserves their Firebase/event handlers and state.
- const mediaButtons=[$("attachPhotoButton"),$("emojiPickerToggle"),$("recordVoiceButton")];
- mediaButtons.forEach(button=>{if(button){button.classList.add("chat-header-media-button");callActions.appendChild(button)}});
+ // Keep emoji, gallery and voice recording in the message composer, like WhatsApp.
+ const composer=$("composer"),field=$("message-compose-field")||composer.querySelector(".message-compose-field"),send=$("sendButton");
+ const photo=$("attachPhotoButton"),emoji=$("emojiPickerToggle"),voice=$("recordVoiceButton");
+ [photo,emoji,voice].forEach(button=>button?.classList.remove("chat-header-media-button"));
+ if(emoji&&field)composer.insertBefore(emoji,field);
+ if(photo&&send)composer.insertBefore(photo,send);
+ if(voice)composer.appendChild(voice);
+ const enterMode=$("enterModeButton");if(enterMode)enterMode.hidden=true;
  callActions.style.cssText+=";display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;order:9;flex-wrap:nowrap";
 }
 menuWrap.style.order="10";
@@ -1317,8 +1346,7 @@ async function uploadChatMedia(file,kind){
 async function sendMediaMessage(file,kind,durationSeconds=0){
  if(!activeId||!activeData||!me)throw new Error("Open a conversation first.");
  const url=await uploadChatMedia(file,kind);
- const caption=$("messageText").value.trim();
- await addDoc(collection(db,"conversations",activeId,"messages"),{senderId:me.uid,senderName:me.displayName||me.email||"Member",text:caption,mediaType:kind,mediaUrl:url,...(kind==="audio"?{durationSeconds}:{}),...(replyTarget?{replyTo:{...replyTarget}}:{}),createdAt:serverTimestamp()});
+ const caption=$("messageText").value.trim(); await addDoc(collection(db,"conversations",activeId,"messages"),{senderId:me.uid,senderName:me.displayName||me.email||"Member",text:caption,mediaType:kind,mediaUrl:url,...(kind==="audio"?{durationSeconds}:{}),...(replyTarget?{replyTo:{...replyTarget}}:{}),createdAt:serverTimestamp()});
  const recipient=(activeData.participants||[]).find(uid=>uid!==me.uid);await updateDoc(doc(db,"conversations",activeId),{lastMessage:kind==="image"?"📷 Photo": "🎙 Voice message",lastMessageAt:serverTimestamp(),...(recipient?{["unreadCounts."+recipient]:increment(1)}:{})});
  $("messageText").value="";clearActiveChatDraft();updateMessageCharacterCount();
 }
@@ -1450,4 +1478,14 @@ body[data-theme="light"] :where(.muted,.hint,.desc,.sub,.meta,.post-date,small){
 })();
 </script>
 
+<script id="gbd-whatsapp-clean-chat-layout-script">
+(()=>{const composer=document.getElementById("composer");if(!composer)return;
+ const field=composer.querySelector(".message-compose-field"),send=document.getElementById("sendButton");
+ const emoji=document.getElementById("emojiPickerToggle"),photo=document.getElementById("attachPhotoButton"),voice=document.getElementById("recordVoiceButton");
+ if(emoji&&field)composer.insertBefore(emoji,field);
+ if(photo&&send)composer.insertBefore(photo,send);
+ if(voice)composer.appendChild(voice);
+ document.getElementById("enterModeButton")?.setAttribute("hidden","");
+})();
+</script>
 </body></html>
