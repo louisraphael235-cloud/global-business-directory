@@ -18,6 +18,23 @@ const db = getFirestore(app);
 const currentPath = window.location.pathname;
 const isEntryPage = currentPath === "/" || currentPath === "/index.html";
 
+// Public information pages must remain readable without requiring an account.
+const publicPages = new Set([
+  "/about.html",
+  "/contact.html",
+  "/privacy.html",
+  "/terms.html",
+  "/help.html",
+  "/cookies.html",
+  "/safety.html",
+  "/business-guide.html"
+]);
+const isPublicPage = publicPages.has(currentPath);
+
+if (isPublicPage) {
+  document.documentElement.classList.remove("gbd-auth-pending");
+}
+
 function showLogin(message = "") {
   const returnTo = window.location.pathname + window.location.search + window.location.hash;
   const suffix = message ? "&notice=" + encodeURIComponent(message) : "";
@@ -34,7 +51,7 @@ window.addEventListener("pageshow", event => {
   if (event.persisted) window.location.reload();
 });
 
-onAuthStateChanged(auth, async user => {
+if (!isPublicPage) onAuthStateChanged(auth, async user => {
   if (!user) {
     showLogin();
     return;
