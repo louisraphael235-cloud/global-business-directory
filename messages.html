@@ -1134,14 +1134,9 @@ document.head.appendChild(chatMenuStyle);
 const menuWrap=document.createElement("div");menuWrap.className="gbd-chat-menu-wrap";
 const menuTrigger=document.createElement("button");menuTrigger.type="button";menuTrigger.className="gbd-chat-menu-trigger";menuTrigger.textContent="⋮";menuTrigger.title="Chat options";menuTrigger.setAttribute("aria-label","Chat options");menuTrigger.setAttribute("aria-expanded","false");
 const menuPanel=document.createElement("div");menuPanel.className="gbd-chat-menu-panel";menuPanel.setAttribute("aria-label","Chat options");
-/* Message text colour controls are grouped inside the top three-dot menu. */
-const textColorTitle=document.createElement("div");textColorTitle.textContent="Message text colour";textColorTitle.style.cssText="padding:7px 11px 2px;color:#667085;font:700 11px Arial,sans-serif;text-transform:uppercase;letter-spacing:.04em";menuPanel.appendChild(textColorTitle);
-const textColorRow=document.createElement("div");textColorRow.style.cssText="display:flex;gap:9px;padding:7px 10px 10px;align-items:center";
-const textColorChoices=[["#FFFFFF","White"],["#111111","Black"],["#8B5CF6","Purple"],["#F97316","Orange"]];
-function applyMessageTextColor(color){document.documentElement.style.setProperty("--gbd-chat-message-text",color);try{localStorage.setItem("gbd-chat-message-text",color)}catch(e){}textColorRow.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.color===color)))}
+/* Chat text colour is managed centrally in Settings. */
 let savedMessageTextColor="#FFFFFF";try{savedMessageTextColor=localStorage.getItem("gbd-chat-message-text")||"#FFFFFF"}catch(e){}
-textColorChoices.forEach(([color,label])=>{const swatch=document.createElement("button");swatch.type="button";swatch.dataset.color=color;swatch.title=label;swatch.setAttribute("aria-label",label+" message text");swatch.style.cssText="width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;border:2px solid #D0D5DD;background:"+color+";box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);cursor:pointer";swatch.addEventListener("click",()=>applyMessageTextColor(color));textColorRow.appendChild(swatch)});
-menuPanel.appendChild(textColorRow);applyMessageTextColor(savedMessageTextColor);
+document.documentElement.style.setProperty("--gbd-chat-message-text",savedMessageTextColor);
 
 /* Message actions live in the single top menu. Select one message first. */
 const messageActionHeading=document.createElement("div");messageActionHeading.textContent="Selected message";messageActionHeading.style.cssText="padding:7px 11px 3px;color:#667085;font:700 11px Arial,sans-serif;text-transform:uppercase;letter-spacing:.04em";
