@@ -1,67 +1,57 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
+<html lang="en"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#21143D">
 <link rel="manifest" href="/manifest.json"><link rel="stylesheet" href="/social.css?v=1">
 <title>Business Marketing | Global Business Directory</title>
 <style>
-:root{--purple:#49365F;--ink:#21143D;--muted:#70677B;--line:#E9E1D5;--bg:#FFF9EF}
-*{box-sizing:border-box}body{margin:0;background:#F0F2F5;color:#1C1E21;font:15px/1.5 Arial,sans-serif;padding-bottom:90px}
+:root{--purple:#49365F;--ink:#21143D;--muted:#70677B;--line:#E9E1D5}*{box-sizing:border-box}
+body{margin:0;background:#F0F2F5;color:#1C1E21;font:15px/1.5 Arial,sans-serif;padding-bottom:90px}
 header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #DADDE1;padding:12px 16px;display:flex;align-items:center;gap:12px}
 header a{color:var(--purple);text-decoration:none;font-weight:700}header strong{font-size:17px}
-main{width:min(760px,calc(100% - 24px));margin:22px auto}
-.hero{background:linear-gradient(125deg,#21143D,#49365F);color:#fff;border-radius:16px;padding:22px;margin-bottom:16px}
+main{width:min(720px,calc(100% - 24px));margin:22px auto}.hero{background:linear-gradient(125deg,#21143D,#49365F);color:#fff;border-radius:16px;padding:22px;margin-bottom:16px}
 .hero h1{margin:0 0 7px;font-size:25px}.hero p{margin:0;color:#F0EAF7}
 .card{background:#fff;border:1px solid #DADDE1;border-radius:14px;padding:18px;margin-bottom:14px}
 .card h2{font-size:18px;margin:0 0 6px}.muted{color:var(--muted);font-size:13px}
-label{display:block;font-weight:700;font-size:13px;margin:13px 0 5px}
-input,textarea,select{display:block;width:100%;min-height:44px;border:1px solid #CCD0D5;border-radius:9px;padding:10px 12px;font:inherit;background:#fff;color:#1C1E21}
-textarea{min-height:110px;resize:vertical}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-button{border:0;border-radius:9px;min-height:46px;padding:11px 17px;background:var(--purple);color:#fff;font-weight:700;font-size:15px;cursor:pointer}
-button:disabled{opacity:.55;cursor:wait}.status{margin-top:12px;font-weight:600}.error{color:#B42318}.success{color:#187A43}
-.notice{background:#F5F0FA;border:1px solid #E5D8F2;border-radius:10px;padding:12px;font-size:13px;color:#3C2B4F}
-@media(max-width:560px){main{width:calc(100% - 16px);margin:14px auto}.grid{grid-template-columns:1fr}.card{padding:14px}.hero h1{font-size:22px}}
+.business-choice{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 0;border-top:1px solid var(--line)}
+.business-choice:first-child{border-top:0}.business-name{font-weight:700}.business-meta{font-size:13px;color:var(--muted);margin-top:3px}
+.action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 15px;border-radius:9px;background:var(--purple);color:#fff;text-decoration:none;font-weight:700}
+.notice{background:#F5F0FA;border:1px solid #E5D8F2;border-radius:10px;padding:13px;font-size:13px;color:#3C2B4F}
+.status{margin-top:12px;font-weight:600}.error{color:#B42318}
+@media(max-width:560px){main{width:calc(100% - 16px);margin:14px auto}.business-choice{align-items:flex-start;flex-direction:column}.action{width:100%}.hero h1{font-size:22px}.card{padding:14px}}
 </style>
-<script>document.documentElement.classList.add("gbd-auth-pending");</script>
-<style>html.gbd-auth-pending body{visibility:hidden!important}</style>
-<script type="module" src="/auth-guard.js"></script>
-</head>
-<body>
+<script>document.documentElement.classList.add("gbd-auth-pending");</script><style>html.gbd-auth-pending body{visibility:hidden!important}</style>
+<script type="module" src="/auth-guard.js"></script></head><body>
 <header><a href="home.html" aria-label="Back to Home">← Home</a><strong>Business Marketing</strong></header>
 <main>
-<section class="hero"><h1>Reach more customers</h1><p>Create a promotion request for your business. Tell us what you want to advertise and where you want customers to find you.</p></section>
-<section class="card">
-<h2>Promote your business</h2>
-<p class="muted">Submit your campaign details for the GBD marketing team to review and help publish.</p>
-<div id="businessWrap"><label for="businessSelect">Business</label><select id="businessSelect"><option value="">Loading your businesses…</option></select></div>
-<form id="campaignForm">
-<label for="campaignTitle">Promotion title</label><input id="campaignTitle" maxlength="90" required placeholder="e.g. December special offer">
-<label for="campaignDescription">What are you promoting?</label><textarea id="campaignDescription" maxlength="1200" required placeholder="Describe your product, service, offer and why customers should contact you."></textarea>
-<div class="grid"><div><label for="campaignGoal">Campaign goal</label><select id="campaignGoal" required><option value="More messages">Get more messages</option><option value="More calls">Get more calls</option><option value="More visits">Get more store visits</option><option value="More awareness">Build brand awareness</option></select></div><div><label for="campaignBudget">Planned budget (optional)</label><input id="campaignBudget" maxlength="50" placeholder="e.g. ₦20,000 or $20"></div></div>
-<label for="campaignLocation">Target location</label><input id="campaignLocation" maxlength="120" placeholder="City, state, country or worldwide">
-<label for="campaignLink">Website or contact link (optional)</label><input id="campaignLink" type="url" maxlength="500" placeholder="https://…">
-<label for="campaignImage">Promotion image (optional)</label><input id="campaignImage" type="file" accept="image/jpeg,image/png,image/webp"><p class="muted">JPG, PNG or WebP, maximum 5 MB.</p>
-<div class="notice">Submitting this form sends a campaign request to GBD for review. It does not charge your account or automatically place a paid advertisement. The team will confirm available promotion options and pricing before anything paid begins.</div>
-<p style="margin:16px 0 0"><button id="submitCampaign" type="submit">Submit promotion request</button></p>
-<div id="campaignStatus" class="status" role="status" aria-live="polite"></div>
-</form>
-</section>
-<section class="card"><h2>My promotion requests</h2><div id="requestList" class="muted">Your recent requests will appear here.</div></section>
+<section class="hero"><h1>Grow your business on GBD</h1><p>Share offers, announcements, photos and updates directly from your business profile. Your posts and business activity stay together in one place.</p></section>
+<section class="card"><h2 id="panelTitle">Finding your business profiles…</h2><p class="muted" id="panelDescription">Checking the businesses connected to your account.</p><div id="businessList" aria-live="polite"><p class="muted">Loading…</p></div><div id="status" class="status" role="status" aria-live="polite"></div></section>
+<section class="card"><h2>How business marketing works</h2><p class="muted">Open your business profile and use “Post as this business” to publish updates and photos. Published updates appear in the Business activity section of that profile and can also be discovered in the community feed.</p><div class="notice">There is no separate campaign request or payment form here. Paid advertising is not activated by this page.</div></section>
 </main>
 <script type="module">
-import{initializeApp,getApp,getApps}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import{getApp,getApps,initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import{getFirestore,collection,addDoc,getDocs,query,where,orderBy,limit,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
+import{getFirestore,collection,getDocs,query,where}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6m6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
 const app=getApps().length?getApp():initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
-let currentUser=null,businesses=[];
-function status(message,type=""){const el=$("campaignStatus");el.textContent=message;el.className="status "+type}
-function safeText(value){return String(value||"").replace(/[<>]/g,"")}
-async function loadRequests(){const host=$("requestList");try{const snap=await getDocs(query(collection(db,"supportReports"),where("reporterUid","==",currentUser.uid),limit(50)));host.replaceChildren();if(snap.empty){host.textContent="You have not submitted a promotion request yet.";return}snap.docs.filter(d=>d.data().category==="Marketing and advertising").sort((a,b)=>(b.data().createdAt?.seconds||0)-(a.data().createdAt?.seconds||0)).slice(0,10).forEach(d=>{const data=d.data(),row=document.createElement("div");row.style.cssText="padding:12px 0;border-top:1px solid #E5E7EB";const title=document.createElement("strong");title.textContent=data.subject||"Promotion request";const meta=document.createElement("div");meta.className="muted";meta.textContent="Status: "+(data.status||"Received");row.append(title,meta);host.append(row)})}catch(e){host.textContent="Your requests could not be loaded right now."}}
-onAuthStateChanged(auth,async user=>{if(!user){location.replace("account.html");return}currentUser=user;document.body.dataset.authenticated="true";try{await setPersistence(auth,browserLocalPersistence)}catch(e){}try{const snap=await getDocs(query(collection(db,"businesses"),where("ownerId","==",user.uid)));businesses=snap.docs.map(d=>({id:d.id,...d.data()})).filter(b=>b.status==="approved");const select=$("businessSelect");select.replaceChildren();if(!businesses.length){const o=document.createElement("option");o.value="";o.textContent="No approved business found";select.append(o);$("campaignForm").querySelector("button").disabled=true;status("You need an approved business listing before submitting a promotion request.","error")}else businesses.forEach(b=>{const o=document.createElement("option");o.value=b.id;o.textContent=b.businessName||"Your business";select.append(o)});await loadRequests()}catch(e){console.error(e);$("businessSelect").innerHTML='<option value="">Could not load your businesses</option>';status("We could not load your businesses. Please refresh and try again.","error")}});
-async function uploadImage(file){if(!file)return"";if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)throw new Error("Choose a JPG, PNG or WebP image no larger than 5 MB.");const body=new FormData();body.append("file",file);body.append("upload_preset","gbd_business_photos");body.append("folder","global-business-directory/marketing");const response=await fetch("https://api.cloudinary.com/v1_1/xx3luuyj/image/upload",{method:"POST",body}),data=await response.json();if(!response.ok||!data.secure_url)throw new Error(data.error?.message||"The promotion image could not be uploaded.");return data.secure_url}
-$("campaignForm").addEventListener("submit",async event=>{event.preventDefault();if(!currentUser)return;const business=businesses.find(b=>b.id===$("businessSelect").value);if(!business){status("Choose one of your approved businesses.","error");return}const title=$("campaignTitle").value.trim(),description=$("campaignDescription").value.trim(),link=$("campaignLink").value.trim(),file=$("campaignImage").files[0];if(!title||!description){status("Add a title and promotion description.","error");return}if(link&&!/^https:\/\//i.test(link)){status("Use a secure link beginning with https://.","error");return}const button=$("submitCampaign");button.disabled=true;button.textContent="Submitting…";status("Sending your promotion request…");try{const imageUrl=await uploadImage(file);const details=["Business: "+(business.businessName||"Business"),"Business ID: "+business.id,"Owner UID: "+currentUser.uid,"Promotion title: "+title,"Description: "+description,"Campaign goal: "+$("campaignGoal").value,"Planned budget: "+($("campaignBudget").value.trim()||"Not specified"),"Target location: "+($("campaignLocation").value.trim()||"Not specified"),"Destination link: "+(link||"Not supplied"),"Promotion image: "+(imageUrl||"Not supplied")].join("\n");await addDoc(collection(db,"supportReports"),{category:"Marketing and advertising",subject:title,message:details,contactEmail:currentUser.email||"",reporterUid:currentUser.uid,relatedBusiness:business.id,createdAt:serverTimestamp(),status:"New"});$("campaignForm").reset();status("Your promotion request has been submitted successfully. The GBD team will review it and contact you about publishing and pricing.","success");await loadRequests()}catch(error){console.error("Marketing request failed",error);status("We could not submit your request: "+(error.message||"Please try again."),"error")}finally{button.disabled=false;button.textContent="Submit promotion request"}});
+function makeLink(b){const a=document.createElement("a");a.className="action";a.href="business.html?id="+encodeURIComponent(b.id)+"#businessPostComposer";a.textContent="Open business profile";return a}
+onAuthStateChanged(auth,async user=>{
+ if(!user){location.replace("account.html");return}
+ document.body.dataset.authenticated="true";
+ try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Could not update sign-in persistence",error)}
+ try{
+  const snap=await getDocs(query(collection(db,"businesses"),where("ownerId","==",user.uid)));
+  const businesses=snap.docs.map(d=>({id:d.id,...d.data()})),approved=businesses.filter(b=>b.status==="approved"),list=$("businessList");list.replaceChildren();
+  if(approved.length===1){$("panelTitle").textContent="Opening your business profile";$("panelDescription").textContent="Taking you to the post composer for your approved business.";location.replace("business.html?id="+encodeURIComponent(approved[0].id)+"#businessPostComposer");return}
+  if(approved.length>1){
+   $("panelTitle").textContent="Choose a business to promote";$("panelDescription").textContent="Select which approved business profile you want to update.";
+   approved.forEach(b=>{const row=document.createElement("div");row.className="business-choice";const info=document.createElement("div"),name=document.createElement("div"),meta=document.createElement("div");name.className="business-name";name.textContent=b.businessName||"Business";meta.className="business-meta";meta.textContent=[b.city,b.country].filter(Boolean).join(", ")||"Approved business";info.append(name,meta);row.append(info,makeLink(b));list.append(row)});return;
+  }
+  $("panelTitle").textContent="Set up your business profile first";
+  $("panelDescription").textContent=businesses.length?"Your business listing is not approved yet. Check its status and manage it from My Business.":"There is no business listing connected to this account yet.";
+  businesses.forEach(b=>{const row=document.createElement("div");row.className="business-choice";const info=document.createElement("div"),name=document.createElement("div"),meta=document.createElement("div");name.className="business-name";name.textContent=b.businessName||"Business listing";meta.className="business-meta";meta.textContent="Status: "+(b.status||"Pending review");info.append(name,meta);row.append(info);list.append(row)});
+  const link=document.createElement("a");link.className="action";link.href="member.html#my-business";link.textContent=businesses.length?"Manage business listing":"Create your business listing";list.append(link);
+ }catch(error){console.error("Business marketing routing failed",error);$("panelTitle").textContent="Could not load your business profiles";$("panelDescription").textContent="Please try again. Your business posts and profiles have not been changed.";$("status").textContent=error.message||"Please refresh and try again.";$("status").className="status error"}
+});
 </script>
 <script id="gbd-marketing-mobile-navigation">(()=>{const links=[{href:"home.html",label:"Home",icon:"⌂"},{href:"members.html",label:"Discover",icon:"◎"},{href:"marketing.html",label:"Marketing",icon:"▣"},{href:"messages.html",label:"Messages",icon:"✉"},{href:"member.html",label:"Profile",icon:"●"},{href:"settings.html",label:"Settings",icon:"⚙"}];const nav=document.createElement("nav");nav.className="gbd-mobile-nav";nav.setAttribute("aria-label","Main navigation");const page=location.pathname.split("/").pop()||"marketing.html";links.forEach(item=>{const a=document.createElement("a");a.href=item.href;const icon=document.createElement("span");icon.className="gbd-nav-icon";icon.setAttribute("aria-hidden","true");icon.textContent=item.icon;const label=document.createElement("span");label.textContent=item.label;a.append(icon,label);if(item.href===page)a.setAttribute("aria-current","page");nav.append(a)});document.body.append(nav)})();</script>
 </body></html>
