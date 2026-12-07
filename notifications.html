@@ -53,26 +53,112 @@ body:not([data-theme="dark"]) footer{background:#1C1E21!important;color:#fff!imp
   <script type="module" src="/auth-guard.js"></script>
   <link rel="stylesheet" href="/social.css?v=1">
 </head><body><header><strong>🌐 Global Business Directory</strong><nav><a href="home.html">Home</a><a href="member.html">My Profile</a><a href="messages.html">Messages</a><a href="notifications.html">Notifications</a></nav></header>
-<main><h1>Notifications Centre</h1><p class="muted">See recent followers and updates to your private conversations.</p><div id="notice" class="notice">Checking your activity…</div><div class="tools" id="notificationTools" hidden><input id="notificationSearch" type="search" placeholder="Search notifications…" aria-label="Search notifications"><select id="notificationFilter" aria-label="Filter notifications"><option value="all">All activity</option><option value="follow">New followers</option><option value="message">Messages</option></select></div><section id="items" class="panel"><div class="empty">Loading activity…</div></section></main>
+<main><h1>Notifications Centre</h1><p class="muted">See recent followers and updates to your private conversations.</p><div id="notice" class="notice">Checking your activity…</div><div class="tools" id="notificationTools" hidden><input id="notificationSearch" type="search" placeholder="Search notifications…" aria-label="Search notifications"><select id="notificationFilter" aria-label="Filter notifications"><option value="all">All activity</option><option value="follow">New followers</option><option value="message">Messages</option><option value="like">Likes</option><option value="comment">Comments</option></select><button class="button" id="markAllRead" type="button">Mark all as read</button><button class="button" id="refreshNotifications" type="button">Refresh</button></div><section id="items" class="panel"><div class="empty">Loading activity…</div></section></main>
 <script type="module">
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import{getFirestore,collection,query,where,getDocs,doc,getDoc}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import{getFirestore,collection,query,where,getDocs,doc,getDoc,onSnapshot,limit}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const config={apiKey:"AIzaSyBdPWgxqj_U-POd6Gm6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
 const app=getApps().length ? getApp() : initializeApp(config),auth=getAuth(app),db=getFirestore(app),notice=document.getElementById("notice"),host=document.getElementById("items"),tools=document.getElementById("notificationTools"),search=document.getElementById("notificationSearch"),filter=document.getElementById("notificationFilter");
 try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Local sign-in persistence unavailable; using Firebase default.",error)}
 function addOwnerCheck(el,uid){if(!uid)return;const add=()=>{if(el.querySelector&&el.querySelector(".verified-check"))return;const b=document.createElement("span");b.className="verified-check";b.textContent="✓";b.setAttribute("role","img");b.setAttribute("aria-label","Verified account");b.style.cssText="display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;vertical-align:middle;border-radius:50%;background:#1877F2;color:#fff;font:700 11px/1 Arial,sans-serif";el.appendChild(b)};if(uid==="XWHEYBX7B0TMLIAC2UPhghngLZH3"){add();return}getDoc(doc(db,"publicProfiles",uid)).then(s=>{if(s.exists()){const p=s.data();if(p.verified===true||p.isVerified===true||p.verificationStatus==="approved")add()}}).catch(()=>{})}
 function addItem(icon,title,detail,time,href){const row=document.createElement("article");row.className="item";const badge=document.createElement("div");badge.className="symbol";badge.textContent=icon;const body=document.createElement("div");const strong=document.createElement("strong");strong.textContent=title;const p=document.createElement("p");p.textContent=detail;const small=document.createElement("small");small.textContent=time||"Recent activity";body.append(strong,p,small);if(href){const a=document.createElement("a");a.className="button";a.href=href;a.textContent="View";body.append(a)}row.append(badge,body);host.append(row)}
 function timeText(ts){try{return ts?.toDate?ts.toDate().toLocaleString():""}catch{return""}}
-onAuthStateChanged(auth,async user=>{if(!user){location.replace("account.html");return}document.body.dataset.authenticated="true";host.replaceChildren();
-try{const entries=[];const [follows,convos]=await Promise.all([getDocs(query(collection(db,"follows"),where("targetId","==",user.uid),where("targetType","==","user"))),getDocs(query(collection(db,"conversations"),where("participants","array-contains",user.uid)))]);
-for(const f of follows.docs){const data=f.data();if(!data.followerId||data.followerId===user.uid)continue;let name="A member";try{const p=await getDoc(doc(db,"publicProfiles",data.followerId));if(p.exists())name=p.data().displayName||name}catch{}entries.push({kind:"follow",name,uid:data.followerId,time:data.createdAt,href:"public-member.html?id="+encodeURIComponent(data.followerId)})}
-for(const c of convos.docs){const d=c.data();if(!d.lastMessage)continue;const isMember=d.conversationType==="member";const other=d.customerId===user.uid?(d.ownerName||"Member"):(d.customerName||"Customer");entries.push({kind:"message",name:isMember?other:(d.businessName||other),uid:d.customerId===user.uid?d.ownerId:d.customerId,businessId:isMember?"":d.businessId,detail:d.lastMessage,time:d.lastMessageAt,href:"messages.html"})}
-entries.sort((a,b)=>(b.time?.toMillis?.()||0)-(a.time?.toMillis?.()||0));if(!entries.length){notice.textContent="You're all caught up. New followers and message activity will appear here.";host.innerHTML='<div class="empty">No notifications yet.</div>';return}
-notice.textContent=entries.length+" recent activity item"+(entries.length===1?"":"s")+" found.";tools.hidden=false;function renderEntries(){const term=search.value.trim().toLowerCase(),kind=filter.value;const visible=entries.filter(e=>(kind==="all"||e.kind===kind)&&(!term||[e.name,e.detail,e.kind].join(" ").toLowerCase().includes(term)));host.replaceChildren();if(!visible.length){const empty=document.createElement("div");empty.className="empty";const message=document.createElement("p");message.textContent="No notifications match your search or filter.";const clear=document.createElement("button");clear.type="button";clear.textContent="Clear search and filters";clear.style.cssText="display:block;margin:12px auto 0;padding:11px 16px;border:0;border-radius:9px;background:#21143D;color:#FFF9EF;font-weight:bold;cursor:pointer;min-height:44px";clear.addEventListener("click",()=>{search.value="";filter.value="all";renderEntries()});empty.append(message,clear);host.append(empty);return}for(const e of visible){const title=document.createElement("strong");title.textContent=e.kind==="follow"?e.name+" followed you":"New conversation activity: "+e.name;addOwnerCheck(title,e.uid);if(e.businessId)getDoc(doc(db,"businesses",e.businessId)).then(s=>{if(s.exists()&&s.data().verified===true&&!title.querySelector(".verified-check")){const b=document.createElement("span");b.className="verified-check";b.textContent="✓";b.setAttribute("role","img");b.setAttribute("aria-label","Verified business");b.style.cssText="display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;vertical-align:middle;border-radius:50%;background:#1877F2;color:#fff;font:700 11px/1 Arial,sans-serif";title.appendChild(b)}}).catch(()=>{});const row=document.createElement("article");row.className="item";const symbol=document.createElement("div");symbol.className="symbol";symbol.textContent=e.kind==="follow"?"＋":"✉";const body=document.createElement("div");const detail=document.createElement("p");detail.textContent=e.kind==="follow"?"You have a new member follower.":e.detail;const small=document.createElement("small");small.textContent=timeText(e.time)||"Recent activity";body.append(title,detail,small);const a=document.createElement("a");a.className="button";a.href=e.href;a.textContent="View";body.append(a);row.append(symbol,body);host.append(row)}}search.addEventListener("input",renderEntries);filter.addEventListener("change",renderEntries);renderEntries();
-}catch(e){notice.textContent="Could not load notifications: "+e.message;notice.className="notice error";host.innerHTML='<div class="empty">Please try again later.</div>'}
+const readKey=userId=>"gbd-notification-read-"+userId;
+let activeUser=null,followDocs=[],conversationDocs=[],postDocs=[],stopWatchers=[],refreshing=false,refreshAgain=false;
+let readIds=new Set();
+const profileNames=new Map();
+function saveReadState(){try{localStorage.setItem(readKey(activeUser.uid),JSON.stringify([...readIds].slice(-1000)))}catch{}}
+async function profileName(uid,fallback="A member"){
+ if(!uid)return fallback;
+ if(profileNames.has(uid))return profileNames.get(uid);
+ const task=getDoc(doc(db,"publicProfiles",uid)).then(s=>s.exists()?(s.data().displayName||s.data().name||fallback):fallback).catch(()=>fallback);
+ profileNames.set(uid,task);const name=await task;profileNames.set(uid,name);return name;
+}
+function makeEntry(id,kind,title,detail,time,href){return{id,kind,title,detail,time,href}}
+function renderNotifications(entries){
+ const term=search.value.trim().toLowerCase(),kind=filter.value;
+ const visible=entries.filter(e=>(kind==="all"||e.kind===kind)&&(!term||[e.title,e.detail,e.kind].join(" ").toLowerCase().includes(term)));
+ host.replaceChildren();
+ const unread=entries.filter(e=>!readIds.has(e.id)).length;
+ notice.textContent=entries.length?entries.length+" activity item"+(entries.length===1?"":"s")+" · "+unread+" unread":"You're all caught up. New follows, messages, likes and comments will appear here.";
+ notice.className="notice";
+ if(!visible.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=entries.length?"No notifications match your search or filter.":"No notifications yet.";host.append(empty);return}
+ for(const e of visible){
+  const row=document.createElement("article");row.className="item"+(readIds.has(e.id)?" is-read":" is-unread");row.style.cssText="display:flex;align-items:flex-start;gap:12px;padding:14px;border-bottom:1px solid #E9E1D5";
+  const symbol=document.createElement("div");symbol.className="symbol";symbol.textContent=e.kind==="follow"?"＋":e.kind==="message"?"✉":e.kind==="like"?"♥":"💬";
+  const body=document.createElement("div");body.style.cssText="min-width:0;flex:1";
+  const title=document.createElement("strong");title.textContent=e.title;
+  const detail=document.createElement("p");detail.textContent=e.detail||"";
+  const small=document.createElement("small");small.textContent=timeText(e.time)||"Recent activity";
+  body.append(title,detail,small);
+  const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;align-items:center;flex-wrap:wrap";
+  if(e.href){const a=document.createElement("a");a.className="button";a.href=e.href;a.textContent="View";a.addEventListener("click",()=>{readIds.add(e.id);saveReadState()});actions.append(a)}
+  if(!readIds.has(e.id)){const mark=document.createElement("button");mark.type="button";mark.className="button";mark.textContent="Mark read";mark.addEventListener("click",()=>{readIds.add(e.id);saveReadState();renderNotifications(entries)});actions.append(mark)}
+  row.append(symbol,body,actions);host.append(row);
+ }
+}
+async function refreshNotifications(){
+ if(!activeUser)return;
+ if(refreshing){refreshAgain=true;return}
+ refreshing=true;
+ do{
+  refreshAgain=false;
+  try{
+   const entries=[];
+   for(const f of followDocs){
+    const d=f.data();if(!d.followerId||d.followerId===activeUser.uid)continue;
+    const name=await profileName(d.followerId);
+    entries.push(makeEntry("follow:"+f.id,"follow",name+" followed you","You have a new member follower.",d.createdAt,"public-member.html?id="+encodeURIComponent(d.followerId)));
+   }
+   for(const c of conversationDocs){
+    const d=c.data(),unreadCount=Number(d.unreadCounts?.[activeUser.uid]||0);
+    if(!d.lastMessage||unreadCount<=0)continue;
+    const isMember=d.conversationType==="member";
+    const other=d.customerId===activeUser.uid?(d.ownerName||"Member"):(d.customerName||"Customer");
+    const name=isMember?other:(d.businessName||other);
+    entries.push(makeEntry("message:"+c.id+":"+(d.lastMessageAt?.toMillis?.()||"latest"),"message","New message from "+name,d.lastMessage,d.lastMessageAt,"messages.html"));
+   }
+   const authoredPosts=postDocs.slice(0,25);
+   const commentGroups=await Promise.all(authoredPosts.map(async p=>{try{return{post:p,comments:await getDocs(collection(db,"posts",p.id,"comments"))}}catch(error){console.warn("Could not load post comments",p.id,error);return{post:p,comments:{docs:[]}}}}));
+   for(const p of authoredPosts){
+    const d=p.data(),postHref=d.authorType==="business"&&d.businessId?"business.html?id="+encodeURIComponent(d.businessId):"home.html?post="+encodeURIComponent(p.id);
+    const likes=Array.isArray(d.likes)?d.likes.filter(uid=>uid&&uid!==activeUser.uid).slice(0,15):[];
+    for(const uid of likes){const name=await profileName(uid);entries.push(makeEntry("like:"+p.id+":"+uid,"like",name+" liked your post","Someone liked your update.",d.createdAt,postHref))}
+   }
+   for(const group of commentGroups){
+    const p=group.post,d=p.data(),postHref=d.authorType==="business"&&d.businessId?"business.html?id="+encodeURIComponent(d.businessId):"home.html?post="+encodeURIComponent(p.id);
+    for(const comment of group.comments.docs){
+     const item=comment.data();if(!item.authorId||item.authorId===activeUser.uid)continue;
+     entries.push(makeEntry("comment:"+p.id+":"+comment.id,"comment",(item.authorName||"A member")+" commented on your post",item.text||"They left a comment on your update.",item.createdAt,postHref));
+    }
+   }
+   entries.sort((a,b)=>(b.time?.toMillis?.()||0)-(a.time?.toMillis?.()||0));
+   renderNotifications(entries);tools.hidden=false;
+  }catch(error){notice.textContent="Could not load notifications: "+(error.message||"Please try again.");notice.className="notice error";host.replaceChildren();const p=document.createElement("p");p.className="empty";p.textContent="Please refresh the page or check your connection.";host.append(p)}
+ }while(refreshAgain);
+ refreshing=false;
+}
+function stopNotificationWatchers(){stopWatchers.forEach(stop=>{try{stop()}catch{}});stopWatchers=[]}
+onAuthStateChanged(auth,user=>{
+ stopNotificationWatchers();
+ if(!user){location.replace("account.html");return}
+ activeUser=user;document.body.dataset.authenticated="true";
+ try{readIds=new Set(JSON.parse(localStorage.getItem(readKey(user.uid))||"[]"))}catch{readIds=new Set()}
+ tools.hidden=false;host.innerHTML='<div class="empty">Loading your notifications…</div>';
+ const watch=(q,assign,label)=>stopWatchers.push(onSnapshot(q,snap=>{assign(snap.docs);refreshNotifications()},error=>{console.error(label,error);notice.textContent="Could not sync "+label+": "+error.message;notice.className="notice error"}));
+ watch(query(collection(db,"follows"),where("targetId","==",user.uid),where("targetType","==","user")),docs=>{followDocs=docs},"followers");
+ watch(query(collection(db,"conversations"),where("participants","array-contains",user.uid)),docs=>{conversationDocs=docs},"messages");
+ watch(query(collection(db,"posts"),where("authorId","==",user.uid),limit(25)),docs=>{postDocs=docs},"your posts");
 });
-</script><script id="gbd-unified-mobile-navigation-script">(()=>{const links=[{href:"home.html",label:"Home",icon:"⌂",match:["home.html"]},{href:"members.html",label:"Discover",icon:"◎",match:["members.html","public-member.html","member-connections.html"]},{href:"home.html#postText",label:"Create",icon:"+",match:[]},{href:"messages.html",label:"Messages",icon:"✉",match:["messages.html"]},{href:"member.html",label:"Profile",icon:"●",match:["member.html"]},{href:"settings.html",label:"Settings",icon:"⚙",match:["settings.html"]}];const nav=document.createElement("nav");nav.className="gbd-mobile-nav";nav.setAttribute("aria-label","Main navigation");const page=location.pathname.split("/").pop()||"index.html";links.forEach(item=>{const a=document.createElement("a");a.href=item.href;const icon=document.createElement("span");icon.className="gbd-nav-icon";icon.setAttribute("aria-hidden","true");icon.textContent=item.icon;const label=document.createElement("span");label.textContent=item.label;a.append(icon,label);if(item.match.includes(page))a.setAttribute("aria-current","page");if(item.label==="Create")a.addEventListener("click",event=>{const field=document.getElementById("postText");if(field){event.preventDefault();field.scrollIntoView({behavior:"smooth",block:"center"});field.focus({preventScroll:true})}});nav.append(a)});document.body.append(nav);if(typeof updateMobileMessagesBadge==="function")updateMobileMessagesBadge()})();</script>
+search.addEventListener("input",refreshNotifications);
+filter.addEventListener("change",refreshNotifications);
+$("markAllRead").addEventListener("click",async()=>{
+ const currentEntries=[...followDocs.map(d=>"follow:"+d.id),...conversationDocs.map(d=>"message:"+d.id+":"+(d.data().lastMessageAt?.toMillis?.()||"latest"))];
+ for(const p of postDocs){const d=p.data();for(const uid of(Array.isArray(d.likes)?d.likes:[]))if(uid!==activeUser?.uid)currentEntries.push("like:"+p.id+":"+uid);try{const comments=await getDocs(collection(db,"posts",p.id,"comments"));comments.forEach(c=>{if(c.data().authorId!==activeUser?.uid)currentEntries.push("comment:"+p.id+":"+c.id)})}catch{}}
+ readIds=new Set([...readIds,...currentEntries]);saveReadState();refreshNotifications();
+});
+$("refreshNotifications").addEventListener("click",()=>refreshNotifications());</script><script id="gbd-unified-mobile-navigation-script">(()=>{const links=[{href:"home.html",label:"Home",icon:"⌂",match:["home.html"]},{href:"members.html",label:"Discover",icon:"◎",match:["members.html","public-member.html","member-connections.html"]},{href:"home.html#postText",label:"Create",icon:"+",match:[]},{href:"messages.html",label:"Messages",icon:"✉",match:["messages.html"]},{href:"member.html",label:"Profile",icon:"●",match:["member.html"]},{href:"settings.html",label:"Settings",icon:"⚙",match:["settings.html"]}];const nav=document.createElement("nav");nav.className="gbd-mobile-nav";nav.setAttribute("aria-label","Main navigation");const page=location.pathname.split("/").pop()||"index.html";links.forEach(item=>{const a=document.createElement("a");a.href=item.href;const icon=document.createElement("span");icon.className="gbd-nav-icon";icon.setAttribute("aria-hidden","true");icon.textContent=item.icon;const label=document.createElement("span");label.textContent=item.label;a.append(icon,label);if(item.match.includes(page))a.setAttribute("aria-current","page");if(item.label==="Create")a.addEventListener("click",event=>{const field=document.getElementById("postText");if(field){event.preventDefault();field.scrollIntoView({behavior:"smooth",block:"center"});field.focus({preventScroll:true})}});nav.append(a)});document.body.append(nav);if(typeof updateMobileMessagesBadge==="function")updateMobileMessagesBadge()})();</script>
 <script id="gbd-private-page-bfcache-guard">(()=>{window.addEventListener("pagehide",()=>{document.body.dataset.authenticated="false";document.body.style.visibility="hidden"});window.addEventListener("pageshow",event=>{if(event.persisted)location.reload()})})();</script>
 <style id="gbd-global-appearance">body[data-theme="dark"]{color-scheme:dark!important;background:#090A0F!important;color:#F5F5F7!important}body[data-theme="dark"] :where(main,section,article,aside,form,footer,.panel,.card,.profile-card,.section,.side,.messaging,.inbox,.chat,.chat-head,.composer,.conversation-list,.conversation,.chat-messages,.post,.post-card,.business-card,.member-card,.directory-card,.settings-card,.notice,.empty,.row,.item,.modal,.dialog,.dropdown,.menu,.content,.container,.wrap){background-color:#171923!important;color:#F5F5F7!important;border-color:#343746!important}body[data-theme="dark"] :where(header,.topbar,.gbd-mobile-nav,.inbox-head){background:#11131B!important;color:#F5F5F7!important;border-color:#343746!important}body[data-theme="dark"] :where(p,small,label,.muted,.hint,.desc,.sub,.post-date,.heading p){color:#C1C3CD!important}body[data-theme="dark"] :where(input,textarea,select){background:#202330!important;color:#F5F5F7!important;border-color:#45495A!important}body[data-theme="dark"] a{color:inherit}body[data-theme="light"]{color-scheme:light!important;background:#fff!important;color:#21143D!important}body[data-theme="light"] :where(main,section,article,aside,form,footer,.panel,.card,.profile-card,.section,.side,.messaging,.inbox,.chat,.chat-head,.composer,.conversation-list,.conversation,.chat-messages,.post,.post-card,.business-card,.member-card,.directory-card,.settings-card,.content,.container,.wrap){background:#fff!important;color:#21143D!important;border-color:#E5E7EB!important}body[data-theme="light"] :where(input,textarea,select){background:#fff!important;color:#21143D!important;border-color:#D1D5DB!important}body[data-theme="light"] :where(header,.topbar,.gbd-mobile-nav){background:#fff!important;color:#21143D!important;border-color:#E5E7EB!important}body[data-theme="light"] a{color:inherit}</style><script id="gbd-shared-theme-init">(()=>{const k="gbd-theme";function resolve(v){return v==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):v}function apply(){const v=localStorage.getItem(k);if(!v||v==="brand"){document.body.removeAttribute("data-theme");document.documentElement.style.colorScheme="light";return}const t=resolve(v);document.body.dataset.theme=t;document.documentElement.style.colorScheme=t}try{apply();addEventListener("storage",e=>{if(e.key===k)apply()});matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>{if(localStorage.getItem(k)==="system")apply()})}catch(e){}})();
 </script><style id="gbd-sitewide-theme-override">
