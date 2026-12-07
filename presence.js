@@ -63,6 +63,8 @@ export function startPresence(firestore, uid) {
   let connected = false;
   let connectionRef = null;
   let stopped = false;
+  let lastActivity = Date.now();
+  let idleTimer = null;
 
   async function clearConnection() {
     const old = connectionRef;
@@ -73,7 +75,7 @@ export function startPresence(firestore, uid) {
   }
 
   async function publishIfAllowed() {
-    if (stopped || !connected || !allowed || document.visibilityState !== "visible") {
+    if (stopped || !connected || !allowed || document.visibilityState !== "visible" || Date.now() - lastActivity > 5 * 60 * 1000) {
       await clearConnection();
       return;
     }
@@ -102,11 +104,26 @@ export function startPresence(firestore, uid) {
     else publishIfAllowed();
   }, error => console.warn("Realtime connection status unavailable:", error));
 
-  const onVisibility = () => publishIfAllowed();
+  const onVisibility = () => {
+    if (document.visibilityState === "visible") lastActivity = Date.now();
+    publishIfAllowed();
+  };
+  const onActivity = () => {
+    lastActivity = Date.now();
+    publishIfAllowed();
+  };
   document.addEventListener("visibilitychange", onVisibility);
+  ["pointerdown", "keydown", "touchstart", "scroll"].forEach(eventName => {
+    document.addEventListener(eventName, onActivity, { passive: true });
+  });
+  idleTimer = setInterval(publishIfAllowed, 30000);
   const stop = () => {
     stopped = true;
     document.removeEventListener("visibilitychange", onVisibility);
+    ["pointerdown", "keydown", "touchstart", "scroll"].forEach(eventName => {
+      document.removeEventListener(eventName, onActivity);
+    });
+    if (idleTimer) clearInterval(idleTimer);
     stopUser();
     stopConnection();
     clearConnection();
