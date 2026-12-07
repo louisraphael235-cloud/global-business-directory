@@ -85,7 +85,7 @@ function renderNotifications(entries){
  notice.className="notice";
  if(!visible.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=entries.length?"No notifications match your search or filter.":"No notifications yet.";host.append(empty);return}
  for(const e of visible){
-  const row=document.createElement("article");row.className="item"+(readIds.has(e.id)?" is-read":" is-unread");row.style.cssText="display:flex;align-items:flex-start;gap:12px;padding:14px;border-bottom:1px solid #E9E1D5";
+  const row=document.createElement("article");row.className="item"+(readIds.has(e.id)?" is-read":" is-unread");row.style.cssText="display:flex;align-items:flex-start;gap:12px;padding:14px;border-bottom:1px solid #E9E1D5;background:"+(readIds.has(e.id)?"#fff":"#F3F0F8");
   const symbol=document.createElement("div");symbol.className="symbol";symbol.textContent=e.kind==="follow"?"＋":e.kind==="message"?"✉":e.kind==="like"?"♥":"💬";
   const body=document.createElement("div");body.style.cssText="min-width:0;flex:1";
   const title=document.createElement("strong");title.textContent=e.title;
@@ -113,11 +113,11 @@ async function refreshNotifications(){
    }
    for(const c of conversationDocs){
     const d=c.data(),unreadCount=Number(d.unreadCounts?.[activeUser.uid]||0);
-    if(!d.lastMessage||unreadCount<=0)continue;
+    if(!d.lastMessage)continue;
     const isMember=d.conversationType==="member";
     const other=d.customerId===activeUser.uid?(d.ownerName||"Member"):(d.customerName||"Customer");
     const name=isMember?other:(d.businessName||other);
-    entries.push(makeEntry("message:"+c.id+":"+(d.lastMessageAt?.toMillis?.()||"latest"),"message","New message from "+name,d.lastMessage,d.lastMessageAt,"messages.html"));
+    entries.push(makeEntry("message:"+c.id+":"+(d.lastMessageAt?.toMillis?.()||"latest"),"message","Message from "+name,d.lastMessage,d.lastMessageAt,"messages.html"));
    }
    const authoredPosts=postDocs.slice(0,25);
    const commentGroups=authoredPosts.map(p=>({post:p,comments:commentDocsByPost[p.id]||[]}));
