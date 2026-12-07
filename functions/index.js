@@ -62,5 +62,15 @@ exports.setMemberAccess=onCall({region:"europe-west1",maxInstances:5},async(requ
     throw new HttpsError("internal","The account status could not be saved. Please refresh and check the account before trying again.");
   }
 
+  if(shouldDisable){
+    try{
+      await auth.revokeRefreshTokens(targetUid);
+    }catch(error){
+      // The Auth account is already disabled and the Firestore control is saved.
+      // Record this for operator follow-up rather than reporting a false rollback.
+      console.error("Account disabled, but refresh-token revocation failed.",error);
+    }
+  }
+
   return {success:true,targetUid,status:shouldDisable?"disabled":"active"};
 });
