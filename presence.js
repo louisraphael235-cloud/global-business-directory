@@ -20,7 +20,7 @@ function addDotStyle() {
   styleAdded = true;
   const style = document.createElement("style");
   style.id = "gbd-online-presence-style";
-  style.textContent = ".gbd-online-avatar{position:relative!important}.gbd-online-dot{position:absolute;right:0;bottom:0;width:12px;height:12px;border:2px solid #fff;border-radius:50%;background:#22C55E;box-shadow:0 0 0 1px #16A34A;z-index:4;pointer-events:none}";
+  style.textContent = ".gbd-online-avatar{position:relative!important;overflow:visible!important;isolation:isolate}.gbd-online-avatar>img{border-radius:50%!important}.gbd-online-dot{position:absolute!important;right:-1px!important;bottom:-1px!important;width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;border:2px solid #fff!important;border-radius:50%!important;background:#22C55E!important;box-shadow:0 0 0 1px #16A34A!important;z-index:20!important;pointer-events:none!important;display:block!important}";
   document.head.appendChild(style);
 }
 
