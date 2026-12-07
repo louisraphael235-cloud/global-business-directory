@@ -1,5 +1,5 @@
-const CACHE_NAME = "gbd-shell-v7";
-const APP_SHELL = ["/manifest.json", "/favicon.svg", "/gbd-app-icon.svg"];
+const CACHE_NAME = "gbd-shell-v8";
+const APP_SHELL = ["/manifest.json", "/favicon.svg", "/gbd-app-icon.svg", "/offline.html"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
@@ -106,13 +106,16 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return;
 
-  // Never cache HTML pages: private pages must always re-check Firebase sign-in.
+  // Never cache private HTML pages: they must always re-check Firebase sign-in.
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).catch(() => new Response(
-        "You are offline. Reconnect to the internet and sign in to Global Business Directory.",
-        { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } }
-      ))
+      fetch(request).catch(async () => {
+        const offlinePage = await caches.match("/offline.html");
+        return offlinePage || new Response(
+          "You are offline. Reconnect to the internet and sign in to Global Business Directory.",
+          { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } }
+        );
+      })
     );
     return;
   }
