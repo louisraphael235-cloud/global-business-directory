@@ -213,7 +213,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     } catch (error) {
       const messages = {
         "auth/invalid-email": "Please enter a valid email address.",
-        "auth/user-not-found": "No account was found for that email address.",
+        // Keep account-existence responses private; Firebase may enable email enumeration protection.
         "auth/too-many-requests": "Too many attempts. Please wait a little and try again."
       };
       showMessage(messages[error.code] || "We could not send the reset email. Please check the address and try again.", "error");
