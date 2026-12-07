@@ -51,7 +51,7 @@ body:not([data-theme="dark"]) footer{background:#1C1E21!important;color:#fff!imp
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,signOut,updateProfile,sendPasswordResetEmail,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,updateDoc,addDoc,collection,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
+const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",databaseURL:"https://global-business-director-7b2ee-default-rtdb.europe-west1.firebasedatabase.app",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
 const app=getApps().length ? getApp() : initializeApp(config),auth=getAuth(app),db=getFirestore(app),status=document.getElementById("status");let user=null;
 try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Local sign-in persistence unavailable; using Firebase default.",error)}
 function note(t,type=""){status.textContent=t;status.className="notice"+(type?" "+type:"")}
@@ -116,4 +116,5 @@ body:not([data-theme="dark"]) .sub,body:not([data-theme="dark"]) .desc,body:not(
 body:not([data-theme="dark"]) .mark{background:transparent!important;border-color:#D8AE55!important;color:#D8AE55!important}
 @media(max-width:680px){.gbd-mobile-nav{background:#fff!important;border-top:1px solid #E9E1D5!important}.gbd-mobile-nav a{color:#70677B!important}.gbd-mobile-nav a[aria-current="page"]{color:#49365F!important}.gbd-mobile-nav a:focus-visible{outline-color:#D8AE55!important}}
 </style>
+<script type="module" src="/presence.js"></script>
 </body></html>
