@@ -25,15 +25,15 @@ let connectedUnsubscribe = null;
 let preferenceUnsubscribe = null;
 const watchers = new Map();
 
-async function stopOwnPresence() {
+async function stopOwnPresence(uidToClear = ownUid) {
   ownEnabled = false;
   if (connectedUnsubscribe) { connectedUnsubscribe(); connectedUnsubscribe = null; }
   if (connectionRef) {
     try { await remove(connectionRef); } catch (error) { console.warn("Presence cleanup:", error); }
     connectionRef = null;
   }
-  if (ownUid) {
-    try { await remove(ref(rtdb, "presence/" + ownUid)); } catch (error) { console.warn("Presence privacy cleanup:", error); }
+  if (uidToClear) {
+    try { await remove(ref(rtdb, "presence/" + uidToClear)); } catch (error) { console.warn("Presence privacy cleanup:", error); }
   }
 }
 function startOwnPresence(uid) {
@@ -85,8 +85,8 @@ new MutationObserver(records => records.forEach(record => record.addedNodes.forE
 
 onAuthStateChanged(auth, user => {
   if (preferenceUnsubscribe) { preferenceUnsubscribe(); preferenceUnsubscribe = null; }
-  ownUid = user?.uid || null;
-  if (!user) { stopOwnPresence(); return; }
+  if (!user) { const previousUid = ownUid; ownUid = null; stopOwnPresence(previousUid); return; }
+  ownUid = user.uid;
   preferenceUnsubscribe = onSnapshot(doc(db, "users", user.uid), snapshot => {
     const prefs = snapshot.exists() ? (snapshot.data().preferences || {}) : {};
     const shouldShow = prefs.showOnlineStatus !== false;
