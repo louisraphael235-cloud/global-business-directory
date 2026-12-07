@@ -1,0 +1,116 @@
+import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getDatabase, ref, onValue, push, set, remove, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const config = {
+  apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
+  authDomain: "global-business-director-7b2ee.firebaseapp.com",
+  databaseURL: "https://global-business-director-7b2ee-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "global-business-director-7b2ee",
+  storageBucket: "global-business-director-7b2ee.firebasestorage.app",
+  messagingSenderId: "733831199717",
+  appId: "1:733831199717:web:c63e396c42e1983373cd0c"
+};
+
+const app = getApps().length ? getApp() : initializeApp(config);
+const realtime = getDatabase(app);
+let styleAdded = false;
+
+function addDotStyle() {
+  if (styleAdded || document.getElementById("gbd-online-presence-style")) return;
+  styleAdded = true;
+  const style = document.createElement("style");
+  style.id = "gbd-online-presence-style";
+  style.textContent = ".gbd-online-avatar{position:relative!important}.gbd-online-dot{position:absolute;right:0;bottom:0;width:12px;height:12px;border:2px solid #fff;border-radius:50%;background:#22C55E;box-shadow:0 0 0 1px #16A34A;z-index:4;pointer-events:none}";
+  document.head.appendChild(style);
+}
+
+export function applyOnlineDot(avatar, online) {
+  if (!avatar) return;
+  addDotStyle();
+  avatar.classList.add("gbd-online-avatar");
+  let dot = avatar.querySelector(":scope > .gbd-online-dot");
+  if (online) {
+    if (!dot) {
+      dot = document.createElement("span");
+      dot.className = "gbd-online-dot";
+      dot.setAttribute("role", "img");
+      dot.setAttribute("aria-label", "Online");
+      avatar.appendChild(dot);
+    }
+  } else if (dot) {
+    dot.remove();
+  }
+}
+
+export function watchPresence(callback) {
+  const presenceRef = ref(realtime, "presence");
+  return onValue(presenceRef, snapshot => {
+    const value = snapshot.val() || {};
+    const online = new Set();
+    for (const [uid, data] of Object.entries(value)) {
+      if (data && data.connections && Object.keys(data.connections).length) online.add(uid);
+    }
+    callback(online);
+  }, error => console.warn("Online status could not be loaded:", error));
+}
+
+export function startPresence(firestore, uid) {
+  if (!uid) return () => {};
+  const userRef = doc(firestore, "users", uid);
+  const connectedRef = ref(realtime, ".info/connected");
+  let allowed = true;
+  let connected = false;
+  let connectionRef = null;
+  let stopped = false;
+
+  async function clearConnection() {
+    const old = connectionRef;
+    connectionRef = null;
+    if (old) {
+      try { await remove(old); } catch (error) { console.warn("Could not clear online status:", error); }
+    }
+  }
+
+  async function publishIfAllowed() {
+    if (stopped || !connected || !allowed || document.visibilityState !== "visible") {
+      await clearConnection();
+      return;
+    }
+    if (connectionRef) return;
+    const connectionsRef = ref(realtime, "presence/" + uid + "/connections");
+    const nextRef = push(connectionsRef);
+    connectionRef = nextRef;
+    try {
+      await onDisconnect(nextRef).remove();
+      await set(nextRef, { state: "online", lastChanged: serverTimestamp() });
+    } catch (error) {
+      connectionRef = null;
+      console.warn("Could not publish online status. Check Realtime Database rules:", error);
+    }
+  }
+
+  const stopUser = onSnapshot(userRef, snapshot => {
+    const preferences = snapshot.exists() ? snapshot.data().preferences || {} : {};
+    allowed = preferences.showOnlineStatus !== false;
+    publishIfAllowed();
+  }, error => console.warn("Online status preference could not be read:", error));
+
+  const stopConnection = onValue(connectedRef, snapshot => {
+    connected = snapshot.val() === true;
+    if (!connected) connectionRef = null;
+    else publishIfAllowed();
+  }, error => console.warn("Realtime connection status unavailable:", error));
+
+  const onVisibility = () => publishIfAllowed();
+  document.addEventListener("visibilitychange", onVisibility);
+  const stop = () => {
+    stopped = true;
+    document.removeEventListener("visibilitychange", onVisibility);
+    stopUser();
+    stopConnection();
+    clearConnection();
+  };
+  window.addEventListener("pagehide", stop, { once: true });
+  return stop;
+}
