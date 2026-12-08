@@ -1179,7 +1179,7 @@ function setupChatContactAvatar(conversation){
   if(typeof photo==="string"&&/^https:\/\//i.test(photo)){
    const img=document.createElement("img");img.src=photo;img.alt="";img.loading="lazy";img.referrerPolicy="no-referrer";
    img.style.cssText="width:100%;height:100%;object-fit:cover;border-radius:50%";
-   img.onerror=()=>{img.remove()};avatar.replaceChildren(img);
+   img.onerror=()=>{img.remove()};avatar.prepend(img);applyOnlineDot(avatar,onlineMembers.has(peer));
   }
  }).catch(()=>{});
 }
