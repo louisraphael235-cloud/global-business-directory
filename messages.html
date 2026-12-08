@@ -1657,7 +1657,7 @@ body[data-theme="light"] :where(.muted,.hint,.desc,.sub,.meta,.post-date,small){
  const actions=document.createElement("div");actions.className="gbd-message-context-actions";
  card.append(preview,actions);backdrop.appendChild(card);document.body.appendChild(backdrop);
  let currentBubble=null;
- const labels={ "action-reply":"↩  Reply","action-edit":"✎  Edit","action-forward":"➦  Forward","action-copy":"▢  Copy","action-save":"☆  Save","action-delete":"♲  Delete" };
+ const labels={ "action-reply":"↩  Reply","action-edit":"✎  Edit","action-forward":"➦  Forward","action-copy":"▢  Copy","action-save":"☆  Save","action-delete":"♲  Delete","action-translate":"文  Translate" };
  function close(){backdrop.classList.remove("open");currentBubble=null;actions.replaceChildren()}
  function open(bubble){
   if(!bubble||bubble.dataset.messageDeleted==="true")return;
