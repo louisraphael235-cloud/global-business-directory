@@ -19,17 +19,9 @@ const db = getFirestore(app);
 const currentPath = window.location.pathname;
 const isEntryPage = currentPath === "/" || currentPath === "/index.html";
 
-// Public information pages must remain readable without requiring an account.
-const publicPages = new Set([
-  "/about.html",
-  "/contact.html",
-  "/privacy.html",
-  "/terms.html",
-  "/help.html",
-  "/cookies.html",
-  "/safety.html",
-  "/business-guide.html"
-]);
+// Only the dedicated account sign-in page is public. All pages loading
+// this guard require an authenticated, active member session.
+const publicPages = new Set([]);
 const isPublicPage = publicPages.has(currentPath);
 
 if (isPublicPage) {
