@@ -28,7 +28,7 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin || !url.pathname.startsWith("/admin/")) return;
 
   // Admin pages and navigation responses are always fetched fresh and never stored.
-  if (request.mode === "navigate" || /\\.html$/i.test(url.pathname)) {
+  if (request.mode === "navigate" || url.pathname.toLowerCase().endsWith(".html")) {
     event.respondWith(
       fetch(request).catch(() => new Response(
         "You are offline. Reconnect to the internet to open the private GBD Admin app.",
@@ -39,7 +39,7 @@ self.addEventListener("fetch", event => {
   }
 
   // Keep only static shell assets available offline; scripts/styles use network-first.
-  if (/\\.(?:js|css|webmanifest)$/i.test(url.pathname)) {
+  if ([".js", ".css", ".webmanifest"].some(extension => url.pathname.toLowerCase().endsWith(extension))) {
     event.respondWith(
       fetch(request).then(response => {
         if (response.ok && response.type === "basic") {
