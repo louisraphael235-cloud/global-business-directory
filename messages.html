@@ -1665,7 +1665,7 @@ body[data-theme="light"] :where(.muted,.hint,.desc,.sub,.meta,.post-date,small){
   actions.replaceChildren();
   Object.entries(labels).forEach(([cls,label])=>{
    const target=bubble.querySelector("."+cls);
-   if(!target||target.hidden||getComputedStyle(target).display==="none"&&cls!=="action-copy")return;
+   if(!target||target.hidden)return;
    if(cls==="action-edit"&&bubble.dataset.messageOwner!=="true")return;
    const button=document.createElement("button");button.type="button";button.textContent=label;
    if(cls==="action-delete")button.className="danger";
