@@ -739,10 +739,11 @@ async function addIceSignal(candidate){
  });
 }
 async function setupPeerConnection(callData){
- peerConnection=new RTCPeerConnection({iceServers:[
-  {urls:"stun:stun.l.google.com:19302"},
-  {urls:"stun:stun1.l.google.com:19302"}
- ]});
+ const turnResponse=await fetch("https://gbdvoicevideo.metered.live/api/v1/turn/credentials?apiKey=5a92af8dacb49d31916ba09d7195f87556d5");
+ if(!turnResponse.ok)throw new Error("Could not load the Metered TURN configuration (HTTP "+turnResponse.status+").");
+ const iceServers=await turnResponse.json();
+ if(!Array.isArray(iceServers)||!iceServers.length)throw new Error("Metered returned an empty TURN configuration.");
+ peerConnection=new RTCPeerConnection({iceServers});
  remoteCallStream=new MediaStream();
  remoteVideo.srcObject=remoteCallStream;
  remoteVideo.muted=false;remoteVideo.volume=1;
