@@ -1611,4 +1611,71 @@ body[data-theme="light"] :where(.muted,.hint,.desc,.sub,.meta,.post-date,small){
 .gbd-mobile-nav a{min-width:0!important;gap:3px!important;padding-left:1px!important;padding-right:1px!important;font-size:10px!important}
 .gbd-mobile-nav .gbd-nav-icon{font-size:19px!important}
 @media(max-width:380px){.gbd-mobile-nav a{font-size:9px!important}.gbd-mobile-nav .gbd-nav-icon{font-size:17px!important}}
-</style></body></html>
+</style>
+<style id="gbd-facebook-inbox-cleanup">
+/* Keep the inbox focused on conversations and unread alerts. */
+.heading p{display:none!important}
+.inbox-head{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important}
+.inbox-head{font-size:20px!important;font-weight:800!important}
+#openSavedMessages,#toggleArchivedConversations,#messageNotificationStatus,
+#inboxFilterTabs,#markAllReadButton,#inboxSortToggle,.followed-section{display:none!important}
+#enableMessageNotifications{width:38px!important;height:38px!important;min-height:38px!important;padding:0!important;margin-left:auto!important;border:0!important;border-radius:50%!important;background:#1877F2!important;color:#fff!important;font-size:0!important;display:grid!important;place-items:center!important;position:relative!important}
+#enableMessageNotifications:before{content:"♧";font-size:23px!important;line-height:1}
+#enableMessageNotifications:after{content:"";position:absolute;right:2px;top:2px;width:7px;height:7px;border-radius:50%;background:#22C55E;border:2px solid #fff}
+.inbox-search{margin:8px 0 12px!important}
+.conversation{border-bottom:1px solid #E4E6EB!important;border-radius:0!important;padding:13px 12px!important}
+.conversation-icon-actions,.message-action-icon{display:none!important}
+#chatMessages .bubble{cursor:pointer;-webkit-touch-callout:none;user-select:none}
+.gbd-message-context-backdrop{position:fixed;inset:0;z-index:20000;background:rgba(0,0,0,.58);display:none;align-items:center;justify-content:center;padding:18px}
+.gbd-message-context-backdrop.open{display:flex}
+.gbd-message-context-card{width:min(360px,92vw);max-height:80vh;overflow:auto;background:#252830;color:#fff;border-radius:18px;box-shadow:0 18px 55px #0007;padding:9px}
+.gbd-message-context-preview{padding:10px 12px 12px;color:#cbd0da;font-size:12px;border-bottom:1px solid #ffffff18;overflow-wrap:anywhere;max-height:72px;overflow:hidden}
+.gbd-message-context-actions{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding-top:6px}
+.gbd-message-context-actions button{min-height:45px;border:0;border-radius:9px;background:transparent;color:#fff;text-align:left;padding:10px 12px;font:500 15px Arial,sans-serif}
+.gbd-message-context-actions button:active,.gbd-message-context-actions button:focus{background:#ffffff18}
+.gbd-message-context-actions button.danger{color:#ff8d8d}
+@media(max-width:680px){.gbd-message-context-backdrop{align-items:flex-end;padding:0}.gbd-message-context-card{width:100%;max-width:none;border-radius:20px 20px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:75vh}.gbd-message-context-actions{grid-template-columns:1fr 1fr}.gbd-message-context-actions button{min-height:49px;font-size:16px}}
+</style>
+<script id="gbd-facebook-message-context-menu">
+(()=>{
+ const backdrop=document.createElement("div");backdrop.className="gbd-message-context-backdrop";backdrop.setAttribute("role","dialog");backdrop.setAttribute("aria-modal","true");backdrop.setAttribute("aria-label","Message options");
+ const card=document.createElement("div");card.className="gbd-message-context-card";
+ const preview=document.createElement("div");preview.className="gbd-message-context-preview";
+ const actions=document.createElement("div");actions.className="gbd-message-context-actions";
+ card.append(preview,actions);backdrop.appendChild(card);document.body.appendChild(backdrop);
+ let currentBubble=null;
+ const labels={ "action-reply":"↩  Reply","action-edit":"✎  Edit","action-forward":"➦  Forward","action-copy":"▢  Copy","action-save":"☆  Save","action-delete":"♲  Delete" };
+ function close(){backdrop.classList.remove("open");currentBubble=null;actions.replaceChildren()}
+ function open(bubble){
+  if(!bubble||bubble.dataset.messageDeleted==="true")return;
+  currentBubble=bubble;preview.textContent=bubble.dataset.searchText||"Message";
+  actions.replaceChildren();
+  Object.entries(labels).forEach(([cls,label])=>{
+   const target=bubble.querySelector("."+cls);
+   if(!target||target.hidden||getComputedStyle(target).display==="none"&&cls!=="action-copy")return;
+   if(cls==="action-edit"&&bubble.dataset.messageOwner!=="true")return;
+   const button=document.createElement("button");button.type="button";button.textContent=label;
+   if(cls==="action-delete")button.className="danger";
+   button.addEventListener("click",()=>{close();target.click()});
+   actions.appendChild(button);
+  });
+  if(!actions.children.length){const empty=document.createElement("div");empty.textContent="No actions available for this message.";empty.style.cssText="padding:14px;color:#cbd0da";actions.appendChild(empty)}
+  backdrop.classList.add("open");
+ }
+ backdrop.addEventListener("click",e=>{if(e.target===backdrop)close()});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+ const host=document.getElementById("chatMessages");
+ if(!host)return;
+ let holdTimer=null,held=false;
+ host.addEventListener("contextmenu",e=>{const bubble=e.target.closest(".bubble");if(!bubble)return;e.preventDefault();open(bubble)});
+ host.addEventListener("touchstart",e=>{const bubble=e.target.closest(".bubble");if(!bubble||e.target.closest("audio,button,input,a"))return;held=false;holdTimer=setTimeout(()=>{held=true;open(bubble)},520)},{passive:true});
+ ["touchend","touchmove","touchcancel"].forEach(name=>host.addEventListener(name,()=>{if(holdTimer)clearTimeout(holdTimer);holdTimer=null},{passive:true}));
+ host.addEventListener("click",e=>{
+  if(held){held=false;e.preventDefault();e.stopPropagation();return}
+  const bubble=e.target.closest(".bubble");if(!bubble||e.target.closest("audio,button,input,a,img"))return;
+  if(e.target.closest(".message-select-control"))return;
+  open(bubble);
+ });
+})();
+</script>
+</body></html>
