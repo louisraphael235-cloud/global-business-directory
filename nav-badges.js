@@ -47,24 +47,39 @@ function navLinkByHref(nav, file) {
     catch { return false; }
   });
 }
-function addNotificationsLink(nav) {
-  let link = navLinkByHref(nav, "notifications.html");
-  if (link) return link;
-  link = document.createElement("a");
-  link.href = "notifications.html";
-  link.setAttribute("aria-label", "Notifications");
-  const icon = document.createElement("span");
-  icon.className = "gbd-nav-icon";
-  icon.setAttribute("aria-hidden", "true");
-  icon.textContent = "♧";
-  const label = document.createElement("span");
-  label.textContent = "Notifications";
-  link.append(icon, label);
-  const profile = navLinkByHref(nav, "member.html");
-  if (profile?.nextSibling) nav.insertBefore(link, profile.nextSibling);
-  else nav.append(link);
-  if (location.pathname.split("/").pop() === "notifications.html") link.setAttribute("aria-current", "page");
-  return link;
+function buildMobileNavigation() {
+  let nav = document.querySelector(".gbd-mobile-nav");
+  if (!nav) {
+    nav = document.createElement("nav");
+    nav.className = "gbd-mobile-nav";
+    document.body.append(nav);
+  }
+  nav.setAttribute("aria-label", "Main navigation");
+  const page = location.pathname.split("/").pop() || "index.html";
+  const items = [
+    { href: "home.html", label: "Home", icon: "⌂", match: ["home.html"] },
+    { href: "members.html", label: "Discover", icon: "◎", match: ["members.html", "public-member.html", "member-connections.html"] },
+    { href: "index.html", label: "Directory", icon: "▦", match: ["index.html", "businesses.html", "business.html"] },
+    { href: "messages.html", label: "Messages", icon: "✉", match: ["messages.html"] },
+    { href: "member.html", label: "Profile", icon: "●", match: ["member.html", "settings.html"] },
+    { href: "notifications.html", label: "Notifications", icon: "♧", match: ["notifications.html"] }
+  ];
+  nav.replaceChildren();
+  for (const item of items) {
+    const link = document.createElement("a");
+    link.href = item.href;
+    link.setAttribute("aria-label", item.label);
+    const icon = document.createElement("span");
+    icon.className = "gbd-nav-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = item.icon;
+    const label = document.createElement("span");
+    label.textContent = item.label;
+    link.append(icon, label);
+    if (item.match.includes(page)) link.setAttribute("aria-current", "page");
+    nav.append(link);
+  }
+  return nav;
 }
 function setBadge(link, count, label) {
   if (!link) return;
