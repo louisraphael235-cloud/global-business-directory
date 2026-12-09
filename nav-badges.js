@@ -63,8 +63,9 @@ function buildMobileNavigation() {
     { href: "members.html", label: "Discover", icon: "◎", match: ["members.html", "public-member.html", "member-connections.html"] },
     { href: "index.html", label: "Directory", icon: "▦", match: ["index.html", "businesses.html", "business.html"] },
     { href: "messages.html", label: "Messages", icon: "✉", match: ["messages.html"] },
-    { href: "member.html", label: "Profile", icon: "●", match: ["member.html", "settings.html"] },
-    { href: "notifications.html", label: "Notifications", icon: "♧", match: ["notifications.html"] }
+    { href: "member.html", label: "Profile", icon: "●", match: ["member.html"] },
+    { href: "notifications.html", label: "Notifications", icon: "♧", match: ["notifications.html"] },
+    { href: "settings.html", label: "Settings", icon: "⚙", match: ["settings.html"] }
   ];
   nav.replaceChildren();
   for (const item of items) {
