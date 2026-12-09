@@ -29,6 +29,8 @@ const style = document.createElement("style");
 style.id = "gbd-live-nav-badge-styles";
 style.textContent = `
 .gbd-mobile-nav a{position:relative}
+.gbd-mobile-nav a[aria-current="page"]{color:#493078!important}
+.gbd-mobile-nav a .gbd-nav-icon{font-size:19px;line-height:1.2}
 .gbd-mobile-unread-badge{position:absolute;top:2px;left:calc(50% + 5px);min-width:18px;height:18px;padding:0 4px;display:grid;place-items:center;border:2px solid #fff;border-radius:999px;background:#E53935;color:#fff;font:700 10px/1 Arial,sans-serif;box-sizing:border-box;z-index:2}
 body[data-theme="dark"] .gbd-mobile-unread-badge{border-color:#1B1D28}
 @media(max-width:380px){.gbd-mobile-unread-badge{top:1px;left:calc(50% + 3px)}}
@@ -102,10 +104,9 @@ function setBadge(link, count, label) {
 }
 function renderBadges() {
   if (!currentUid) return;
-  const nav = document.querySelector(".gbd-mobile-nav");
-  if (!nav) return;
+  const nav = buildMobileNavigation();
   const messagesLink = navLinkByHref(nav, "messages.html");
-  const notificationsLink = addNotificationsLink(nav);
+  const notificationsLink = navLinkByHref(nav, "notifications.html");
   const messageCount = conversations
     .filter(c => !(c.archivedBy || []).includes(currentUid))
     .reduce((sum, c) => sum + Math.max(0, Number(c.unreadCounts?.[currentUid] || 0)), 0);
@@ -188,10 +189,8 @@ window.addEventListener("storage", event => {
   if (currentUid && event.key === readKey(currentUid)) refreshReadState();
 });
 window.addEventListener("gbd-notification-read-state-change", refreshReadState);
-document.addEventListener("DOMContentLoaded", () => {
-  const nav = document.querySelector(".gbd-mobile-nav");
-  if (nav) { addNotificationsLink(nav); renderBadges(); }
-});
+document.addEventListener("DOMContentLoaded", () => { buildMobileNavigation(); renderBadges(); });
+if (document.querySelector(".gbd-mobile-nav")) buildMobileNavigation();
 onAuthStateChanged(auth, user => {
   if (!user) {
     currentUid = null;
