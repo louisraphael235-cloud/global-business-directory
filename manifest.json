@@ -3,7 +3,7 @@
   "name": "Global Business Directory",
   "short_name": "Global Directory",
   "description": "Discover businesses, products and services around the world.",
-  "start_url": "/home.html?source=pwa",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
