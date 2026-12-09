@@ -1949,4 +1949,23 @@ body[data-theme="light"] :where(.muted,.hint,.desc,.sub,.meta,.post-date,small){
 }
 </style>
 
+
+<style id="gbd-inbox-contact-name-fix">
+/* Inbox/direct-message list: keep contact names readable regardless of theme. */
+#conversationList .conversation .inbox-contact-identity{min-width:0!important}
+#conversationList .conversation .inbox-contact-identity>strong,
+#conversationList .conversation .inbox-contact-identity>strong:first-child{
+ color:#fff!important;
+ font-family:Arial,Helvetica,sans-serif!important;
+ font-size:15px!important;
+ font-weight:800!important;
+ line-height:1.25!important;
+ text-shadow:none!important;
+}
+#conversationList .conversation .inbox-contact-online{display:none!important}
+#conversationList .conversation .inbox-contact-identity{color:#fff!important}
+body[data-theme="light"] #conversationList .conversation .inbox-contact-identity>strong,
+body[data-theme="dark"] #conversationList .conversation .inbox-contact-identity>strong{color:#fff!important}
+</style>
+
 </body></html>
