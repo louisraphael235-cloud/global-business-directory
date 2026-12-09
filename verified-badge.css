@@ -1,0 +1,36 @@
+/* Instagram-inspired verified badge for GBD */
+.verified-check{
+  position:relative!important;
+  display:inline-grid!important;
+  place-items:center!important;
+  flex:0 0 auto!important;
+  width:18px!important;
+  height:18px!important;
+  min-width:18px!important;
+  min-height:18px!important;
+  margin-left:6px!important;
+  vertical-align:middle!important;
+  border:0!important;
+  border-radius:0!important;
+  padding:0!important;
+  background:#3897F0!important;
+  color:transparent!important;
+  font-size:0!important;
+  line-height:0!important;
+  box-shadow:none!important;
+  clip-path:polygon(50% 0%,61% 7%,75% 3%,82% 17%,96% 25%,93% 39%,100% 50%,93% 61%,96% 75%,82% 83%,75% 97%,61% 93%,50% 100%,39% 93%,25% 97%,18% 83%,4% 75%,7% 61%,0% 50%,7% 39%,4% 25%,18% 17%,25% 3%,39% 7%)!important;
+  -webkit-clip-path:polygon(50% 0%,61% 7%,75% 3%,82% 17%,96% 25%,93% 39%,100% 50%,93% 61%,96% 75%,82% 83%,75% 97%,61% 93%,50% 100%,39% 93%,25% 97%,18% 83%,4% 75%,7% 61%,0% 50%,7% 39%,4% 25%,18% 17%,25% 3%,39% 7%)!important;
+}
+.verified-check::after{
+  content:"";
+  display:block;
+  width:5px;
+  height:8px;
+  margin-top:-2px;
+  border:solid #fff;
+  border-width:0 2px 2px 0;
+  transform:rotate(45deg);
+  box-sizing:border-box;
+}
+#chatHead #chatPeerProfile .verified-check{width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important}
+.bubble .verified-check{flex-shrink:0!important}
