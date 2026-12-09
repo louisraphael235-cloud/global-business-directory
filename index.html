@@ -582,6 +582,7 @@ footer a:hover{color:#F2C94C!important}
   <style id="gbd-auth-gate-style">html.gbd-auth-pending body{visibility:hidden!important}</style>
   <script type="module" src="/auth-guard.js"></script>
   <link rel="stylesheet" href="/social.css?v=1">
+<link rel="stylesheet" href="/verified-badge.css?v=1">
 </head>
 
 <body>
@@ -982,7 +983,7 @@ footer a:hover{color:#F2C94C!important}
           profileTitle.style.cssText = "display:inline-block;color:#21143D;text-decoration:none;";
           const profileHeading = document.createElement("h3");
           profileHeading.textContent = b.businessName || "Business listing";
-          if (b.verified === true) { const badge = document.createElement("span"); badge.textContent = "✓ VERIFIED"; badge.setAttribute("aria-label", "Verified business"); badge.style.cssText = "display:inline-block;margin-left:8px;padding:3px 8px;border-radius:20px;background:#E8F5E9;color:#21643A;font-size:10px;font-weight:bold;vertical-align:middle;letter-spacing:.4px;"; profileHeading.appendChild(badge); }
+          if (b.verified === true) { const badge = document.createElement("span"); badge.className = "verified-check"; badge.textContent = "✓"; badge.setAttribute("role", "img"); badge.setAttribute("aria-label", "Verified business"); profileHeading.appendChild(badge); }
           profileHeading.style.cssText = "font-size:19px;margin-bottom:4px;";
           profileTitle.appendChild(profileHeading);
           card.appendChild(profileTitle);
