@@ -132,7 +132,7 @@ async function refreshNotifications(){
    }
    for(const group of commentGroups){
     const p=group.post,d=p.data(),postHref=d.authorType==="business"&&d.businessId?"business.html?id="+encodeURIComponent(d.businessId):"home.html?post="+encodeURIComponent(p.id);
-    for(const comment of group.comments.docs){
+    for(const comment of (Array.isArray(group.comments)?group.comments:[])){
      const item=comment.data();if(!item.authorId||item.authorId===activeUser.uid)continue;
      entries.push(makeEntry("comment:"+p.id+":"+comment.id,"comment",(item.authorName||"A member")+" commented on your post",item.text||"They left a comment on your update.",item.createdAt,postHref));
     }
