@@ -74,6 +74,7 @@ function clearGBDLockMarker() {
   gbdBackgroundedAt = 0;
 }
 function recordGBDBackground() {
+  if (isPublicPage || !auth.currentUser) return;
   gbdBackgroundedAt = Date.now();
   try { sessionStorage.setItem(GBD_BACKGROUND_LOCK_KEY, String(gbdBackgroundedAt)); } catch (_) {}
 }
@@ -120,6 +121,7 @@ if (!isPublicPage) onIdTokenChanged(auth, async user => {
     showLogin("session");
     return;
   }
+  if (user) clearGBDLockMarker();
   if (!user) {
     if (activePresenceStop) { activePresenceStop(); activePresenceStop = null; }
     showLogin();
