@@ -1,9 +1,9 @@
 {
-  "id": "/",
+  "id": "/index.html",
   "name": "Global Business Directory",
   "short_name": "Global Directory",
   "description": "Discover businesses, products and services around the world.",
-  "start_url": "/",
+  "start_url": "/index.html?source=pwa",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
