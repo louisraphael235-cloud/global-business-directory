@@ -64,10 +64,62 @@ window.addEventListener("pageshow", event => {
   if (event.persisted) window.location.reload();
 });
 
+// Lock the app after it has been in the background for one minute.
+const GBD_BACKGROUND_LOCK_KEY = "gbd-background-lock-at";
+const GBD_BACKGROUND_LOCK_MS = 60 * 1000;
+let gbdIdleTimer = null;
+let gbdBackgroundedAt = 0;
+function clearGBDLockMarker() {
+  try { sessionStorage.removeItem(GBD_BACKGROUND_LOCK_KEY); } catch (_) {}
+  gbdBackgroundedAt = 0;
+}
+function recordGBDBackground() {
+  gbdBackgroundedAt = Date.now();
+  try { sessionStorage.setItem(GBD_BACKGROUND_LOCK_KEY, String(gbdBackgroundedAt)); } catch (_) {}
+}
+function hasExpiredGBDLock() {
+  let stamp = gbdBackgroundedAt;
+  try { stamp = Number(sessionStorage.getItem(GBD_BACKGROUND_LOCK_KEY) || stamp); } catch (_) {}
+  return !!stamp && Date.now() - stamp >= GBD_BACKGROUND_LOCK_MS;
+}
+async function lockGBDSession() {
+  if (document.documentElement.classList.contains("gbd-auth-pending")) return;
+  document.documentElement.classList.add("gbd-auth-pending");
+  clearGBDLockMarker();
+  try {
+    await signOut(auth);
+    try { sessionStorage.clear(); } catch (_) {}
+    window.location.replace("/account.html?notice=session");
+  } catch (error) {
+    console.error("Could not lock the GBD session:", error);
+    document.documentElement.classList.remove("gbd-auth-pending");
+  }
+}
+function resetGBDIdleTimer() {
+  if (gbdIdleTimer) clearTimeout(gbdIdleTimer);
+  gbdIdleTimer = setTimeout(() => lockGBDSession(), 15 * 60 * 1000);
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) recordGBDBackground();
+  else if (hasExpiredGBDLock()) lockGBDSession();
+  else { clearGBDLockMarker(); resetGBDIdleTimer(); }
+});
+window.addEventListener("pagehide", recordGBDBackground);
+["pointerdown", "keydown", "scroll", "touchstart"].forEach(type => {
+  window.addEventListener(type, resetGBDIdleTimer, { passive: true });
+});
+resetGBDIdleTimer();
+
 let authCheckVersion = 0;
 let activePresenceStop = null;
 if (!isPublicPage) onIdTokenChanged(auth, async user => {
   const checkVersion = ++authCheckVersion;
+  if (user && hasExpiredGBDLock()) {
+    clearGBDLockMarker();
+    await signOut(auth);
+    showLogin("session");
+    return;
+  }
   if (!user) {
     if (activePresenceStop) { activePresenceStop(); activePresenceStop = null; }
     showLogin();
