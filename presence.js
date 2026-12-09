@@ -20,7 +20,7 @@ function addDotStyle() {
   styleAdded = true;
   const style = document.createElement("style");
   style.id = "gbd-online-presence-style";
-  style.textContent = ".gbd-online-avatar{position:relative!important;overflow:visible!important;isolation:isolate}.gbd-online-avatar>img{border-radius:50%!important}.gbd-online-dot{position:absolute!important;right:-1px!important;bottom:-1px!important;width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;border:2px solid #fff!important;border-radius:50%!important;background:#8A94A6!important;box-shadow:0 0 0 1px #667085!important;z-index:20!important;pointer-events:none!important;display:block!important}";
+  style.textContent = ".gbd-online-avatar{position:relative!important;overflow:visible!important;isolation:isolate}.gbd-online-avatar>img{border-radius:50%!important}.gbd-online-dot{position:absolute!important;right:-1px!important;bottom:-1px!important;width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;border:2px solid #fff!important;border-radius:50%!important;background:#8A94A6!important;box-shadow:0 0 0 1px #667085!important}.gbd-online-dot.is-online{background:#22C55E!important;box-shadow:0 0 0 1px #16A34A!important;z-index:20!important;pointer-events:none!important;display:block!important}";
   document.head.appendChild(style);
 }
 
@@ -29,17 +29,14 @@ export function applyOnlineDot(avatar, online) {
   addDotStyle();
   avatar.classList.add("gbd-online-avatar");
   let dot = avatar.querySelector(":scope > .gbd-online-dot");
-  if (online) {
-    if (!dot) {
-      dot = document.createElement("span");
-      dot.className = "gbd-online-dot";
-      dot.setAttribute("role", "img");
-      dot.setAttribute("aria-label", "Online");
-      avatar.appendChild(dot);
-    }
-  } else if (dot) {
-    dot.remove();
+  if (!dot) {
+    dot = document.createElement("span");
+    dot.className = "gbd-online-dot";
+    dot.setAttribute("role", "img");
+    avatar.appendChild(dot);
   }
+  dot.classList.toggle("is-online", !!online);
+  dot.setAttribute("aria-label", online ? "Online" : "Offline");
 }
 
 export function watchPresence(callback) {
