@@ -69,7 +69,7 @@ const readKey=userId=>"gbd-notification-read-"+userId;
 let activeUser=null,followDocs=[],conversationDocs=[],postDocs=[],businessDocs=[],businessFollowDocs={},commentDocsByPost={},commentWatcherIds=new Set(),stopWatchers=[],refreshing=false,refreshAgain=false,currentEntries=[];
 let readIds=new Set();
 const profileNames=new Map();
-function saveReadState(){try{localStorage.setItem(readKey(activeUser.uid),JSON.stringify([...readIds].slice(-1000)))}catch{}}
+function saveReadState(){try{localStorage.setItem(readKey(activeUser.uid),JSON.stringify([...readIds].slice(-1000)));window.dispatchEvent(new Event("gbd-notification-read-state-change"))}catch{}}
 async function profileName(uid,fallback="A member"){
  if(!uid)return fallback;
  if(profileNames.has(uid))return profileNames.get(uid);
@@ -206,4 +206,4 @@ body:not([data-theme="dark"]) .notice.error{background:#FCE8E6!important;color:#
 body:not([data-theme="dark"]) .muted,body:not([data-theme="dark"]) .item small{color:#70677B!important}
 @media(max-width:680px){.gbd-mobile-nav{background:#fff!important;border-top:1px solid #E9E1D5!important}.gbd-mobile-nav a{color:#70677B!important}.gbd-mobile-nav a[aria-current="page"]{color:#49365F!important}.gbd-mobile-nav a:focus-visible{outline-color:#D8AE55!important}}
 </style>
-</body></html>
+<script type="module" src="/nav-badges.js?v=1"></script></body></html>
