@@ -30,7 +30,7 @@ const publicPages = new Set([
   "/safety.html",
   "/business-guide.html"
 ]);
-const isPublicPage = publicPages.has(currentPath);
+const isPublicPage = publicPages.has(currentPath) || isEntryPage;
 
 if (isPublicPage) {
   document.documentElement.classList.remove("gbd-auth-pending");
@@ -54,14 +54,14 @@ function showLogin(message = "") {
   window.location.replace("/account.html?returnTo=" + encodeURIComponent(returnTo) + suffix);
 }
 
-document.documentElement.classList.add("gbd-auth-pending");
+if (!isPublicPage) document.documentElement.classList.add("gbd-auth-pending");
 
 window.addEventListener("pagehide", () => {
-  document.documentElement.classList.add("gbd-auth-pending");
+  if (!isPublicPage) document.documentElement.classList.add("gbd-auth-pending");
 });
 
 window.addEventListener("pageshow", event => {
-  if (event.persisted) window.location.reload();
+  if (!isPublicPage && event.persisted) window.location.reload();
 });
 
 // Lock the app after it has been in the background for one minute.
@@ -97,6 +97,7 @@ async function lockGBDSession() {
   }
 }
 function resetGBDIdleTimer() {
+  if (isPublicPage) return;
   if (gbdIdleTimer) clearTimeout(gbdIdleTimer);
   gbdIdleTimer = setTimeout(() => lockGBDSession(), 15 * 60 * 1000);
 }
