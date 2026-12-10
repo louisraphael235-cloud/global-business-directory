@@ -702,10 +702,12 @@ html.gbd-call-open,body.gbd-call-open{width:100%!important;height:100%!important
 <div class="saved-messages-overlay" id="savedMessagesOverlay" role="dialog" aria-modal="true" aria-labelledby="savedMessagesTitle"><div class="saved-messages-dialog"><button type="button" id="closeSavedMessages" class="saved-messages-close" aria-label="Close saved messages">×</button><h2 id="savedMessagesTitle">Saved messages</h2><p id="savedMessagesStatus" style="color:#65676B;font-size:13px">Loading your saved messages…</p><div id="savedMessagesList"></div></div></div>
 <script type="module">import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import{getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,onSnapshot,addDoc,orderBy,serverTimestamp,getDocs,arrayUnion,arrayRemove,increment,writeBatch}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";import{watchPresence,applyOnlineDot,startPresence}from"/presence.js";import{createMessengerRepository}from"/messenger/core/repository.mjs";
+import{getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,onSnapshot,addDoc,orderBy,serverTimestamp,getDocs,arrayUnion,arrayRemove,increment,writeBatch}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";import{watchPresence,applyOnlineDot,startPresence}from"/presence.js";import{createMessengerRepository}from"/messenger/core/repository.mjs";import{createCallRepository}from"/messenger/calls/repository.mjs";import{createCallSession}from"/messenger/calls/session.mjs";
 const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
 const app=getApps().length ? getApp() : initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 const messengerRepository=createMessengerRepository({db,sdk:{collection,doc,query,where,orderBy,onSnapshot,addDoc,getDoc,updateDoc,serverTimestamp,arrayUnion,arrayRemove,increment}});
+const callRepository=createCallRepository({db,sdk:{collection,doc,query,where,onSnapshot,addDoc,setDoc,getDoc,updateDoc,serverTimestamp}});
+let callSession=null;
 try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Local sign-in persistence unavailable; using Firebase default.",error)}
 const GBD_CALL_WORKER = "https://gbd-call-notifications.louisraphael235.workers.dev";
 let callPushReady = false;
@@ -889,6 +891,7 @@ function startCallTimer(){
 }
 function setCallState(t){callState.textContent=t}
 function stopCallResources(){
+ if(callSession){callSession.cleanup().catch(error=>console.warn("Call session cleanup failed",error));callSession=null}
  if(stopCallDoc){stopCallDoc();stopCallDoc=null}
  if(stopCallSignals){stopCallSignals();stopCallSignals=null}
  if(peerConnection){peerConnection.ontrack=null;peerConnection.onicecandidate=null;peerConnection.close();peerConnection=null}
@@ -1098,72 +1101,63 @@ function watchCallDocument(callId){
   }else if(data.status==="accepted"&&activeCallRole==="caller"){stopDirectoryRingtone();startCallTimer();}
  },e=>setCallState("Call status error: "+e.message));
 }
+function createUiCallSession(){
+ if(callSession) return callSession;
+ callSession=createCallSession({
+  callRepository,currentUser:me,
+  rtcConfig:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]},
+  onState(state){
+   if(state==="ringing")setCallState("Ringing…");
+   else if(state==="connecting")setCallState("Connecting…");
+   else if(state==="connected"){setCallState("Connected");stopDirectoryRingtone();callOverlay.classList.add("video-call-connected");startCallTimer();callButtons("active")}
+   else if(state==="failed")setCallState("Connection failed");
+   else if(state==="ending")setCallState("Ending call…");
+  },
+  onLocalStream(stream){
+   localCallStream=stream||null;localVideo.srcObject=stream||null;
+   if(stream){localVideo.muted=true;localVideo.playsInline=true;localVideo.style.display=activeCallType==="video"?"block":"none";if(activeCallType==="video")localVideo.play().catch(()=>{})}
+  },
+  onRemoteStream(stream){
+   remoteCallStream=stream||null;remoteVideo.srcObject=stream||null;
+   if(stream){remoteVideo.muted=false;remoteVideo.volume=1;remoteVideo.play().catch(()=>{});callOverlay.classList.add("video-call-connected");stopDirectoryRingtone()}
+  },
+  onError(error){console.warn("Call session error",error);setCallState(error?.message||"Call error")}
+ });
+ return callSession;
+}
 async function startLiveCall(type){
  if(callBusy||!activeId||!activeData||!me)return;
  const peer=(activeData.participants||[]).find(uid=>uid!==me.uid);
  if(!peer){notice("This conversation does not have another participant.","error");return}
- callBusy=true;
- activeCallId=null;activeCallType=type;activeCallRole="caller";
+ callBusy=true;activeCallId=null;activeCallType=type;activeCallRole="caller";
  activeCallParticipants=[me.uid,peer];incomingCallData=null;
  callTitle.textContent=(type==="video"?"Video":"Voice")+" call";
- setCallState("Checking conversation access…");
- callButtons("active");callUi(true);
- $("gbdEndCall").disabled=true;
- playDirectoryTone(type,true);
- setCallAvatar(peer,"Contact");
- let callCreateTimeout=null;
+ setCallState("Starting call…");callButtons("active");callUi(true);
+ $("gbdEndCall").disabled=true;playDirectoryTone(type,true);setCallAvatar(peer,"Contact");
  try{
   if(!auth.currentUser||auth.currentUser.uid!==me.uid)throw new Error("Your signed-in Firebase account does not match the active member account. Sign out and sign in again.");
   const conversationSnap=await getDoc(doc(db,"conversations",activeId));
-  if(!conversationSnap.exists())throw new Error("The active conversation document was not found in Firestore. Reopen this chat and try again.");
-  const serverParticipants=conversationSnap.data()?.participants;
-  if(!Array.isArray(serverParticipants)||!serverParticipants.includes(me.uid)||!serverParticipants.includes(peer)){
-   throw new Error("The conversation's Firestore participants do not include both call members. Reopen the correct conversation; no call was created.");
-  }
-  setCallState("Contacting Firebase call service…");
-  const createCallPromise=addDoc(collection(db,"calls"),{
-   conversationId:activeId,callerId:me.uid,calleeId:peer,
-   callerName:me.displayName||me.email||"Member",calleeName:nameFor(activeData)||"Member",
-   participants:[me.uid,peer],callType:type,status:"ringing",
-   createdAt:serverTimestamp()
+  if(!conversationSnap.exists())throw new Error("The active conversation document was not found. Reopen this chat and try again.");
+  const participants=conversationSnap.data()?.participants;
+  if(!Array.isArray(participants)||!participants.includes(me.uid)||!participants.includes(peer))throw new Error("The conversation does not contain both call members.");
+  const session=createUiCallSession();
+  const call=await session.startOutgoing({
+   conversationId:activeId,calleeId:peer,calleeName:nameFor(activeData),
+   callerName:me.displayName||me.email||"Member",participants:[me.uid,peer],callType:type
   });
-  const ref=await Promise.race([
-   createCallPromise,
-   new Promise((_,reject)=>{callCreateTimeout=setTimeout(()=>reject(new Error("The conversation check passed, but Firestore did not confirm creating the call document within 20 seconds. Check the calls rule or Firebase connection.")),20000)})
-  ]);
-  if(callCreateTimeout)clearTimeout(callCreateTimeout);
-  activeCallId=ref.id;
-  $("gbdEndCall").disabled=false;
-  const pushPromise=sendIncomingCallPush(peer,type,ref.id).then(pushResult=>{
-   console.log("Incoming call push result",pushResult);
-  }).catch(pushError=>{
-   console.warn("Incoming call push could not be sent",pushError);
-   notice("Call started, but the recipient's push alert could not be delivered: "+(pushError?.message||"Unknown notification error")+". They may still see the call while Messages is open.","error");
+  activeCallId=call.id;activeCallParticipants=[me.uid,peer];
+  $("gbdEndCall").disabled=false;watchCallDocument(call.id);
+  sendIncomingCallPush(peer,type,call.id).catch(error=>{
+   console.warn("Call push could not be sent",error);
+   notice("Call started. The other member may need Messages open if push alerts are unavailable.","error");
   });
   setCallState("Ringing…");
-  await acquireCallMedia(type);
-  await setupPeerConnection({callType:type});
-  watchCallDocument(ref.id);watchCallSignals(ref.id,"caller");
-  const offer=await peerConnection.createOffer();
-  await peerConnection.setLocalDescription(offer);
-  await setDoc(doc(db,"calls",ref.id,"signaling","offer"),{
-   senderId:me.uid,recipientId:peer,kind:"offer",
-   payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()
-  });
-  await pushPromise;
- }catch(e){
-  if(callCreateTimeout)clearTimeout(callCreateTimeout);
-  console.error("GBD call start failed",e?.code||"",e);
-  if(activeCallId)updateDoc(doc(db,"calls",activeCallId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
-  stopDirectoryRingtone();
-  stopCallTimer();
-  stopCallResources();
-  callOverlay.classList.remove("video-call-connected","video-call-preview-ready");
-  $("gbdEndCall").disabled=false;
-  callButtons("active");
-  const detail=(e?.code?" ["+e.code+"] ":"")+(e.message||"Please check your connection and permissions.");
-  setCallState("Could not start: "+detail);
-  notice("Call could not start: "+detail,"error");
+ }catch(error){
+  console.error("GBD call start failed",error);
+  notice("Call could not start: "+(error.message||"Check your connection and permissions."),"error");
+  stopDirectoryRingtone();stopCallTimer();if(callSession){await callSession.cleanup().catch(()=>{});callSession=null}
+  stopCallResources();callOverlay.classList.remove("video-call-connected","video-call-preview-ready");
+  setCallState("Could not start: "+(error.message||"Please try again."));
  }finally{callBusy=false}
 }
 
@@ -1197,44 +1191,34 @@ function waitForCallOffer(callId,timeoutMs=25000){
  });
 }
 async function acceptLiveCall(){
- if(!incomingCallData||callBusy)return;
- stopDirectoryRingtone();
- callBusy=true;
- const data=incomingCallData,callId=activeCallId;
+ if(!incomingCallData||callBusy||!activeCallId)return;
+ stopDirectoryRingtone();callBusy=true;
+ const data={...incomingCallData,id:activeCallId};
  try{
   activeCallType=data.callType;activeCallRole="callee";activeCallParticipants=data.participants||[];
-  await acquireCallMedia(data.callType);
-  await setupPeerConnection(data);
-  // The caller publishes the ringing document before media and TURN setup.
-  // Wait for the offer instead of failing if the recipient answers quickly.
-  const offerData=await waitForCallOffer(callId,25000);
-  await peerConnection.setRemoteDescription(new RTCSessionDescription(offerData.payload));
-  const answer=await peerConnection.createAnswer();
-  await peerConnection.setLocalDescription(answer);
-  await setDoc(doc(db,"calls",callId,"signaling","answer"),{
-   senderId:me.uid,recipientId:data.callerId,kind:"answer",
-   payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()
-  });
-  await updateDoc(doc(db,"calls",callId),{status:"accepted",acceptedAt:serverTimestamp(),updatedAt:serverTimestamp()});
-  watchCallDocument(callId);watchCallSignals(callId,"callee");
-  callTitle.textContent=callTitle.textContent||"Caller";
-  startCallTimer();callButtons("active");
- }catch(e){
-  notice("Could not accept the call: "+e.message,"error");
-  updateDoc(doc(db,"calls",callId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
+  callButtons("active");$("gbdAcceptCall").hidden=true;$("gbdRejectCall").hidden=true;
+  const session=createUiCallSession();
+  await session.answerIncoming(data);
+  watchCallDocument(activeCallId);setCallState("Connecting…");callButtons("active");
+ }catch(error){
+  notice("Could not accept the call: "+(error.message||"Please try again."),"error");
+  if(callSession){await callSession.cleanup().catch(()=>{});callSession=null}
   clearCallUi();
  }finally{callBusy=false}
 }
 async function rejectLiveCall(){
  if(!activeCallId)return;
  const id=activeCallId;
- try{await updateDoc(doc(db,"calls",id),{status:"rejected",updatedAt:serverTimestamp()})}catch(e){notice("Could not decline call: "+e.message,"error")}
+ try{await callRepository.rejectCall(id,me.uid)}catch(error){notice("Could not decline call: "+(error.message||"Please try again."),"error")}
  clearCallUi();
 }
+
 async function endLiveCall(){
  if(!activeCallId){clearCallUi();return}
- const id=activeCallId;
- try{await updateDoc(doc(db,"calls",id),{status:"ended",updatedAt:serverTimestamp()})}catch(e){notice("Call ended locally; status could not sync: "+e.message,"error")}
+ try{
+  if(callSession)await callSession.end();
+  else await callRepository.endCall(activeCallId,me.uid);
+ }catch(error){notice("Call ended locally; status could not sync: "+(error.message||"Unknown error"),"error")}
  clearCallUi();
 }
 $("gbdMinimizeCall").addEventListener("click",()=>{if(!activeCallId)return;const minimized=callOverlay.classList.toggle("minimized");$("gbdMinimizeCall").textContent=minimized?"□":"⌄";$("gbdMinimizeCall").setAttribute("aria-label",minimized?"Return to full call":"Minimize call");$("gbdMinimizeCall").title=minimized?"Return to full call":"Return to chat while keeping call active";document.documentElement.classList.toggle("gbd-call-open",!minimized);document.body.classList.toggle("gbd-call-open",!minimized)});
@@ -1248,11 +1232,12 @@ function updateCallToggle(button,enabled,onTitle,offTitle){
  button.setAttribute("aria-label",button.title);
 }
 function updateSpeakerToggle(enabled){speakerOutputActive=!!enabled;const button=$("gbdSpeakerCall");button.classList.toggle("is-muted",!speakerOutputActive);button.setAttribute("aria-pressed",String(speakerOutputActive));button.title=speakerOutputActive?"Turn speaker off":"Turn speaker on";button.setAttribute("aria-label",button.title)}
-$("gbdMuteCall").addEventListener("click",()=>{
- const track=localCallStream?.getAudioTracks().find(item=>item.readyState==="live");
- if(!track){notice("The microphone is not available. Check microphone permission and reconnect the call.","error");return}
- track.enabled=!track.enabled;
- updateCallToggle($("gbdMuteCall"),track.enabled,"Mute microphone","Unmute microphone");
+$("gbdMuteCall").addEventListener("click",async()=>{
+ try{
+  const muted=$("gbdMuteCall").getAttribute("aria-pressed")!=="true";
+  await callSession.setMuted(muted);
+  updateCallToggle($("gbdMuteCall"),!muted,"Mute microphone","Unmute microphone");
+ }catch(error){notice(error.message||"Microphone control is unavailable.","error")}
 });
 $("gbdSpeakerCall").addEventListener("click",async()=>{
  try{
@@ -1273,22 +1258,26 @@ $("gbdSpeakerCall").addEventListener("click",async()=>{
   notice("Call audio routed to "+(output.label||"the selected output")+". Tap Speaker again to return to the default output.","success");
  }catch(error){notice("Could not change the call audio output: "+(error.message||"Check your phone's audio settings."),"error")}
 });
-$("gbdCameraCall").addEventListener("click",()=>{
- const track=localCallStream?.getVideoTracks().find(item=>item.readyState==="live");
- if(!track){notice("The camera is not available in this call. Switch to video or check camera permission.","error");return}
- track.enabled=!track.enabled;
- updateCallToggle($("gbdCameraCall"),track.enabled,"Turn camera off","Turn camera on");
+$("gbdCameraCall").addEventListener("click",async()=>{
+ try{
+  const enabled=$("gbdCameraCall").getAttribute("aria-pressed")!=="true";
+  await callSession.setCameraEnabled(enabled);
+  updateCallToggle($("gbdCameraCall"),enabled,"Turn camera off","Turn camera on");
+ }catch(error){notice(error.message||"Camera control is unavailable.","error")}
 });
 $("gbdSwapVideoViews").addEventListener("click",()=>{if(activeCallType!=="video"||!callOverlay.classList.contains("video-call-connected"))return;callOverlay.classList.toggle("swap-video-views");});
-$("gbdSwitchCameraCall").addEventListener("click",()=>{
+$("gbdSwitchCameraCall").addEventListener("click",async()=>{
  if(activeCallType!=="video"){notice("Camera switching is available during a video call.","info");return}
- if(!peerConnection||!localCallStream?.getVideoTracks().length){notice("The video connection is not ready yet. Wait for the camera preview and try again.","info");return}
- switchLiveCallCamera();
+ try{const facing=await callSession.switchCamera();currentCameraFacing=facing;notice("Camera switched.","success")}
+ catch(error){notice("Could not switch camera: "+(error.message||"Try again."),"error")}
 });
-$("gbdUpgradeVideoCall").addEventListener("click",()=>{
+$("gbdUpgradeVideoCall").addEventListener("click",async()=>{
  if(activeCallType==="video"){notice("Your call is already using video.","info");return}
- if(!activeCallId||!peerConnection||!localCallStream){notice("The voice call is still connecting. Try again once it is connected.","info");return}
- switchLiveCallToVideo();
+ if(!activeCallId||!callSession){notice("The voice call is still connecting. Try again once it is connected.","info");return}
+ const button=$("gbdUpgradeVideoCall");button.disabled=true;
+ try{await callSession.upgradeToVideo();activeCallType="video";callOverlay.dataset.callType="video";callOverlay.classList.add("video-call-preview-ready");callButtons("active");setCallState("Switching to video…")}
+ catch(error){notice("Could not switch to video: "+(error.message||"Check camera permission."),"error")}
+ finally{button.disabled=false}
 });
 
 let messageSoundPrefs={voice:"classic",video:"soft",message:"digital",volume:70},ringTimer=null,ringContext=null,seenMessageSnapshot=false;
