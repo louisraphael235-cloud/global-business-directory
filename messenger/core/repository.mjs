@@ -85,6 +85,7 @@ export function createMessengerRepository({ db, sdk }) {
   async function sendMessage(conversationId, sender, input, { preview, incrementUnread = true } = {}) {
     assertConversationId(conversationId);
     assertUid(sender?.uid);
+    const conversation = await getConversation(conversationId, sender.uid);
     const payload = {
       senderId: sender.uid,
       senderName: String(sender.displayName || sender.email || "Member").slice(0, 100),
@@ -100,7 +101,7 @@ export function createMessengerRepository({ db, sdk }) {
     const ref = await sdk.addDoc(messagesRef(conversationId), payload);
     const label = preview ?? (payload.mediaType === "image" ? "📷 Photo" : payload.mediaType === "audio" ? "🎙 Voice message" : payload.text);
     try {
-      await updatePreview(conversationId, sender.uid, { conversation: input.conversation, preview: label }, { unread: incrementUnread });
+      await updatePreview(conversationId, sender.uid, { conversation, preview: label }, { unread: incrementUnread });
     } catch (error) {
       // The message itself is already saved. Surface that partial success to callers.
       error.message = "Message saved, but the conversation preview did not update: " + error.message;
@@ -126,9 +127,13 @@ export function createMessengerRepository({ db, sdk }) {
     });
   }
 
+  const assertMessageId = messageId => {
+    if (typeof messageId !== "string" || !messageId.trim()) throw new TypeError("Message ID is required.");
+  };
+
   async function editMessage(conversationId, messageId, text) {
     assertConversationId(conversationId);
-    if (typeof messageId !== "string" || !messageId.trim()) throw new TypeError("Message ID is required.");
+    assertMessageId(messageId);
     if (typeof text !== "string" || text.length > 2000) throw new TypeError("Message text must be 2,000 characters or fewer.");
     await sdk.updateDoc(sdk.doc(db, "conversations", conversationId, "messages", messageId), {
       text, edited: true, editedAt: sdk.serverTimestamp()
@@ -138,7 +143,7 @@ export function createMessengerRepository({ db, sdk }) {
   async function deleteMessageForEveryone(conversationId, messageId, uid) {
     assertConversationId(conversationId);
     assertUid(uid);
-    if (typeof messageId !== "string" || !messageId.trim()) throw new TypeError("Message ID is required.");
+    assertMessageId(messageId);
     await sdk.updateDoc(sdk.doc(db, "conversations", conversationId, "messages", messageId), {
       text: "",
       mediaUrl: "",
@@ -152,7 +157,7 @@ export function createMessengerRepository({ db, sdk }) {
   async function toggleSavedMessage(conversationId, messageId, uid, saved) {
     assertConversationId(conversationId);
     assertUid(uid);
-    if (typeof messageId !== "string" || !messageId.trim()) throw new TypeError("Message ID is required.");
+    assertMessageId(messageId);
     await sdk.updateDoc(sdk.doc(db, "conversations", conversationId, "messages", messageId), {
       savedBy: saved ? sdk.arrayUnion(uid) : sdk.arrayRemove(uid)
     });
@@ -161,6 +166,7 @@ export function createMessengerRepository({ db, sdk }) {
   async function markMessageDelivered(conversationId, messageId, uid) {
     assertConversationId(conversationId);
     assertUid(uid);
+    assertMessageId(messageId);
     await sdk.updateDoc(sdk.doc(db, "conversations", conversationId, "messages", messageId), {
       deliveredTo: sdk.arrayUnion(uid)
     });
@@ -169,6 +175,7 @@ export function createMessengerRepository({ db, sdk }) {
   async function markMessageRead(conversationId, messageId, uid) {
     assertConversationId(conversationId);
     assertUid(uid);
+    assertMessageId(messageId);
     await sdk.updateDoc(sdk.doc(db, "conversations", conversationId, "messages", messageId), {
       readBy: sdk.arrayUnion(uid)
     });
