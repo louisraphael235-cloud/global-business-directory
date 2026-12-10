@@ -53,7 +53,22 @@ export function createMessengerRepository({ db, sdk }) {
     if (typeof onValue !== "function") throw new TypeError("onValue callback is required.");
     const q = sdk.query(messagesRef(conversationId), sdk.orderBy("createdAt", "asc"));
     return sdk.onSnapshot(q, snapshot => {
-      onValue(snapshot.docs.map(item => ({ id: item.id, ...item.data() })));
+      const docs = snapshot.docs.map(item => {
+        const data = item.data();
+        return { id: item.id, data: () => data };
+      });
+      const changes = snapshot.docChanges().map(change => {
+        const data = change.doc.data();
+        return { type: change.type, doc: { id: change.doc.id, data: () => data } };
+      });
+      // A small, read-only snapshot view lets the existing renderer migrate
+      // without depending directly on Firestore SDK snapshot objects.
+      onValue({
+        docs,
+        size: docs.length,
+        forEach: callback => docs.forEach(callback),
+        docChanges: () => changes
+      });
     }, onError);
   }
 
