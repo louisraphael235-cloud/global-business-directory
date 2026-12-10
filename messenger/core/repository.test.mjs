@@ -120,3 +120,11 @@ test("checks conversation membership before creating a message", async () => {
   );
   assert.equal(calls.some(call => call[0] === "addDoc"), false);
 });
+
+test("persists wallpaper only after confirming conversation membership", async () => {
+  const { sdk, calls } = createFakeSdk();
+  const repo = createMessengerRepository({ db: "db", sdk });
+  await repo.saveChatWallpaper("c1", "u1", "night");
+  const write = calls.find(call => call[0] === "updateDoc");
+  assert.deepEqual(write[2], { chatWallpaper: "night", wallpaperUpdatedAt: { serverTimestamp: true } });
+});
