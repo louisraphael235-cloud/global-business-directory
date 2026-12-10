@@ -107,3 +107,24 @@ These modules are to be introduced alongside the current page first. The old pag
 ## Platform boundary
 
 The website can support foreground and push-assisted call flows where the browser and operating system permit them. Reliable native-style incoming calls while the browser is fully closed require platform-specific native capabilities (for example, Android foreground-call handling and iOS PushKit/CallKit) and separate app distribution/account setup. This web rebuild must not claim to provide those native guarantees.
+
+
+## Implementation progress
+
+### Completed on the development branch
+
+- Added a client-side contract validator for current message and call payloads.
+- Added automated tests for supported and unsupported payload shapes.
+- Added a Firestore repository module for conversation/message subscriptions and permitted message operations.
+- Routed the existing inbox subscription and chat-history subscription through the repository.
+- Routed text and Cloudinary image/audio message creation through the repository.
+- Routed delivery/read receipts and conversation unread reset through the repository.
+- Added tests for repository membership checks, snapshot normalization, message creation, and participant-scoped preferences.
+- Added a GitHub Actions workflow for the contract and repository test files. An earlier run completed successfully; the latest incremental changes still require a fresh confirmed run.
+
+### Not yet completed
+
+- The old UI still contains direct Firestore writes for some actions (forward, edit/delete/save, archive/mute/pin, typing, wallpaper, and missed-call records). These should be migrated one group at a time.
+- Call signaling and call lifecycle remain in the existing page and have not yet been extracted into the call controller.
+- TURN credential protection and worker-side credential delivery are not yet implemented.
+- No live deployment or Firestore Rules change has been made.
