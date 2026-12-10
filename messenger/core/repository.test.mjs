@@ -128,3 +128,12 @@ test("persists wallpaper only after confirming conversation membership", async (
   const write = calls.find(call => call[0] === "updateDoc");
   assert.deepEqual(write[2], { chatWallpaper: "night", wallpaperUpdatedAt: { serverTimestamp: true } });
 });
+
+test("supports participant-scoped pin and archive preferences", async () => {
+  const { sdk, calls } = createFakeSdk();
+  const repo = createMessengerRepository({ db: "db", sdk });
+  await repo.changeParticipantFlag("c1", "u1", "pinnedBy", true);
+  await repo.changeParticipantFlag("c1", "u1", "archivedBy", false);
+  assert.deepEqual(calls[0][2], { pinnedBy: { arrayUnion: "u1" } });
+  assert.deepEqual(calls[1][2], { archivedBy: { arrayRemove: "u1" } });
+});
