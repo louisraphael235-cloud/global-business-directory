@@ -138,3 +138,12 @@ The website can support foreground and push-assisted call flows where the browse
 - Added tests for wallpaper, pin, and archive operations.
 - Bulk message deletion and the inbox's manual "mark unread" action still need a rules-compatible implementation. The supplied Firestore rules currently only allow a member to reset their own unread count to zero; they do not allow setting it to a positive value.
 - Latest changes remain on the development branch; they have not been deployed to Firebase Hosting.
+
+
+### Call-system extraction started
+
+- Added a deterministic local call lifecycle state machine and a single-use cleanup registry in `messenger/calls/state.mjs`.
+- Added tests for legal/illegal transitions, reverse-order cleanup, and cleanup after individual failures.
+- Added a call-module README documenting the boundary between local UI states and the existing Firestore call statuses.
+- Expanded the existing GitHub Actions test command to include the new call tests.
+- This is the safe foundation only: the legacy WebRTC code and UI are not yet switched to this module. The next step is the Firestore call gateway and injected WebRTC session controller.
