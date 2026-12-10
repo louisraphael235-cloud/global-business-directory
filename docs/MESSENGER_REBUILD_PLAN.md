@@ -183,3 +183,12 @@ The website can support foreground and push-assisted call flows where the browse
 - Removed the obsolete direct WebRTC engine and its embedded Metered TURN credential from the current development-branch Messages page. The new controller no longer calls the Metered credentials endpoint from the browser.
 - Important security note: removing a credential from the latest file does not erase it from existing Git commit history or from the already deployed live website. The Metered credential should be rotated/revoked in the Metered dashboard before any release, and the live website should not be updated with the old credential. No secret value is recorded in this plan.
 - Automated tests do not execute against the user's live Firestore project. Real two-account Firebase testing and mobile device testing remain required; no live Firestore writes or rule changes were made.
+
+
+### Protected TURN client integration
+
+- Added `messenger/calls/ice-config.mjs`: requests `/turn-credentials` from the existing call Worker using the signed-in Firebase ID token in the Authorization header; it requires a valid TURN relay response and uses public STUN only as a safe fallback.
+- Connected the Messages call-session factory to this client. Calls will continue with STUN if the protected Worker endpoint is not yet deployed or returns an error.
+- Added unit tests for authenticated requests, invalid responses, missing tokens, and fallback behavior. CI passed for the integration commit.
+- Remaining prerequisite: update the existing `gbd-call-notifications` Worker additively with a `GET /turn-credentials` route. That route must verify the Firebase ID token, request short-lived credentials from the existing TURN provider using a Worker secret, return only `{ iceServers: [...] }`, and never expose the provider API key. Preserve the existing `/notify` and `/notify-message` routes and KV binding. The Worker source is not stored in this repository, so it must be inspected before modifying it; do not replace the Worker from a guessed template.
+- No Worker deployment, live website deployment, Firebase rule change, or paid service change has been made.
