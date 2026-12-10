@@ -10,7 +10,14 @@ function createFakeSdk() {
     query: (...args) => ({ kind: "query", args }),
     where: (...args) => ({ kind: "where", args }),
     orderBy: (...args) => ({ kind: "orderBy", args }),
-    onSnapshot: (ref, next, error) => { calls.push(["onSnapshot", ref]); return () => calls.push(["unsubscribe"]); },
+    onSnapshot: (ref, next, error) => {
+      calls.push(["onSnapshot", ref]);
+      if (ref.kind === "query" && ref.args.some(item => item?.kind === "orderBy")) {
+        const row = { id: "m1", data: () => ({ senderId: "u2", text: "Hello" }) };
+        next({ docs: [row], docChanges: () => [{ type: "added", doc: row }] });
+      }
+      return () => calls.push(["unsubscribe"]);
+    },
     addDoc: async (ref, payload) => { calls.push(["addDoc", ref, payload]); return { id: "m-new" }; },
     getDoc: async ref => ({ id: "c1", exists: () => true, data: () => ({ customerId: "u1", ownerId: "u2", participants: ["u1", "u2"] }) }),
     updateDoc: async (ref, patch) => { calls.push(["updateDoc", ref, patch]); },
@@ -90,4 +97,26 @@ test("rejects participant-only updates to unknown fields", async () => {
   const { sdk } = createFakeSdk();
   const repo = createMessengerRepository({ db: "db", sdk });
   await assert.rejects(repo.changeParticipantFlag("c1", "u1", "adminOverride", true), /Unsupported conversation preference/);
+});
+
+test("normalizes live message snapshots for the existing chat renderer", () => {
+  const { sdk } = createFakeSdk();
+  const repo = createMessengerRepository({ db: "db", sdk });
+  let received;
+  repo.watchMessages("c1", snapshot => { received = snapshot; });
+  assert.equal(received.size, 1);
+  assert.equal(received.docs[0].id, "m1");
+  assert.deepEqual(received.docs[0].data(), { senderId: "u2", text: "Hello" });
+  assert.equal(received.docChanges()[0].type, "added");
+  assert.equal(received.docChanges()[0].doc.id, "m1");
+});
+
+test("checks conversation membership before creating a message", async () => {
+  const { sdk, calls } = createFakeSdk();
+  const repo = createMessengerRepository({ db: "db", sdk });
+  await assert.rejects(
+    repo.sendMessage("c1", { uid: "u9" }, { text: "Hello" }),
+    /not a participant/
+  );
+  assert.equal(calls.some(call => call[0] === "addDoc"), false);
 });
