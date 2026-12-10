@@ -1101,13 +1101,19 @@ async function startLiveCall(type){
  if(callBusy||!activeId||!activeData||!me)return;
  const peer=(activeData.participants||[]).find(uid=>uid!==me.uid);
  if(!peer){notice("This conversation does not have another participant.","error");return}
- playDirectoryTone(type,true);
- let peerPresence="unknown";
- try{
-  const peerSnap=await getDoc(doc(db,"users",peer));
-  if(peerSnap.exists())peerPresence=peerSnap.data()?.presence?.state||"offline";
- }catch(e){console.warn("Contact presence unavailable",e)}
+
+ // Open the call screen immediately on the user's tap. Do not wait for a
+ // profile/presence read or Firestore write before showing visible feedback.
  callBusy=true;
+ activeCallId=null;activeCallType=type;activeCallRole="caller";
+ activeCallParticipants=[me.uid,peer];incomingCallData=null;
+ callTitle.textContent=(type==="video"?"Video":"Voice")+" call";
+ setCallState("Starting call…");
+ callButtons("active");callUi(true);
+ $("gbdEndCall").disabled=true;
+ playDirectoryTone(type,true);
+ setCallAvatar(peer,"Contact");
+
  try{
   const ref=await addDoc(collection(db,"calls"),{
    conversationId:activeId,callerId:me.uid,calleeId:peer,
@@ -1115,19 +1121,16 @@ async function startLiveCall(type){
    participants:[me.uid,peer],callType:type,status:"ringing",
    createdAt:serverTimestamp()
   });
-  activeCallId=ref.id;activeCallType=type;activeCallRole="caller";activeCallParticipants=[me.uid,peer];
-  // Send the callee's push alert as soon as the ringing call document exists.
-  // Do not wait for microphone/camera permission or WebRTC negotiation first.
+  activeCallId=ref.id;
+  $("gbdEndCall").disabled=false;
+  // The recipient can now see/ring for this call while media setup continues.
   const pushPromise=sendIncomingCallPush(peer,type,ref.id).then(pushResult=>{
    console.log("Incoming call push result",pushResult);
   }).catch(pushError=>{
    console.warn("Incoming call push could not be sent",pushError);
    notice("Call started, but the recipient's push alert could not be delivered: "+(pushError?.message||"Unknown notification error")+". They may still see the call while Messages is open.","error");
   });
-  callTitle.textContent=(type==="video"?"Video":"Voice")+" call";
-  setCallAvatar(peer,"Contact");
   setCallState("Ringing…");
-  callButtons("active");callUi(true);
   await acquireCallMedia(type);
   await setupPeerConnection({callType:type});
   watchCallDocument(ref.id);watchCallSignals(ref.id,"caller");
@@ -1138,10 +1141,16 @@ async function startLiveCall(type){
    payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()
   });
   await pushPromise;
-
  }catch(e){
-  if(activeCallId){updateDoc(doc(db,"calls",activeCallId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{})}
-  clearCallUi();notice("Could not start the call: "+e.message,"error");
+  if(activeCallId)updateDoc(doc(db,"calls",activeCallId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
+  stopDirectoryRingtone();
+  stopCallTimer();
+  stopCallResources();
+  callOverlay.classList.remove("video-call-connected","video-call-preview-ready");
+  $("gbdEndCall").disabled=false;
+  callButtons("active");
+  setCallState("Could not start: "+(e.message||"Please check your connection and permissions."));
+  notice("Call could not start: "+(e.message||"Please check your connection and permissions."),"error");
  }finally{callBusy=false}
 }
 async function acceptLiveCall(){
@@ -1178,7 +1187,7 @@ async function rejectLiveCall(){
  clearCallUi();
 }
 async function endLiveCall(){
- if(!activeCallId)return;
+ if(!activeCallId){clearCallUi();return}
  const id=activeCallId;
  try{await updateDoc(doc(db,"calls",id),{status:"ended",updatedAt:serverTimestamp()})}catch(e){notice("Call ended locally; status could not sync: "+e.message,"error")}
  clearCallUi();
