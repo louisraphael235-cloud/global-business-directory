@@ -162,6 +162,9 @@ export function createCallSession({
       makingOffer = false;
       emitState("failed");
       onError(error);
+      if (call?.id) {
+        try { await callRepository.endCall(call.id, currentUser.uid); } catch (statusError) { onError(statusError); }
+      }
       await cleanup();
       throw error;
     }
@@ -185,6 +188,9 @@ export function createCallSession({
     } catch (error) {
       emitState("failed");
       onError(error);
+      if (call?.id) {
+        try { await callRepository.endCall(call.id, currentUser.uid); } catch (statusError) { onError(statusError); }
+      }
       await cleanup();
       throw error;
     }
