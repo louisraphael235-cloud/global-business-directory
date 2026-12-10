@@ -124,6 +124,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   try { await setPersistence(auth, browserLocalPersistence); } catch (error) { console.warn("Local sign-in persistence unavailable; Firebase default remains active.", error); }
   const db = getFirestore(app);
   const provider = new GoogleAuthProvider();
+  const entryIntent = new URLSearchParams(location.search).get("intent");
   const returnTo = new URLSearchParams(location.search).get("returnTo");
   const postLoginDestination = (() => {
     try {
@@ -164,7 +165,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   const togglePassword = document.getElementById("togglePassword");
   const forgotPassword = document.getElementById("forgotPassword");
   const forgotRow = document.getElementById("forgotRow");
-  let mode = "login";
+  let mode = entryIntent === "register" ? "register" : "login";
 
   function showMessage(text, type = "") {
     message.textContent = text;
@@ -235,6 +236,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     phoneChoice.textContent = phonePanel.hidden ? "Use mobile phone number instead" : "Hide phone sign-in";
     if (!phonePanel.hidden) phoneNumber.focus();
   });
+  setMode(mode);
   loginTab.addEventListener("click", () => setMode("login"));
   registerTab.addEventListener("click", () => setMode("register"));
 
@@ -422,7 +424,8 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
           await signOut(auth);
           return;
         }
-        location.replace("/home.html");
+        if (entryIntent === "signin") location.replace("/home.html");
+        else showMessage("You are already signed in. Choose Sign in to continue, or return to the public welcome page.", "success");
       }
     } catch (error) {
       console.error("Could not check the existing sign-in session:", error);
