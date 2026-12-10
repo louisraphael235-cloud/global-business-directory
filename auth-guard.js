@@ -113,6 +113,7 @@ window.addEventListener("pagehide", recordGBDBackground);
 resetGBDIdleTimer();
 
 
+let globalCallAlertStop = null;
 function startGlobalIncomingCallAlert(uid) {
   // Messages owns the full WebRTC call controls. On every other signed-in page,
   // this shared alert makes a ringing call visible without requiring a corner tap.
@@ -129,7 +130,6 @@ function startGlobalIncomingCallAlert(uid) {
   }
 
   let activeCall = null;
-  let stopWatch = null;
   const hide = () => { host.style.display = "none"; host.replaceChildren(); activeCall = null; };
   const render = call => {
     activeCall = call;
@@ -182,8 +182,8 @@ function startGlobalIncomingCallAlert(uid) {
     host.style.display = "block";
   };
 
-  if (stopWatch) stopWatch();
-  stopWatch = onSnapshot(query(collection(db, "calls"), where("participants", "array-contains", uid)), snapshot => {
+  if (globalCallAlertStop) { globalCallAlertStop(); globalCallAlertStop = null; }
+  globalCallAlertStop = onSnapshot(query(collection(db, "calls"), where("participants", "array-contains", uid)), snapshot => {
     const ringing = snapshot.docs
       .map(item => ({ id: item.id, ...item.data() }))
       .filter(call => call.calleeId === uid && call.status === "ringing")
