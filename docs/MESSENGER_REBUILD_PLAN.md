@@ -174,3 +174,12 @@ The website can support foreground and push-assisted call flows where the browse
 - The integration currently uses public Google STUN servers only. This is a safe connectivity baseline, not a replacement for TURN on restrictive mobile networks. Do not re-enable the exposed Metered credential in client code; a protected server-side TURN credential endpoint is still required.
 - The contract-test workflow for commit `046f4e005b339386767b3a28efcbbd158c1c6b3a` reported the test step successful; the overall job was still completing its cleanup when checked.
 - The branch is not deployed. Next validation must include syntax checks, Firebase rule compatibility, two signed-in accounts, and real Android/iPhone browser tests before any production release.
+
+
+### Firestore-rule review and credential cleanup
+
+- Reviewed the call repository writes against the deployed rules supplied in the conversation: call creation uses the required participant and field shape; status changes use the permitted transitions and server timestamps; signaling writes use sender/recipient/kind/payload/createdAt and only the supported signal kinds.
+- Added repository tests for callee-only rejection, participant ending an active call, and rejection of an already-finished call.
+- Removed the obsolete direct WebRTC engine and its embedded Metered TURN credential from the current development-branch Messages page. The new controller no longer calls the Metered credentials endpoint from the browser.
+- Important security note: removing a credential from the latest file does not erase it from existing Git commit history or from the already deployed live website. The Metered credential should be rotated/revoked in the Metered dashboard before any release, and the live website should not be updated with the old credential. No secret value is recorded in this plan.
+- Automated tests do not execute against the user's live Firestore project. Real two-account Firebase testing and mobile device testing remain required; no live Firestore writes or rule changes were made.
