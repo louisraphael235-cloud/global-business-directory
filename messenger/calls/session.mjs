@@ -106,6 +106,10 @@ export function createCallSession({
           signal.kind === "upgrade-offer" ? "upgrade-answer" : "answer",
           peer.localDescription || answer,
           signal.kind === "upgrade-offer" ? {} : { fixedId: "answer" });
+        if (signal.kind === "upgrade-offer") {
+          call.callType = "video";
+          onCallUpdate({ callType: "video" });
+        }
         if (state === "ringing") emitState("connecting");
       } else if (signal.kind === "answer" || signal.kind === "upgrade-answer") {
         if (!peer) throw new Error("Received an answer before the call offer was prepared.");
