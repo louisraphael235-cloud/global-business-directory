@@ -128,3 +128,13 @@ The website can support foreground and push-assisted call flows where the browse
 - Call signaling and call lifecycle remain in the existing page and have not yet been extracted into the call controller.
 - TURN credential protection and worker-side credential delivery are not yet implemented.
 - No live deployment or Firestore Rules change has been made.
+
+
+### Additional implementation progress
+
+- Routed message save, edit, delete-for-everyone, and forward actions through the repository.
+- Routed typing status, wallpaper persistence, archive, mute, pin, and chat-open read reset through the repository.
+- Added participant-checked conversation preview and wallpaper writes.
+- Added tests for wallpaper, pin, and archive operations.
+- Bulk message deletion and the inbox's manual "mark unread" action still need a rules-compatible implementation. The supplied Firestore rules currently only allow a member to reset their own unread count to zero; they do not allow setting it to a positive value.
+- Latest changes remain on the development branch; they have not been deployed to Firebase Hosting.
