@@ -22,6 +22,9 @@ test("Messages page module parses and uses the call-session controller", () => {
 
   assert.match(match[1], /createCallRepository/);
   assert.match(match[1], /createCallSession/);
+  assert.match(match[1], /getCallRtcConfig/);
+  assert.match(match[1], /turn-credentials/);
+  assert.match(match[1], /await createUiCallSession\(\)/);
   assert.match(match[1], /session\.startOutgoing/);
   assert.match(match[1], /session\.answerIncoming/);
   assert.match(match[1], /callSession\.end/);
