@@ -35,3 +35,10 @@ No deployed Firestore Rules, live hosting files, existing call records, or paid 
 `repository.mjs` now validates call creation, participant-scoped call watching, status transitions, video upgrade, and signaling writes against the deployed call schema. The gateway uses the exact allowed Firestore call fields and signaling kinds. Unit tests cover call creation, recipient-only acceptance, stable offer/answer documents, and participant checks.
 
 This gateway is not yet wired into `messages.html`; the existing call page remains unchanged until the WebRTC controller can be migrated and tested as a whole.
+
+
+## WebRTC session controller added
+
+`session.mjs` now owns the injectable browser media and peer-connection lifecycle. It creates outgoing offers, accepts incoming calls, exchanges offer/answer/ICE signals, queues ICE candidates until a remote description is ready, exposes microphone/camera controls, supports camera switching and voice-to-video upgrade, and releases media tracks, peer connections, and listeners on end or setup failure.
+
+The controller is dependency-injected so automated tests can use fake media devices and a fake peer connection. It is not yet connected to the production Messages page. Device behavior, real two-account signaling, mobile browser compatibility, TURN credential protection, and speaker-output routing still require integration and device testing.
