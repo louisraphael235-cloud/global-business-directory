@@ -20,4 +20,4 @@ jobs:
         with:
           node-version: 20
       - name: Run Messenger contract tests
-        run: node --test messenger/core/contracts.test.mjs
+        run: node --test messenger/core/*.test.mjs
