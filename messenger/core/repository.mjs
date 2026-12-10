@@ -145,6 +145,19 @@ export function createMessengerRepository({ db, sdk }) {
     });
   }
 
+  async function saveChatWallpaper(conversationId, uid, value) {
+    assertConversationId(conversationId);
+    assertUid(uid);
+    if (typeof value !== "string" || value.length > 2048) {
+      throw new TypeError("Wallpaper must be a valid string of 2,048 characters or fewer.");
+    }
+    await getConversation(conversationId, uid);
+    await sdk.updateDoc(conversationRef(conversationId), {
+      chatWallpaper: value,
+      wallpaperUpdatedAt: sdk.serverTimestamp()
+    });
+  }
+
   async function changeParticipantFlag(conversationId, uid, field, enabled) {
     assertConversationId(conversationId);
     assertUid(uid);
@@ -216,6 +229,7 @@ export function createMessengerRepository({ db, sdk }) {
     sendMessage,
     markConversationRead,
     updateConversationPreview,
+    saveChatWallpaper,
     changeParticipantFlag,
     editMessage,
     deleteMessageForEveryone,
