@@ -1114,13 +1114,20 @@ async function startLiveCall(type){
  playDirectoryTone(type,true);
  setCallAvatar(peer,"Contact");
 
+ let callCreateTimeout=null;
  try{
-  const ref=await addDoc(collection(db,"calls"),{
+  setCallState("Contacting Firebase call service…");
+  const createCallPromise=addDoc(collection(db,"calls"),{
    conversationId:activeId,callerId:me.uid,calleeId:peer,
    callerName:me.displayName||me.email||"Member",calleeName:nameFor(activeData)||"Member",
    participants:[me.uid,peer],callType:type,status:"ringing",
    createdAt:serverTimestamp()
   });
+  const ref=await Promise.race([
+   createCallPromise,
+   new Promise((_,reject)=>{callCreateTimeout=setTimeout(()=>reject(new Error("Firebase did not confirm the call request within 20 seconds. Check your internet connection and the Firestore calls permission.")),20000)})
+  ]);
+  if(callCreateTimeout)clearTimeout(callCreateTimeout);
   activeCallId=ref.id;
   $("gbdEndCall").disabled=false;
   // The recipient can now see/ring for this call while media setup continues.
@@ -1142,6 +1149,7 @@ async function startLiveCall(type){
   });
   await pushPromise;
  }catch(e){
+  if(callCreateTimeout)clearTimeout(callCreateTimeout);
   if(activeCallId)updateDoc(doc(db,"calls",activeCallId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
   stopDirectoryRingtone();
   stopCallTimer();
