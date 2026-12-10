@@ -1,0 +1,109 @@
+# GBD Messenger Rebuild
+
+## Goal
+
+Replace the fragile, page-sized messaging implementation with a modular Messenger while preserving existing Firebase Authentication accounts, conversation documents, message documents, and call records. The live site must not be switched over until the replacement passes the acceptance checks below.
+
+## Current repository baseline
+
+- Main implementation: `messages.html` (large single-page module; approximately 2,054 lines in the inspected revision).
+- Firebase JS SDK: 11.10.0.
+- Presence integration: `/presence.js`.
+- Push handling: `/service-worker.js`.
+- Existing call notification worker: Cloudflare Worker endpoint configured by the current page.
+- Existing call transport: WebRTC with the existing Metered TURN service.
+- The development branch is `rebuild/gbd-messenger-foundation`.
+
+## Existing Firestore contract (preserve unless separately reviewed)
+
+### Conversations
+
+Collection: `conversations/{conversationId}`
+
+Existing required fields include `businessId`, `businessName`, `customerId`, `customerName`, `ownerId`, `ownerName`, `participants`, `lastMessage`, `createdAt`, and `lastMessageAt`. Member-to-member chats use `conversationType: "member"` and an empty `businessId`.
+
+Participant-scoped optional fields already covered by the supplied rules include:
+- `unreadCounts`
+- `typingUsers`
+- `archivedBy`
+- `mutedBy`
+- `pinnedBy`
+- `chatWallpaper` and `wallpaperUpdatedAt`
+
+The rules limit each participant-list mutation to a single membership change. The client must preserve that contract and must not replace whole lists with stale snapshots.
+
+### Messages
+
+Collection: `conversations/{conversationId}/messages/{messageId}`
+
+Currently permitted message fields:
+- Required: `senderId`, `senderName`, `text`, `createdAt`
+- Optional: `mediaType`, `mediaUrl`, `durationSeconds`, `replyTo`, `forwarded`, `forwardedFrom`
+
+The rules currently permit `mediaType` values `image` and `audio`; audio duration is limited to 1–300 seconds and media URLs must use the approved Cloudinary host/path. Text is limited to 2,000 characters. Replies and forwards have explicit shape constraints.
+
+Permitted updates include:
+- Recipient-side delivery/read markers: `deliveredTo`, `readBy`
+- Save/unsave: `savedBy`
+- Sender edit: `text`, `edited`, `editedAt`
+- Sender delete-for-everyone: `text`, `mediaUrl`, `mediaType`, `deletedForEveryone`, `deletedBy`, `deletedAt`
+
+The current rules do not provide per-user message deletion, video/file attachments, reactions, or arbitrary new message fields. Do not ship those features by writing unsupported fields or weakening the default-deny policy. Either keep them out of the first compatible release or propose a narrowly scoped rules change for separate approval.
+
+### Calls and signaling
+
+Collection: `calls/{callId}`; signaling subcollection: `calls/{callId}/signaling/{signalId}`.
+
+The rules allow the existing two-person call document fields and the statuses/transitions for ringing, accepted, rejected, and ended. Voice-to-video upgrade is permitted only after acceptance. Signaling kinds are restricted to offer, answer, ICE, and the two upgrade signal kinds. Keep call writes server-timestamped and participant-scoped.
+
+## Findings requiring implementation attention
+
+1. Call creation currently races Firestore `addDoc` against a 20-second timeout. If the timeout wins, the underlying write can still finish later. Replace this with a bounded operation that also handles late completion and cleans up any created ringing call.
+2. Incoming call listening is initialized from the Messages page. A push notification can open Messages, but the current service worker does not answer calls; it only opens/focuses the page.
+3. The service worker currently has no Answer/Decline notification actions. Browser support and native-platform background-call behavior must be described honestly.
+4. A Metered TURN API key is present in browser-side code. Treat it as exposed. Move credential retrieval behind a server-side endpoint using the existing Cloudflare Worker infrastructure and a secret configured outside the repository. Do not commit API keys or other secrets.
+5. Keep media acquisition, peer connection, signaling subscriptions, call state, ringtone, and cleanup under one call-session controller so all exit/error paths release tracks and listeners.
+6. Speaker routing differs across browsers and devices. Detect supported output-routing APIs and expose a truthful unsupported state rather than showing a nonfunctional control.
+7. Preserve Cloudinary as the existing media host. Do not require Firebase Storage or a paid Firebase plan for this rebuild.
+
+## Proposed modular structure
+
+- `/messenger/core/`: Firebase conversation/message repositories, validation, timestamps, and subscription lifecycle.
+- `/messenger/ui/`: inbox, conversation view, message actions, composer, attachment previews, and accessible controls.
+- `/messenger/calls/`: call-session state machine, WebRTC transport, signaling, device controls, and deterministic cleanup.
+- `/messenger/notifications/`: push registration, incoming-call routing, missed-call notices, and notification permission state.
+- `/messenger/settings/`: chat wallpaper, message text color, mute/archive/pin, and privacy preferences.
+- `/messenger/index.js`: page bootstrap and compatibility adapter for the existing `messages.html`.
+
+These modules are to be introduced alongside the current page first. The old page remains the fallback until the replacement is integrated and tested.
+
+## Delivery sequence
+
+1. Freeze and document the current data contract; add automated/static checks for message payloads and call state transitions.
+2. Extract conversation/message repository functions without changing the UI or Firestore schema.
+3. Build the new inbox and chat UI against the existing repository layer.
+4. Add message actions and media flows supported by the current rules.
+5. Extract the call controller and repair timeout, offer/answer, subscription, and cleanup paths.
+6. Secure TURN credential delivery through the existing server-side worker.
+7. Integrate push/deep-link behavior and missed-call recovery.
+8. Run two-account tests on Android Chrome and iPhone Safari, plus desktop browsers where available.
+9. Switch the live page only after the acceptance checklist passes.
+
+## Acceptance checklist
+
+- Existing users can sign in and see their existing conversations.
+- Both participants can exchange text messages without duplicate or disappearing messages.
+- Delivery/read markers and unread counts remain participant-scoped.
+- Reply, forward, edit, save, copy, and delete-for-everyone work within the existing rules.
+- Image and audio messages work with the existing Cloudinary URL restrictions.
+- Archive, mute, pin, typing, wallpaper, and block/report behavior remain functional.
+- Voice and video calls can be started, received, accepted, rejected, ended, and cleaned up on both sides.
+- Camera/microphone permission denial and network loss leave no stuck call overlay or active media tracks.
+- A missed call is recoverable when the recipient returns to Messages.
+- No TURN secret or other private credential is present in browser-delivered source.
+- No change to live Firestore Rules, Firebase billing, or paid services occurs without separate explicit approval.
+- Live deployment is not performed until the user is shown the tested result and approves the switch.
+
+## Platform boundary
+
+The website can support foreground and push-assisted call flows where the browser and operating system permit them. Reliable native-style incoming calls while the browser is fully closed require platform-specific native capabilities (for example, Android foreground-call handling and iOS PushKit/CallKit) and separate app distribution/account setup. This web rebuild must not claim to provide those native guarantees.
