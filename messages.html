@@ -1153,6 +1153,21 @@ async function startLiveCall(type){
   notice("Call could not start: "+(e.message||"Please check your connection and permissions."),"error");
  }finally{callBusy=false}
 }
+function waitForCallOffer(callId,timeoutMs=25000){
+ return new Promise((resolve,reject)=>{
+  const offerRef=doc(db,"calls",callId,"signaling","offer");
+  let settled=false,unsubscribe=()=>{};
+  const finish=(error,value)=>{
+   if(settled)return;
+   settled=true;clearTimeout(timer);unsubscribe();
+   if(error)reject(error);else resolve(value);
+  };
+  const timer=setTimeout(()=>finish(new Error("The caller's call setup took too long. Please ask them to call again.")),timeoutMs);
+  unsubscribe=onSnapshot(offerRef,snapshot=>{
+   if(snapshot.exists())finish(null,snapshot.data());
+  },error=>finish(error));
+ });
+}
 async function acceptLiveCall(){
  if(!incomingCallData||callBusy)return;
  stopDirectoryRingtone();
@@ -1162,8 +1177,10 @@ async function acceptLiveCall(){
   activeCallType=data.callType;activeCallRole="callee";activeCallParticipants=data.participants||[];
   await acquireCallMedia(data.callType);
   await setupPeerConnection(data);
-  const offerSnap=await getDoc(doc(db,"calls",callId,"signaling","offer"));
-  if(!offerSnap.exists())throw new Error("The caller's offer has not arrived. Please try again.");  await peerConnection.setRemoteDescription(new RTCSessionDescription(offerSnap.data().payload));
+  // The caller publishes the ringing document before media and TURN setup.
+  // Wait for the offer instead of failing if the recipient answers quickly.
+  const offerData=await waitForCallOffer(callId,25000);
+  await peerConnection.setRemoteDescription(new RTCSessionDescription(offerData.payload));
   const answer=await peerConnection.createAnswer();
   await peerConnection.setLocalDescription(answer);
   await setDoc(doc(db,"calls",callId,"signaling","answer"),{
