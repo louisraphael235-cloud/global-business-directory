@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createCallSession } from "./session.mjs";
 
-function harness() {
+function harness({ mediaDevicesOverride } = {}) {
   const calls = [];
   const listeners = [];
   const tracks = kind => [{ kind, enabled: true, stopped: false, stop() { this.stopped = true; }, getSettings: () => ({ facingMode: "user" }) }];
@@ -44,7 +44,7 @@ function harness() {
   };
   const session = createCallSession({
     callRepository: repo, currentUser: { uid: "u1", displayName: "Caller" },
-    mediaDevices, RTCPeerConnectionImpl: Peer, MediaStreamImpl: Stream
+    mediaDevices: mediaDevicesOverride || mediaDevices, RTCPeerConnectionImpl: Peer, MediaStreamImpl: Stream
   });
   return { calls, listeners, session, Peer };
 }
@@ -118,4 +118,24 @@ test("signal listener applies remote offer and answers it", async () => {
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(session.peerConnection.remoteDescription.sdp, "remote");
   assert.ok(calls.some(item => item[0] === "signal" && item[4] === "answer"));
+});
+
+test("outgoing media permission failure ends the ringing Firestore call", async () => {
+  const { calls, session } = harness({
+    mediaDevicesOverride: { getUserMedia: async () => { throw new Error("Permission denied"); } }
+  });
+  await assert.rejects(session.startOutgoing({
+    conversationId: "c1", calleeId: "u2", participants: ["u1", "u2"], callType: "voice"
+  }), /Permission denied/);
+  assert.ok(calls.some(item => item[0] === "end" && item[1] === "call-1" && item[2] === "u1"));
+});
+
+test("incoming media permission failure ends the accepted call", async () => {
+  const { calls, session } = harness({
+    mediaDevicesOverride: { getUserMedia: async () => { throw new Error("Camera permission denied"); } }
+  });
+  await assert.rejects(session.answerIncoming({
+    id: "call-2", callerId: "u2", calleeId: "u1", callType: "video", status: "ringing"
+  }), /Camera permission denied/);
+  assert.ok(calls.some(item => item[0] === "end" && item[1] === "call-2" && item[2] === "u1"));
 });
