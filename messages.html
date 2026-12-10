@@ -865,7 +865,6 @@ function callButtons(mode){
   $("gbdSwapVideoViews").hidden=mode!=="active"||activeCallType!=="video"||!callOverlay.classList.contains("video-call-connected");
  $("gbdEndCall").hidden=mode!=="active";
  updateCallToggle($("gbdMuteCall"),true,"Mute microphone","Unmute microphone");
- updateSpeakerToggle(false);
  updateCallToggle($("gbdCameraCall"),true,"Turn camera off","Turn camera on");
 }
 let callTimerInterval=null,callConnectedAt=0,speakerOutputActive=false;
@@ -886,7 +885,7 @@ function stopCallResources(){
  remoteVideo.srcObject=null;remoteVideo.muted=false;localVideo.srcObject=null;
  queuedIceCandidates=[];processedSignals.clear();callBusy=false;
 }
-function clearCallUi(){stopCallTimer();stopDirectoryRingtone();callOverlay.classList.remove("video-call-connected","video-call-preview-ready","minimized");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
+function clearCallUi(){stopCallTimer();stopDirectoryRingtone();updateSpeakerToggle(false);callOverlay.classList.remove("video-call-connected","video-call-preview-ready","minimized");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
 async function addIceSignal(candidate){
  if(!activeCallId||!me)return;
  const recipient=(activeCallParticipants||[]).find(uid=>uid!==me.uid);
