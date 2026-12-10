@@ -147,3 +147,12 @@ The website can support foreground and push-assisted call flows where the browse
 - Added a call-module README documenting the boundary between local UI states and the existing Firestore call statuses.
 - Expanded the existing GitHub Actions test command to include the new call tests.
 - This is the safe foundation only: the legacy WebRTC code and UI are not yet switched to this module. The next step is the Firestore call gateway and injected WebRTC session controller.
+
+
+### Firestore call gateway added
+
+- Added `messenger/calls/repository.mjs` for call document creation, participant-scoped subscriptions, permitted status transitions, voice-to-video document updates, and signaling writes.
+- The gateway mirrors the supplied deployed rules: exact ringing document fields, allowed status values, acceptedAt/updatedAt timestamps, and offer/answer/ICE/upgrade signal kinds.
+- Added unit tests for the call document contract, recipient-only accept/reject behavior, participant validation, and signaling document shapes.
+- The existing `messages.html` call flow is intentionally not yet switched over. Next is injected WebRTC session management, then a controlled page integration.
+- TURN credential protection remains a production blocker; no credential is reproduced in the repository documentation or user-facing output.
