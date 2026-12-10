@@ -100,15 +100,16 @@ export function createMessengerRepository({ db, sdk }) {
     if (!validation.valid) throw new Error(validation.errors.join(" "));
     const ref = await sdk.addDoc(messagesRef(conversationId), payload);
     const label = preview ?? (payload.mediaType === "image" ? "📷 Photo" : payload.mediaType === "audio" ? "🎙 Voice message" : payload.text);
+    let previewUpdated = true;
+    let warning = null;
     try {
       await updatePreview(conversationId, sender.uid, { conversation, preview: label }, { unread: incrementUnread });
     } catch (error) {
-      // The message itself is already saved. Surface that partial success to callers.
-      error.message = "Message saved, but the conversation preview did not update: " + error.message;
-      error.messageSaved = true;
-      throw error;
+      // Do not make the UI retry a message that Firestore has already saved.
+      previewUpdated = false;
+      warning = "Message sent, but the conversation preview did not update: " + (error?.message || "Unknown Firestore error");
     }
-    return { id: ref.id, ...payload };
+    return { id: ref.id, ...payload, previewUpdated, warning };
   }
 
   async function markConversationRead(conversationId, uid) {
