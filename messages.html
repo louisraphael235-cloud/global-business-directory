@@ -889,8 +889,7 @@ function stopCallResources(){
 function clearCallUi(){stopCallTimer();stopDirectoryRingtone();callOverlay.classList.remove("video-call-connected","video-call-preview-ready","minimized");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
 async function addIceSignal(candidate){
  if(!activeCallId||!me)return;
- const recipient=(activeData?.participants||[]).find(uid=>uid!==me.uid) ||
-   (incomingCallData?.participants||[]).find(uid=>uid!==me.uid);
+ const recipient=(activeCallParticipants||[]).find(uid=>uid!==me.uid);
  if(!recipient)return;
  await addDoc(collection(db,"calls",activeCallId,"signaling"),{
   senderId:me.uid,recipientId:recipient,kind:"ice",
