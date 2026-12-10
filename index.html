@@ -617,7 +617,7 @@ footer a:hover{color:#F2C94C!important}
       <a href="home.html">Home</a>
       <a href="index.html" aria-current="page">Directory</a>
       <a href="member.html">Profile</a>
-      <a class="nav-button" href="account.html">Sign In / Register</a>
+      <a class="nav-button" href="account.html?intent=signin">Sign In / Register</a>
       <button class="nav-button install-nav-button" id="installAppButton" type="button">Install App</button>
     </nav>
   </header>
@@ -640,8 +640,8 @@ footer a:hover{color:#F2C94C!important}
           <p>Sign in to your account or register once to create your personal profile and connect your business.</p>
         </div>
         <div class="account-entry-actions">
-          <a class="account-signin" href="account.html">Sign In</a>
-          <a class="account-register" href="account.html">Register Account</a>
+          <a class="account-signin" href="account.html?intent=signin">Sign In</a>
+          <a class="account-register" href="account.html?intent=register">Register Account</a>
         </div>
       </div>
     </section>
@@ -1051,7 +1051,7 @@ footer a:hover{color:#F2C94C!important}
           submitReview.style.cssText = "justify-self:start;border:0;background:#D8AE55;color:#21143D;padding:10px 16px;border-radius:7px;font-weight:bold;cursor:pointer;";
           if (!signedInUser) {
             const signIn = document.createElement("a");
-            signIn.href = "account.html";
+            signIn.href = "account.html?intent=signin";
             signIn.textContent = "Sign in to write a review";
             signIn.style.cssText = "font-weight:bold;color:#49365F;";
             reviewForm.append(signIn);
