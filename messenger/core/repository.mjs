@@ -130,7 +130,19 @@ export function createMessengerRepository({ db, sdk }) {
   async function markConversationRead(conversationId, uid) {
     assertConversationId(conversationId);
     assertUid(uid);
+    await getConversation(conversationId, uid);
     await sdk.updateDoc(conversationRef(conversationId), { [`unreadCounts.${uid}`]: 0 });
+  }
+
+  async function updateConversationPreview(conversationId, uid, preview) {
+    assertConversationId(conversationId);
+    assertUid(uid);
+    await getConversation(conversationId, uid);
+    const text = String(preview ?? "").slice(0, 2000);
+    await sdk.updateDoc(conversationRef(conversationId), {
+      lastMessage: text,
+      lastMessageAt: sdk.serverTimestamp()
+    });
   }
 
   async function changeParticipantFlag(conversationId, uid, field, enabled) {
@@ -203,6 +215,7 @@ export function createMessengerRepository({ db, sdk }) {
     getConversation,
     sendMessage,
     markConversationRead,
+    updateConversationPreview,
     changeParticipantFlag,
     editMessage,
     deleteMessageForEveryone,
