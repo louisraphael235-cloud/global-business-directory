@@ -1,6 +1,6 @@
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, onIdTokenChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, collection, query, where, onSnapshot, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { startPresence } from "/presence.js";
 
 const firebaseConfig = {
@@ -112,6 +112,91 @@ window.addEventListener("pagehide", recordGBDBackground);
 });
 resetGBDIdleTimer();
 
+
+let globalCallAlertStop = null;
+function startGlobalIncomingCallAlert(uid) {
+  // Messages owns the full WebRTC call controls. On every other signed-in page,
+  // this shared alert makes a ringing call visible without requiring a corner tap.
+  if (currentPath === "/messages.html") return;
+  let host = document.getElementById("gbdGlobalIncomingCall");
+  if (!host) {
+    host = document.createElement("section");
+    host.id = "gbdGlobalIncomingCall";
+    host.setAttribute("role", "alertdialog");
+    host.setAttribute("aria-live", "assertive");
+    host.setAttribute("aria-label", "Incoming call");
+    host.style.cssText = "display:none;position:fixed;z-index:2147483000;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));max-width:520px;margin:0 auto;padding:14px;background:#21143D;color:#fff;border:1px solid #D8AE55;border-radius:16px;box-shadow:0 12px 38px #0005;font:14px/1.4 Arial,sans-serif";
+    document.body.appendChild(host);
+  }
+
+  let activeCall = null;
+  const hide = () => { host.style.display = "none"; host.replaceChildren(); activeCall = null; };
+  const render = call => {
+    activeCall = call;
+    host.replaceChildren();
+    const top = document.createElement("div");
+    top.style.cssText = "display:flex;align-items:center;gap:10px;margin-bottom:12px";
+    const avatar = document.createElement("div");
+    avatar.textContent = (call.name || "M").trim().charAt(0).toUpperCase();
+    avatar.style.cssText = "width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:grid;place-items:center;background:#D8AE55;color:#21143D;font-size:20px;font-weight:700";
+    const copy = document.createElement("div");
+    copy.style.cssText = "min-width:0;flex:1";
+    const title = document.createElement("strong");
+    title.textContent = "Incoming " + (call.type === "video" ? "video" : "voice") + " call";
+    title.style.cssText = "display:block;font-size:16px";
+    const detail = document.createElement("span");
+    detail.textContent = (call.name || "A GBD member") + " is calling you…";
+    detail.style.cssText = "display:block;color:#F2EBDD;font-size:13px;margin-top:3px";
+    copy.append(title, detail);
+    top.append(avatar, copy);
+    const actions = document.createElement("div");
+    actions.style.cssText = "display:flex;gap:10px";
+    const makeButton = (label, color, handler) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.style.cssText = "flex:1;min-height:46px;border:0;border-radius:10px;background:" + color + ";color:#fff;font-weight:700;font-size:15px;cursor:pointer";
+      button.addEventListener("click", handler);
+      return button;
+    };
+    const answer = makeButton("Answer", "#168A49", () => {
+      if (!activeCall) return;
+      window.location.href = "/messages.html?incomingCall=" + encodeURIComponent(activeCall.id);
+    });
+    const decline = makeButton("Decline", "#C9363E", async () => {
+      if (!activeCall) return;
+      const call = activeCall;
+      decline.disabled = true;
+      decline.textContent = "Declining…";
+      try {
+        await updateDoc(doc(db, "calls", call.id), { status: "rejected", updatedAt: serverTimestamp() });
+        hide();
+      } catch (error) {
+        console.error("Could not decline incoming call from shared alert:", error);
+        decline.disabled = false;
+        decline.textContent = "Decline";
+      }
+    });
+    actions.append(answer, decline);
+    host.append(top, actions);
+    host.style.display = "block";
+  };
+
+  if (globalCallAlertStop) { globalCallAlertStop(); globalCallAlertStop = null; }
+  globalCallAlertStop = onSnapshot(query(collection(db, "calls"), where("participants", "array-contains", uid)), snapshot => {
+    const ringing = snapshot.docs
+      .map(item => ({ id: item.id, ...item.data() }))
+      .filter(call => call.calleeId === uid && call.status === "ringing")
+      .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+    if (!ringing.length) { hide(); return; }
+    render({
+      id: ringing[0].id,
+      type: ringing[0].callType,
+      name: ringing[0].callerName || "A GBD member"
+    });
+  }, error => console.warn("Global incoming-call alert could not monitor calls:", error));
+}
+
 let authCheckVersion = 0;
 let activePresenceStop = null;
 if (!isPublicPage) onIdTokenChanged(auth, async user => {
@@ -142,6 +227,7 @@ if (!isPublicPage) onIdTokenChanged(auth, async user => {
 
     if (activePresenceStop) activePresenceStop();
     activePresenceStop = startPresence(db, user.uid);
+    startGlobalIncomingCallAlert(user.uid);
 
     if (isEntryPage) {
       window.location.replace("/home.html");
