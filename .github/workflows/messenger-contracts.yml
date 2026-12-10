@@ -1,4 +1,4 @@
-name: Messenger contract tests
+name: Messenger contract tests # validates the extracted repository and contracts
 
 on:
   push:
