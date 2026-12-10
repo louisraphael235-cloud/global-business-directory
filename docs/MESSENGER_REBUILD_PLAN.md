@@ -164,3 +164,13 @@ The website can support foreground and push-assisted call flows where the browse
 - Added fake-device/fake-peer tests for outgoing setup, incoming acceptance, media controls, remote-offer answering, and cleanup.
 - The controller remains isolated from `messages.html`. It has not been tested against real devices or two live Firebase accounts, and it is not ready for deployment.
 - The GitHub Actions contract test run for the newest session-test commit was observed as in progress; do not treat it as passed until a completed successful result is recorded.
+
+
+### Call-screen integration checkpoint
+
+- The Messages page now imports the call repository and WebRTC session controller.
+- The existing voice/video buttons start sessions through the new controller; incoming calls are accepted/rejected through the repository; end, mute, camera toggle, camera switch, and voice-to-video upgrade are routed through the controller.
+- The existing call overlay is reused, and local/remote streams are attached to its video elements. Existing incoming-call push notification delivery remains in place.
+- The integration currently uses public Google STUN servers only. This is a safe connectivity baseline, not a replacement for TURN on restrictive mobile networks. Do not re-enable the exposed Metered credential in client code; a protected server-side TURN credential endpoint is still required.
+- The contract-test workflow for commit `046f4e005b339386767b3a28efcbbd158c1c6b3a` reported the test step successful; the overall job was still completing its cleanup when checked.
+- The branch is not deployed. Next validation must include syntax checks, Firebase rule compatibility, two signed-in accounts, and real Android/iPhone browser tests before any production release.
