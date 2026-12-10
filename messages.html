@@ -702,7 +702,7 @@ html.gbd-call-open,body.gbd-call-open{width:100%!important;height:100%!important
 <div class="saved-messages-overlay" id="savedMessagesOverlay" role="dialog" aria-modal="true" aria-labelledby="savedMessagesTitle"><div class="saved-messages-dialog"><button type="button" id="closeSavedMessages" class="saved-messages-close" aria-label="Close saved messages">×</button><h2 id="savedMessagesTitle">Saved messages</h2><p id="savedMessagesStatus" style="color:#65676B;font-size:13px">Loading your saved messages…</p><div id="savedMessagesList"></div></div></div>
 <script type="module">import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import{getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,onSnapshot,addDoc,orderBy,serverTimestamp,getDocs,arrayUnion,arrayRemove,increment,writeBatch}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";import{watchPresence,applyOnlineDot,startPresence}from"/presence.js";import{createMessengerRepository}from"/messenger/core/repository.mjs";import{createCallRepository}from"/messenger/calls/repository.mjs";import{createCallSession}from"/messenger/calls/session.mjs";
+import{getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,onSnapshot,addDoc,orderBy,serverTimestamp,getDocs,arrayUnion,arrayRemove,increment,writeBatch}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";import{watchPresence,applyOnlineDot,startPresence}from"/presence.js";import{createMessengerRepository}from"/messenger/core/repository.mjs";import{createCallRepository}from"/messenger/calls/repository.mjs";import{createCallSession}from"/messenger/calls/session.mjs";import{getCallRtcConfig}from"/messenger/calls/ice-config.mjs";
 const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
 const app=getApps().length ? getApp() : initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 const messengerRepository=createMessengerRepository({db,sdk:{collection,doc,query,where,orderBy,onSnapshot,addDoc,getDoc,updateDoc,serverTimestamp,arrayUnion,arrayRemove,increment}});
@@ -914,11 +914,17 @@ function watchCallDocument(callId){
   }else if(data.status==="accepted"&&activeCallRole==="caller"){stopDirectoryRingtone();startCallTimer();}
  },e=>setCallState("Call status error: "+e.message));
 }
-function createUiCallSession(){
+async function createUiCallSession(){
  if(callSession) return callSession;
+ const user=auth.currentUser;
+ if(!user||user.uid!==me.uid)throw new Error("Your signed-in Firebase account is not ready for protected call setup.");
+ const idToken=await user.getIdToken();
+ const rtcConfig=await getCallRtcConfig({
+  idToken,endpoint:GBD_CALL_WORKER+"/turn-credentials",
+  onWarning:error=>console.warn("Protected TURN is unavailable; using STUN fallback:",error)
+ });
  callSession=createCallSession({
-  callRepository,currentUser:me,
-  rtcConfig:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]},
+  callRepository,currentUser:me,rtcConfig,
   onState(state){
    if(state==="ringing")setCallState("Ringing…");
    else if(state==="connecting")setCallState("Connecting…");
@@ -959,7 +965,7 @@ async function startLiveCall(type){
   if(!conversationSnap.exists())throw new Error("The active conversation document was not found. Reopen this chat and try again.");
   const participants=conversationSnap.data()?.participants;
   if(!Array.isArray(participants)||!participants.includes(me.uid)||!participants.includes(peer))throw new Error("The conversation does not contain both call members.");
-  const session=createUiCallSession();
+  const session=await createUiCallSession();
   const call=await session.startOutgoing({
    conversationId:activeId,calleeId:peer,calleeName:nameFor(activeData),
    callerName:me.displayName||me.email||"Member",participants:[me.uid,peer],callType:type
@@ -1016,7 +1022,7 @@ async function acceptLiveCall(){
  try{
   activeCallType=data.callType;activeCallRole="callee";activeCallParticipants=data.participants||[];
   callButtons("active");$("gbdAcceptCall").hidden=true;$("gbdRejectCall").hidden=true;
-  const session=createUiCallSession();
+  const session=await createUiCallSession();
   await session.answerIncoming(data);
   watchCallDocument(activeCallId);setCallState("Connecting…");callButtons("active");
  }catch(error){
