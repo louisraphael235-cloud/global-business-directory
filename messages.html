@@ -1101,21 +1101,24 @@ async function startLiveCall(type){
  if(callBusy||!activeId||!activeData||!me)return;
  const peer=(activeData.participants||[]).find(uid=>uid!==me.uid);
  if(!peer){notice("This conversation does not have another participant.","error");return}
-
- // Open the call screen immediately on the user's tap. Do not wait for a
- // profile/presence read or Firestore write before showing visible feedback.
  callBusy=true;
  activeCallId=null;activeCallType=type;activeCallRole="caller";
  activeCallParticipants=[me.uid,peer];incomingCallData=null;
  callTitle.textContent=(type==="video"?"Video":"Voice")+" call";
- setCallState("Starting call…");
+ setCallState("Checking conversation access…");
  callButtons("active");callUi(true);
  $("gbdEndCall").disabled=true;
  playDirectoryTone(type,true);
  setCallAvatar(peer,"Contact");
-
  let callCreateTimeout=null;
  try{
+  if(!auth.currentUser||auth.currentUser.uid!==me.uid)throw new Error("Your signed-in Firebase account does not match the active member account. Sign out and sign in again.");
+  const conversationSnap=await getDoc(doc(db,"conversations",activeId));
+  if(!conversationSnap.exists())throw new Error("The active conversation document was not found in Firestore. Reopen this chat and try again.");
+  const serverParticipants=conversationSnap.data()?.participants;
+  if(!Array.isArray(serverParticipants)||!serverParticipants.includes(me.uid)||!serverParticipants.includes(peer)){
+   throw new Error("The conversation's Firestore participants do not include both call members. Reopen the correct conversation; no call was created.");
+  }
   setCallState("Contacting Firebase call service…");
   const createCallPromise=addDoc(collection(db,"calls"),{
    conversationId:activeId,callerId:me.uid,calleeId:peer,
@@ -1125,12 +1128,11 @@ async function startLiveCall(type){
   });
   const ref=await Promise.race([
    createCallPromise,
-   new Promise((_,reject)=>{callCreateTimeout=setTimeout(()=>reject(new Error("Firebase did not confirm the call request within 20 seconds. Check your internet connection and the Firestore calls permission.")),20000)})
+   new Promise((_,reject)=>{callCreateTimeout=setTimeout(()=>reject(new Error("The conversation check passed, but Firestore did not confirm creating the call document within 20 seconds. Check the calls rule or Firebase connection.")),20000)})
   ]);
   if(callCreateTimeout)clearTimeout(callCreateTimeout);
   activeCallId=ref.id;
   $("gbdEndCall").disabled=false;
-  // The recipient can now see/ring for this call while media setup continues.
   const pushPromise=sendIncomingCallPush(peer,type,ref.id).then(pushResult=>{
    console.log("Incoming call push result",pushResult);
   }).catch(pushError=>{
@@ -1150,6 +1152,7 @@ async function startLiveCall(type){
   await pushPromise;
  }catch(e){
   if(callCreateTimeout)clearTimeout(callCreateTimeout);
+  console.error("GBD call start failed",e?.code||"",e);
   if(activeCallId)updateDoc(doc(db,"calls",activeCallId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
   stopDirectoryRingtone();
   stopCallTimer();
@@ -1157,8 +1160,9 @@ async function startLiveCall(type){
   callOverlay.classList.remove("video-call-connected","video-call-preview-ready");
   $("gbdEndCall").disabled=false;
   callButtons("active");
-  setCallState("Could not start: "+(e.message||"Please check your connection and permissions."));
-  notice("Call could not start: "+(e.message||"Please check your connection and permissions."),"error");
+  const detail=(e?.code?" ["+e.code+"] ":"")+(e.message||"Please check your connection and permissions.");
+  setCallState("Could not start: "+detail);
+  notice("Call could not start: "+detail,"error");
  }finally{callBusy=false}
 }
 
