@@ -26,3 +26,11 @@ test("Messages page module parses and uses the call-session controller", () => {
   assert.match(match[1], /session\.answerIncoming/);
   assert.match(match[1], /callSession\.end/);
 });
+
+test("Messages page no longer embeds the obsolete Metered TURN API credential", () => {
+  const html = readFileSync(new URL("../../messages.html", import.meta.url), "utf8");
+  assert.doesNotMatch(html, /metered\.live\/api\/v1\/turn\/credentials/i);
+  assert.doesNotMatch(html, /apiKey=[a-f0-9]{24,}/i);
+  assert.doesNotMatch(html, /setupPeerConnection\(/);
+  assert.match(html, /createCallSession/);
+});
