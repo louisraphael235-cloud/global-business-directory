@@ -1,0 +1,190 @@
+/**
+ * Firestore repository for GBD Messenger.
+ *
+ * This module deliberately accepts the Firebase SDK functions as dependencies.
+ * It can therefore be tested without browser globals and can be adopted by the
+ * existing messages page incrementally.
+ *
+ * Security note: Firestore Rules remain authoritative. Client validation here
+ * improves error messages but is not a security boundary.
+ */
+import { validateMessagePayload, validateTwoPartyConversation } from "./contracts.mjs";
+
+const assertUid = uid => {
+  if (typeof uid !== "string" || !uid.trim()) throw new TypeError("A signed-in user ID is required.");
+};
+
+const assertConversationId = id => {
+  if (typeof id !== "string" || !id.trim()) throw new TypeError("A conversation ID is required.");
+};
+
+const participantFor = (conversation, uid) =>
+  (Array.isArray(conversation?.participants) ? conversation.participants : []).find(id => id !== uid) || null;
+
+export function createMessengerRepository({ db, sdk }) {
+  if (!db) throw new TypeError("Firestore database instance is required.");
+  const required = [
+    "collection", "doc", "query", "where", "orderBy", "onSnapshot",
+    "addDoc", "getDoc", "updateDoc", "serverTimestamp", "arrayUnion",
+    "arrayRemove", "increment"
+  ];
+  for (const key of required) {
+    if (typeof sdk?.[key] !== "function") throw new TypeError(`Firebase Firestore SDK function missing: ${key}`);
+  }
+
+  const conversationRef = id => sdk.doc(db, "conversations", id);
+  const messagesRef = id => sdk.collection(db, "conversations", id, "messages");
+
+  function watchConversations(uid, onValue, onError = () => {}) {
+    assertUid(uid);
+    if (typeof onValue !== "function") throw new TypeError("onValue callback is required.");
+    const q = sdk.query(
+      sdk.collection(db, "conversations"),
+      sdk.where("participants", "array-contains", uid)
+    );
+    return sdk.onSnapshot(q, snapshot => {
+      const rows = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+      onValue(rows);
+    }, onError);
+  }
+
+  function watchMessages(conversationId, onValue, onError = () => {}) {
+    assertConversationId(conversationId);
+    if (typeof onValue !== "function") throw new TypeError("onValue callback is required.");
+    const q = sdk.query(messagesRef(conversationId), sdk.orderBy("createdAt", "asc"));
+    return sdk.onSnapshot(q, snapshot => {
+      onValue(snapshot.docs.map(item => ({ id: item.id, ...item.data() })));
+    }, onError);
+  }
+
+  async function getConversation(conversationId, uid) {
+    assertConversationId(conversationId);
+    assertUid(uid);
+    const snapshot = await sdk.getDoc(conversationRef(conversationId));
+    if (!snapshot.exists()) throw new Error("This conversation no longer exists.");
+    const data = snapshot.data();
+    if (!validateTwoPartyConversation(data, uid)) {
+      throw new Error("Your account is not a participant in this conversation.");
+    }
+    return { id: snapshot.id, ...data };
+  }
+
+  async function updatePreview(conversationId, uid, message, { unread = true } = {}) {
+    assertConversationId(conversationId);
+    assertUid(uid);
+    const recipient = participantFor(message.conversation, uid);
+    const preview = String(message.preview ?? "").slice(0, 2000);
+    const patch = {
+      lastMessage: preview,
+      lastMessageAt: sdk.serverTimestamp()
+    };
+    if (unread && recipient) patch[`unreadCounts.${recipient}`] = sdk.increment(1);
+    await sdk.updateDoc(conversationRef(conversationId), patch);
+  }
+
+  async function sendMessage(conversationId, sender, input, { preview, incrementUnread = true } = {}) {
+    assertConversationId(conversationId);
+    assertUid(sender?.uid);
+    const payload = {
+      senderId: sender.uid,
+      senderName: String(sender.displayName || sender.email || "Member").slice(0, 100),
+      text: String(input?.text ?? ""),
+      ...(input?.mediaType ? { mediaType: input.mediaType, mediaUrl: input.mediaUrl } : {}),
+      ...(input?.mediaType === "audio" ? { durationSeconds: input.durationSeconds } : {}),
+      ...(input?.replyTo ? { replyTo: input.replyTo } : {}),
+      ...(input?.forwarded === true ? { forwarded: true, forwardedFrom: input.forwardedFrom } : {}),
+      createdAt: sdk.serverTimestamp()
+    };
+    const validation = validateMessagePayload(payload, { currentUid: sender.uid });
+    if (!validation.valid) throw new Error(validation.errors.join(" "));
+    const ref = await sdk.addDoc(messagesRef(conversationId), payload);
+    const label = preview ?? (payload.mediaType === "image" ? "📷 Photo" : payload.mediaType === "audio" ? "🎙 Voice message" : payload.text);
+    try {
+      await updatePreview(conversationId, sender.uid, { conversation: input.conversation, preview: label }, { unread: incrementUnread });
+    } catch (error) {
+      // The message itself is already saved. Surface that partial success to callers.
+      error.message = "Message saved, but the conversation preview did not update: " + error.message;
+      error.messageSaved = true;
+      throw error;
+    }
+    return { id: ref.id, ...payload };
+  }
+
+  async function markConversationRead(conversationId, uid) {
+    assertConversationId(conversationId);
+    assertUid(uid);
+    await sdk.updateDoc(conversationRef(conversationId), { [`unreadCounts.${uid}`]: 0 });
+  }
+
+  async function changeParticipantFlag(conversationId, uid, field, enabled) {
+    assertConversationId(conversationId);
+    assertUid(uid);
+    const allowed = new Set(["typingUsers", "archivedBy", "mutedBy", "pinnedBy"]);
+    if (!allowed.has(field)) throw new TypeError("Unsupported conversation preference.");
+    await sdk.updateDoc(conversationRef(conversationId), {
+      [field]: enabled ? sdk.arrayUnion(uid) : sdk.arrayRemove(uid)
+    });
+  }
+
+  async function editMessage(conversationId, messageId, text) {
+    assertConversationId(conversationId);
+    if (typeof messageId !== "string" || !messageId.trim()) throw new TypeError("Message ID is required.");
+    if (typeof text !== "string" || text.length > 2000) throw new TypeError("Message text must be 2,000 characters or fewer.");
+    await sdk.updateDoc(sdk.doc(db, "conversations", conversationId, "messages", messageId), {
+      text, edited: true, editedAt: sdk.serverTimestamp()
+    });
+  }
+
+  async function deleteMessageForEveryone(conversationId, messageId, uid) {
+    assertConversationId(conversationId);
+    assertUid(uid);
+    if (typeof messageId !== "string" || !messageId.trim()) throw new TypeError("Message ID is required.");
+    await sdk.updateDoc(sdk.doc(db, "conversations", conversationId, "messages", messageId), {
+      text: "",
+      mediaUrl: "",
+      mediaType: null,
+      deletedForEveryone: true,
+      deletedBy: uid,
+      deletedAt: sdk.serverTimestamp()
+    });
+  }
+
+  async function toggleSavedMessage(conversationId, messageId, uid, saved) {
+    assertConversationId(conversationId);
+    assertUid(uid);
+    if (typeof messageId !== "string" || !messageId.trim()) throw new TypeError("Message ID is required.");
+    await sdk.updateDoc(sdk.doc(db, "conversations", conversationId, "messages", messageId), {
+      savedBy: saved ? sdk.arrayUnion(uid) : sdk.arrayRemove(uid)
+    });
+  }
+
+  async function markMessageDelivered(conversationId, messageId, uid) {
+    assertConversationId(conversationId);
+    assertUid(uid);
+    await sdk.updateDoc(sdk.doc(db, "conversations", conversationId, "messages", messageId), {
+      deliveredTo: sdk.arrayUnion(uid)
+    });
+  }
+
+  async function markMessageRead(conversationId, messageId, uid) {
+    assertConversationId(conversationId);
+    assertUid(uid);
+    await sdk.updateDoc(sdk.doc(db, "conversations", conversationId, "messages", messageId), {
+      readBy: sdk.arrayUnion(uid)
+    });
+  }
+
+  return Object.freeze({
+    watchConversations,
+    watchMessages,
+    getConversation,
+    sendMessage,
+    markConversationRead,
+    changeParticipantFlag,
+    editMessage,
+    deleteMessageForEveryone,
+    toggleSavedMessage,
+    markMessageDelivered,
+    markMessageRead
+  });
+}
