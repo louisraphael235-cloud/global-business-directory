@@ -80,3 +80,30 @@ test("allows video upgrade only for an accepted call", async () => {
   const { repo } = fake();
   await assert.rejects(repo.upgradeToVideo("call-1", "u1"), /accepted call/);
 });
+
+test("rejects a ringing call only for the callee", async () => {
+  const { repo, calls } = fake();
+  await repo.rejectCall("call-1", "u2");
+  const patch = calls.find(x => x[0] === "update")[2];
+  assert.equal(patch.status, "rejected");
+  assert.deepEqual(Object.keys(patch).sort(), ["status", "updatedAt"].sort());
+  await assert.rejects(repo.rejectCall("call-1", "u1"), /Only the recipient/);
+});
+
+test("ends an active call for either participant", async () => {
+  const { repo, calls } = fake();
+  await repo.endCall("call-1", "u1");
+  const patch = calls.find(x => x[0] === "update")[2];
+  assert.equal(patch.status, "ended");
+  assert.deepEqual(Object.keys(patch).sort(), ["status", "updatedAt"].sort());
+});
+
+test("rejects attempts to end an already finished call", async () => {
+  const { sdk } = fake();
+  sdk.getDoc = async ref => ({
+    id: ref.args.at(-1), exists: () => true,
+    data: () => ({ callerId: "u1", calleeId: "u2", participants: ["u1", "u2"], status: "rejected", callType: "voice" })
+  });
+  const repo = createCallRepository({ db: "db", sdk });
+  await assert.rejects(repo.endCall("call-1", "u1"), /already finished/);
+});
