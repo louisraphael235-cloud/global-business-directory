@@ -28,3 +28,10 @@ Every acquired stream, peer connection, timer, and Firestore listener must regis
 5. Secure the existing TURN credential through the existing worker before production call traffic uses it.
 
 No deployed Firestore Rules, live hosting files, existing call records, or paid services were changed.
+
+
+## Firestore gateway added
+
+`repository.mjs` now validates call creation, participant-scoped call watching, status transitions, video upgrade, and signaling writes against the deployed call schema. The gateway uses the exact allowed Firestore call fields and signaling kinds. Unit tests cover call creation, recipient-only acceptance, stable offer/answer documents, and participant checks.
+
+This gateway is not yet wired into `messages.html`; the existing call page remains unchanged until the WebRTC controller can be migrated and tested as a whole.
