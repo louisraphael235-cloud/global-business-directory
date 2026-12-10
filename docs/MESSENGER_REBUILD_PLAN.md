@@ -156,3 +156,11 @@ The website can support foreground and push-assisted call flows where the browse
 - Added unit tests for the call document contract, recipient-only accept/reject behavior, participant validation, and signaling document shapes.
 - The existing `messages.html` call flow is intentionally not yet switched over. Next is injected WebRTC session management, then a controlled page integration.
 - TURN credential protection remains a production blocker; no credential is reproduced in the repository documentation or user-facing output.
+
+
+### WebRTC session controller added
+
+- Added an injected WebRTC session controller in `messenger/calls/session.mjs` for outgoing offers, incoming acceptance/answers, ICE exchange and candidate queuing, microphone mute, camera toggle, camera switching, voice-to-video upgrade, and teardown.
+- Added fake-device/fake-peer tests for outgoing setup, incoming acceptance, media controls, remote-offer answering, and cleanup.
+- The controller remains isolated from `messages.html`. It has not been tested against real devices or two live Firebase accounts, and it is not ready for deployment.
+- The GitHub Actions contract test run for the newest session-test commit was observed as in progress; do not treat it as passed until a completed successful result is recorded.
