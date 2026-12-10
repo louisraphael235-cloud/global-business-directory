@@ -1121,7 +1121,13 @@ function createUiCallSession(){
    remoteCallStream=stream||null;remoteVideo.srcObject=stream||null;
    if(stream){remoteVideo.muted=false;remoteVideo.volume=1;remoteVideo.play().catch(()=>{});callOverlay.classList.add("video-call-connected");stopDirectoryRingtone()}
   },
-  onError(error){console.warn("Call session error",error);setCallState(error?.message||"Call error")}
+  onError(error){console.warn("Call session error",error);setCallState(error?.message||"Call error")},
+  onCallUpdate(update){
+   if(update?.callType==="video"){
+    activeCallType="video";callOverlay.dataset.callType="video";
+    callOverlay.classList.add("video-call-preview-ready");callButtons("active");
+   }
+  }
  });
  return callSession;
 }
