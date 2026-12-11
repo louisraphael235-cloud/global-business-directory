@@ -222,3 +222,11 @@ No live rule changes have been made. Before a corrected ruleset is published, ru
 - GitHub Actions run #81 for commit `4a46e56ff70d1b40dc03c0ce0ebda8908044aa44` completed successfully: the static HTML, inline-script, and local-reference checks passed.
 - **This does not make missed-call history writes work yet.** The live message-create rule still rejects the call-event fields until the exact deployed Firestore rules are safely amended and emulator-tested.
 - No production site deployment, Firebase rules publication, or `firebase.json` Firestore configuration change was made.
+
+
+## Additional call-lifecycle finding — 2026-12-11
+
+- In `startLiveCall()`, call-document creation is raced against a 20-second timeout. If Firestore's `addDoc()` takes longer than 20 seconds but later succeeds, the timeout branch has already rejected and the resulting document reference is discarded. Because `activeCallId` was not assigned, the catch handler cannot mark that late-created call as ended. The call can remain in `ringing` and appear as a stale incoming call to the recipient.
+- This is a client-side lifecycle race found by source inspection; it is not evidence that it has occurred in production.
+- Before release, retain the original creation promise and attach late-success cleanup: if the timeout has fired by the time the promise resolves, immediately transition that specific call document to `ended` (subject to the existing calls rules). Also test delayed network responses and ensure a timed-out call never rings later.
+- No code or production behavior was changed for this finding in this audit step.
