@@ -122,7 +122,7 @@ self.addEventListener("fetch", event => {
 
   const isCodeAsset = request.destination === "script" ||
     request.destination === "style" ||
-    /\\.(?:m?js|css)(?:\\?|$)/i.test(url.pathname);
+    /\.(?:m?js|css)$/i.test(url.pathname);
 
   if (isCodeAsset) {
     // Prefer the newest deployed application code; use a cached copy only offline.
