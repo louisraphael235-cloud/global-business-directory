@@ -149,7 +149,7 @@ import {
   updateProfile, setPersistence, inMemoryPersistence
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, runTransaction, serverTimestamp, setDoc, updateDoc, deleteDoc, collection, query, where, orderBy, limit, onSnapshot, addDoc
+  getFirestore, doc, getDoc, getDocs, runTransaction, serverTimestamp, setDoc, updateDoc, deleteDoc, collection, query, where, orderBy, limit, onSnapshot, addDoc
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -506,13 +506,52 @@ function renderCommunityPost(id, data, user) {
 function startPostFeed(user, profile) {
   if (stopPostFeed) stopPostFeed();
   postProfile = profile || {};
-  const feed=document.getElementById("feed");
-  renderAvatar(document.getElementById("postComposerAvatar"),postProfile.fullName || user.displayName,postProfile.photoURL || user.photoURL || "");
-  stopPostFeed=onSnapshot(query(collection(db,"posts"),orderBy("createdAt","desc"),limit(50)),snap=>{
+  const feed = document.getElementById("feed");
+  const postsQuery = query(collection(db, "posts"), orderBy("createdAt", "desc"), limit(50));
+  let firstSnapshotReceived = false;
+  let fallbackTimer = null;
+  renderAvatar(document.getElementById("postComposerAvatar"), postProfile.fullName || user.displayName, postProfile.photoURL || user.photoURL || "");
+
+  function renderFeedSnapshot(snap) {
     feed.replaceChildren();
-    if(snap.empty){const empty=document.createElement("div");empty.className="panel empty";empty.textContent="No community posts yet. Be the first to share an update.";feed.append(empty);return;}
-    snap.forEach(item=>feed.append(renderCommunityPost(item.id,item.data(),user)));
-  },error=>{feed.replaceChildren();const msg=document.createElement("div");msg.className="panel empty";msg.textContent="Could not load posts: "+error.message;feed.append(msg);});
+    if (snap.empty) {
+      const empty = document.createElement("div");
+      empty.className = "panel empty";
+      empty.textContent = "No community posts yet. Be the first to share an update.";
+      feed.append(empty);
+      return;
+    }
+    snap.forEach(item => feed.append(renderCommunityPost(item.id, item.data(), user)));
+  }
+  function showFeedError(error) {
+    feed.replaceChildren();
+    const msg = document.createElement("div");
+    msg.className = "panel empty";
+    msg.textContent = "Could not load posts: " + (error?.message || "Please check your connection and try again.");
+    feed.append(msg);
+  }
+
+  stopPostFeed = onSnapshot(postsQuery, snap => {
+    firstSnapshotReceived = true;
+    if (fallbackTimer) clearTimeout(fallbackTimer);
+    renderFeedSnapshot(snap);
+  }, error => {
+    firstSnapshotReceived = true;
+    if (fallbackTimer) clearTimeout(fallbackTimer);
+    showFeedError(error);
+  });
+
+  // If the live listener does not return its first result, make a one-time read
+  // so the feed does not remain on its loading message indefinitely.
+  fallbackTimer = setTimeout(async () => {
+    if (firstSnapshotReceived || auth.currentUser?.uid !== user.uid) return;
+    try {
+      const snap = await getDocs(postsQuery);
+      if (!firstSnapshotReceived && auth.currentUser?.uid === user.uid) renderFeedSnapshot(snap);
+    } catch (error) {
+      if (!firstSnapshotReceived && auth.currentUser?.uid === user.uid) showFeedError(error);
+    }
+  }, 8000);
 }
 let activeUser = null, activeConversationId = null, stopConversationList = null, stopActiveMessages = null;
 let conversationProfiles = new Map();
