@@ -460,11 +460,18 @@ document.getElementById("postButton").addEventListener("click", async () => {
   const button = document.getElementById("postButton");
   button.disabled = true; status.textContent = "Sharing your post…";
   try {
-    await addDoc(collection(db, "posts"), {
+    const postData = {
       authorUid: user.uid, authorName: postProfile.fullName || user.displayName || "GBD Member",
       authorUsername: postProfile.username || "member", authorPhotoURL: postProfile.photoURL || "",
       text: value, photos: pendingPostPhotos.slice(), createdAt: serverTimestamp(), updatedAt: serverTimestamp()
-    });
+    };
+    const savedPost = await addDoc(collection(db, "posts"), postData);
+    // Show the saved post immediately instead of waiting for the live feed listener.
+    const feed = document.getElementById("feed");
+    const optimisticData = { ...postData, createdAt: { toDate: () => new Date(), toMillis: () => Date.now() } };
+    const card = renderCommunityPost(savedPost.id, optimisticData, user);
+    feed.querySelectorAll(".empty").forEach(node => node.remove());
+    feed.prepend(card);
     input.value = ""; pendingPostPhotos = []; renderPostPhotoPreview(); status.textContent = "";
     toast("Your post has been shared with the community.");
   } catch (error) { status.textContent = "Could not share post: " + (error.message || "Please try again."); }
@@ -552,7 +559,7 @@ function startPostFeed(user, profile) {
     } catch (error) {
       if (!firstSnapshotReceived && auth.currentUser?.uid === user.uid) showFeedError(error);
     }
-  }, 8000);
+  }, 1000);
 }
 let activeUser = null, activeConversationId = null, stopConversationList = null, stopActiveMessages = null;
 let conversationProfiles = new Map();
