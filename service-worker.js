@@ -88,10 +88,19 @@ self.addEventListener("notificationclick", event => {
       includeUncontrolled: true
     });
 
+    // Reuse an already-open GBD tab even when it is on another same-origin
+    // page or has a different conversation query string.
     for (const client of windows) {
-      if (client.url === absoluteUrl && "focus" in client) {
-        return client.focus();
+      if (!client.url || new URL(client.url).origin !== self.location.origin) continue;
+      if ("navigate" in client) {
+        try {
+          await client.navigate(absoluteUrl);
+        } catch (error) {
+          // A tab may close between matchAll() and navigation; try the next one.
+          continue;
+        }
       }
+      if ("focus" in client) return client.focus();
     }
 
     if (self.clients.openWindow) return self.clients.openWindow(absoluteUrl);
@@ -115,6 +124,30 @@ self.addEventListener("fetch", event => {
           "You are offline. Reconnect to the internet and sign in to Global Business Directory.",
           { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } }
         );
+      })
+    );
+    return;
+  }
+
+  const isCodeAsset = request.destination === "script" ||
+    request.destination === "style" ||
+    /\.(?:m?js|css)$/i.test(url.pathname);
+
+  if (isCodeAsset) {
+    // Prefer the newest deployed application code; use a cached copy only offline.
+    event.respondWith(
+      fetch(request).then(response => {
+        if (response.ok && response.type === "basic") {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+        }
+        return response;
+      }).catch(async () => {
+        const cached = await caches.match(request);
+        return cached || new Response("This application file is unavailable offline.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+        });
       })
     );
     return;

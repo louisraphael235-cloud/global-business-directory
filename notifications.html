@@ -114,7 +114,8 @@ async function refreshNotifications(){
    }
    for(const c of conversationDocs){
     const d=c.data(),unreadCount=Number(d.unreadCounts?.[activeUser.uid]||0);
-    if(!d.lastMessage)continue;
+    // The Alerts centre lists new messages, not every conversation's last message.
+    if(!d.lastMessage||unreadCount<=0)continue;
     const isMember=d.conversationType==="member";
     const other=d.customerId===activeUser.uid?(d.ownerName||"Member"):(d.customerName||"Customer");
     const name=isMember?other:(d.businessName||other);

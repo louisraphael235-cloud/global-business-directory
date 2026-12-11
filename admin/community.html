@@ -37,7 +37,7 @@ const cfg={apiKey:"AIzaSyBdPWgxqj_U-POd6G6M6uh48Aa08g7nS8IA",authDomain:"global-
 const ADMIN_UID="XWHEYBX7B0TMLIAC2UPhghngLZH3",adminApp=initializeApp(cfg,"GBD_ADMIN"),auth=getAuth(adminApp),db=getFirestore(adminApp);
 const notice=document.getElementById("notice"),workspace=document.getElementById("workspace"),postsList=document.getElementById("postsList"),reportsList=document.getElementById("reportsList");
 let posts=[],reports=[];
-function message(text,type=""){notice.textContent=text;notice.className="notice"+(type?" "+type)}
+function message(text,type){notice.textContent=text;notice.className="notice"+(type?" "+type:"");}
 function node(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el}
 function dateText(value){return value?.toDate?value.toDate().toLocaleString():"Date unavailable"}
 async function logAction(action,details){try{await addDoc(collection(db,"adminActivity"),{action,details,adminEmail:auth.currentUser?.email||"Administrator",adminUid:auth.currentUser?.uid||"",createdAt:serverTimestamp()})}catch(e){console.warn("Could not record moderation activity",e)}}
