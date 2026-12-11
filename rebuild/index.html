@@ -34,7 +34,7 @@
     .auth-card h1{font-size:25px;margin:0 0 5px;color:var(--purple)}.auth-intro{color:var(--muted);font-size:13px;margin:0 0 18px}
     .auth-field{display:block;margin:12px 0}.auth-field span{display:block;font-size:12px;font-weight:750;margin-bottom:6px}
     .auth-field input{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px 13px;min-height:46px;outline-color:var(--purple)}
-    .password-wrap{position:relative}.password-wrap input{padding-right:68px!important}.password-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);min-width:52px;min-height:36px;border:0;border-radius:8px;background:transparent;color:var(--purple);font-size:12px;font-weight:800;cursor:pointer}
+    .password-wrap{position:relative}.password-wrap input{padding-right:68px!important}.password-toggle{position:absolute;z-index:2;right:7px;top:50%;transform:translateY(-50%);min-width:48px;min-height:44px;border:0;border-radius:8px;background:transparent;color:var(--purple);font-size:21px;font-weight:800;cursor:pointer;touch-action:manipulation;pointer-events:auto}
     .auth-submit{width:100%;min-height:46px;margin-top:8px}.auth-divider{display:flex;align-items:center;gap:12px;color:#8a8191;font-size:12px;margin:18px 0}.auth-divider:before,.auth-divider:after{content:"";height:1px;background:var(--line);flex:1}
     .google-button{width:100%;min-height:46px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);font-weight:700}.google-button strong{margin-right:9px;color:#4285f4;font-size:17px}
     .auth-switch{text-align:center;font-size:13px;color:var(--muted);margin:18px 0 0}.auth-switch button{border:0;background:transparent;color:var(--purple);font-weight:800;padding:4px}
@@ -52,15 +52,15 @@
     <p class="auth-intro" id="authIntro">Sign in to connect with the global business community.</p>
     <form id="signInForm">
       <label class="auth-field"><span>Email address</span><input id="signInEmail" type="email" autocomplete="off" required></label>
-      <label class="auth-field"><span>Password</span><div class="password-wrap"><input id="signInPassword" type="password" autocomplete="off" required minlength="6"><button class="password-toggle" type="button" data-password-toggle="signInPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
+      <label class="auth-field"><span>Password</span><div class="password-wrap"><input id="signInPassword" type="password" autocomplete="off" required minlength="6"><button class="password-toggle" type="button" data-password-toggle="signInPassword" aria-label="Show password" aria-pressed="false">◎</button></div></label>
       <button class="primary auth-submit" type="submit">Sign in</button>
     </form>
     <form id="signUpForm" hidden>
       <label class="auth-field"><span>Full name</span><input id="fullName" autocomplete="name" required maxlength="80"></label>
       <label class="auth-field"><span>Username</span><input id="username" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" placeholder="e.g. michael_james"></label>
       <label class="auth-field"><span>Email address</span><input id="signUpEmail" type="email" autocomplete="email" required></label>
-      <label class="auth-field"><span>Password (at least 6 characters)</span><div class="password-wrap"><input id="signUpPassword" type="password" autocomplete="new-password" required minlength="6"><button class="password-toggle" type="button" data-password-toggle="signUpPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
-      <label class="auth-field"><span>Confirm password</span><div class="password-wrap"><input id="confirmPassword" type="password" autocomplete="new-password" required minlength="6"><button class="password-toggle" type="button" data-password-toggle="confirmPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
+      <label class="auth-field"><span>Password (at least 6 characters)</span><div class="password-wrap"><input id="signUpPassword" type="password" autocomplete="new-password" required minlength="6"><button class="password-toggle" type="button" data-password-toggle="signUpPassword" aria-label="Show password" aria-pressed="false">◎</button></div></label>
+      <label class="auth-field"><span>Confirm password</span><div class="password-wrap"><input id="confirmPassword" type="password" autocomplete="new-password" required minlength="6"><button class="password-toggle" type="button" data-password-toggle="confirmPassword" aria-label="Show password" aria-pressed="false">◎</button></div></label>
       <button class="primary auth-submit" type="submit">Create new account</button>
     </form>
     <div class="auth-divider"><span>or</span></div>
@@ -195,15 +195,17 @@ function showSignUp() {
 }
 document.getElementById("showSignUp").addEventListener("click", showSignUp);
 document.getElementById("showSignIn").addEventListener("click", showSignIn);
-document.querySelectorAll("[data-password-toggle]").forEach((toggle) => {
-  toggle.addEventListener("click", () => {
-    const input = document.getElementById(toggle.dataset.passwordToggle);
-    const reveal = input.type === "password";
-    input.type = reveal ? "text" : "password";
-    toggle.textContent = reveal ? "Hide" : "Show";
-    toggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
-    toggle.setAttribute("aria-pressed", String(reveal));
-  });
+// Password visibility controls use delegated clicks for reliable mobile tapping.
+document.addEventListener("click", (event) => {
+  const toggle = event.target.closest("[data-password-toggle]");
+  if (!toggle) return;
+  const input = document.getElementById(toggle.dataset.passwordToggle);
+  if (!input) return;
+  const reveal = input.type === "password";
+  input.type = reveal ? "text" : "password";
+  toggle.textContent = reveal ? "◉" : "◎";
+  toggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+  toggle.setAttribute("aria-pressed", String(reveal));
 });
 
 function safeUsername(value) {
@@ -311,9 +313,7 @@ function showAuth() {
   document.getElementById("chatInput").disabled = true;
   document.querySelector("#chatForm button").disabled = true;
 
-  // Clear sign-in and sign-up fields so the next person starts fresh.
-  document.getElementById("signInForm").reset();
-  document.getElementById("signUpForm").reset();
+  // Keep entered credentials intact during the initial signed-out check.
   document.getElementById("authStatus").textContent = "";
 
   appShell.hidden = true;
@@ -359,8 +359,19 @@ document.getElementById("signOutButton").addEventListener("click", async () => {
   try { await signOut(auth); showAuth(); showSignIn(); }
   catch { toast("Sign-out failed. Please try again."); }
 });
+let authStateInitialized = false;
 onAuthStateChanged(auth, async (user) => {
-  if (!user) { showAuth(); return; }
+  if (!user) {
+    // Only clear credentials after a real signed-in session ends, not during page startup.
+    if (authStateInitialized) {
+      signInForm.reset();
+      signUpForm.reset();
+    }
+    authStateInitialized = true;
+    showAuth();
+    return;
+  }
+  authStateInitialized = true;
   try {
     let snap = await getDoc(doc(db, "users", user.uid));
     if (!snap.exists()) await createUserRecord(user, user.displayName || "", "");
