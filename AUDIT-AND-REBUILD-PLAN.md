@@ -143,3 +143,22 @@ A source-level comparison of `messages.html` against `main` found:
 - One helper function, `persistOutgoingMessage`, is present on the working branch and is used by both text and media send handlers.
 - The branch has one duplicated HTML ID, `backToInbox`; this duplication was already present on `main` and was not introduced by this change. It should be corrected during the UI audit.
 - This is a structural comparison only. It does not replace browser testing, Firebase authorization tests, or a real two-account delivery test.
+
+
+## Implemented on the isolated branch
+
+- Text and media sends use the shared `persistOutgoingMessage` helper. It writes the message document and conversation preview/unread count in one Firestore write batch, avoiding the previous partial-success state where the message could exist but the inbox preview update failed.
+- Member and business conversation creation use Firestore transactions with create-if-absent behavior, reducing duplicate/race creation on simultaneous first contact.
+- The inbox listener now starts before optional followed-member shortcuts are loaded. If the `follows` query is denied or unavailable, the inbox subscription is no longer skipped as a side effect.
+- Optional sound preferences and followed-member shortcuts now fail independently and do not prevent the main inbox from starting.
+- All work remains on `overhaul/messaging-and-site-audit`; no production deployment has been triggered.
+
+## Automated check result
+
+The repository's existing `GBD Site Checks` workflow ran for the latest branch commit. The workflow failed due to pre-existing site-wide validation findings in other pages, including truncated theme inline scripts flagged in multiple pages, an unexpected token in `admin/community.html`, and dynamic-string false positives in local-reference checks for `admin/members.html`, `admin/review.html`, and `member.html`. The log did not report a syntax error in `messages.html`; its inline scripts were included in the 120 scripts checked. These site-wide failures must be corrected or the validator made template-aware before the whole branch can be marked green.
+
+## Release blockers still open
+
+- The live Firestore security rules are not in this repository, and the GitHub connection does not provide Firebase Console rule access. The live rules must be exported/reviewed before any messaging release; do not replace them with permissive rules.
+- The two real accounts must complete a two-way send/receive test after the rules are confirmed. Static checks cannot prove delivery to a live signed-in device.
+- Browser/device tests for media, read receipts, calls, push notifications, and Android lifecycle are still pending.
