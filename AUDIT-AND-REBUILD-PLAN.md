@@ -1,0 +1,81 @@
+# GBD engineering audit and recovery plan
+
+Date: 2026-12-11
+Working branch: overhaul/messaging-and-site-audit
+Production branch: main (must remain unchanged during this work)
+
+## Scope and safety
+- Preserve existing member accounts, profiles, business listings, posts, reviews, and conversation history.
+- Do not delete, reset, or migrate production data without a separately reviewed migration plan.
+- Do not deploy to the live Firebase Hosting channel from this working branch.
+- Treat a feature as verified only after a reproducible test; repository inspection alone is not live verification.
+
+## Confirmed repository findings
+
+### Firebase deployment
+- `firebase.json` configures Realtime Database rules through `database.rules.json`.
+- `firebase.json` does not currently declare a Firestore rules file or Firestore indexes file.
+- `database.rules.json` is for Realtime Database presence and presence preferences. It does not secure Firestore conversations.
+- The repository tree contains no `firestore.rules`, `firestore.indexes.json`, or Cloud Functions source directory.
+- Hosting deploy workflow targets `main` and deploys to the live Firebase Hosting channel. Do not push this working branch to `main`.
+
+### Messaging implementation
+- `messages.html` is approximately 273 KB and 2,054 lines, with a large inline module and accumulated style overrides.
+- Inbox query: `conversations` filtered by `participants array-contains current uid`.
+- Message history query uses `conversations/{conversationId}/messages`.
+- Member conversation IDs are deterministic from the sorted pair of participant UIDs.
+- Business conversation IDs are currently formed from business ID plus customer UID.
+- Text send currently writes a message document and then separately updates conversation preview/time/unread count.
+- Media send currently uploads to Cloudinary, writes the message, then separately updates conversation preview/time/unread count.
+- Message receipt updates (delivered/read), typing, archive, mute, pin, saved messages, edits, deletion, forwarding, and call records write directly to Firestore.
+- The UI itself displays a Firestore permissions warning when the inbox listener fails.
+
+### Other Firebase-backed areas sampled
+- Account/profile: `account.html`, `member.html`
+- Business pages: `business.html`, `businesses.html`
+- Feed: `home.html`
+- Notifications: `notifications.html`
+- Settings: `settings.html`
+- Presence: `presence.js` uses Realtime Database.
+- Auth/session guard: `auth-guard.js`.
+
+## Messaging risks to resolve before release
+
+1. **Firestore rules are not in this repository.** The actual deployed rules must be inspected and reviewed. A safe replacement must authorize conversation reads and writes only for participants, validate message sender identity, and protect unrelated user/business documents. Do not deploy broad allow-all rules.
+2. **Multi-write send path can partially succeed.** A message may be saved while the conversation preview or unread count update fails. Text send currently reports failure in this case even though the message document may already exist. Media send logs the metadata failure but still treats the upload/message as sent. Replace paired writes with an atomic batch/transaction where rules and schema permit, or use a trusted backend for server-owned counters.
+3. **Conversation creation uses read-then-set.** Concurrent first contact can race. Use create-if-absent semantics/transaction and preserve an existing conversation document.
+4. **Business and member conversation identity differ.** Document the intended unique key and participant model; enforce the same participant authorization model for both.
+5. **Receipt writes occur from the message renderer.** Ensure they are idempotent, rate-conscious, and only update the current user's receipt state.
+6. **Message actions are numerous.** Every write path (edit, delete, forward, saved, archive, pin, mute, typing, wallpaper, receipts, call events) needs permission tests, not just the send button.
+7. **External media upload is separate from Firestore.** Validate file type/size, handle upload failures and orphaned uploads, and ensure stored URLs are constrained to the intended Cloudinary account.
+
+## Planned implementation sequence
+
+### Phase A — messaging contract and rules
+- Map all Firestore reads/writes in the messaging module and other pages that touch conversations/messages/calls/reports.
+- Obtain the currently deployed Firestore rules and indexes; compare them with actual code access.
+- Define participant, sender, recipient, business-owner, unread-count, and receipt invariants.
+- Add automated tests for authorization: participant allowed; non-participant denied; sender spoofing denied; cross-conversation access denied.
+
+### Phase B — messaging reliability
+- Centralize conversation ID construction and conversation creation.
+- Make text and media message persistence atomic with conversation metadata where possible.
+- Make send retries safe and avoid duplicate messages after network interruptions.
+- Improve error handling so the UI distinguishes "message saved, inbox metadata delayed" from "message not saved".
+- Test two-way member messaging and customer-to-business messaging, including sign-out/sign-in persistence.
+- Preserve existing capabilities while validating each action individually.
+
+### Phase C — whole-site audit
+- Check authentication/session flows, profile synchronization, business ownership and approval, listing creation/editing, feed/posts, reviews, follows, notifications, settings, admin controls, presence, PWA/service worker, and mobile layouts.
+- Map every collection to the pages and authorization requirements that use it.
+- Add regression checks for primary journeys and fix root causes rather than accumulating CSS/JS overrides.
+
+### Phase D — release
+- Run static checks and browser/device tests where available.
+- Review the diff and migration impact.
+- Deploy only after the release checklist passes and the owner approves the production release.
+- Verify production health after deployment; keep a rollback path.
+
+## Current verification limits
+- GitHub source is accessible; the live Firebase Console Firestore rules and live account sessions are not accessible from this repository inspection.
+- No claim is made that the live messaging system has been fixed or tested yet.
