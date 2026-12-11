@@ -290,3 +290,11 @@ No live rule changes have been made. Before a corrected ruleset is published, ru
 - Changed forwarding to create the message reference and commit the message plus conversation update in one Firestore batch. The recipient unread increment and preview now commit atomically with the forwarded message.
 - This uses the same Firestore batch pattern as ordinary text/media sends. It remains subject to the deployed Firestore rules allowing the existing forwarded-message fields and conversation update.
 - No production deployment or live Firestore rules change was made.
+
+## Missed-call history write consistency — 2026-12-11
+
+- `recordMissedCallInDM()` previously wrote the missed-call event message and then separately updated the conversation preview/timestamp.
+- Changed the writer to commit both operations in one Firestore batch, matching the atomic persistence pattern used by ordinary and forwarded messages.
+- Corrected the rules proposal to reflect that the review-branch writer already uses the authenticated participant as `senderId` and `callAudienceUid`, with a sender name capped at 100 characters. The dedicated event rule remains necessary; the current strict normal-message allowlist rejects the call-event fields.
+- This batch remains subject to authorization for both writes. It has not been validated against the exact deployed rules because the complete live rules source is not in the repository.
+- No production deployment or live Firebase rules change was made.
