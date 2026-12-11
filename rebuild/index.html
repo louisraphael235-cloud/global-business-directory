@@ -407,7 +407,8 @@ onAuthStateChanged(auth, async (user) => {
     const publicSnap = await getDoc(publicRef);
     if (!publicSnap.exists()) await setDoc(publicRef, { uid: user.uid, fullName: profile.fullName || user.displayName || "GBD Member", username: profile.username || generatedUsername(user), photoURL: profile.photoURL || user.photoURL || "", updatedAt: serverTimestamp() });
     showApp(user, profile);
-    startMessaging(user, profile);\n    startPostFeed(user, profile);
+    startMessaging(user, profile);
+    startPostFeed(user, profile);
   } catch (error) {
     showAuth();
     setAuthMessage("Signed in, but the profile could not load: " + (error.message || "database access error"), true);
