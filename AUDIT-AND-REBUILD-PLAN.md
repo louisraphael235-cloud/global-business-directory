@@ -273,3 +273,12 @@ No live rule changes have been made. Before a corrected ruleset is published, ru
 - The durable fix is to move the credentials request behind a trusted server endpoint (for example, the existing Cloudflare Worker) that authenticates the signed-in user, applies rate limits, and returns only short-lived TURN credentials. Keep the existing Metered account; do not create a new one.
 - The Cloudflare Worker source is not present in this repository, and the current code does not establish whether Metered supports the exact server-side flow or key restrictions. Therefore no speculative client rewrite was made. This requires checking the Metered account settings and Worker implementation before changing the live call path.
 - No production files, Metered settings, keys, or deployment settings were changed.
+
+## Background message notification reliability and response handling — 2026-12-11
+
+- The page previously used the page-context `new Notification(...)` constructor for background message alerts. This is less reliable on mobile/PWA contexts than asking the active service worker to display the notification.
+- Updated the background alert path to await `navigator.serviceWorker.ready` and call `registration.showNotification()`, including the conversation URL and notification metadata so the service worker's notification-click handler can route to the correct conversation.
+- Also hardened the `/notify-message` response handling: the client now checks both HTTP success and the Worker's JSON `success === true` flag. Previously an HTTP 200 response with `success:false` could be silently treated as accepted.
+- Commits: `73521f1` (response validation) and `fb15960` (service-worker display path).
+- GitHub Site Checks passed for #109 and #111. These are repository checks only; they do not prove Worker delivery, Android background delivery, or closed-app delivery.
+- No production deployment or Worker change was made.
