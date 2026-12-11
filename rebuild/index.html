@@ -576,7 +576,7 @@ function renderCommunityPost(id, data, user) {
       commentInput=document.createElement("input");commentInput.type="text";commentInput.maxLength=1000;commentInput.placeholder="Write a comment…";commentInput.setAttribute("aria-label","Write a comment");
       const send=document.createElement("button");send.type="submit";send.textContent="Send";
       commentStatus=document.createElement("div");commentStatus.className="muted comment-status";
-      form.append(commentInput,send);dialog.append(dialogHead,commentList,form,commentStatus);commentPanel.append(dialog);document.body.append(commentPanel);
+      form.append(commentInput,send);dialog.append(dialogHead,commentList,form,commentStatus);commentPanel.append(dialog);article.append(commentPanel);
       closeComments.addEventListener("click",()=>{commentPanel.hidden=true;});
       commentPanel.addEventListener("click",event=>{if(event.target===commentPanel)commentPanel.hidden=true;});
       form.addEventListener("submit",async event=>{
