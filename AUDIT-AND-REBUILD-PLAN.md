@@ -125,3 +125,11 @@ The following collection references were found in the sampled application pages.
 ## Immediate engineering priority
 
 Before replacing the large messaging module, implement a documented data contract and test matrix. The safest first code change is a small, isolated messaging service module used by the existing UI, so the UI's current features can be retained while the data writes are centralized and tested. Do not attempt to replace the whole page in one pass.
+
+
+## Working-branch code changes (not yet released)
+
+- `messages.html` now uses a shared `persistOutgoingMessage` helper for ordinary text and media sends. The helper creates the message and updates the conversation preview/time/unread count in a single Firestore write batch, preventing the former partial-success state for those two send paths.
+- Member and business conversation creation now use Firestore transactions with create-if-absent behavior. An existing conversation document is returned rather than being overwritten by a competing first-contact request.
+- These changes are committed only to `overhaul/messaging-and-site-audit`. They have not been deployed to production and have not yet been verified against the live Firestore rules or real user accounts.
+- Forwarding, edits/deletes, read/delivery receipts, typing, saved messages, call events, archive/pin/mute, and wallpaper writes remain separate paths and still require review. Do not describe the entire messaging system as fixed based on these initial changes.
