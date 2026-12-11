@@ -254,3 +254,9 @@ No live rule changes have been made. Before a corrected ruleset is published, ru
 - Updated `service-worker.js` on the working branch: script and stylesheet requests now use network-first behavior, refresh the cache after a successful network response, and fall back to a cached copy only when offline. Other static assets retain cache-first behavior. HTML navigation remains network-only with the existing offline fallback, so private HTML is not cached.
 - Commits: `a4965578cd138fbc18e06cd0a5c33162d71cd087` (initial change), followed by `b9b9ac79bc05b781ce1776f084aaadfd68ab401a` (corrected extension matcher).
 - Still requires browser/service-worker testing on Android: verify online deployment refresh, offline fallback, and activation/update behavior. No production deployment was made.
+
+## Notification click routing review
+
+- The service worker previously focused an existing GBD tab only when its URL exactly matched the notification target. If the member already had GBD open on another same-origin page, or on a different conversation query string, clicking the notification opened another tab instead of reusing the existing app tab.
+- Updated `notificationclick` to navigate an existing same-origin GBD window to the validated notification URL and focus it; if navigation fails because the tab closes, it tries another matched window and finally opens a new window.
+- This is a tab-routing reliability fix, not proof that push delivery itself works. Actual Android notification delivery, closed-app behavior, and Worker delivery still require device testing. The Cloudflare Worker source is not in this repository, so its payload generation and subscription persistence cannot be fully audited here.
