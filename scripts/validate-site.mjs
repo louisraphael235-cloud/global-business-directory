@@ -74,8 +74,9 @@ for (const file of htmlFiles) {
     }
   }
 
+  const markupOnly = source.replace(/<script\b[\s\S]*?<\/script\s*>/gi, "").replace(/<style\b[\s\S]*?<\/style\s*>/gi, "");
   const tagPattern = /<(?:a|link|script|img|source|iframe|video|audio|form)\b[^>]*>/gi;
-  while ((match = tagPattern.exec(source))) {
+  while ((match = tagPattern.exec(markupOnly))) {
     const tag = match[0];
     const tagName = (tag.match(/^<([a-z]+)/i) || [])[1]?.toLowerCase() || "";
     const attributes = tagName === "form" ? ["action"] : ["href", "src", "poster"];
