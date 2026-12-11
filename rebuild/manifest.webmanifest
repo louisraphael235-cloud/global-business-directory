@@ -1,0 +1,11 @@
+{
+  "name": "Global Business Directory",
+  "short_name": "GBD",
+  "description": "Find What Matters. Connect Without Borders.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f6fa",
+  "theme_color": "#54218b",
+  "icons": []
+}
