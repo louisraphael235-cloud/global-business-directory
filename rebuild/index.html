@@ -440,15 +440,24 @@ document.getElementById("postPhotoPicker").addEventListener("change", async even
   const status = document.getElementById("postStatus");
   status.textContent = "Preparing photos…";
   try {
+    const totalPhotoCount = pendingPostPhotos.length + files.length;
+    const targetCharsPerPhoto = Math.floor(600000 / Math.max(1, totalPhotoCount));
+    const newlyPreparedPhotos = [];
     for (const file of files) {
       if (!file.type.startsWith("image/") || file.size > 12 * 1024 * 1024) throw new Error("Choose image files smaller than 12 MB each.");
-      const data = await compressImage(file, 640, 0.42);
-      pendingPostPhotos.push(data);
+      let bestData = "";
+      for (const [dimension, quality] of [[640,0.42],[560,0.38],[480,0.34],[400,0.30],[320,0.28]]) {
+        const candidate = await compressImage(file, dimension, quality);
+        if (!bestData || candidate.length < bestData.length) bestData = candidate;
+        if (candidate.length <= targetCharsPerPhoto) { bestData = candidate; break; }
+      }
+      newlyPreparedPhotos.push(bestData);
     }
-    if (pendingPostPhotos.reduce((n, p) => n + p.length, 0) > 650000) {
-      pendingPostPhotos = [];
-      throw new Error("These photos are too large together for one post. Try smaller photos or choose fewer.");
+    const combinedPhotos = pendingPostPhotos.concat(newlyPreparedPhotos);
+    if (combinedPhotos.reduce((n, p) => n + p.length, 0) > 600000) {
+      throw new Error("These photos are still too large together. Please choose fewer photos or smaller images.");
     }
+    pendingPostPhotos = combinedPhotos;
     renderPostPhotoPreview();
     status.textContent = "";
   } catch (error) { status.textContent = error.message || "Could not prepare those photos."; }
