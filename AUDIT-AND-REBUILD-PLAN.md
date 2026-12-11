@@ -123,7 +123,7 @@ The following collection references were found in the sampled application pages.
 
 ## Immediate engineering priority
 
-Before replacing the large messaging module, implement a documented data contract and test matrix. The safest first code change is a small, isolated messaging service module used by the existing UI, so the UI's current features can be retained while the data writes are centralized and tested. Do not attempt to replace the whole page in one pass.
+**Historical planning note:** before changing the large messaging module, the audit recommended documenting the data contract and test matrix and avoiding a wholesale page replacement. The current review branch has instead applied incremental, isolated fixes while preserving the existing UI. A dedicated messaging service module remains a possible later refactor, not a prerequisite for the current rules review.
 
 
 ## Working-branch code changes (not yet released)
@@ -131,7 +131,7 @@ Before replacing the large messaging module, implement a documented data contrac
 - `messages.html` now uses a shared `persistOutgoingMessage` helper for ordinary text and media sends. The helper creates the message and updates the conversation preview/time/unread count in a single Firestore write batch, preventing the former partial-success state for those two send paths.
 - Member and business conversation creation now use Firestore transactions with create-if-absent behavior. An existing conversation document is returned rather than being overwritten by a competing first-contact request.
 - These changes are committed only to `overhaul/messaging-and-site-audit`. They have not been deployed to production and have not yet been verified against the live Firestore rules or real user accounts.
-- Forwarding, edits/deletes, read/delivery receipts, typing, saved messages, call events, archive/pin/mute, and wallpaper writes remain separate paths and still require review. Do not describe the entire messaging system as fixed based on these initial changes.
+- Forwarding now batches the forwarded message with conversation preview/unread updates. Edits/deletes, read/delivery receipts, typing, saved messages, archive/pin/mute, and wallpaper remain separate write paths and still require field-level authorization tests. Missed-call events use a batch with the preview but remain blocked until a dedicated strict rules branch is added. Do not describe the entire messaging system as fixed.
 
 
 ## Preservation check on the working branch
@@ -211,7 +211,7 @@ The user supplied the currently deployed Firestore rules for review. They have n
 
 No live rule changes have been made. Before a corrected ruleset is published, run it through the Firebase Rules compiler/emulator and verify the normal member-to-member and member-to-business send/receive flows, mark-unread/read, missed-call entries, and both participants' receipt updates. Production remains unchanged.
 
-- Follow-up code hardening: ordinary sends and forwarded messages now truncate the display-name/email fallback to 100 characters before writing, matching the Firestore `senderName` limit. Commit: `640e06b2bbea52eba9a5ca69770e4a2418ad5343`. Static workflow run #75 was triggered and was still in progress at the time of this note.
+- Historical implementation note: sender-name fallback truncation was first introduced for ordinary sends and forwarding in commit `640e06b2bbea52eba9a5ca69770e4a2418ad5343`. The current review branch also applies the 100-character cap to missed-call event sender names. Later workflow checks supersede the in-progress status recorded at the time of this note.
 
 
 ## Missed-call writer hardening and check #81 — 2026-12-11
@@ -241,7 +241,7 @@ No live rule changes have been made. Before a corrected ruleset is published, ru
 
 ## Missed-call history consistency finding — 2026-12-11
 
-- Follow-up inspection confirms `recordMissedCallInDM()` currently performs the call-event message `setDoc()` and conversation preview `updateDoc()` as two independent writes. If the first succeeds and the second fails (for example, because the conversation update is denied or the network drops), the message history and inbox preview can diverge.
+- Historical finding: `recordMissedCallInDM()` originally performed the call-event message write and conversation preview update as two independent writes. A failure between them could leave message history and inbox preview inconsistent.
 - The strict normal-message allowlist still rejects the call-event-only fields, so this remains blocked pending a dedicated validated rule branch. Do not loosen the normal message allowlist.
 - **Implemented on the review branch:** the event document and conversation preview are now committed in one Firestore write batch. Once the complete deployed rules are available, authorize both writes with a dedicated rule branch that validates the referenced call document and authenticated audience; test caller and callee copies, duplicate delivery, and partial-network failure in the emulator.
 - This is a source-level reliability finding, not a claim that partial call events have occurred in production. No live rules, production files, or deployment settings were changed.
