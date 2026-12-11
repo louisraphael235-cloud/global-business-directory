@@ -213,3 +213,12 @@ The user supplied the currently deployed Firestore rules for review. They have n
 No live rule changes have been made. Before a corrected ruleset is published, run it through the Firebase Rules compiler/emulator and verify the normal member-to-member and member-to-business send/receive flows, mark-unread/read, missed-call entries, and both participants' receipt updates. Production remains unchanged.
 
 - Follow-up code hardening: ordinary sends and forwarded messages now truncate the display-name/email fallback to 100 characters before writing, matching the Firestore `senderName` limit. Commit: `640e06b2bbea52eba9a5ca69770e4a2418ad5343`. Static workflow run #75 was triggered and was still in progress at the time of this note.
+
+
+## Missed-call writer hardening and check #81 — 2026-12-11
+
+- Updated `recordMissedCallInDM()` so each participant's call-history event uses the authenticated participant's UID as `senderId`, and a normalized sender name truncated to the existing 100-character rule limit. This fixes the client-side identity mismatch for the callee's event copy.
+- Added `FIRESTORE-RULES-PROPOSAL.md` as a review document. It records the precise unread-count change and the strict validation required for a missed-call event branch. It is deliberately not a deployable replacement because the full original Firestore rules are not stored in this repository.
+- GitHub Actions run #81 for commit `4a46e56ff70d1b40dc03c0ce0ebda8908044aa44` completed successfully: the static HTML, inline-script, and local-reference checks passed.
+- **This does not make missed-call history writes work yet.** The live message-create rule still rejects the call-event fields until the exact deployed Firestore rules are safely amended and emulator-tested.
+- No production site deployment, Firebase rules publication, or `firebase.json` Firestore configuration change was made.
