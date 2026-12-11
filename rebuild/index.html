@@ -9,7 +9,7 @@
   <title>GBD — Global Business Directory</title>
   <style>
     :root{--purple:#54218b;--purple2:#6f35a8;--pale:#f4eef9;--yellow:#f4c84b;--ink:#211a29;--muted:#786f80;--line:#e9e2ee;--white:#fff;--green:#168653;--shadow:0 12px 34px rgba(46,20,68,.08)}
-    *{box-sizing:border-box}body{margin:0;background:#f8f6fa;color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer}.top{height:72px;background:var(--purple);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100vw - 1160px)/2));gap:18px;position:sticky;top:0;z-index:10;box-shadow:0 4px 18px #27103d22}.brand{display:flex;align-items:center;gap:11px;min-width:220px}.mark{width:43px;height:43px;border-radius:13px;background:white;color:var(--purple);display:grid;place-items:center;font-weight:900;font-size:19px;box-shadow:inset 0 -4px 0 var(--yellow)}.brand strong{display:block;font-size:17px;letter-spacing:.1px}.brand small{display:block;color:#e8d9f4;font-size:11px}.search{max-width:470px;flex:1;position:relative}.search input{width:100%;border:0;border-radius:30px;background:#ffffffed;padding:12px 16px 12px 42px;outline:none;color:var(--ink)}.search span{position:absolute;left:15px;top:9px;color:#75687e;font-size:20px}.top-actions{display:flex;gap:9px;align-items:center}.iconbtn{border:1px solid #ffffff50;color:white;background:#ffffff15;border-radius:13px;width:42px;height:42px;font-size:18px}.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--yellow);color:#3c2250;font-weight:800}.layout{max-width:1160px;margin:26px auto;padding:0 18px;display:grid;grid-template-columns:220px minmax(0,1fr) 250px;gap:22px}.panel{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}.side{padding:13px;height:max-content;position:sticky;top:92px}.navbtn{width:100%;border:0;background:transparent;text-align:left;padding:12px 13px;border-radius:12px;color:#5e5366;display:flex;align-items:center;gap:12px;font-weight:650;margin:2px 0}.navbtn .ico{width:22px;text-align:center;font-size:18px}.navbtn.active{background:var(--pale);color:var(--purple)}.navbtn:hover{background:#f8f4fb}.side-note{margin:14px 8px 4px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.main{min-width:0}.welcome{background:linear-gradient(120deg,#54218b,#7441a0);border-radius:20px;padding:22px 24px;color:white;position:relative;overflow:hidden;box-shadow:var(--shadow)}.welcome:after{content:"";position:absolute;width:180px;height:180px;border:28px solid #ffffff13;border-radius:50%;right:-40px;top:-70px}.welcome h1{font-size:24px;line-height:1.2;margin:0 0 7px}.welcome p{margin:0;color:#eadcf5}.welcome .tag{display:inline-block;margin-top:15px;background:var(--yellow);color:#382047;border-radius:30px;padding:7px 12px;font-size:12px;font-weight:800}.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 12px}.sectionhead h2{font-size:17px;margin:0}.muted{color:var(--muted);font-size:12px}.composer{padding:15px;margin-bottom:14px}.compose-row{display:flex;gap:11px;align-items:center}.compose-row input{min-width:0;flex:1;border:1px solid var(--line);border-radius:30px;padding:12px 15px;background:#faf9fb;outline:none}.compose-tools{display:flex;justify-content:space-between;align-items:center;margin:13px 2px 0;padding-top:12px;border-top:1px solid var(--line)}.tool{border:0;background:transparent;color:#65566f;padding:7px 9px;border-radius:9px;font-size:13px}.tool:hover{background:var(--pale);color:var(--purple)}.primary{border:0;background:var(--purple);color:white;border-radius:11px;padding:10px 15px;font-weight:750}.primary:hover{background:var(--purple2)}.post{padding:16px;margin-bottom:14px}.posthead{display:flex;gap:10px;align-items:center}.posthead .who{flex:1}.who strong{display:block;font-size:14px}.who small{color:var(--muted);font-size:11px}.verified{color:#2479c8;font-size:13px}.post p{margin:14px 0;color:#403747}.postphoto{height:190px;border-radius:13px;background:linear-gradient(130deg,#e7d7ef,#f8e7ac);display:grid;place-items:center;color:#5b3b70;font-size:13px;font-weight:700;margin:12px 0;overflow:hidden}.postphoto img{width:100%;height:100%;object-fit:cover}.postactions{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.postactions button{border:0;background:transparent;color:#71677a;padding:7px;border-radius:9px}.postactions button:hover{background:var(--pale);color:var(--purple)}.right{display:flex;flex-direction:column;gap:14px}.right .panel{padding:16px}.right h3{margin:0 0 12px;font-size:15px}.category{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f0ebf3;font-size:13px}.category:last-child{border:0}.pill{background:#f2eaf8;color:var(--purple);border-radius:30px;padding:4px 8px;font-size:10px;font-weight:800}.biz{display:flex;gap:10px;align-items:center;margin:12px 0}.bizicon{width:38px;height:38px;border-radius:11px;background:#f5eafa;display:grid;place-items:center;font-size:18px}.biz strong{display:block;font-size:12px}.biz small{font-size:11px;color:var(--muted)}.mobile-nav{display:none}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#24182e;color:white;padding:11px 16px;border-radius:12px;box-shadow:var(--shadow);z-index:30;display:none;max-width:90vw}.toast.show{display:block}.view{display:none}.view.active{display:block}.empty{padding:35px;text-align:center;color:var(--muted)}.directory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.bizcard{padding:15px}.bizcard h3{font-size:14px;margin:8px 0 3px}.bizcard p{font-size:12px;color:var(--muted);margin:0 0 10px}.chatbox{display:grid;grid-template-columns:220px 1fr;min-height:460px;overflow:hidden}.chattools{padding:12px;border-bottom:1px solid var(--line);display:flex;gap:8px}.chattools input{min-width:0;flex:1;border:1px solid var(--line);border-radius:22px;padding:10px 12px}.chatlist{min-width:0;overflow:auto}.chatperson{cursor:pointer}.chatperson small{display:block;color:var(--muted);font-size:10px}.chatperson .chatlabel{min-width:0;overflow-wrap:anywhere}.chatwindow{min-height:460px}.chatmessages{overflow:auto;min-height:300px}.chatcomposer input:disabled,.chatcomposer button:disabled{opacity:.55;cursor:not-allowed}.chat-status{padding:8px 12px;color:var(--muted);font-size:11px;border-top:1px solid var(--line)}.chatlist{border-right:1px solid var(--line);padding:12px}.chatperson{padding:11px 8px;border-radius:12px;display:flex;gap:9px;align-items:center;font-size:12px}.chatperson.selected{background:var(--pale)}.chatwindow{display:flex;flex-direction:column;min-width:0}.chathead{padding:14px;border-bottom:1px solid var(--line);font-weight:750}.chatmessages{flex:1;padding:18px;background:#faf8fc;display:flex;flex-direction:column;gap:12px}.bubble{max-width:80%;padding:10px 12px;border-radius:14px;background:white;border:1px solid var(--line);font-size:13px}.bubble.mine{align-self:flex-end;background:#eee2f8;border-color:#e2d1f0}.bubble small{display:block;text-align:right;color:var(--muted);font-size:10px;margin-top:4px}.chatcomposer{display:flex;gap:8px;padding:12px}.chatcomposer input{flex:1;min-width:0;border:1px solid var(--line);border-radius:30px;padding:11px 13px}.formcard{padding:20px}.field{display:block;margin:12px 0}.field span{display:block;font-size:12px;font-weight:700;margin-bottom:6px}.field input,.field textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;outline-color:var(--purple)}.field textarea{min-height:90px;resize:vertical}.profile-card{padding:0 18px 18px;overflow:hidden}.profile-cover{height:126px;margin:0 -18px 0;background:linear-gradient(120deg,#54218b,#8a5ab2 68%,#f4c84b);display:flex;align-items:center;justify-content:center;color:#ffffff9c;font-size:12px;font-weight:800;letter-spacing:2px}.profile-identity{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;margin-top:-42px;position:relative}.profile-avatar{width:92px;height:92px;border:4px solid white;font-size:26px;overflow:hidden;flex:none}.profile-avatar img,.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}.profile-identity-text{min-width:0;padding-bottom:0}.profile-identity-text h2{margin:0 0 2px;font-size:20px;overflow-wrap:anywhere}.profile-picture-action{text-align:center;margin:7px 0 12px}.profile-picture-action button{min-height:42px}.profile-bio{margin:13px 0 8px;color:#51465a;white-space:pre-wrap}.profile-details{font-size:12px;color:var(--muted);margin-bottom:14px;overflow-wrap:anywhere}.profile-edit{border-top:1px solid var(--line);margin-top:16px;padding-top:8px}.profile-edit-actions{display:flex;gap:10px;align-items:center}.profile-edit-actions button{min-height:44px}.profile-edit .muted{display:block;margin-top:5px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{padding:14px;text-align:center}.stat strong{display:block;color:var(--purple);font-size:22px}.stat small{color:var(--muted);font-size:11px}
+    *{box-sizing:border-box}body{margin:0;background:#f8f6fa;color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer}.top{height:72px;background:var(--purple);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100vw - 1160px)/2));gap:18px;position:sticky;top:0;z-index:10;box-shadow:0 4px 18px #27103d22}.brand{display:flex;align-items:center;gap:11px;min-width:220px}.mark{width:43px;height:43px;border-radius:13px;background:white;color:var(--purple);display:grid;place-items:center;font-weight:900;font-size:19px;box-shadow:inset 0 -4px 0 var(--yellow)}.brand strong{display:block;font-size:17px;letter-spacing:.1px}.brand small{display:block;color:#e8d9f4;font-size:11px}.search{max-width:470px;flex:1;position:relative}.search input{width:100%;border:0;border-radius:30px;background:#ffffffed;padding:12px 16px 12px 42px;outline:none;color:var(--ink)}.search span{position:absolute;left:15px;top:9px;color:#75687e;font-size:20px}.top-actions{display:flex;gap:9px;align-items:center}.iconbtn{border:1px solid #ffffff50;color:white;background:#ffffff15;border-radius:13px;width:42px;height:42px;font-size:18px}.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--yellow);color:#3c2250;font-weight:800}.layout{max-width:1160px;margin:26px auto;padding:0 18px;display:grid;grid-template-columns:220px minmax(0,1fr) 250px;gap:22px}.panel{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}.side{padding:13px;height:max-content;position:sticky;top:92px}.navbtn{width:100%;border:0;background:transparent;text-align:left;padding:12px 13px;border-radius:12px;color:#5e5366;display:flex;align-items:center;gap:12px;font-weight:650;margin:2px 0}.navbtn .ico{width:22px;text-align:center;font-size:18px}.navbtn.active{background:var(--pale);color:var(--purple)}.navbtn:hover{background:#f8f4fb}.side-note{margin:14px 8px 4px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.main{min-width:0}.welcome{background:linear-gradient(120deg,#54218b,#7441a0);border-radius:20px;padding:22px 24px;color:white;position:relative;overflow:hidden;box-shadow:var(--shadow)}.welcome:after{content:"";position:absolute;width:180px;height:180px;border:28px solid #ffffff13;border-radius:50%;right:-40px;top:-70px}.welcome h1{font-size:24px;line-height:1.2;margin:0 0 7px}.welcome p{margin:0;color:#eadcf5}.welcome .tag{display:inline-block;margin-top:15px;background:var(--yellow);color:#382047;border-radius:30px;padding:7px 12px;font-size:12px;font-weight:800}.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 12px}.sectionhead h2{font-size:17px;margin:0}.muted{color:var(--muted);font-size:12px}.composer{padding:15px;margin-bottom:14px}.compose-row{display:flex;gap:11px;align-items:center}.compose-row input{min-width:0;flex:1;border:1px solid var(--line);border-radius:30px;padding:12px 15px;background:#faf9fb;outline:none}.compose-tools{display:flex;justify-content:space-between;align-items:center;margin:13px 2px 0;padding-top:12px;border-top:1px solid var(--line)}.tool{border:0;background:transparent;color:#65566f;padding:7px 9px;border-radius:9px;font-size:13px}.tool:hover{background:var(--pale);color:var(--purple)}.primary{border:0;background:var(--purple);color:white;border-radius:11px;padding:10px 15px;font-weight:750}.primary:hover{background:var(--purple2)}.post{padding:16px;margin-bottom:14px}.posthead{display:flex;gap:10px;align-items:center}.posthead .who{flex:1}.who strong{display:block;font-size:14px}.who small{color:var(--muted);font-size:11px}.verified{color:#2479c8;font-size:13px}.post p{margin:14px 0;color:#403747}.postphoto{height:190px;border-radius:13px;background:linear-gradient(130deg,#e7d7ef,#f8e7ac);display:grid;place-items:center;color:#5b3b70;font-size:13px;font-weight:700;margin:12px 0;overflow:hidden}.postphoto img{width:100%;height:100%;object-fit:cover}.postactions{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.postactions button{border:0;background:transparent;color:#71677a;padding:7px;border-radius:9px}.postactions button:hover{background:var(--pale);color:var(--purple)}.right{display:flex;flex-direction:column;gap:14px}.right .panel{padding:16px}.right h3{margin:0 0 12px;font-size:15px}.category{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f0ebf3;font-size:13px}.category:last-child{border:0}.pill{background:#f2eaf8;color:var(--purple);border-radius:30px;padding:4px 8px;font-size:10px;font-weight:800}.biz{display:flex;gap:10px;align-items:center;margin:12px 0}.bizicon{width:38px;height:38px;border-radius:11px;background:#f5eafa;display:grid;place-items:center;font-size:18px}.biz strong{display:block;font-size:12px}.biz small{font-size:11px;color:var(--muted)}.mobile-nav{display:none}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#24182e;color:white;padding:11px 16px;border-radius:12px;box-shadow:var(--shadow);z-index:30;display:none;max-width:90vw}.toast.show{display:block}.view{display:none}.view.active{display:block}.empty{padding:35px;text-align:center;color:var(--muted)}.directory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.bizcard{padding:15px}.bizcard h3{font-size:14px;margin:8px 0 3px}.bizcard p{font-size:12px;color:var(--muted);margin:0 0 10px}.chatbox{display:grid;grid-template-columns:220px 1fr;min-height:460px;overflow:hidden}.chattools{padding:12px;border-bottom:1px solid var(--line);display:flex;gap:8px}.chattools input{min-width:0;flex:1;border:1px solid var(--line);border-radius:22px;padding:10px 12px}.chatlist{min-width:0;overflow:auto}.chatperson{cursor:pointer}.chatperson small{display:block;color:var(--muted);font-size:10px}.chatperson .chatlabel{min-width:0;overflow-wrap:anywhere}.chatwindow{min-height:460px}.chatmessages{overflow:auto;min-height:300px}.chatcomposer input:disabled,.chatcomposer button:disabled{opacity:.55;cursor:not-allowed}.chat-status{padding:8px 12px;color:var(--muted);font-size:11px;border-top:1px solid var(--line)}.chatlist{border-right:1px solid var(--line);padding:12px}.chatperson{padding:11px 8px;border-radius:12px;display:flex;gap:9px;align-items:center;font-size:12px}.chatperson.selected{background:var(--pale)}.chatwindow{display:flex;flex-direction:column;min-width:0}.chathead{padding:14px;border-bottom:1px solid var(--line);font-weight:750}.chatmessages{flex:1;padding:18px;background:#faf8fc;display:flex;flex-direction:column;gap:12px}.bubble{max-width:80%;padding:10px 12px;border-radius:14px;background:white;border:1px solid var(--line);font-size:13px}.bubble.mine{align-self:flex-end;background:#eee2f8;border-color:#e2d1f0}.bubble small{display:block;text-align:right;color:var(--muted);font-size:10px;margin-top:4px}.chatcomposer{display:flex;gap:8px;padding:12px}.chatcomposer input{flex:1;min-width:0;border:1px solid var(--line);border-radius:30px;padding:11px 13px}.formcard{padding:20px}.field{display:block;margin:12px 0}.field span{display:block;font-size:12px;font-weight:700;margin-bottom:6px}.field input,.field textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;outline-color:var(--purple)}.field textarea{min-height:90px;resize:vertical}.profile-card{padding:0 18px 18px;overflow:hidden}.profile-cover{height:150px;margin:0 -18px 0;background:linear-gradient(120deg,#54218b,#8a5ab2 68%,#f4c84b);position:relative;display:flex;align-items:center;justify-content:center;color:#ffffffb8;font-size:12px;font-weight:800;letter-spacing:2px;overflow:hidden}.profile-cover>img{width:100%;height:100%;object-fit:cover;display:block}.cover-edit{position:absolute;right:12px;bottom:12px;min-width:44px;min-height:44px;border:0;border-radius:50%;background:#ffffffed;color:var(--purple);font-size:18px;box-shadow:0 2px 10px #24133330}.profile-identity{display:flex;align-items:flex-end;gap:14px;margin-top:-42px;position:relative;text-align:left}.profile-avatar-wrap{position:relative;flex:none}.profile-avatar{width:104px;height:104px;border:4px solid white;font-size:28px;overflow:hidden;background:var(--yellow)}.profile-avatar img,.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}.profile-picture-edit{position:absolute;right:2px;bottom:3px;width:38px;height:38px;border:3px solid white;border-radius:50%;background:#fff;color:var(--purple);font-size:16px}.profile-identity-text{min-width:0;padding-bottom:8px}.profile-identity-text h2{margin:0 0 2px;font-size:20px;overflow-wrap:anywhere}.profile-identity-text p{margin:0}.profile-bio{margin:13px 0 8px;color:#51465a;white-space:pre-wrap;overflow-wrap:anywhere}.profile-details{font-size:12px;color:var(--muted);margin-bottom:14px;overflow-wrap:anywhere}.profile-actions{display:flex;gap:10px;flex-wrap:wrap}.profile-actions button{min-height:44px}.profile-edit{border-top:1px solid var(--line);margin-top:16px;padding-top:8px}.profile-edit-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.profile-edit-actions button{min-height:44px}.profile-edit .muted{display:block;margin-top:5px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{padding:14px;text-align:center}.stat strong{display:block;color:var(--purple);font-size:22px}.stat small{color:var(--muted);font-size:11px}
     @media(max-width:900px){.layout{grid-template-columns:190px minmax(0,1fr)}.right{display:none}.top{padding:0 16px}.brand{min-width:0}.search{max-width:none}}
     @media(max-width:640px){body{padding-bottom:72px}.top{height:62px;padding:0 12px;gap:10px}.brand{gap:8px}.mark{width:37px;height:37px;border-radius:11px;font-size:16px}.brand strong{font-size:14px}.brand small{font-size:9px}.search{display:none}.top-actions{margin-left:auto}.top-actions .iconbtn:first-child{display:none}.layout{display:block;margin:14px auto;padding:0 12px}.side{display:none}.welcome{padding:19px}.welcome h1{font-size:21px}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid var(--line);z-index:20;justify-content:space-around;padding:8px 3px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px #2b143b0b}.mobile-nav button{border:0;background:transparent;color:#74697c;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:52px}.mobile-nav button.active{color:var(--purple);font-weight:800}.mobile-nav b{font-size:19px;line-height:20px}.directory-grid{grid-template-columns:1fr}.chatbox{grid-template-columns:112px 1fr;min-height:460px}.chatwindow{min-height:460px}.chattools{padding:8px;flex-direction:column}.chattools input{width:100%}.chatperson .chatlabel{font-size:10px}.chatlist{padding:6px}.chatperson{padding:10px 3px;font-size:10px;gap:5px}.chatperson .avatar{width:29px;height:29px;font-size:10px}.postphoto{height:160px}.stats{gap:6px}.stat{padding:10px 4px}.stat strong{font-size:18px}}
   
@@ -91,15 +91,15 @@
     <section class="view" id="profile">
       <div class="welcome"><h1>Your GBD profile</h1><p>Introduce yourself to the global business community.</p></div>
       <div class="panel profile-card" style="margin-top:14px">
-        <div class="profile-cover" id="profileCover"><span>YOUR PROFILE</span></div>
-        <div class="profile-identity"><div class="avatar profile-avatar" id="profileAvatar">GB</div><div class="profile-identity-text"><h2 id="profileName">Your GBD profile</h2><p class="muted" id="profileUsername">@member</p></div></div>
-        <div class="profile-picture-action"><button class="tool" id="addProfilePicture" type="button">＋ Add picture</button><input id="profilePicturePicker" type="file" accept="image/*" hidden></div>
-        <p id="profileBio" class="profile-bio">Add a short introduction when profile details are expanded.</p>
+        <div class="profile-cover" id="profileCover"><span id="coverPlaceholder">COVER PHOTO</span><img id="coverPhotoPreview" alt="Profile cover photo" hidden><button class="cover-edit" id="changeCoverPhoto" type="button" aria-label="Change cover photo" title="Change cover photo">📷</button><input id="coverPhotoPicker" type="file" accept="image/*" hidden></div>
+        <div class="profile-identity"><div class="profile-avatar-wrap"><div class="avatar profile-avatar" id="profileAvatar">GB</div><button class="profile-picture-edit" id="addProfilePicture" type="button" aria-label="Change profile picture" title="Change profile picture">📷</button><input id="profilePicturePicker" type="file" accept="image/*" hidden></div><div class="profile-identity-text"><h2 id="profileName">Your GBD profile</h2><p class="muted" id="profileUsername">@member</p></div></div>
+        <p id="profileBio" class="profile-bio">Add a short introduction about yourself or your business.</p>
         <div class="profile-details"><span id="profileEmail"></span></div>
-        <button class="primary" id="editProfile" type="button">Edit profile</button>
+        <div class="profile-actions"><button class="primary" id="editProfile" type="button">Edit profile</button><button class="tool" id="shareProfile" type="button">Share profile</button></div>
         <form id="profileEditForm" class="profile-edit" hidden>
           <label class="field"><span>Full name</span><input id="profileNameInput" maxlength="80" required></label>
-          <p class="muted">Use “Add picture” above to choose a photo from your phone gallery.</p>
+          <label class="field"><span>Bio</span><textarea id="profileBioInput" maxlength="300" placeholder="Write a little about yourself or your business (up to 300 characters)."></textarea></label>
+          <p class="muted">Use the camera icons on the profile picture and cover photo to choose images from your phone gallery.</p>
           <div class="profile-edit-actions"><button class="primary" id="saveProfile" type="submit">Save changes</button><button class="tool" id="cancelProfileEdit" type="button">Cancel</button></div>
           <p class="muted" id="profileEditStatus" role="status" aria-live="polite"></p>
         </form>
@@ -202,11 +202,11 @@ async function createUserRecord(user, fullName, requestedUsername) {
     const cleanName = (fullName || user.displayName || "GBD Member").trim().slice(0, 80);
     const photoURL = user.photoURL || "";
     transaction.set(userRef, {
-      uid: user.uid, fullName: cleanName, username, email: user.email || "", photoURL,
+      uid: user.uid, fullName: cleanName, username, email: user.email || "", photoURL, bio: "", coverPhotoURL: "",
       createdAt: serverTimestamp(), updatedAt: serverTimestamp()
     });
     transaction.set(doc(db, "publicProfiles", user.uid), {
-      uid: user.uid, fullName: cleanName, username, photoURL, updatedAt: serverTimestamp()
+      uid: user.uid, fullName: cleanName, username, photoURL, bio: "", coverPhotoURL: "", updatedAt: serverTimestamp()
     });
   });
 }
@@ -231,12 +231,17 @@ function showApp(user, profile) {
   const name = profile?.fullName || user.displayName || "GBD Member";
   const photoURL = profile?.photoURL || user.photoURL || "";
   renderAvatar(document.getElementById("accountAvatar"), name, photoURL);
+  savedProfilePhoto = photoURL;
+  savedCoverPhoto = profile?.coverPhotoURL || "";
   renderAvatar(document.getElementById("profileAvatar"), name, photoURL);
   document.getElementById("profileName").textContent = name;
   document.getElementById("profileUsername").textContent = "@" + (profile?.username || "member");
   document.getElementById("profileEmail").textContent = user.email || "";
   document.getElementById("profileNameInput").value = name;
+  document.getElementById("profileBioInput").value = profile?.bio || "";
   document.getElementById("profilePicturePicker").value = "";
+  document.getElementById("coverPhotoPicker").value = "";
+  renderCoverPhoto(savedCoverPhoto);
   document.getElementById("profileBio").textContent = profile?.bio || "Add a short introduction about yourself or your business.";
 }
 function showAuth() {
@@ -251,7 +256,13 @@ function showAuth() {
   document.getElementById("profileBio").textContent = "Sign in to view your profile.";
   document.getElementById("profileNameInput").value = "";
   document.getElementById("profilePicturePicker").value = "";
+  document.getElementById("coverPhotoPicker").value = "";
+  document.getElementById("profileBioInput").value = "";
   pendingProfilePhoto = null;
+  pendingCoverPhoto = null;
+  savedProfilePhoto = "";
+  savedCoverPhoto = "";
+  renderCoverPhoto("");
   document.getElementById("profileEditForm").hidden = true;
 
   // Remove previous account's visible chat list, open chat and unsent text.
@@ -418,59 +429,81 @@ document.getElementById('photoTool').addEventListener('click',()=>toast('Photo u
 document.getElementById('businessTool').addEventListener('click',()=>toast('Business updates will be connected in the next build stage.'));
 document.querySelectorAll('.messageBusiness').forEach(b=>b.addEventListener('click',()=>showView('messages')));
 let pendingProfilePhoto = null;
-let originalProfilePhoto = "";
+let pendingCoverPhoto = null;
+let savedProfilePhoto = "";
+let savedCoverPhoto = "";
+function renderCoverPhoto(url) {
+  const image = document.getElementById("coverPhotoPreview");
+  const placeholder = document.getElementById("coverPlaceholder");
+  if (url && (/^https:\/\//i.test(url) || /^data:image\//i.test(url))) {
+    image.src = url; image.hidden = false; placeholder.hidden = true;
+  } else {
+    image.removeAttribute("src"); image.hidden = true; placeholder.hidden = false;
+  }
+}
+function compressImage(file, maxDimension, quality) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const image = new Image();
+      image.onload = () => {
+        const scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        const context = canvas.getContext("2d");
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      image.onerror = reject; image.src = reader.result;
+    };
+    reader.onerror = reject; reader.readAsDataURL(file);
+  });
+}
 document.getElementById("addProfilePicture").addEventListener("click", () => {
+  document.getElementById("profileEditForm").hidden = false;
+  document.getElementById("profileEditStatus").textContent = "";
   document.getElementById("profilePicturePicker").click();
 });
-document.getElementById("profilePicturePicker").addEventListener("change", async event => {
-  const file = event.target.files?.[0];
-  if (!file) return;
+document.getElementById("changeCoverPhoto").addEventListener("click", () => {
+  document.getElementById("profileEditForm").hidden = false;
+  document.getElementById("profileEditStatus").textContent = "";
+  document.getElementById("coverPhotoPicker").click();
+});
+async function handleProfileImage(event, kind) {
+  const file = event.target.files?.[0]; if (!file) return;
   const status = document.getElementById("profileEditStatus");
   if (!file.type.startsWith("image/")) { status.textContent = "Please choose an image from your gallery."; return; }
   if (file.size > 12 * 1024 * 1024) { status.textContent = "Choose an image smaller than 12 MB."; return; }
-  status.textContent = "Preparing your picture…";
+  status.textContent = "Preparing your " + (kind === "cover" ? "cover photo" : "profile picture") + "…";
   try {
-    const dataUrl = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const image = new Image();
-        image.onload = () => {
-          const scale = Math.min(1, 320 / Math.max(image.width, image.height));
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.max(1, Math.round(image.width * scale));
-          canvas.height = Math.max(1, Math.round(image.height * scale));
-          const context = canvas.getContext("2d");
-          context.drawImage(image, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL("image/jpeg", 0.68));
-        };
-        image.onerror = reject;
-        image.src = reader.result;
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-    pendingProfilePhoto = dataUrl;
-    renderAvatar(document.getElementById("profileAvatar"), document.getElementById("profileName").textContent, dataUrl);
-    status.textContent = "Picture selected. Tap Save changes to keep it.";
-  } catch {
-    status.textContent = "We could not read that picture. Please choose another.";
-  }
-});
+    const dataUrl = await compressImage(file, kind === "cover" ? 1100 : 320, kind === "cover" ? 0.62 : 0.68);
+    if (kind === "cover") {
+      pendingCoverPhoto = dataUrl; renderCoverPhoto(dataUrl);
+    } else {
+      pendingProfilePhoto = dataUrl;
+      renderAvatar(document.getElementById("profileAvatar"), document.getElementById("profileName").textContent, dataUrl);
+    }
+    status.textContent = "Photo selected. Tap Save changes to keep it.";
+  } catch { status.textContent = "We could not read that picture. Please choose another."; }
+}
+document.getElementById("profilePicturePicker").addEventListener("change", event => handleProfileImage(event, "profile"));
+document.getElementById("coverPhotoPicker").addEventListener("change", event => handleProfileImage(event, "cover"));
 document.getElementById("editProfile").addEventListener("click", () => {
   const form = document.getElementById("profileEditForm");
   form.hidden = !form.hidden;
   document.getElementById("profileEditStatus").textContent = "";
   if (!form.hidden) {
-    originalProfilePhoto = pendingProfilePhoto || "";
     document.getElementById("profileNameInput").focus();
   }
 });
 document.getElementById("cancelProfileEdit").addEventListener("click", () => {
   document.getElementById("profileEditForm").hidden = true;
-  pendingProfilePhoto = null;
-  const currentName = document.getElementById("profileName").textContent;
-  const currentPhoto = document.getElementById("accountAvatar").querySelector("img")?.src || "";
-  renderAvatar(document.getElementById("profileAvatar"), currentName, currentPhoto);
+  pendingProfilePhoto = null; pendingCoverPhoto = null;
+  renderAvatar(document.getElementById("profileAvatar"), document.getElementById("profileName").textContent, savedProfilePhoto);
+  renderCoverPhoto(savedCoverPhoto);
+  document.getElementById("profileNameInput").value = document.getElementById("profileName").textContent;
+  document.getElementById("profileBioInput").value = document.getElementById("profileBio").textContent === "Add a short introduction about yourself or your business." ? "" : document.getElementById("profileBio").textContent;
   document.getElementById("profileEditStatus").textContent = "";
 });
 document.getElementById("profileEditForm").addEventListener("submit", async event => {
@@ -478,24 +511,34 @@ document.getElementById("profileEditForm").addEventListener("submit", async even
   const user = auth.currentUser;
   if (!user) { toast("Please sign in again to edit your profile."); return; }
   const fullName = document.getElementById("profileNameInput").value.trim();
-  const photoURL = pendingProfilePhoto || (document.getElementById("accountAvatar").querySelector("img")?.src || "");
+  const bio = document.getElementById("profileBioInput").value.trim();
+  const photoURL = pendingProfilePhoto || savedProfilePhoto;
+  const coverPhotoURL = pendingCoverPhoto || savedCoverPhoto;
   const status = document.getElementById("profileEditStatus");
   const save = document.getElementById("saveProfile");
   if (!fullName || fullName.length > 80) { status.textContent = "Enter a name between 1 and 80 characters."; return; }
+  if (bio.length > 300) { status.textContent = "Your bio must be 300 characters or fewer."; return; }
   save.disabled = true; status.textContent = "Saving your profile…";
   try {
-    const changes = { fullName, photoURL, updatedAt: serverTimestamp() };
+    const changes = { fullName, photoURL, bio, coverPhotoURL, updatedAt: serverTimestamp() };
     await updateDoc(doc(db, "users", user.uid), changes);
-    await updateDoc(doc(db, "publicProfiles", user.uid), { fullName, photoURL, updatedAt: serverTimestamp() });
+    await updateDoc(doc(db, "publicProfiles", user.uid), { fullName, photoURL, bio, coverPhotoURL, updatedAt: serverTimestamp() });
     await updateProfile(user, { displayName: fullName });
-    const updated = { fullName, photoURL, username: document.getElementById("profileUsername").textContent.replace(/^@/, "") };
+    const updated = { fullName, photoURL, bio, coverPhotoURL, username: document.getElementById("profileUsername").textContent.replace(/^@/, "") };
     showApp(user, updated);
-    pendingProfilePhoto = null;
+    pendingProfilePhoto = null; pendingCoverPhoto = null;
     document.getElementById("profileEditForm").hidden = true;
     toast("Your profile has been updated.");
   } catch (error) {
     status.textContent = "Could not save profile: " + (error.message || "Please try again.");
   } finally { save.disabled = false; }
+});
+document.getElementById("shareProfile").addEventListener("click", async () => {
+  const url = location.href.split("#")[0] + "#profile";
+  try {
+    if (navigator.share) await navigator.share({ title: document.getElementById("profileName").textContent + " on GBD", url });
+    else { await navigator.clipboard.writeText(url); toast("Profile link copied."); }
+  } catch (error) { if (error?.name !== "AbortError") toast("Could not share the profile link."); }
 });
 document.getElementById('globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){showView('directory');toast('Search filtering will be connected to the live directory.')}});
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
