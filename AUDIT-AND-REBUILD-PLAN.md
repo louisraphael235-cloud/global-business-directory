@@ -211,3 +211,5 @@ The user supplied the currently deployed Firestore rules for review. They have n
 - **Call event exception needs careful design:** do not broadly add arbitrary call fields to the normal message schema. Keep normal messages strict and add a separately validated call-event branch, or store call events in a separate collection with its own policy.
 
 No live rule changes have been made. Before a corrected ruleset is published, run it through the Firebase Rules compiler/emulator and verify the normal member-to-member and member-to-business send/receive flows, mark-unread/read, missed-call entries, and both participants' receipt updates. Production remains unchanged.
+
+- Follow-up code hardening: ordinary sends and forwarded messages now truncate the display-name/email fallback to 100 characters before writing, matching the Firestore `senderName` limit. Commit: `640e06b2bbea52eba9a5ca69770e4a2418ad5343`. Static workflow run #75 was triggered and was still in progress at the time of this note.
