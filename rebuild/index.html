@@ -553,7 +553,7 @@ function renderCommunityPost(id, data, user) {
 
   if(data.text){const p=document.createElement("p");p.textContent=data.text;article.append(p);}
   const photos=Array.isArray(data.photos)?data.photos:[];
-  if(photos.length){const grid=document.createElement("div");grid.className="post-photo-grid";photos.slice(0,4).forEach(src=>{const img=document.createElement("img");img.src=src;img.alt="Community post photo — tap to view full screen";img.addEventListener("click",()=>openPhotoViewer("post",src));grid.append(img);});article.append(grid);}
+  if(photos.length){const grid=document.createElement("div");grid.className="post-photo-grid";photos.slice(0,4).forEach(src=>{const img=document.createElement("img");img.src=src;img.alt="Community post photo — tap to view full screen";img.dataset.postPhoto="true";img.tabIndex=0;img.setAttribute("role","button");img.setAttribute("aria-label","Open community photo full screen");grid.append(img);});article.append(grid);}
 
   const counts=document.createElement("div");counts.className="community-counts";
   const likeSummary=document.createElement("span");likeSummary.textContent="Loading likes…";
@@ -904,6 +904,20 @@ function openPhotoViewer(kind, imageUrl) {
   document.getElementById("photoViewerDelete").hidden = kind === "post";
   document.getElementById("photoViewer").hidden = false;
 }
+document.addEventListener("click", event => {
+  const image = event.target.closest?.(".post-photo-grid img[data-post-photo]");
+  if (!image) return;
+  event.preventDefault();
+  event.stopPropagation();
+  openPhotoViewer("post", image.currentSrc || image.src);
+}, true);
+document.addEventListener("keydown", event => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  const image = event.target.closest?.(".post-photo-grid img[data-post-photo]");
+  if (!image) return;
+  event.preventDefault();
+  openPhotoViewer("post", image.currentSrc || image.src);
+});
 function closePhotoViewer() {
   document.getElementById("photoViewer").hidden = true;
   document.getElementById("photoViewerImage").removeAttribute("src");
