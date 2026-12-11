@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "rebuild/gbd-messenger-foundation"
+      - "overhaul/**"
   pull_request:
     branches:
       - "main"
