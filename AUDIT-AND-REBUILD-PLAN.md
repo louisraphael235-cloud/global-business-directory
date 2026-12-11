@@ -112,3 +112,16 @@ The following collection references were found in the sampled application pages.
 - Admin pages write to privileged collections (including account controls, verification/review records, and audit activity). Their authorization must be enforced by trusted security rules, not only by hiding admin links in the browser.
 - Profile and public-profile data are written by more than one page. Profile synchronization needs a single documented schema so the inbox can resolve identity consistently.
 - A separate messaging demo page explicitly labels itself preview-only. It must not be mistaken for the live Firebase-backed messaging implementation.
+
+
+## Additional identity and admin-security findings
+
+- `account.html` writes a private `users/{uid}` document and a public `publicProfiles/{uid}` document. The public-profile username reservation uses a Firestore transaction over the `usernames` collection.
+- `member.html` separately synchronizes `publicProfiles/{uid}` from the private user profile. This is a second profile-write path; both need to preserve the same field contract and avoid overwriting public-only fields.
+- The admin browser guard contains a hard-coded administrator UID and redirects other signed-in users. This is useful as a navigation/session gate but is not a security boundary. Firestore rules must independently authorize every privileged admin write and read.
+- `messages.html` resolves member identities from `publicProfiles/{uid}`, while conversation metadata stores participant names at conversation creation. A profile rename can therefore leave older conversation labels stale unless display identity is refreshed independently of historical message sender names.
+- The admin collection set includes `accountControls`, `adminActivity`, `directoryCategories`, and `siteAnnouncements`; these need explicit admin-only policy and audit-field validation.
+
+## Immediate engineering priority
+
+Before replacing the large messaging module, implement a documented data contract and test matrix. The safest first code change is a small, isolated messaging service module used by the existing UI, so the UI's current features can be retained while the data writes are centralized and tested. Do not attempt to replace the whole page in one pass.
