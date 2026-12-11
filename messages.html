@@ -1370,12 +1370,16 @@ function notifyForIncomingConversation(conversation){
  if(!inboxSnapshotReady)return;
  const previous=previousUnreadCounts.get(conversation.id)||0;
  if(unread<=previous)return;
- if(document.hidden&&"Notification" in window&&Notification.permission==="granted"){
-  try{
-   const title=conversation.conversationType==="member"?nameFor(conversation):(conversation.businessName||nameFor(conversation));
-   const notification=new Notification("New message from "+title,{body:conversation.lastMessage||"You have a new message.",tag:"gbd-message-"+conversation.id,renotify:false});
-   notification.onclick=()=>{try{window.focus();if(conversations.some(c=>c.id===conversation.id))openConversation(conversation.id,conversation)}catch(e){}notification.close()};
-  }catch(e){console.warn("Message notification unavailable",e)}
+ if(document.hidden&&"Notification" in window&&Notification.permission==="granted"&&"serviceWorker" in navigator){
+  const title=conversation.conversationType==="member"?nameFor(conversation):(conversation.businessName||nameFor(conversation));
+  navigator.serviceWorker.ready.then(registration=>registration.showNotification("New message from "+title,{
+   body:conversation.lastMessage||"You have a new message.",
+   icon:"/gbd-app-icon.svg",
+   badge:"/gbd-app-icon.svg",
+   tag:"gbd-message-"+conversation.id,
+   renotify:false,
+   data:{url:"/messages.html?conversation="+encodeURIComponent(conversation.id),notificationType:"incoming-message",conversationId:conversation.id}
+  })).catch(error=>console.warn("Message notification unavailable",error));
  }else if(!document.hidden){
   playDirectoryTone("message",false);
  }
