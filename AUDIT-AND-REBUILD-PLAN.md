@@ -230,3 +230,11 @@ No live rule changes have been made. Before a corrected ruleset is published, ru
 - This is a client-side lifecycle race found by source inspection; it is not evidence that it has occurred in production.
 - Before release, retain the original creation promise and attach late-success cleanup: if the timeout has fired by the time the promise resolves, immediately transition that specific call document to `ended` (subject to the existing calls rules). Also test delayed network responses and ensure a timed-out call never rings later.
 - No code or production behavior was changed for this finding in this audit step.
+
+
+## Late call-creation cleanup implemented — 2026-12-11
+
+- Updated `messages.html` so the call-creation promise checks whether the 20-second timeout has already fired. If Firestore creates the call document after that timeout, the client immediately attempts to set that exact call document to `ended` and logs cleanup success/failure.
+- This addresses the previously documented late-resolution race at the client level. Cleanup still depends on the deployed calls rules allowing the authenticated caller to end their own call. A rules denial or lost connection can still prevent cleanup, so a server-side expiry mechanism would be the stronger long-term safeguard.
+- Commit: `f9ef9ee0b6727c41ad776c0c05c74e8a2ca994c9`.
+- Not yet browser-tested with simulated latency or verified against the live Firestore rules. No production deployment or Firebase rules change was made.
