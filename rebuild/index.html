@@ -398,7 +398,7 @@ document.getElementById("postPhotoPicker").addEventListener("change", async even
       const data = await compressImage(file, 720, 0.48);
       pendingPostPhotos.push(data);
     }
-    if (pendingPostPhotos.reduce((n, p) => n + p.length, 0) > 680000) {
+    if (pendingPostPhotos.reduce((n, p) => n + p.length, 0) > 550000) {
       pendingPostPhotos = [];
       throw new Error("These photos are too large together. Please choose fewer or smaller photos.");
     }
