@@ -7,5 +7,12 @@
   "display": "standalone",
   "background_color": "#f8f6fa",
   "theme_color": "#54218b",
-  "icons": []
+  "icons": [
+    {
+      "src": "./icons/gbd-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
