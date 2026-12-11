@@ -74,7 +74,7 @@ for (const file of htmlFiles) {
     }
   }
 
-  const tagPattern = /<(?:a|link|script|img|source|iframe|video|audio|form)\\b[^>]*>/gi;
+  const tagPattern = /<(?:a|link|script|img|source|iframe|video|audio|form)\b[^>]*>/gi;
   while ((match = tagPattern.exec(source))) {
     const tag = match[0];
     const tagName = (tag.match(/^<([a-z]+)/i) || [])[1]?.toLowerCase() || "";
