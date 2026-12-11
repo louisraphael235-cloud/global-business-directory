@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createMessengerRepository } from "./repository.mjs";
 
-function createFakeSdk() {
+function createFakeSdk({ failPreview = false } = {}) {
   const calls = [];
   const sdk = {
     collection: (...args) => ({ kind: "collection", args }),
@@ -20,7 +20,7 @@ function createFakeSdk() {
     },
     addDoc: async (ref, payload) => { calls.push(["addDoc", ref, payload]); return { id: "m-new" }; },
     getDoc: async ref => ({ id: "c1", exists: () => true, data: () => ({ customerId: "u1", ownerId: "u2", participants: ["u1", "u2"] }) }),
-    updateDoc: async (ref, patch) => { calls.push(["updateDoc", ref, patch]); },
+    updateDoc: async (ref, patch) => { calls.push(["updateDoc", ref, patch]); if (failPreview && Object.hasOwn(patch, "lastMessage")) throw new Error("permission denied"); },
     serverTimestamp: () => ({ serverTimestamp: true }),
     arrayUnion: value => ({ arrayUnion: value }),
     arrayRemove: value => ({ arrayRemove: value }),
@@ -136,4 +136,17 @@ test("supports participant-scoped pin and archive preferences", async () => {
   await repo.changeParticipantFlag("c1", "u1", "archivedBy", false);
   assert.deepEqual(calls[0][2], { pinnedBy: { arrayUnion: "u1" } });
   assert.deepEqual(calls[1][2], { archivedBy: { arrayRemove: "u1" } });
+});
+
+test("does not ask the sender to retry a message when the inbox preview write fails", async () => {
+  const { sdk, calls } = createFakeSdk({ failPreview: true });
+  const repo = createMessengerRepository({ db: "db", sdk });
+  const sent = await repo.sendMessage("c1", { uid: "u1", displayName: "Member" }, {
+    text: "Hello",
+    conversation: { participants: ["u1", "u2"] }
+  });
+  assert.equal(sent.id, "m-new");
+  assert.equal(sent.previewUpdated, false);
+  assert.match(sent.warning, /Message sent, but the conversation preview did not update/);
+  assert.equal(calls.filter(call => call[0] === "addDoc").length, 1);
 });
