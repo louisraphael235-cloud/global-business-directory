@@ -88,10 +88,19 @@ self.addEventListener("notificationclick", event => {
       includeUncontrolled: true
     });
 
+    // Reuse an already-open GBD tab even when it is on another same-origin
+    // page or has a different conversation query string.
     for (const client of windows) {
-      if (client.url === absoluteUrl && "focus" in client) {
-        return client.focus();
+      if (!client.url || new URL(client.url).origin !== self.location.origin) continue;
+      if ("navigate" in client) {
+        try {
+          await client.navigate(absoluteUrl);
+        } catch (error) {
+          // A tab may close between matchAll() and navigation; try the next one.
+          continue;
+        }
       }
+      if ("focus" in client) return client.focus();
     }
 
     if (self.clients.openWindow) return self.clients.openWindow(absoluteUrl);
