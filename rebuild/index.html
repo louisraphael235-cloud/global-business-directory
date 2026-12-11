@@ -50,10 +50,10 @@
     <div class="auth-brand"><div class="mark">GBD</div><div><strong>Global Business Directory</strong><small>Find What Matters. Connect Without Borders.</small></div></div>
     <h1 id="authTitle">Welcome to GBD</h1>
     <p class="auth-intro" id="authIntro">Sign in to connect with the global business community.</p>
-    <form id="signInForm">
+    <form id="signInForm" novalidate>
       <label class="auth-field"><span>Email address</span><input id="signInEmail" type="email" autocomplete="off" required></label>
       <label class="auth-field"><span>Password</span><div class="password-wrap"><input id="signInPassword" type="password" autocomplete="off" required minlength="6"><button class="password-toggle" type="button" data-password-toggle="signInPassword" aria-label="Show password" aria-pressed="false">◎</button></div></label>
-      <button class="primary auth-submit" type="submit">Sign in</button>
+      <button class="primary auth-submit" id="signInButton" type="button">Sign in</button>
     </form>
     <form id="signUpForm" hidden>
       <label class="auth-field"><span>Full name</span><input id="fullName" autocomplete="name" required maxlength="80"></label>
@@ -195,17 +195,22 @@ function showSignUp() {
 }
 document.getElementById("showSignUp").addEventListener("click", showSignUp);
 document.getElementById("showSignIn").addEventListener("click", showSignIn);
-// Password visibility controls use delegated clicks for reliable mobile tapping.
-document.addEventListener("click", (event) => {
-  const toggle = event.target.closest("[data-password-toggle]");
-  if (!toggle) return;
+// Attach password controls directly to each button for dependable mobile taps.
+document.querySelectorAll("[data-password-toggle]").forEach((toggle) => {
   const input = document.getElementById(toggle.dataset.passwordToggle);
   if (!input) return;
-  const reveal = input.type === "password";
-  input.type = reveal ? "text" : "password";
-  toggle.textContent = reveal ? "◉" : "◎";
-  toggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
-  toggle.setAttribute("aria-pressed", String(reveal));
+  const changeVisibility = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const reveal = input.type === "password";
+    input.type = reveal ? "text" : "password";
+    toggle.textContent = reveal ? "🙈" : "👁";
+    toggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+    toggle.setAttribute("aria-pressed", String(reveal));
+    input.focus({ preventScroll: true });
+  };
+  toggle.addEventListener("pointerdown", (event) => event.preventDefault());
+  toggle.addEventListener("click", changeVisibility);
 });
 
 function safeUsername(value) {
@@ -321,15 +326,36 @@ function showAuth() {
   showSignIn();
 }
 
-signInForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const button = signInForm.querySelector("button[type=submit]");
-  button.disabled = true; setAuthMessage("Signing in…");
+async function handleEmailSignIn(event) {
+  if (event) event.preventDefault();
+  const emailInput = document.getElementById("signInEmail");
+  const passwordInput = document.getElementById("signInPassword");
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
+  const button = document.getElementById("signInButton");
+  if (!email || !password) {
+    setAuthMessage("Enter both your email address and password.", true);
+    return;
+  }
+  button.disabled = true;
+  setAuthMessage("Signing in…");
   try {
-    await signInWithEmailAndPassword(auth, document.getElementById("signInEmail").value.trim(), document.getElementById("signInPassword").value);
-  } catch (error) { setAuthMessage(error.message || "Sign-in failed. Please check your details.", true); }
-  finally { button.disabled = false; }
-});
+    await signInWithEmailAndPassword(auth, email, password);
+  } catch (error) {
+    const messages = {
+      "auth/invalid-credential": "The email or password is incorrect. Please check and try again.",
+      "auth/invalid-email": "Enter a valid email address.",
+      "auth/user-disabled": "This account has been disabled.",
+      "auth/too-many-requests": "Too many attempts. Please wait a little and try again.",
+      "auth/network-request-failed": "Network connection failed. Check your internet and try again."
+    };
+    setAuthMessage(messages[error.code] || error.message || "Sign-in failed. Your details are still here; please try again.", true);
+  } finally {
+    button.disabled = false;
+  }
+}
+document.getElementById("signInButton").addEventListener("click", handleEmailSignIn);
+signInForm.addEventListener("submit", handleEmailSignIn);
 signUpForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const fullName = document.getElementById("fullName").value.trim();
