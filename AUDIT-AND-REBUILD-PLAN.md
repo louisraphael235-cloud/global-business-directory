@@ -246,3 +246,11 @@ No live rule changes have been made. Before a corrected ruleset is published, ru
 - The current strict message-create rule still rejects the call-event-only fields, so this is not currently a working production path. Do not loosen the normal message allowlist to address it.
 - Once the complete deployed rules are available, implement the call-event write as a single validated batch/transaction where practical, and ensure the rule policy authorizes both writes atomically. The event must be validated against the referenced call document and authenticated audience; test both caller and callee copies, duplicate delivery, and partial-network failure in the emulator.
 - This is a source-level reliability finding, not a claim that partial call events have occurred in production. No live rules, production files, or deployment settings were changed.
+
+
+## Service-worker stale-code cache finding and mitigation — 2026-12-11
+
+- The service worker previously used cache-first handling for every same-origin non-navigation GET request. This included JavaScript and CSS, so an installed phone could continue running an old cached application script or stylesheet after a deployment, until the cache name was manually changed or the cache was otherwise cleared. This can make a correctly deployed fix appear not to have reached the user's phone.
+- Updated `service-worker.js` on the working branch: script and stylesheet requests now use network-first behavior, refresh the cache after a successful network response, and fall back to a cached copy only when offline. Other static assets retain cache-first behavior. HTML navigation remains network-only with the existing offline fallback, so private HTML is not cached.
+- Commits: `a4965578cd138fbc18e06cd0a5c33162d71cd087` (initial change), followed by `b9b9ac79bc05b781ce1776f084aaadfd68ab401a` (corrected extension matcher).
+- Still requires browser/service-worker testing on Android: verify online deployment refresh, offline fallback, and activation/update behavior. No production deployment was made.
