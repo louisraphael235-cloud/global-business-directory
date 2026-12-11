@@ -23,18 +23,24 @@ let checkedScripts = 0;
 let checkedLinks = 0;
 
 function attribute(tag, name) {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = tag.match(new RegExp("\\b" + escaped + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i"));
+  const pattern = new RegExp("\\b" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i");
+  const match = tag.match(pattern);
   return match ? (match[1] ?? match[2] ?? match[3] ?? "") : "";
 }
 function isExternal(value) {
   return /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(value) ||
-    value.startsWith("${") || value.includes("{{") || value.includes("<%");
+    value.startsWith("\${") || value.includes("{{") || value.includes("<%");
 }
 function checkLocalReference(value, sourceFile) {
   const raw = value.trim();
   if (!raw || isExternal(raw)) return;
-  const clean = decodeURIComponent(raw.split(/[?#]/, 1)[0]);
+  let clean;
+  try {
+    clean = decodeURIComponent(raw.split(/[?#]/, 1)[0]);
+  } catch {
+    failures.push(path.relative(root, sourceFile) + ": malformed local URL " + raw);
+    return;
+  }
   if (!clean) return;
   let target = clean.startsWith("/") ? path.join(root, clean.slice(1)) : path.resolve(path.dirname(sourceFile), clean);
   if (clean.endsWith("/")) target = path.join(target, "index.html");
@@ -48,13 +54,13 @@ function checkLocalReference(value, sourceFile) {
 for (const file of htmlFiles) {
   const source = fs.readFileSync(file, "utf8");
   const relative = path.relative(root, file);
-  const scriptPattern = /<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi;
+  const scriptPattern = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
   let match;
   let scriptNumber = 0;
   while ((match = scriptPattern.exec(source))) {
     const tag = match[1] || "";
     const body = match[2] || "";
-    if (!body.trim() || /\\bsrc\\s*=/i.test(tag)) continue;
+    if (!body.trim() || /\bsrc\s*=/i.test(tag)) continue;
     const type = (attribute(tag, "type") || "text/javascript").toLowerCase();
     if (!["module", "text/javascript", "application/javascript"].includes(type)) continue;
     scriptNumber++;
@@ -68,7 +74,7 @@ for (const file of htmlFiles) {
     }
   }
 
-  const refPattern = /\\b(?:href|src)\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/gi;
+  const refPattern = /\b(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
   while ((match = refPattern.exec(source))) {
     checkLocalReference(match[1] ?? match[2] ?? match[3] ?? "", file);
   }
@@ -93,7 +99,7 @@ console.log("Inline JavaScript blocks syntax-checked: " + checkedScripts);
 console.log("Local links/assets checked: " + checkedLinks);
 for (const warning of warnings) console.warn("WARNING: " + warning);
 if (failures.length) {
-  console.error("\\nFound " + failures.length + " problem(s):");
+  console.error("\nFound " + failures.length + " problem(s):");
   for (const failure of failures) console.error("- " + failure);
   process.exitCode = 1;
 } else {
