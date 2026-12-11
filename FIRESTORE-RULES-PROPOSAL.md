@@ -1,87 +1,78 @@
 # Firestore rules correction proposal (review only)
 
-**Status:** proposal only — not deployable as a replacement ruleset.  
-**Target:** the live Firestore rules supplied by the project owner and reviewed on 2026-12-11.  
-**Production impact:** none. This file is not wired into `firebase.json`, and no Firebase rules were published.
+**Status:** exact deployed rules text supplied by the project owner; this document records the proposed narrow changes.  
+**Production impact:** none. No Firebase rules have been published.  
+**Deployment boundary:** keep the rules file out of Firebase deployment configuration until emulator tests and owner approval are complete.
 
-## Why this is a proposal, not a complete replacement
+## Source received
 
-The deployed rules were pasted into the chat, but the repository does not contain their source. The audit notes preserve the findings, not the complete original rules text. Reconstructing the entire ruleset from summaries would risk dropping protections for accounts, businesses, reports, calls, and admin collections. Therefore this document specifies the minimal changes and the required validation; it must be applied to the exact exported live rules file, preserving every unrelated match block.
+The complete Firestore rules text was supplied in chat. It includes account controls, businesses, users, public profiles, usernames, reviews, favorites, support reports, posts, follows, conversations, messages, reports, calls/signaling, directory categories, announcements, admin activity, and a default deny. Preserve all of those match blocks and existing restrictions when preparing the complete corrected file. Do not reconstruct or replace unrelated policies.
 
-## 1. Mark-unread permission
+## Finding 1 — mark-unread is denied
 
-In the existing `validUnreadCountsChange()` helper, preserve the current recipient-increment branch and the current-user clear-to-zero branch. Add a narrowly scoped current-user mark-unread branch:
+The current `validUnreadCountsChange()` accepts:
+- an increment of exactly one for the other participant; or
+- a change to the signed-in user's own unread count where the new value is zero.
+
+It does not allow the current participant to mark their own count from zero to one.
+
+Add this as a third OR branch inside the existing helper, preserving both current branches and all surrounding participant/map/key checks:
 
 ```firestore
-// The signed-in participant may mark their own conversation unread once.
-// Do not allow arbitrary positive counts or changes to another participant.
-request.resource.data.get('unreadCounts', {}).diff(
-  resource.data.get('unreadCounts', {})
-).affectedKeys().hasOnly([request.auth.uid])
-&& resource.data.get('unreadCounts', {}).get(request.auth.uid, 0) == 0
-&& request.resource.data.get('unreadCounts', {}).get(request.auth.uid, 0) == 1
+|| (
+  request.resource.data.get('unreadCounts', {}).diff(
+    resource.data.get('unreadCounts', {})
+  ).affectedKeys().hasOnly([request.auth.uid])
+  && resource.data.get('unreadCounts', {}).get(request.auth.uid, 0) == 0
+  && request.resource.data.get('unreadCounts', {}).get(request.auth.uid, 0) == 1
+)
 ```
 
-This branch should be OR-ed with the existing valid alternatives, not substituted for them. Keep the existing participant and active-account checks around the helper. The exact helper should be reviewed in context before insertion to avoid weakening its current map/key validation.
+This permits only the signed-in participant's own 0-to-1 transition. It does not permit arbitrary positive values or changes to the other participant's count. The existing clear-to-zero branch remains unchanged.
 
-## 2. Missed-call history event: align writer and policy
+## Finding 2 — missed-call history is denied by the normal message allowlist
 
-The current `recordMissedCallInDM()` writer stores a call event in the conversation's `messages` subcollection. Its fields are `callEvent`, `callAudienceUid`, `callDirection`, `callPeerName`, `callType`, `callStatus`, and `callId`. The working branch now sets `senderId` and `callAudienceUid` to the authenticated participant for each participant's own event copy, and truncates `senderName` to 100 characters. The original sender-identity defect is corrected in the review branch; it still requires the dedicated event rule described below.
+The review-branch writer creates the following exact event shape in a batch with the conversation preview update:
 
-### Client correction already implemented on the review branch
+- Required ordinary fields: `senderId`, `senderName`, `text`, `createdAt`
+- Event fields: `callEvent`, `callAudienceUid`, `callDirection`, `callPeerName`, `callType`, `callStatus`, `callId`
 
-For each participant's own event copy, the writer now uses the authenticated participant as the sender:
+The ordinary message rule's `hasOnly(...)` correctly rejects these extra fields. Do **not** weaken that allowlist. Add a separate event alternative to `allow create` for messages.
 
-- `senderId: me.uid`
-- `senderName: (me.displayName || me.email || "Member").slice(0, 100)`
-- `callAudienceUid: me.uid`
-- `callDirection`: `caller` or `callee` according to the signed-in participant
-- `callStatus: "missed"`
+### Dedicated event validation requirements
 
-Do not loosen the ordinary message branch. The event branch must be a separate, strict alternative in the message-create rule.
+The new alternative should:
 
-### Required dedicated rule checks
+1. Require `isConversationMember()` and an existing parent conversation with exactly two participants.
+2. Require the event document's keys to be exactly the 11 fields listed above.
+3. Require `senderId == request.auth.uid` and `callAudienceUid == request.auth.uid`.
+4. Require `callEvent == true`, `callStatus == 'missed'`, direction in `['caller','callee']`, and type in `['voice','video']`.
+5. Validate sender name and peer name as strings of at most 100 characters, text as a non-empty string of at most 2,000 characters, call ID as a non-empty string, and `createdAt == request.time`.
+6. Require the referenced `calls/{callId}` document to exist.
+7. Require the call's `conversationId` to equal the parent conversation ID; caller and callee IDs to be the two parent participants; and the call's two-element participants list to contain both parent participants.
+8. For `caller` direction, require the authenticated audience to equal `callerId` and `callPeerName == calleeName`. For `callee` direction, require the authenticated audience to equal `calleeId` and `callPeerName == callerName`.
+9. Require the referenced call to be `status == 'ended'` and have no `acceptedAt` field. This rejects events for ringing calls and calls that were accepted and later ended.
 
-The event alternative must require all of the following before allowing creation:
+The rules should use the referenced call document's actual fields for peer-name matching. Keep the existing normal-message create validation intact as a separate OR alternative.
 
-1. Authenticated, active user is a participant in the parent conversation.
-2. The event's `senderId` and `callAudienceUid` both equal `request.auth.uid`.
-3. `callEvent == true`; `callStatus == "missed"`; `callDirection` is exactly `caller` or `callee`; `callType` is exactly `voice` or `video`.
-4. The document contains only the ordinary event fields actually written by the client; require the event-specific fields and validate string lengths/types.
-5. The referenced `calls/{callId}` document exists.
-6. The referenced call's `conversationId` equals the parent conversation ID; its `callerId` and `calleeId` are exactly the two conversation participants; its `participants` list contains exactly those two UIDs.
-7. The audience is the call's caller when direction is `caller`, or the call's callee when direction is `callee`; `callPeerName` must be the other participant's name from the call document.
-8. The call is in the terminal missed state (currently `status == "ended"`) and has no `acceptedAt` field. Do not permit a call event while ringing or after an accepted call.
-9. The event's `createdAt` is a server timestamp under the same timestamp policy as normal messages.
+### Important residual behavior to resolve before release
 
-Use the existing calls rules and actual deployed call schema to express these checks with Firestore Rules document lookups. In particular, confirm the deployed call-update rule cannot let a participant fabricate or revert a call into the missed state after acceptance. If that cannot be guaranteed, use a server-created call-event record instead of trusting a client-created message event.
+The supplied calls update rule permits either participant to change a ringing call to `ended`. The current client listener interprets any ended call without `acceptedAt` as missed for both participants. Consequently, a participant who cancels a ringing call quickly may cause the other participant's client to record a missed-call event even if it was not genuinely unanswered. The event rule above validates identity, conversation, call type, and terminal state, but cannot prove the call rang long enough or distinguish cancellation from timeout. Do not claim this distinction is solved. A follow-up should make call outcomes explicit (for example, a distinct missed state written only after a defined ringing timeout) and update both client logic and rules together.
 
-**Important:** the client normalizes `senderName` from the authenticated user's profile and truncates it to 100 characters. It derives `callPeerName` from the counterpart's call document fields. The rule should compare the peer name against the counterpart field in the referenced call document, not trust arbitrary client input.
+## Atomicity and batch compatibility
 
-## 3. Keep the normal message contract strict
+The current review-branch `recordMissedCallInDM()` writes the event message and conversation preview/timestamp in one Firestore write batch. The event rule must authorize the message create, and the existing conversation update rule must authorize the preview update. Both operations then succeed or fail together. The event rule must not broaden conversation update permissions.
 
-Do not add the call-event fields to the ordinary message `hasOnly(...)` allowlist. Keep normal message creation subject to the existing sender, sender-name length, text/media, conversation-membership, and active-account validations. Implement the call event as a separately validated OR branch.
+## Required emulator test matrix
 
-## 4. Existing client-side sender-name fix
-
-The working branch truncates ordinary, forwarded, and missed-call event sender names to 100 characters, matching the reviewed rule's maximum. This change is on `overhaul/messaging-and-site-audit`, not production.
-
-## 5. Required verification before any release
-
-- Compile the exact merged rules with the Firebase Rules compiler/emulator.
-- Add emulator tests proving a participant can mark their own unread count from 0 to 1, clear it to 0, and cannot set another user's count or arbitrary positive values.
-- Prove the other participant's normal unread increment still works.
-- Prove normal text/media messages still work and extra arbitrary fields are rejected.
-- Prove both caller and callee can create only their own missed-call event for an ended, never-accepted call.
-- Prove an event is denied for a ringing call, accepted call, unrelated call ID, different conversation, nonparticipant audience, spoofed sender, or altered peer identity.
-- Re-test member-to-member and member-to-business conversations, receipts, edits, deletes, forwarding, saved messages, and call signaling with two real accounts.
+- Own unread count: 0→1 allowed; 1→0 allowed; 0→2 denied; changing the other participant's count denied.
+- Other participant unread increment by exactly one remains allowed; jumps by more than one denied.
+- Normal text, image, audio, and forwarded message payloads still pass their existing contract; arbitrary extra fields remain denied.
+- Caller and callee can each create only their own event copy for an ended, never-accepted call.
+- Deny event for ringing call, accepted-then-ended call, unknown call ID, different conversation, mismatched participant list, spoofed sender, wrong audience, wrong direction, altered peer name, invalid type/status, oversized strings, and extra fields.
+- Verify the event and conversation preview batch is atomic when either write is denied.
+- Re-run conversation creation, receipts, savedBy, edits, delete-for-everyone, forwarding, typing, archive, mute, pin, wallpaper, call status transitions, and signaling tests to catch regressions.
 
 ## Release boundary
 
-No live Firebase rules have been changed. No rules file has been added to Firebase deployment configuration. Do not publish until the complete exported live rules are merged with these narrowly scoped changes, reviewed, emulator-tested, and explicitly approved by the project owner.
-
-## 6. Missed-call event and preview atomicity
-
-- The review branch now writes the participant's missed-call event message and the conversation preview/timestamp in one Firestore batch. This prevents a successful event write followed by a failed preview update from leaving the conversation history and inbox preview out of sync.
-- The batch does not bypass Firestore authorization: both writes must be permitted by the deployed rules. Until the dedicated missed-call event rule is integrated and tested against the exact exported live rules, the operation may still be rejected.
-- This is a review-branch code change only; no live rules or production deployment changed.
+The complete rules text has been received, but no corrected full rules file has yet been published or wired into Firebase deployment configuration. The next implementation step is to create the complete corrected rules file and emulator tests on the isolated review branch, compile and run those tests, review the diff, and request explicit approval before any live Firebase rules publication.
