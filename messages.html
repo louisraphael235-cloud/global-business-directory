@@ -1457,8 +1457,10 @@ async function recordMissedCallInDM(data,id,kind,role){
   if(existing.exists())return;
   const peerName=role==="caller"?(data.calleeName||"the recipient"):(data.callerName||"the caller");
   const text=role==="caller"?"You called "+peerName+" — no answer":"Missed "+kind+" call from "+peerName;
-  await setDoc(messageRef,{senderId:me.uid,senderName:(me.displayName||me.email||"Member").slice(0,100),text,callEvent:true,callAudienceUid:me.uid,callDirection:role,callPeerName:peerName,callType:kind,callStatus:"missed",callId:id,createdAt:serverTimestamp()});
-  await updateDoc(doc(db,"conversations",conversationId),{lastMessage:"📞 "+text,lastMessageAt:serverTimestamp()});
+  const batch=writeBatch(db);
+  batch.set(messageRef,{senderId:me.uid,senderName:(me.displayName||me.email||"Member").slice(0,100),text,callEvent:true,callAudienceUid:me.uid,callDirection:role,callPeerName:peerName,callType:kind,callStatus:"missed",callId:id,createdAt:serverTimestamp()});
+  batch.update(doc(db,"conversations",conversationId),{lastMessage:"📞 "+text,lastMessageAt:serverTimestamp()});
+  await batch.commit();
  }catch(error){console.warn("Missed call could not be added to conversation history:",error)}
 }
 function showMissedCallAlert(data,id){
