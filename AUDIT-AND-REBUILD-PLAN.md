@@ -238,3 +238,11 @@ No live rule changes have been made. Before a corrected ruleset is published, ru
 - This addresses the previously documented late-resolution race at the client level. Cleanup still depends on the deployed calls rules allowing the authenticated caller to end their own call. A rules denial or lost connection can still prevent cleanup, so a server-side expiry mechanism would be the stronger long-term safeguard.
 - Commit: `f9ef9ee0b6727c41ad776c0c05c74e8a2ca994c9`.
 - Not yet browser-tested with simulated latency or verified against the live Firestore rules. No production deployment or Firebase rules change was made.
+
+
+## Missed-call history consistency finding — 2026-12-11
+
+- Follow-up inspection confirms `recordMissedCallInDM()` currently performs the call-event message `setDoc()` and conversation preview `updateDoc()` as two independent writes. If the first succeeds and the second fails (for example, because the conversation update is denied or the network drops), the message history and inbox preview can diverge.
+- The current strict message-create rule still rejects the call-event-only fields, so this is not currently a working production path. Do not loosen the normal message allowlist to address it.
+- Once the complete deployed rules are available, implement the call-event write as a single validated batch/transaction where practical, and ensure the rule policy authorizes both writes atomically. The event must be validated against the referenced call document and authenticated audience; test both caller and callee copies, duplicate delivery, and partial-network failure in the emulator.
+- This is a source-level reliability finding, not a claim that partial call events have occurred in production. No live rules, production files, or deployment settings were changed.
