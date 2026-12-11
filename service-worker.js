@@ -120,6 +120,30 @@ self.addEventListener("fetch", event => {
     return;
   }
 
+  const isCodeAsset = request.destination === "script" ||
+    request.destination === "style" ||
+    /\\.(?:m?js|css)(?:\\?|$)/i.test(url.pathname);
+
+  if (isCodeAsset) {
+    // Prefer the newest deployed application code; use a cached copy only offline.
+    event.respondWith(
+      fetch(request).then(response => {
+        if (response.ok && response.type === "basic") {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+        }
+        return response;
+      }).catch(async () => {
+        const cached = await caches.match(request);
+        return cached || new Response("This application file is unavailable offline.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+        });
+      })
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(request).then(cached => cached || fetch(request).then(response => {
       if (response.ok && response.type === "basic") {
