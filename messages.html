@@ -1120,15 +1120,30 @@ async function startLiveCall(type){
    throw new Error("The conversation's Firestore participants do not include both call members. Reopen the correct conversation; no call was created.");
   }
   setCallState("Contacting Firebase call service…");
+  let callCreateTimedOut=false;
   const createCallPromise=addDoc(collection(db,"calls"),{
    conversationId:activeId,callerId:me.uid,calleeId:peer,
    callerName:me.displayName||me.email||"Member",calleeName:nameFor(activeData)||"Member",
    participants:[me.uid,peer],callType:type,status:"ringing",
    createdAt:serverTimestamp()
   });
+  const guardedCallCreatePromise=createCallPromise.then(async ref=>{
+   if(callCreateTimedOut){
+    try{
+     await updateDoc(doc(db,"calls",ref.id),{status:"ended",updatedAt:serverTimestamp()});
+     console.warn("A call document created after the 20-second timeout was immediately closed.",ref.id);
+    }catch(cleanupError){
+     console.error("A late-created call could not be closed; check the calls rules.",ref.id,cleanupError);
+    }
+   }
+   return ref;
+  });
   const ref=await Promise.race([
-   createCallPromise,
-   new Promise((_,reject)=>{callCreateTimeout=setTimeout(()=>reject(new Error("The conversation check passed, but Firestore did not confirm creating the call document within 20 seconds. Check the calls rule or Firebase connection.")),20000)})
+   guardedCallCreatePromise,
+   new Promise((_,reject)=>{callCreateTimeout=setTimeout(()=>{
+    callCreateTimedOut=true;
+    reject(new Error("The conversation check passed, but Firestore did not confirm creating the call document within 20 seconds. Check the calls rule or Firebase connection."));
+   },20000)})
   ]);
   if(callCreateTimeout)clearTimeout(callCreateTimeout);
   activeCallId=ref.id;
