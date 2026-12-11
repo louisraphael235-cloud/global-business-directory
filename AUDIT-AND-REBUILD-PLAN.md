@@ -79,3 +79,36 @@ Production branch: main (must remain unchanged during this work)
 ## Current verification limits
 - GitHub source is accessible; the live Firebase Console Firestore rules and live account sessions are not accessible from this repository inspection.
 - No claim is made that the live messaging system has been fixed or tested yet.
+
+
+## Expanded site data map (source inspection)
+
+The following collection references were found in the sampled application pages. This is an inventory, not a complete rules specification; each operation still needs field-level review.
+
+| Area | Firestore collections referenced |
+|---|---|
+| Account/profile | `users`, `publicProfiles`, `usernames` |
+| Member profile | `publicProfiles`, `businesses`, `usernames`, `users` |
+| Home/feed | `publicProfiles`, `businesses`, `posts`, `communityReports`, `users` |
+| Business details | `reviews`, `businesses`, `follows`, `posts` |
+| Business directory | `businesses`, `follows`, `reviews`, `posts` |
+| Member discovery/connections | `publicProfiles`, `follows`, `posts` |
+| Community | `publicProfiles`, `communityPosts`, `communityReports`, `users` |
+| Notifications | `publicProfiles`, `follows`, `conversations`, `posts`, `businesses` |
+| Settings/support | `users`, `publicProfiles`, `supportReports` |
+| Admin members | `publicProfiles`, `users`, `accountControls`, `businesses` |
+| Admin community | `adminActivity`, `communityPosts`, `communityReports` |
+| Admin review | `adminActivity`, `businesses`, `reviews`, `supportReports`, `accountControls` |
+| Admin settings/activity | `adminActivity`, `directoryCategories`, `siteAnnouncements` |
+| Contact/support | `supportReports` |
+| Calls/session guard | `calls`, `accountControls` |
+| Presence | Realtime Database: `presence`, `presenceSettings` |
+
+## Site-wide risks to include in the audit
+
+- The Firebase Hosting workflow deploys the live site when `main` receives a push. Work must stay on the isolated branch until reviewed.
+- The project is a static multi-page application with inline Firebase modules rather than a visible shared application/service layer. This increases the chance of inconsistent validation and duplicated logic across pages.
+- The messaging page has extensive feature coverage; its issue is not simply a missing chat UI. The send, metadata, receipt, and authorization paths must be tested as a connected system.
+- Admin pages write to privileged collections (including account controls, verification/review records, and audit activity). Their authorization must be enforced by trusted security rules, not only by hiding admin links in the browser.
+- Profile and public-profile data are written by more than one page. Profile synchronization needs a single documented schema so the inbox can resolve identity consistently.
+- A separate messaging demo page explicitly labels itself preview-only. It must not be mistaken for the live Firebase-backed messaging implementation.
