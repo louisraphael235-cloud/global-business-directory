@@ -26,7 +26,7 @@ This branch should be OR-ed with the existing valid alternatives, not substitute
 
 ## 2. Missed-call history event: align writer and policy
 
-The current `recordMissedCallInDM()` writer stores a call event in the conversation's `messages` subcollection. Its fields are `callEvent`, `callAudienceUid`, `callDirection`, `callPeerName`, `callType`, `callStatus`, and `callId`. The current writer incorrectly uses the original caller as `senderId` for both participants, so the callee's own event fails the sender-is-authenticated-user condition.
+The current `recordMissedCallInDM()` writer stores a call event in the conversation's `messages` subcollection. Its fields are `callEvent`, `callAudienceUid`, `callDirection`, `callPeerName`, `callType`, `callStatus`, and `callId`. The working branch now sets `senderId` and `callAudienceUid` to the authenticated participant for each participant's own event copy, and truncates `senderName` to 100 characters. The original sender-identity defect is corrected in the review branch; it still requires the dedicated event rule described below.
 
 ### Required client correction
 
@@ -56,7 +56,7 @@ The event alternative must require all of the following before allowing creation
 
 Use the existing calls rules and actual deployed call schema to express these checks with Firestore Rules document lookups. In particular, confirm the deployed call-update rule cannot let a participant fabricate or revert a call into the missed state after acceptance. If that cannot be guaranteed, use a server-created call-event record instead of trusting a client-created message event.
 
-**Important:** the current code writes `callPeerName` from `callerName`/`calleeName` and does not write a call-event `senderName` for the authenticated participant consistently. Normalize the peer name and sender name separately. The rule should compare the peer name against the counterpart field in the referenced call document, not trust arbitrary client input.
+**Important:** the client normalizes `senderName` from the authenticated user's profile and truncates it to 100 characters. It derives `callPeerName` from the counterpart's call document fields. The rule should compare the peer name against the counterpart field in the referenced call document, not trust arbitrary client input.
 
 ## 3. Keep the normal message contract strict
 
@@ -79,3 +79,9 @@ The working branch already truncates ordinary and forwarded message sender names
 ## Release boundary
 
 No live Firebase rules have been changed. No rules file has been added to Firebase deployment configuration. Do not publish until the complete exported live rules are merged with these narrowly scoped changes, reviewed, emulator-tested, and explicitly approved by the project owner.
+
+## 6. Missed-call event and preview atomicity
+
+- The review branch now writes the participant's missed-call event message and the conversation preview/timestamp in one Firestore batch. This prevents a successful event write followed by a failed preview update from leaving the conversation history and inbox preview out of sync.
+- The batch does not bypass Firestore authorization: both writes must be permitted by the deployed rules. Until the dedicated missed-call event rule is integrated and tested against the exact exported live rules, the operation may still be rejected.
+- This is a review-branch code change only; no live rules or production deployment changed.
