@@ -25,8 +25,7 @@ Production branch: main (must remain unchanged during this work)
 - Message history query uses `conversations/{conversationId}/messages`.
 - Member conversation IDs are deterministic from the sorted pair of participant UIDs.
 - Business conversation IDs are currently formed from business ID plus customer UID.
-- Text send currently writes a message document and then separately updates conversation preview/time/unread count.
-- Media send currently uploads to Cloudinary, writes the message, then separately updates conversation preview/time/unread count.
+- Text and media sends now use `persistOutgoingMessage()` to batch the message document with conversation preview/time and recipient unread-count updates. Media upload to Cloudinary remains a separate external step before the Firestore batch.
 - Message receipt updates (delivered/read), typing, archive, mute, pin, saved messages, edits, deletion, forwarding, and call records write directly to Firestore.
 - The UI itself displays a Firestore permissions warning when the inbox listener fails.
 
@@ -42,8 +41,8 @@ Production branch: main (must remain unchanged during this work)
 ## Messaging risks to resolve before release
 
 1. **Firestore rules are not in this repository.** The actual deployed rules must be inspected and reviewed. A safe replacement must authorize conversation reads and writes only for participants, validate message sender identity, and protect unrelated user/business documents. Do not deploy broad allow-all rules.
-2. **Multi-write send path can partially succeed.** A message may be saved while the conversation preview or unread count update fails. Text send currently reports failure in this case even though the message document may already exist. Media send logs the metadata failure but still treats the upload/message as sent. Replace paired writes with an atomic batch/transaction where rules and schema permit, or use a trusted backend for server-owned counters.
-3. **Conversation creation uses read-then-set.** Concurrent first contact can race. Use create-if-absent semantics/transaction and preserve an existing conversation document.
+2. **Paired message/metadata writes — corrected on the review branch.** Ordinary text/media sends and forwarded messages now batch the message document with conversation preview and unread-count updates. Missed-call history similarly batches the event with the preview. These batches are atomic at the Firestore write level but still require the deployed rules to authorize every write. Retry/idempotency and live two-account behavior remain to be tested.
+3. **Conversation creation race — corrected on the review branch.** Member/business conversation creation now uses a transaction with create-if-absent behavior, preserving an existing conversation. Live concurrency behavior still needs a two-account/device test.
 4. **Business and member conversation identity differ.** Document the intended unique key and participant model; enforce the same participant authorization model for both.
 5. **Receipt writes occur from the message renderer.** Ensure they are idempotent, rate-conscious, and only update the current user's receipt state.
 6. **Message actions are numerous.** Every write path (edit, delete, forward, saved, archive, pin, mute, typing, wallpaper, receipts, call events) needs permission tests, not just the send button.
@@ -58,8 +57,8 @@ Production branch: main (must remain unchanged during this work)
 - Add automated tests for authorization: participant allowed; non-participant denied; sender spoofing denied; cross-conversation access denied.
 
 ### Phase B — messaging reliability
-- Centralize conversation ID construction and conversation creation.
-- Make text and media message persistence atomic with conversation metadata where possible.
+- Continue reviewing conversation ID consistency across all entry points; member/business creation now uses transaction-based create-if-absent semantics.
+- Text/media, forwarded-message, and missed-call event persistence now batch their related Firestore metadata writes; verify the exact rules authorize each batch.
 - Make send retries safe and avoid duplicate messages after network interruptions.
 - Improve error handling so the UI distinguishes "message saved, inbox metadata delayed" from "message not saved".
 - Test two-way member messaging and customer-to-business messaging, including sign-out/sign-in persistence.
