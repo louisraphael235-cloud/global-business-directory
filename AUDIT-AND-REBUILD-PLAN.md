@@ -282,3 +282,11 @@ No live rule changes have been made. Before a corrected ruleset is published, ru
 - Commits: `73521f1` (response validation) and `fb15960` (service-worker display path).
 - GitHub Site Checks passed for #109 and #111. These are repository checks only; they do not prove Worker delivery, Android background delivery, or closed-app delivery.
 - No production deployment or Worker change was made.
+
+## Forwarded message write consistency — 2026-12-11
+
+- Forwarding previously wrote the forwarded message document and updated the conversation preview/unread count as two separate Firestore operations.
+- A failure between those operations could leave a forwarded message in history while the inbox preview and unread count remained stale.
+- Changed forwarding to create the message reference and commit the message plus conversation update in one Firestore batch. The recipient unread increment and preview now commit atomically with the forwarded message.
+- This uses the same Firestore batch pattern as ordinary text/media sends. It remains subject to the deployed Firestore rules allowing the existing forwarded-message fields and conversation update.
+- No production deployment or live Firestore rules change was made.
