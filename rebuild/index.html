@@ -565,6 +565,20 @@ function renderCommunityPost(id, data, user) {
       }
       grid.append(cell);
     });
+    grid.addEventListener("click", event => {
+      const target = event.target.closest("[data-post-photo-index]");
+      if (!target || !grid.contains(target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openPostPhotoGallery(grid, target);
+    });
+    grid.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const target = event.target.closest("[data-post-photo-index]");
+      if (!target || !grid.contains(target)) return;
+      event.preventDefault();
+      openPostPhotoGallery(grid, target);
+    });
     article.append(grid);}
 
   const counts=document.createElement("div");counts.className="community-counts";
@@ -938,23 +952,17 @@ function openPhotoViewer(kind, imageUrl, gallery, startIndex=0) {
   }
   document.getElementById("photoViewer").hidden = false;
 }
-function openPostPhotoGallery(target) {
-  const grid=target.closest(".post-photo-grid");
-  if(!grid||!Array.isArray(grid._allPhotos)||!grid._allPhotos.length)return;
-  const index=Number(target.dataset.postPhotoIndex||0);
-  openPhotoViewer("post",grid._allPhotos[index],grid._allPhotos,index);
+// Handle gallery taps on each post grid itself, so the +N overlay
+// and every visible photo open the complete photo list reliably on mobile.
+function openPostPhotoGallery(grid, target) {
+  if(!grid || !Array.isArray(grid._allPhotos) || !grid._allPhotos.length) return;
+  const index = Math.max(0, Math.min(
+    Number(target.dataset.postPhotoIndex || 0),
+    grid._allPhotos.length - 1
+  ));
+  const photos = grid._allPhotos;
+  openPhotoViewer("post", photos[index], photos, index);
 }
-document.addEventListener("click", event => {
-  const target=event.target.closest?.(".post-photo-grid [data-post-photo-index]");
-  if(!target)return;
-  event.preventDefault();event.stopPropagation();openPostPhotoGallery(target);
-}, true);
-document.addEventListener("keydown", event => {
-  if(event.key!=="Enter"&&event.key!==" ")return;
-  const target=event.target.closest?.(".post-photo-grid [data-post-photo-index]");
-  if(!target)return;
-  event.preventDefault();openPostPhotoGallery(target);
-});
 function stepPhotoViewer(direction) {
   if(photoViewerKind!=="post")return;
   const next=photoViewerIndex+direction;
