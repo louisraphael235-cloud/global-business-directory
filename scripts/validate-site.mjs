@@ -29,7 +29,8 @@ function attribute(tag, name) {
 }
 function isExternal(value) {
   return /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(value) ||
-    value.startsWith("\${") || value.includes("{{") || value.includes("<%");
+    value.startsWith("\${") || value.includes("{{") || value.includes("<%") ||
+    /(?:[\'"`]\s*\+|\+\s*[\'"`])/.test(value);
 }
 function checkLocalReference(value, sourceFile) {
   const raw = value.trim();
