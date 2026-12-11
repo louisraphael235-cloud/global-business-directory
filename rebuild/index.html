@@ -13,6 +13,19 @@
     @media(max-width:900px){.layout{grid-template-columns:190px minmax(0,1fr)}.right{display:none}.top{padding:0 16px}.brand{min-width:0}.search{max-width:none}}
     @media(max-width:640px){body{padding-bottom:72px}.top{height:62px;padding:0 12px;gap:10px}.brand{gap:8px}.mark{width:37px;height:37px;border-radius:11px;font-size:16px}.brand strong{font-size:14px}.brand small{font-size:9px}.search{display:none}.top-actions{margin-left:auto}.top-actions .iconbtn:first-child{display:none}.layout{display:block;margin:14px auto;padding:0 12px}.side{display:none}.welcome{padding:19px}.welcome h1{font-size:21px}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid var(--line);z-index:20;justify-content:space-around;padding:8px 3px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px #2b143b0b}.mobile-nav button{border:0;background:transparent;color:#74697c;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:52px}.mobile-nav button.active{color:var(--purple);font-weight:800}.mobile-nav b{font-size:19px;line-height:20px}.directory-grid{grid-template-columns:1fr}.chatbox{grid-template-columns:112px 1fr;min-height:460px}.chatwindow{min-height:460px}.chattools{padding:8px;flex-direction:column}.chattools input{width:100%}.chatperson .chatlabel{font-size:10px}.chatlist{padding:6px}.chatperson{padding:10px 3px;font-size:10px;gap:5px}.chatperson .avatar{width:29px;height:29px;font-size:10px}.postphoto{height:160px}.stats{gap:6px}.stat{padding:10px 4px}.stat strong{font-size:18px}}
   
+
+    .photo-viewer{position:fixed;inset:0;z-index:100;background:#100b16f2;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;gap:14px}
+    .photo-viewer[hidden]{display:none!important}
+    .photo-viewer-image-wrap{width:100%;height:min(72vh,760px);display:flex;align-items:center;justify-content:center}
+    .photo-viewer-image{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
+    .photo-viewer-title{color:white;font-weight:750;text-align:center}
+    .photo-viewer-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;width:100%}
+    .photo-viewer-actions button{min-height:48px;min-width:112px;border:0;border-radius:12px;padding:10px 18px;font-weight:750}
+    .photo-viewer-edit{background:#f4c84b;color:#382047}
+    .photo-viewer-delete{background:#fff;color:#a12635}
+    .photo-viewer-close{background:#ffffff20;color:white;border:1px solid #ffffff55!important}
+    #profileAvatar,#profileCover{cursor:zoom-in}
+
     [hidden]{display:none!important}
     .auth-screen{min-height:100vh;background:linear-gradient(145deg,#3f176e,#6d3b9c 62%,#f1c84d);display:grid;place-items:center;padding:24px 14px}
     .auth-card{width:min(100%,460px);background:#fff;border-radius:22px;padding:26px;box-shadow:0 20px 65px #1b0b2e55}
@@ -115,6 +128,15 @@
 </div>
 <nav class="mobile-nav" aria-label="Mobile navigation"><button class="active" data-view="home"><b>⌂</b>Home</button><button data-view="discover"><b>✧</b>Discover</button><button data-view="directory"><b>▦</b>Directory</button><button data-view="messages"><b>✉</b>Messages</button><button data-view="profile"><b>◉</b>Profile</button></nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="photo-viewer" id="photoViewer" hidden role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <div class="photo-viewer-title" id="photoViewerTitle">Profile picture</div>
+  <div class="photo-viewer-image-wrap"><img class="photo-viewer-image" id="photoViewerImage" alt="Expanded profile photo"></div>
+  <div class="photo-viewer-actions">
+    <button class="photo-viewer-edit" id="photoViewerEdit" type="button">Edit photo</button>
+    <button class="photo-viewer-delete" id="photoViewerDelete" type="button">Delete photo</button>
+    <button class="photo-viewer-close" id="photoViewerClose" type="button">Close</button>
+  </div>
+</div>
 </div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
@@ -540,6 +562,73 @@ document.getElementById("shareProfile").addEventListener("click", async () => {
     else { await navigator.clipboard.writeText(url); toast("Profile link copied."); }
   } catch (error) { if (error?.name !== "AbortError") toast("Could not share the profile link."); }
 });
+
+let photoViewerKind = null;
+function openPhotoViewer(kind) {
+  const url = kind === "cover" ? (pendingCoverPhoto || savedCoverPhoto) : (pendingProfilePhoto || savedProfilePhoto);
+  if (!url) {
+    toast(kind === "cover" ? "No cover photo has been added yet." : "No profile picture has been added yet.");
+    return;
+  }
+  photoViewerKind = kind;
+  document.getElementById("photoViewerTitle").textContent = kind === "cover" ? "Cover photo" : "Profile picture";
+  document.getElementById("photoViewerImage").src = url;
+  document.getElementById("photoViewerImage").alt = kind === "cover" ? "Expanded cover photo" : "Expanded profile picture";
+  document.getElementById("photoViewer").hidden = false;
+}
+function closePhotoViewer() {
+  document.getElementById("photoViewer").hidden = true;
+  document.getElementById("photoViewerImage").removeAttribute("src");
+  photoViewerKind = null;
+}
+document.getElementById("profileAvatar").addEventListener("click", () => openPhotoViewer("profile"));
+document.getElementById("profileCover").addEventListener("click", event => {
+  if (event.target.closest("button")) return;
+  openPhotoViewer("cover");
+});
+document.getElementById("photoViewerClose").addEventListener("click", closePhotoViewer);
+document.getElementById("photoViewer").addEventListener("click", event => {
+  if (event.target.id === "photoViewer") closePhotoViewer();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !document.getElementById("photoViewer").hidden) closePhotoViewer();
+});
+document.getElementById("photoViewerEdit").addEventListener("click", () => {
+  const kind = photoViewerKind;
+  closePhotoViewer();
+  if (kind === "cover") document.getElementById("changeCoverPhoto").click();
+  else document.getElementById("addProfilePicture").click();
+});
+document.getElementById("photoViewerDelete").addEventListener("click", async () => {
+  const kind = photoViewerKind;
+  const label = kind === "cover" ? "cover photo" : "profile picture";
+  if (!kind || !confirm("Delete your " + label + "? This cannot be undone.")) return;
+  const user = auth.currentUser;
+  if (!user) { closePhotoViewer(); toast("Please sign in again."); return; }
+  const button = document.getElementById("photoViewerDelete");
+  button.disabled = true;
+  button.textContent = "Deleting…";
+  try {
+    const changes = kind === "cover" ? { coverPhotoURL: "", updatedAt: serverTimestamp() } : { photoURL: "", updatedAt: serverTimestamp() };
+    await updateDoc(doc(db, "users", user.uid), changes);
+    await updateDoc(doc(db, "publicProfiles", user.uid), changes);
+    if (kind === "cover") {
+      savedCoverPhoto = ""; pendingCoverPhoto = null; renderCoverPhoto("");
+    } else {
+      savedProfilePhoto = ""; pendingProfilePhoto = null;
+      renderAvatar(document.getElementById("profileAvatar"), document.getElementById("profileName").textContent, "");
+      renderAvatar(document.getElementById("accountAvatar"), document.getElementById("profileName").textContent, "");
+    }
+    closePhotoViewer();
+    toast("Your " + label + " has been deleted.");
+  } catch (error) {
+    toast("Could not delete photo: " + (error.message || "Please try again."));
+  } finally {
+    button.disabled = false;
+    button.textContent = "Delete photo";
+  }
+});
+
 document.getElementById('globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){showView('directory');toast('Search filtering will be connected to the live directory.')}});
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
