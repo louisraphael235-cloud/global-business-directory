@@ -35,6 +35,15 @@ The static audit found and corrected incomplete shared-theme initializers across
 - Bulk message deletion and the inbox's manual mark-unread action still require a rules-compatible implementation.
 - Web push can assist incoming-call routing, but a website cannot promise native-style incoming calls while fully closed on every Android/iOS browser.
 
+## Revenue readiness
+
+The current site is not yet configured to collect business revenue:
+- The business listing page says verification requests are not yet open for paid requests and no verification payment is required or collected.
+- Business subscription plans are marked as coming soon, with no subscription payment being collected.
+- The Marketing page says paid advertising is not activated.
+
+After core reliability and security are proven, a separate revenue phase should define and implement a real paid offer (for example, promoted business listings or subscription visibility), checkout, payment confirmation, refunds/cancellations, receipts, and admin controls. Do not display prices or accept manual transfers until the offer and payment process are approved and implemented.
+
 ## Release rule
 
 Do not merge this branch to `main`, deploy Hosting, change live Firestore Rules, or deploy the Cloudflare Worker until the blockers above are reviewed and the owner explicitly approves the release.
