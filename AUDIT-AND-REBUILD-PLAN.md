@@ -171,3 +171,12 @@ The repository's existing `GBD Site Checks` workflow ran for the latest branch c
 - Updated the static validator to recognize JavaScript-built URL attributes as dynamic instead of treating fragments such as `'+profileData.profilePhoto+'` as literal filenames.
 - Re-ran the GitHub Actions site check on the branch. Latest run #66 completed successfully: all HTML pages, inline scripts, and local references passed the current static checks.
 - This is a static validation pass only. It does not establish live Firestore permissions, account-to-account message delivery, browser call functionality, or production readiness.
+
+
+## Latest verification update — 2026-12-11
+
+- Branch head: `f65e20a4f18da65ec1e3c22649ad52ed0ee762e2`.
+- GitHub Actions run #67 (`GBD Site Checks`) completed successfully. Its `static-site-checks` job and the HTML/inline-script/local-reference validation step both completed successfully.
+- This supersedes the earlier recorded failed static run and the intermediate run #66.
+- The source review confirms `firebase.json` still configures only Realtime Database rules. It does not configure `firestore.rules` or Firestore indexes. This is intentionally not changed until the actual live Firestore rules and collection access model are reviewed.
+- The static pass does not test Firestore authorization, account-to-account delivery, Cloudinary upload, push delivery while the app is closed, or WebRTC call controls. These remain release checks.
