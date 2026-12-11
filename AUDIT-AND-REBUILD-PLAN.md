@@ -133,3 +133,13 @@ Before replacing the large messaging module, implement a documented data contrac
 - Member and business conversation creation now use Firestore transactions with create-if-absent behavior. An existing conversation document is returned rather than being overwritten by a competing first-contact request.
 - These changes are committed only to `overhaul/messaging-and-site-audit`. They have not been deployed to production and have not yet been verified against the live Firestore rules or real user accounts.
 - Forwarding, edits/deletes, read/delivery receipts, typing, saved messages, call events, archive/pin/mute, and wallpaper writes remain separate paths and still require review. Do not describe the entire messaging system as fixed based on these initial changes.
+
+
+## Preservation check on the working branch
+
+A source-level comparison of `messages.html` against `main` found:
+- All 105 existing named functions remain present.
+- No existing HTML element IDs were removed.
+- One helper function, `persistOutgoingMessage`, is present on the working branch and is used by both text and media send handlers.
+- The branch has one duplicated HTML ID, `backToInbox`; this duplication was already present on `main` and was not introduced by this change. It should be corrected during the UI audit.
+- This is a structural comparison only. It does not replace browser testing, Firebase authorization tests, or a real two-account delivery test.
