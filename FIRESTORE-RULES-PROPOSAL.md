@@ -28,9 +28,9 @@ This branch should be OR-ed with the existing valid alternatives, not substitute
 
 The current `recordMissedCallInDM()` writer stores a call event in the conversation's `messages` subcollection. Its fields are `callEvent`, `callAudienceUid`, `callDirection`, `callPeerName`, `callType`, `callStatus`, and `callId`. The working branch now sets `senderId` and `callAudienceUid` to the authenticated participant for each participant's own event copy, and truncates `senderName` to 100 characters. The original sender-identity defect is corrected in the review branch; it still requires the dedicated event rule described below.
 
-### Required client correction
+### Client correction already implemented on the review branch
 
-For each participant's own event copy, write the authenticated participant as the sender:
+For each participant's own event copy, the writer now uses the authenticated participant as the sender:
 
 - `senderId: me.uid`
 - `senderName: (me.displayName || me.email || "Member").slice(0, 100)`
@@ -64,7 +64,7 @@ Do not add the call-event fields to the ordinary message `hasOnly(...)` allowlis
 
 ## 4. Existing client-side sender-name fix
 
-The working branch already truncates ordinary and forwarded message sender names to 100 characters, matching the deployed rule's maximum. This change is on `overhaul/messaging-and-site-audit`, not production.
+The working branch truncates ordinary, forwarded, and missed-call event sender names to 100 characters, matching the reviewed rule's maximum. This change is on `overhaul/messaging-and-site-audit`, not production.
 
 ## 5. Required verification before any release
 
