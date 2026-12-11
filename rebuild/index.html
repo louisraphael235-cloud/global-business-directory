@@ -567,26 +567,16 @@ function renderCommunityPost(id, data, user) {
     photos.slice(0,4).forEach((src,index)=>{
       const cell=document.createElement("div");cell.className="post-photo-cell";
       const img=document.createElement("img");img.src=src;img.alt="Community post photo — tap to view all photos";img.dataset.postPhotoIndex=String(index);img.tabIndex=0;img.setAttribute("role","button");img.setAttribute("aria-label","Open photo "+(index+1)+" of "+photos.length);
+      img.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openPostPhotoGallery(grid, img); });
+      img.addEventListener("keydown", event => { if(event.key==="Enter"||event.key===" "){event.preventDefault();event.stopPropagation();openPostPhotoGallery(grid,img);} });
       cell.append(img);
       if(index===3&&photos.length>4){
         const more=document.createElement("button");more.type="button";more.className="post-photo-more";more.dataset.postPhotoIndex="3";more.setAttribute("aria-label","View "+(photos.length-4)+" more photos");
-        more.innerHTML='<span>+'+(photos.length-4)+'</span><small>More photos</small>';cell.append(more);
+        more.innerHTML='<span>+'+(photos.length-4)+'</span><small>More photos</small>';
+        more.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openPostPhotoGallery(grid, more); });
+        cell.append(more);
       }
       grid.append(cell);
-    });
-    grid.addEventListener("click", event => {
-      const target = event.target.closest("[data-post-photo-index]");
-      if (!target || !grid.contains(target)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      openPostPhotoGallery(grid, target);
-    });
-    grid.addEventListener("keydown", event => {
-      if (event.key !== "Enter" && event.key !== " ") return;
-      const target = event.target.closest("[data-post-photo-index]");
-      if (!target || !grid.contains(target)) return;
-      event.preventDefault();
-      openPostPhotoGallery(grid, target);
     });
     article.append(grid);}
 
