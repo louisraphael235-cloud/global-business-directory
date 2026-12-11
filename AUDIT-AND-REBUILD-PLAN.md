@@ -260,3 +260,8 @@ No live rule changes have been made. Before a corrected ruleset is published, ru
 - The service worker previously focused an existing GBD tab only when its URL exactly matched the notification target. If the member already had GBD open on another same-origin page, or on a different conversation query string, clicking the notification opened another tab instead of reusing the existing app tab.
 - Updated `notificationclick` to navigate an existing same-origin GBD window to the validated notification URL and focus it; if navigation fails because the tab closes, it tries another matched window and finally opens a new window.
 - This is a tab-routing reliability fix, not proof that push delivery itself works. Actual Android notification delivery, closed-app behavior, and Worker delivery still require device testing. The Cloudflare Worker source is not in this repository, so its payload generation and subscription persistence cannot be fully audited here.
+
+## In-app Alerts centre message filtering
+
+- The message-alert builder calculated the signed-in user's unread count for each conversation but ignored it, creating a “Message from…” alert for every conversation with a last message, including fully read conversations.
+- Updated the builder to include a conversation message alert only when the current user's unread count is greater than zero. This keeps the Alerts centre focused on unread messages; it does not change message storage, delivery, or push notification behavior.
