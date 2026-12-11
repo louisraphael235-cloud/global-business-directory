@@ -162,3 +162,12 @@ The repository's existing `GBD Site Checks` workflow ran for the latest branch c
 - The live Firestore security rules are not in this repository, and the GitHub connection does not provide Firebase Console rule access. The live rules must be exported/reviewed before any messaging release; do not replace them with permissive rules.
 - The two real accounts must complete a two-way send/receive test after the rules are confirmed. Static checks cannot prove delivery to a live signed-in device.
 - Browser/device tests for media, read receipts, calls, push notifications, and Android lifecycle are still pending.
+
+
+## Site-check recovery completed
+
+- Corrected malformed shared theme-initializer closures on `community.html`, `contact.html`, `member-connections.html`, `admin-activity.html`, `admin-app.html`, `admin-members.html`, `admin-profile.html`, `admin-settings.html`, `business.html`, `about.html`, and `admin-community.html`.
+- Corrected a missing false branch in the admin community notice helper that caused a JavaScript syntax error.
+- Updated the static validator to recognize JavaScript-built URL attributes as dynamic instead of treating fragments such as `'+profileData.profilePhoto+'` as literal filenames.
+- Re-ran the GitHub Actions site check on the branch. Latest run #66 completed successfully: all HTML pages, inline scripts, and local references passed the current static checks.
+- This is a static validation pass only. It does not establish live Firestore permissions, account-to-account message delivery, browser call functionality, or production readiness.
