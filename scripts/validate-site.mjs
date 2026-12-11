@@ -74,9 +74,15 @@ for (const file of htmlFiles) {
     }
   }
 
-  const refPattern = /\b(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
-  while ((match = refPattern.exec(source))) {
-    checkLocalReference(match[1] ?? match[2] ?? match[3] ?? "", file);
+  const tagPattern = /<(?:a|link|script|img|source|iframe|video|audio|form)\\b[^>]*>/gi;
+  while ((match = tagPattern.exec(source))) {
+    const tag = match[0];
+    const tagName = (tag.match(/^<([a-z]+)/i) || [])[1]?.toLowerCase() || "";
+    const attributes = tagName === "form" ? ["action"] : ["href", "src", "poster"];
+    for (const name of attributes) {
+      const value = attribute(tag, name);
+      if (value) checkLocalReference(value, file);
+    }
   }
 }
 
