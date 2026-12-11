@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#54218b"/>
+  <rect x="42" y="42" width="428" height="428" rx="88" fill="#fff"/>
+  <path d="M256 42h126a88 88 0 0 1 88 88v126H256z" fill="#f4c84b"/>
+  <text x="256" y="290" text-anchor="middle" font-family="Arial,sans-serif" font-size="116" font-weight="800" fill="#54218b">GBD</text>
+  <path d="M126 344h260" stroke="#f4c84b" stroke-width="18" stroke-linecap="round"/>
+</svg>
