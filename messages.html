@@ -1355,9 +1355,9 @@ async function notifyMessagePush(conversationId,messageId){
    headers:{"Content-Type":"application/json"},
    body:JSON.stringify({idToken,conversationId,messageId})
   });
-  if(!response.ok){
-   const result=await response.json().catch(()=>({}));
-   console.warn("Message push notification was not accepted:",result.error||response.status);
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||result.success!==true){
+   console.warn("Message push notification was not accepted:",result.error||result.message||response.status);
   }
  }catch(error){
   console.warn("Message push notification failed:",error);
