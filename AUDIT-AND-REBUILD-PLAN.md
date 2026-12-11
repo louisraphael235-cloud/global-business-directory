@@ -180,3 +180,20 @@ The repository's existing `GBD Site Checks` workflow ran for the latest branch c
 - This supersedes the earlier recorded failed static run and the intermediate run #66.
 - The source review confirms `firebase.json` still configures only Realtime Database rules. It does not configure `firestore.rules` or Firestore indexes. This is intentionally not changed until the actual live Firestore rules and collection access model are reviewed.
 - The static pass does not test Firestore authorization, account-to-account delivery, Cloudinary upload, push delivery while the app is closed, or WebRTC call controls. These remain release checks.
+
+
+## Authentication and session-gate review
+
+- The shared `auth-guard.js` hides protected pages until Firebase token state is checked, redirects signed-out visitors to the sign-in page, and checks `accountControls/{uid}` for disabled/suspended/removed accounts.
+- The public entry page and informational pages are explicitly allow-listed. The shared guard redirects authenticated users away from the entry page to `home.html`.
+- The guard also applies an idle/background session lock and centralizes secure sign-out.
+- `home.html`, `messages.html`, `settings.html`, and `notifications.html` also have their own Firebase auth listeners. This creates duplicated client-side gating; the shared guard should remain the authority for page access while page listeners should handle page data only.
+- The browser-side guard is not a substitute for Firestore rules. A user can bypass front-end navigation, so every private collection must remain protected server-side.
+- `index.html` is the public entry/discovery surface and has an auth-state listener, while the protected `home.html` is the signed-in member area.
+
+## Authentication issues still to test
+
+- Directly open protected URLs in a signed-out browser and verify the page never flashes protected content before redirect.
+- Verify a disabled account is signed out and cannot continue reading private Firestore data.
+- Verify sign-out and account switching clear the previous session and do not show stale cached private content.
+- Verify idle/background locking behaves as intended on Android without interrupting an active call or long upload.
