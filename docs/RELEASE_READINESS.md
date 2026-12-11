@@ -25,10 +25,10 @@ The static audit found and corrected incomplete shared-theme initializers across
 1. **Firestore Security Rules:** The repository contains Realtime Database rules only. `firebase.json` does not configure Firestore rules, and no Firestore rules file is tracked here. The live Firestore rules must be reviewed in Firebase Console and matched against the Messenger contracts before release. Do not replace them with guessed or permissive rules.
 2. **Cloudflare Worker:** The Messages page requests `/turn-credentials` from the existing call-notification Worker. The Worker source is not in this repository, so the endpoint has not been verified or deployed. Until it is available and returns valid short-lived TURN credentials, calls may rely on public STUN and can fail on restrictive mobile networks.
 3. **Credential rotation:** The previous live Messages page contained a browser-exposed TURN-provider credential. Removing it from the rebuilt page does not remove it from Git history or from the already deployed site. Rotate/revoke that credential with the provider before release.
-- **Administrator authorization:** Admin pages also contain a client-side administrator UID check. That is useful for hiding the admin interface, but it is not a security boundary. Firestore Rules must independently restrict moderation, account-control, and admin-activity writes to the authorized administrator identity.
+4. **Administrator authorization:** Admin pages also contain a client-side administrator UID check. That is useful for hiding the admin interface, but it is not a security boundary. Firestore Rules must independently restrict moderation, account-control, and admin-activity writes to the authorized administrator identity.
 
-4. **Live acceptance tests:** No test has been performed against two real Firebase accounts. Michael ↔ Dr. David text/media messaging, unread counts, persistence after sign-out, and calls must be tested with the actual Firebase project.
-5. **Device tests:** Real Android Chrome and iPhone Safari microphone/camera, push notification, background, and network-change tests remain outstanding.
+5. **Live acceptance tests:** No test has been performed against two real Firebase accounts. Michael ↔ Dr. David text/media messaging, unread counts, persistence after sign-out, and calls must be tested with the actual Firebase project.
+6. **Device tests:** Real Android Chrome and iPhone Safari microphone/camera, push notification, background, and network-change tests remain outstanding.
 
 ## Known scope limits to preserve
 
