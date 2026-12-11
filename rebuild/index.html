@@ -38,8 +38,8 @@
     <h1 id="authTitle">Welcome to GBD</h1>
     <p class="auth-intro" id="authIntro">Sign in to connect with the global business community.</p>
     <form id="signInForm">
-      <label class="auth-field"><span>Email address</span><input id="signInEmail" type="email" autocomplete="email" required></label>
-      <label class="auth-field"><span>Password</span><div class="password-wrap"><input id="signInPassword" type="password" autocomplete="current-password" required minlength="6"><button class="password-toggle" type="button" data-password-toggle="signInPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
+      <label class="auth-field"><span>Email address</span><input id="signInEmail" type="email" autocomplete="off" required></label>
+      <label class="auth-field"><span>Password</span><div class="password-wrap"><input id="signInPassword" type="password" autocomplete="off" required minlength="6"><button class="password-toggle" type="button" data-password-toggle="signInPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
       <button class="primary auth-submit" type="submit">Sign in</button>
     </form>
     <form id="signUpForm" hidden>
@@ -202,7 +202,48 @@ function showApp(user, profile) {
   const note = document.querySelector("#profile .muted");
   if (note) note.textContent = "@" + (profile?.username || "member") + " · Signed-in GBD account";
 }
-function showAuth() { stopMessaging(); appShell.hidden = true; authScreen.hidden = false; }
+function showAuth() {
+  stopMessaging();
+
+  // Clear account-specific details from the previous signed-in session.
+  document.getElementById("accountAvatar").textContent = "GB";
+  const profileHeading = document.querySelector("#profile h2");
+  if (profileHeading) profileHeading.textContent = "Your GBD profile";
+  const profileNote = document.querySelector("#profile .formcard .muted");
+  if (profileNote) profileNote.textContent = "One account for your personal and business connections.";
+  const profileAvatar = document.querySelector("#profile .formcard .avatar");
+  if (profileAvatar) profileAvatar.textContent = "GB";
+
+  // Remove previous account's visible chat list, open chat and unsent text.
+  const conversationList = document.getElementById("conversationList");
+  conversationList.replaceChildren();
+  const emptyChatList = document.createElement("div");
+  emptyChatList.className = "empty";
+  emptyChatList.textContent = "Your conversations will appear here.";
+  conversationList.append(emptyChatList);
+
+  document.getElementById("chatHead").textContent = "Choose a conversation";
+  const chatMessages = document.getElementById("chatMessages");
+  chatMessages.replaceChildren();
+  const emptyMessages = document.createElement("div");
+  emptyMessages.className = "empty";
+  emptyMessages.textContent = "Start a chat by entering the other member’s GBD username.";
+  chatMessages.append(emptyMessages);
+  document.getElementById("chatStatus").textContent = "Messages are private to the two conversation participants.";
+  document.getElementById("chatUsername").value = "";
+  document.getElementById("chatInput").value = "";
+  document.getElementById("chatInput").disabled = true;
+  document.querySelector("#chatForm button").disabled = true;
+
+  // Clear sign-in and sign-up fields so the next person starts fresh.
+  document.getElementById("signInForm").reset();
+  document.getElementById("signUpForm").reset();
+  document.getElementById("authStatus").textContent = "";
+
+  appShell.hidden = true;
+  authScreen.hidden = false;
+  showSignIn();
+}
 
 signInForm.addEventListener("submit", async (event) => {
   event.preventDefault();
