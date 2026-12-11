@@ -265,3 +265,11 @@ No live rule changes have been made. Before a corrected ruleset is published, ru
 
 - The message-alert builder calculated the signed-in user's unread count for each conversation but ignored it, creating a “Message from…” alert for every conversation with a last message, including fully read conversations.
 - Updated the builder to include a conversation message alert only when the current user's unread count is greater than zero. This keeps the Alerts centre focused on unread messages; it does not change message storage, delivery, or push notification behavior.
+
+## TURN credential endpoint exposure finding — 2026-12-11
+
+- Source inspection of `messages.html` found the Metered TURN credentials endpoint is called directly from the browser and includes the Metered API key in client-side JavaScript. Anyone who can load the page can inspect that value; minification or hiding it in a variable would not protect it.
+- Treat this key as exposed. Check Metered's dashboard for key restrictions, usage controls, and rotation options. If the key grants access beyond issuing the intended TURN credentials, rotate it. Do not paste the key into chat, commits, screenshots, or public issue reports.
+- The durable fix is to move the credentials request behind a trusted server endpoint (for example, the existing Cloudflare Worker) that authenticates the signed-in user, applies rate limits, and returns only short-lived TURN credentials. Keep the existing Metered account; do not create a new one.
+- The Cloudflare Worker source is not present in this repository, and the current code does not establish whether Metered supports the exact server-side flow or key restrictions. Therefore no speculative client rewrite was made. This requires checking the Metered account settings and Worker implementation before changing the live call path.
+- No production files, Metered settings, keys, or deployment settings were changed.
