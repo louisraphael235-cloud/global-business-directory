@@ -490,13 +490,17 @@ document.getElementById("signOutButton").addEventListener("click", async () => {
 let authStateInitialized = false;
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
-    // Only clear credentials after a real signed-in session ends, not during page startup.
-    if (authStateInitialized) {
+    // Record whether Firebase reported signed-out again after startup.
+    const wasAlreadyInitialized = authStateInitialized;
+    if (wasAlreadyInitialized) {
       signInForm.reset();
       signUpForm.reset();
     }
     authStateInitialized = true;
     showAuth();
+    if (wasAlreadyInitialized) {
+      setAuthMessage("Diagnostic check: Firebase reported a signed-out state. Waiting for session restoration.");
+    }
     return;
   }
   authStateInitialized = true;
