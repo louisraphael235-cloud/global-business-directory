@@ -10,6 +10,20 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == userId;
     }
 
+    function isConversationParticipant(conversationId) {
+      let conversation = get(/databases/$(database)/documents/conversations/$(conversationId));
+      return signedIn()
+        && conversation.exists()
+        && request.auth.uid in conversation.data.participants;
+    }
+
+    function isCallParticipant(callId) {
+      let call = get(/databases/$(database)/documents/calls/$(callId));
+      return signedIn()
+        && call.exists()
+        && request.auth.uid in call.data.participants;
+    }
+
     match /usernames/{username} {
       allow get: if true;
       allow list: if false;
@@ -44,6 +58,108 @@ service cloud.firestore {
         && request.resource.data.fullName.size() > 0
         && request.resource.data.fullName.size() <= 80;
       allow delete: if false;
+    }
+
+    // A member may expose only their own public profile document.
+    // Signed-in members can read a profile to resolve a conversation contact.
+    match /publicProfiles/{userId} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create, update: if ownsUser(userId)
+        && request.resource.data.keys().hasOnly([
+          'uid', 'fullName', 'username', 'profilePhoto', 'photoURL',
+          'bio', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // Private one-to-one conversations.
+    match /conversations/{conversationId} {
+      allow get, list: if signedIn()
+        && request.auth.uid in resource.data.participants;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['participants', 'createdAt'])
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.auth.uid in request.resource.data.participants;
+      allow update, delete: if false;
+
+      match /messages/{messageId} {
+        allow get, list: if isConversationParticipant(conversationId);
+        allow create: if isConversationParticipant(conversationId)
+          && request.resource.data.keys().hasOnly(['senderId', 'text', 'createdAt'])
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000;
+        allow update, delete: if false;
+      }
+    }
+
+    // Call documents are visible only to the two members of the conversation.
+    match /calls/{callId} {
+      allow get, list: if signedIn()
+        && request.auth.uid in resource.data.participants;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'conversationId', 'callerId', 'calleeId', 'callerName', 'calleeName',
+          'participants', 'callType', 'status', 'createdAt'
+        ])
+        && request.resource.data.callerId == request.auth.uid
+        && request.resource.data.calleeId is string
+        && request.resource.data.calleeId != request.auth.uid
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.auth.uid in request.resource.data.participants
+        && request.resource.data.calleeId in request.resource.data.participants
+        && request.resource.data.callType in ['voice', 'video']
+        && request.resource.data.status == 'ringing'
+        && request.resource.data.conversationId is string
+        && isConversationParticipant(request.resource.data.conversationId);
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.participants
+        && request.resource.data.participants == resource.data.participants
+        && request.resource.data.callerId == resource.data.callerId
+        && request.resource.data.calleeId == resource.data.calleeId
+        && request.resource.data.conversationId == resource.data.conversationId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'callType', 'acceptedAt', 'updatedAt'
+        ])
+        && (
+          (request.resource.data.status == 'accepted'
+            && request.auth.uid == resource.data.calleeId
+            && resource.data.status == 'ringing')
+          || (request.resource.data.status == 'rejected'
+            && request.auth.uid == resource.data.calleeId
+            && resource.data.status == 'ringing')
+          || (request.resource.data.status == 'ended'
+            && request.auth.uid in resource.data.participants)
+          || (request.resource.data.callType == 'video'
+            && resource.data.callType == 'voice'
+            && resource.data.status == 'accepted'
+            && request.resource.data.status == resource.data.status)
+          || (request.resource.data.status == resource.data.status
+            && request.resource.data.callType == resource.data.callType
+            && request.resource.data.updatedAt is timestamp)
+        );
+      allow delete: if false;
+
+      match /signaling/{signalId} {
+        allow get, list: if isCallParticipant(callId);
+        allow create: if isCallParticipant(callId)
+          && request.resource.data.keys().hasOnly([
+            'senderId', 'recipientId', 'kind', 'payload', 'createdAt'
+          ])
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.recipientId is string
+          && request.resource.data.recipientId != request.auth.uid
+          && request.resource.data.kind in [
+            'offer', 'answer', 'ice', 'upgrade-offer', 'upgrade-answer'
+          ]
+          && request.resource.data.payload is map;
+        allow update, delete: if false;
+      }
     }
 
     match /{document=**} {
