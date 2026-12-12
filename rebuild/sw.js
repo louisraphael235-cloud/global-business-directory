@@ -1,4 +1,4 @@
-const CACHE_NAME = "gbd-rebuild-preview-v27";
+const CACHE_NAME = "gbd-rebuild-preview-v28";
 const CORE = ["./", "./index.html", "./manifest.webmanifest"];
 
 self.addEventListener("install", event => {
