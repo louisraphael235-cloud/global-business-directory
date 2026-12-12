@@ -75,6 +75,17 @@ export function createGbdCalls({
     return stream;
   }
 
+  async function acquireVideoTrack() {
+    if (!localStream || !pc) throw new Error("The call is not ready for video.");
+    if (localStream.getVideoTracks().length) return localStream.getVideoTracks()[0];
+    const cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+    const track = cameraStream.getVideoTracks()[0];
+    localStream.addTrack(track);
+    pc.addTrack(track, localStream);
+    onLocalStream(localStream);
+    return track;
+  }
+
   async function sendSignal(kind, payload = {}) {
     if (!state.callId || !state.peerId) throw new Error("There is no active call.");
     return f.addDoc(signalsRef(state.callId), {
@@ -106,8 +117,7 @@ export function createGbdCalls({
           onState({ ...state, upgradePrompt: { from: signal.senderId } });
         } else if (signal.kind === "upgrade-answer") {
           if (signal.payload?.accepted) {
-            const stream = await acquireMedia("video");
-            stream.getVideoTracks().forEach(track => pc.addTrack(track, stream));
+            await acquireVideoTrack();
             await pc.setLocalDescription(await pc.createOffer());
             await sendSignal("upgrade-description", pc.localDescription.toJSON());
             publish({ callType: "video", pendingUpgrade: false, phase: "connecting" });
@@ -192,7 +202,7 @@ export function createGbdCalls({
       publish({ pendingUpgrade: false, phase: "connected" });
       return;
     }
-    await acquireMedia("video");
+    await acquireVideoTrack();
     await sendSignal("upgrade-answer", { accepted: true });
     publish({ pendingUpgrade: false, phase: "connecting" });
   }
