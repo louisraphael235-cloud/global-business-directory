@@ -44,6 +44,53 @@
     .auth-status{min-height:18px;font-size:12px;text-align:center;margin:12px 0 0;overflow-wrap:anywhere}.auth-foot{text-align:center;font-size:10px;color:#8a8191;margin:16px 0 0}
     #appShell{min-height:100vh}
 
+  
+    /* Stage 1 messaging layout: visual shell only; existing text messaging logic stays intact. */
+    .chatbox{grid-template-columns:280px minmax(0,1fr);min-height:600px;border-radius:18px}
+    .chatlist{background:#fff;border-right:1px solid var(--line);padding:12px;min-width:0}
+    .chattools{padding:4px 2px 12px;gap:7px}
+    .chattools input{min-height:44px;background:#faf8fc}
+    .chatwindow{min-width:0;min-height:600px;background:#fff}
+    .chathead{min-height:76px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--purple);color:#fff;border-bottom:0}
+    .chat-contact{display:flex;align-items:center;gap:11px;min-width:0}
+    .chat-head-avatar{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--purple);font-weight:900;border:2px solid #ffffff80}
+    .chat-head-copy{display:flex;flex-direction:column;min-width:0;gap:2px}
+    .chat-head-copy strong{font-size:14px;overflow-wrap:anywhere}
+    .chat-head-copy span{font-size:11px;color:#eadcf5;font-weight:450}
+    .chat-head-actions{display:flex;align-items:center;gap:5px;flex:none}
+    .chat-head-icon{width:44px;height:44px;border:0;border-radius:50%;background:#ffffff18;color:#fff;font-size:21px;display:grid;place-items:center}
+    .chat-head-icon:disabled{opacity:.72;cursor:not-allowed}
+    .chatmessages{min-height:390px;background:#f7f3fa;padding:18px}
+    .chat-status{background:#fff;min-height:34px}
+    .chatcomposer{align-items:center;gap:5px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff}
+    .chatcomposer input{height:46px;min-height:46px;background:#f7f5f8;border:1px solid #eee8f2;padding:11px 15px}
+    .composer-icon,.chat-send{width:44px;height:44px;min-width:44px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;font-size:22px}
+    .composer-icon{background:transparent;color:var(--purple)}
+    .composer-icon:disabled{opacity:.8;cursor:not-allowed}
+    .voice-composer-icon{font-size:20px}
+    .chat-send{background:var(--purple);color:#fff;font-size:20px}
+    .chat-send:disabled{opacity:.45;cursor:not-allowed}
+    .chatperson{min-height:62px;border-bottom:1px solid #f2edf5;border-radius:10px;font-size:13px}
+    .chatperson .avatar{flex:none}
+    @media(max-width:640px){
+      .chatbox{display:flex;flex-direction:column;min-height:calc(100dvh - 190px);border-radius:16px}
+      .chatlist{border-right:0;border-bottom:1px solid var(--line);padding:8px;max-height:168px;overflow:auto}
+      .chattools{display:flex;flex-direction:row;padding:2px 2px 8px}
+      .chattools input{width:auto;flex:1}
+      #conversationList{display:flex;gap:5px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 0 5px}
+      #conversationList>.empty{min-width:100%;padding:12px}
+      .chatperson{min-width:116px;max-width:150px;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;padding:8px;border:1px solid var(--line);background:#fff}
+      .chatperson .chatlabel{max-width:100%;font-size:11px}
+      .chatwindow{min-height:calc(100dvh - 365px);flex:1}
+      .chathead{min-height:68px;padding:9px 10px}
+      .chat-head-avatar{width:40px;height:40px}
+      .chat-head-icon{width:42px;height:42px}
+      .chatmessages{min-height:260px;flex:1;padding:12px}
+      .chatcomposer{gap:2px;padding:8px 7px calc(8px + env(safe-area-inset-bottom))}
+      .composer-icon,.chat-send{width:40px;height:44px;min-width:36px}
+      .chatcomposer input{padding:10px 11px;font-size:14px}
+    }
+
   </style>
 </head>
 <body>
@@ -107,7 +154,44 @@
     <section class="view" id="discover"><div class="welcome"><h1>Discover your next connection</h1><p>Explore people, services and opportunities.</p></div><div class="sectionhead"><h2>Explore categories</h2></div><div class="directory-grid"><div class="panel bizcard"><div class="bizicon">◈</div><h3>Technology</h3><p>Software, IT and digital services</p><span class="pill">Explore</span></div><div class="panel bizcard"><div class="bizicon">✿</div><h3>Food & Hospitality</h3><p>Restaurants, catering and hotels</p><span class="pill">Explore</span></div><div class="panel bizcard"><div class="bizicon">⌂</div><h3>Home & Construction</h3><p>Building, repairs and property</p><span class="pill">Explore</span></div><div class="panel bizcard"><div class="bizicon">✧</div><h3>Fashion & Retail</h3><p>Shops, clothing and products</p><span class="pill">Explore</span></div></div></section>
     <section class="view" id="directory"><div class="welcome"><h1>Business directory</h1><p>Find services and businesses around the world.</p></div><div class="sectionhead"><h2>Featured businesses</h2><span class="muted">Sample listings</span></div><div class="directory-grid"><div class="panel bizcard"><div class="bizicon">✿</div><h3>Sample Bloom Studio</h3><p>Florist · Lagos, Nigeria</p><span class="pill">Approved sample</span><p>★★★★★ <span class="muted">5.0 · Sample rating</span></p><button class="primary messageBusiness">Message</button></div><div class="panel bizcard"><div class="bizicon">◈</div><h3>Sample Digital Works</h3><p>Technology · Accra, Ghana</p><span class="pill">Verified sample</span><p>★★★★☆ <span class="muted">4.0 · Sample rating</span></p><button class="primary messageBusiness">Message</button></div><div class="panel bizcard"><div class="bizicon">⌂</div><h3>Sample HomeCraft</h3><p>Home services · London, UK</p><span class="pill">Approved sample</span><p>★★★★★ <span class="muted">5.0 · Sample rating</span></p><button class="primary messageBusiness">Message</button></div></div></section>
     <section class="view" id="alerts"><div class="sectionhead"><h2>Alerts</h2><span class="muted">Preview</span></div><div class="panel empty">You're all caught up. Real notifications will be connected and tested during backend setup.</div></section>
-    <section class="view" id="messages"><div class="sectionhead"><h2>Messages</h2><span class="muted">Private chats between GBD accounts</span></div><div class="panel chatbox"><div class="chatlist"><form class="chattools" id="startChatForm"><input id="chatUsername" placeholder="Enter username" aria-label="Find a GBD username" autocomplete="off"><button class="primary" type="submit">Chat</button></form><div id="conversationList"><div class="empty">Your conversations will appear here.</div></div></div><div class="chatwindow"><div class="chathead" id="chatHead">Choose a conversation</div><div class="chatmessages" id="chatMessages"><div class="empty">Start a chat by entering the other member’s GBD username.</div></div><div class="chat-status" id="chatStatus" role="status">Messages are private to the two conversation participants.</div><form class="chatcomposer" id="chatForm"><input id="chatInput" placeholder="Type a message..." aria-label="Type a message" maxlength="2000" disabled><button class="primary" type="submit" aria-label="Send message" disabled>➤</button></form></div></div></section>
+    <section class="view" id="messages">
+      <div class="sectionhead"><h2>Messages</h2><span class="muted">Private chats between GBD accounts</span></div>
+      <div class="panel chatbox">
+        <aside class="chatlist" aria-label="Conversations">
+          <form class="chattools" id="startChatForm">
+            <input id="chatUsername" placeholder="Find a GBD username" aria-label="Find a GBD username" autocomplete="off">
+            <button class="primary" type="submit">Chat</button>
+          </form>
+          <div id="conversationList"><div class="empty">Your conversations will appear here.</div></div>
+        </aside>
+        <div class="chatwindow">
+          <header class="chathead">
+            <div class="chat-contact">
+              <div class="chat-head-avatar" aria-hidden="true">GB</div>
+              <div class="chat-head-copy">
+                <strong id="chatHeadName">Choose a conversation</strong>
+                <span id="chatHeadPresence">Your private GBD chat</span>
+              </div>
+            </div>
+            <div class="chat-head-actions" aria-label="Conversation actions">
+              <button class="chat-head-icon" type="button" disabled aria-label="Voice call available in a later stage" title="Voice call — coming in a later stage">☎</button>
+              <button class="chat-head-icon" type="button" disabled aria-label="Video call available in a later stage" title="Video call — coming in a later stage">▣</button>
+              <button class="chat-head-icon" type="button" disabled aria-label="Conversation menu available in a later stage" title="Conversation menu — coming in a later stage">⋮</button>
+            </div>
+          </header>
+          <div class="chatmessages" id="chatMessages"><div class="empty">Choose a conversation or enter a member’s GBD username to start chatting.</div></div>
+          <div class="chat-status" id="chatStatus" role="status">Messages are private to the two conversation participants.</div>
+          <form class="chatcomposer" id="chatForm">
+            <button class="composer-icon" type="button" disabled aria-label="Emoji picker coming later" title="Emoji — coming in a later stage">☺</button>
+            <input id="chatInput" placeholder="Type a message..." aria-label="Type a message" maxlength="2000" disabled>
+            <button class="composer-icon" type="button" disabled aria-label="Gallery and attachments coming later" title="Gallery and attachments — coming in a later stage">＋</button>
+            <button class="composer-icon" type="button" disabled aria-label="Camera coming later" title="Camera — coming in a later stage">▧</button>
+            <button class="composer-icon voice-composer-icon" type="button" disabled aria-label="Voice notes coming later" title="Voice notes — coming in a later stage">🎙</button>
+            <button class="chat-send" type="submit" aria-label="Send message" disabled>➤</button>
+          </form>
+        </div>
+      </div>
+    </section>
     <section class="view" id="saved">
       <div class="welcome"><h1>Saved posts</h1><p>Posts you have saved to your account on this device.</p></div>
       <div id="savedFeed" style="margin-top:14px"><div class="panel empty">Your saved posts will appear here.</div></div>
@@ -742,12 +826,12 @@ function conversationIdFor(a,b) { return [a,b].sort().join("__"); }
 function initials(name) { return (name || "GB").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase() || "GB"; }
 function startMessaging(user, profile) {
   stopMessaging(); activeUser = user; postProfile = profile || {};
-  const list = document.getElementById("conversationList"), head = document.getElementById("chatHead");
+  const list = document.getElementById("conversationList"), headName = document.getElementById("chatHeadName"), headPresence = document.getElementById("chatHeadPresence");
   const messages = document.getElementById("chatMessages"), status = document.getElementById("chatStatus");
   const input = document.getElementById("chatInput"), send = document.querySelector("#chatForm button");
   function openChat(id, otherUid, profile) {
     if (stopActiveMessages) stopActiveMessages();
-    activeConversationId = id; head.textContent = (profile.fullName || "GBD Member") + " · @" + profile.username;
+    activeConversationId = id; headName.textContent = profile.fullName || "GBD Member"; headPresence.textContent = "@" + (profile.username || "member");
     input.disabled = false; send.disabled = false; messages.innerHTML = '<div class="empty">Loading messages…</div>';
     status.textContent = "Chatting with @" + profile.username;
     stopActiveMessages = onSnapshot(query(collection(db,"conversations",id,"messages"),orderBy("createdAt","asc")), snap => {
