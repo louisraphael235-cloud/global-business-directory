@@ -845,7 +845,7 @@ function startMessaging(user, profile) {
   const cloudName = "xx3luuyj", voiceUploadPreset = "gbd_voice_notes", maxVoiceBytes = 10 * 1024 * 1024;
   function clearVoiceDraft(){ if(voiceDraftUrl) URL.revokeObjectURL(voiceDraftUrl); voiceDraftUrl=null; voiceDraftBlob=null; voiceDraftAudio.removeAttribute("src"); voiceDraftPanel.hidden=true; }
   function stopVoiceStream(){ if(recordingStream){recordingStream.getTracks().forEach(track=>track.stop());recordingStream=null;} }
-  function voiceMessageData(text){ if(typeof text!=="string"||!text.startsWith("GBDVOICE1:")) return null; try { const v=JSON.parse(text.slice(10)); if(typeof v.url==="string"&&/^https:\/\/res\\.cloudinary\\.com\//.test(v.url)&&Number.isFinite(v.duration)) return v; } catch(_){} return null; }
+  function voiceMessageData(text){ if(typeof text!=="string"||!text.startsWith("GBDVOICE1:")) return null; try { const v=JSON.parse(text.slice(10)); if(typeof v.url==="string"&&/^https:\/\/res\.cloudinary\.com\//.test(v.url)&&Number.isFinite(v.duration)) return v; } catch(_){} return null; }
   function renderChatMessage(data, mine){
     const bubble=document.createElement("div"); bubble.className="bubble"+(mine?" mine":"");
     const voice=voiceMessageData(data.text||"");
