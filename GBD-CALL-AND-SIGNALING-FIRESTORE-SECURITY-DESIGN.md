@@ -211,3 +211,84 @@ Do not paste a partial `match /calls` snippet into production rules. Do not depl
 Before implementing, inspect the complete current `communication.js` and every call-related helper for all writes and fields; inspect the current full Firestore rules source from the actual test configuration; then write a complete rules file and emulator tests on the isolated branch. Verify the rules with automated emulator tests, review the diff, and obtain explicit approval before any production deployment.
 
 No Firebase CLI commands, emulator runs, rules writes, Worker requests, production changes, or deployments were performed for this design.
+
+
+## 12. Follow-up complete call-path inventory (read-only source inspection)
+
+A further inspection of the call-related section of `communication.js` confirmed these additional operations and fields.
+
+### 12.1 Initial negotiation and ICE writes
+
+- Initial offer is written with `setDoc` to the fixed signaling document ID `offer`.
+- Initial answer is written with `setDoc` to the fixed signaling document ID `answer`.
+- ICE candidates are written with `addDoc` and contain `senderId`, `recipientId`, `kind: "ice"`, `payload: candidate.toJSON()`, and `createdAt`.
+- Video upgrade offer and answer are written with `addDoc` and the same identity/timestamp fields, with kinds `upgrade-offer` and `upgrade-answer`; their payload is the local session description JSON.
+- The listener processes added signaling documents and ignores signals whose `senderId` equals the current UID.
+- The current client does not delete signaling documents after processing. Any cleanup must be designed separately and must not permit one participant to erase evidence needed by the other.
+
+### 12.2 Call status and timestamps
+
+Observed writes in this module:
+
+- Create: `conversationId`, `callerId`, `calleeId`, `callerName`, `calleeName`, `participants`, `callType`, `status: "ringing"`, `createdAt`.
+- Accept: `status: "accepted"`, `acceptedAt`, `updatedAt`.
+- Reject: `status: "rejected"`, `updatedAt`.
+- End/cancel/failure cleanup: `status: "ended"`, `updatedAt`.
+- Video upgrade: `callType: "video"`, `updatedAt`.
+
+The client uses a 20-second timeout for call document creation. If the original create resolves after timeout, it attempts to mark that newly created call as ended. This is a race/cleanup path that rules and emulator tests must cover.
+
+### 12.3 Incoming-call listener and missed-call history
+
+- Incoming and active calls are discovered by the query `calls` where `participants array-contains me.uid`.
+- The client separately verifies that the current UID is either `callerId` or `calleeId` before handling the call.
+- Incoming ringing calls are presented only to the recorded callee.
+- Missed-call history uses a deterministic message ID: `call-{callId}-{role}`.
+- The missed-call message fields observed are `senderId`, `senderName`, `text`, `callEvent`, `callAudienceUid`, `callDirection`, `callPeerName`, `callType`, `callStatus`, `callId`, and `createdAt`.
+- The same batch updates the conversation's `lastMessage` and `lastMessageAt`.
+- This path means the conversation-message rules must explicitly account for trusted call-event messages, while preventing a user from fabricating a missed-call event for another user or call. Consider moving missed-call event creation to a trusted backend rather than allowing clients to self-assert it.
+
+### 12.4 Video-upgrade consent is a functional blocker
+
+The current callee-side handler processes an `upgrade-offer` by setting the remote description, requesting camera access, adding a camera track, and returning an `upgrade-answer`. It does not display an accept/decline consent prompt before enabling the callee's camera.
+
+This does not meet the project requirement that the other participant must explicitly accept or decline a voice-to-video switch, and that both interfaces switch only after acceptance. The implementation must be changed to:
+1. Show a clear incoming video-upgrade request with Accept and Decline.
+2. Do not request camera access or add a video track before acceptance.
+3. On decline, send a distinct decline response and keep the voice call active.
+4. On acceptance, acquire camera permission, negotiate, and switch both interfaces only after the accepted negotiation completes.
+5. Handle timeout, camera denial, disconnect, duplicate requests, and simultaneous upgrade attempts without leaving either side in a false video state.
+
+The current signaling-kind allowlist therefore needs an explicit, reviewed decline response kind (or a separately modelled upgrade-request document/state) before implementation. Do not silently treat an unanswered offer as acceptance.
+
+### 12.5 TURN credential exposure
+
+The source contains a Metered TURN credential URL with an API key in browser JavaScript. This key must be considered exposed. Do not copy it into audit documents, tests, issues, or new source files. Before production release:
+- rotate/revoke the exposed key using the provider's supported controls;
+- issue short-lived TURN credentials through a trusted backend after verifying the Firebase identity;
+- return only time-limited ICE server credentials to the requesting authenticated user;
+- apply quotas/abuse controls and avoid logging credential values;
+- confirm the browser bundle no longer contains a provider master API key.
+
+### 12.6 Other call-path observations and test requirements
+
+- The caller starts push notification delivery after creating the call and before completing local media/offer setup. Push failure is handled as a warning, not as a call-create failure.
+- The callee waits up to 25 seconds for the fixed `offer` document.
+- The app listens to the parent call document for terminal states and acceptance.
+- The current client marks a call ended when local acceptance setup fails; this must be checked against participant-only lifecycle permissions.
+- Test duplicate incoming-call snapshots, late call creation after timeout, callee accept/reject races, end-during-ringing, end-during-acceptance, stale ringing calls, malformed signaling, duplicate ICE messages, late upgrade responses, and cleanup after either participant loses network.
+- Verify the query's required composite index if the emulator or production Firestore reports an index requirement. Do not add an index based solely on assumption.
+
+## 13. Updated implementation gate
+
+The full inspected call path includes call documents, signaling, missed-call conversation events, push notification requests, TURN credential retrieval, and local WebRTC state. A secure implementation cannot be limited to adding a `calls` match block.
+
+Before rules or application changes:
+1. Reconcile the missed-call message schema with the conversation-message rules.
+2. Decide whether missed-call events are written by a trusted backend.
+3. Design explicit video-upgrade accept/decline signaling to satisfy the consent requirement.
+4. Replace browser-exposed TURN master credentials with short-lived server-issued credentials and rotate the exposed key.
+5. Include all observed call and signaling paths in isolated emulator tests.
+6. Keep push delivery and WebRTC media transport as separately tested integrations; the Firebase Emulator Suite does not emulate either external service.
+
+This remains a design/audit update only. No application code, Firestore rules, TURN provider settings, Worker configuration, Firebase data, emulator, or production service was changed or tested.
