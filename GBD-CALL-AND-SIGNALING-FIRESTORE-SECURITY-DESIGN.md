@@ -1,0 +1,213 @@
+# GBD Call and Signaling Firestore Security Design
+
+Status: design proposal only. This document does not change Firestore rules, application code, Firebase configuration, Cloudflare Worker configuration, or production services.
+
+Branch: `gbd-global-social-rebuild-dec13`
+
+## 1. Scope and evidence
+
+This design is based on a read-only inspection of `communication.js` on the isolated testing branch and the Firestore rules text previously supplied by the project owner.
+
+The inspected application operations include:
+
+- Create a call document in `calls`.
+- Query `calls` using `participants array-contains currentUserUid` to discover incoming and active calls.
+- Read/watch an individual call document.
+- Update call status and call type during accept, reject, end, and voice-to-video upgrade.
+- Create signaling documents for offer, answer, ICE candidates, and video-upgrade offer/answer.
+- Query/watch the call's `signaling` subcollection.
+
+This is a source-based design, not proof of live Firestore rules or runtime behaviour. The current supplied rules do not include a `calls` match, so the call flow is not supported by that rules text as written.
+
+## 2. Security objectives
+
+1. Only the two participants recorded on a call may read it or its signaling.
+2. Only a conversation participant may initiate a call, and the call must correspond to a conversation containing both participants.
+3. A participant cannot change the caller, callee, participant list, conversation ID, creation time, or other immutable identity fields after creation.
+4. Only valid call lifecycle transitions are permitted.
+5. Signaling documents must be authored by the authenticated participant and addressed to the other participant.
+6. Signaling payloads and document sizes must be bounded and structurally validated.
+7. No broad authenticated-user access, public listing, or blanket admin access is permitted.
+8. The rules must support the actual query shape used by the application; document-level get permission alone is insufficient for the incoming-call query.
+
+## 3. Call document field groups
+
+The current call creation code writes these fields:
+
+- `conversationId`
+- `callerId`
+- `calleeId`
+- `callerName`
+- `calleeName`
+- `participants` (two UIDs)
+- `callType` (`voice` or `video`)
+- `status` (initially `ringing`)
+- `createdAt`
+
+The application subsequently updates:
+
+- `status` to `accepted`, `rejected`, or `ended`
+- `acceptedAt` on acceptance
+- `callType` from `voice` to `video` after an accepted video-upgrade exchange
+- `updatedAt`
+
+Before writing rules, inspect every call update path and confirm whether additional fields are written elsewhere. Treat names as display-only and never as authority for identity.
+
+## 4. Proposed call lifecycle
+
+| Current state | Requested next state | Who may request | Design condition |
+|---|---|---|---|
+| No document | `ringing` | Caller | Caller is authenticated; caller and callee are distinct; exactly two participants; both belong to the referenced conversation; type is voice or video |
+| `ringing` | `accepted` | Callee | Authenticated user is the recorded callee |
+| `ringing` | `rejected` | Callee | Authenticated user is the recorded callee |
+| `ringing` | `ended` | Either participant | Either recorded participant may end/cancel |
+| `accepted` | `ended` | Either participant | Either recorded participant may end |
+| `accepted` | `accepted` with `callType: video` | Either participant | Only after the app's video-upgrade negotiation; both sides must follow the same agreed protocol |
+| Any terminal state | Any other state | Nobody | Deny; a new call must use a new call document |
+
+Important: Firestore rules cannot prove that a WebRTC negotiation truly succeeded. The client currently changes `callType` after receiving the relevant signaling message. A stronger design would move authoritative lifecycle transitions to a trusted backend or use a server-verifiable upgrade handshake. Do not treat a client-written `callType: video` as cryptographic proof that video is connected.
+
+## 5. Call reads and queries
+
+The application listens with:
+
+```javascript
+query(
+  collection(db, "calls"),
+  where("participants", "array-contains", me.uid)
+)
+```
+
+The rules should allow a participant to read only call documents where their UID is in the stored two-member participant list. The query must include a constraint that Firestore can prove satisfies the rule. Do not enable unrestricted `list` access to make the listener work.
+
+The application also reads/watches individual call documents. Permit `get` only when the authenticated UID is one of the two participants.
+
+Do not assume a rule that checks a document's participants automatically makes every query valid. Verify the exact query against the Emulator Suite.
+
+## 6. Signaling subcollection
+
+Path:
+
+`calls/{callId}/signaling/{signalId}`
+
+Observed signaling kinds include:
+
+- `offer`
+- `answer`
+- `ice`
+- `upgrade-offer`
+- `upgrade-answer`
+
+Observed fields include:
+
+- `senderId`
+- `recipientId`
+- `kind`
+- `payload`
+- `createdAt`
+
+Proposed constraints:
+
+- Parent call must exist.
+- Authenticated user must be a participant in the parent call.
+- `senderId` must equal `request.auth.uid`.
+- `recipientId` must equal the other participant.
+- `kind` must be in the explicit allowlist above.
+- Payload must be a map with a bounded size and allowed shape for its kind.
+- Offer/answer payloads should contain only expected SDP fields and bounded strings.
+- ICE payloads should contain only expected candidate fields with bounded strings/numbers.
+- Clients may read/list signaling only when they are participants in the parent call.
+- Clients should not update or delete signaling documents unless a separately reviewed cleanup protocol requires it.
+- Prevent a sender from writing arbitrary signal IDs or unbounded numbers of signaling records where practical; add server-side rate/size controls because rules alone cannot provide robust abuse throttling.
+
+The current code uses a fixed document ID `offer` and `answer` for initial negotiation, and auto-generated IDs for ICE and upgrade messages. The rules must accommodate these observed patterns without allowing arbitrary data mutation.
+
+## 7. Conversation relationship
+
+Call creation first reads `conversations/{conversationId}` and checks that both UIDs are in its `participants` array.
+
+The create rule should independently verify the same relationship against the database using a rules `get()` of the conversation document. Do not trust the client-side pre-check.
+
+The conversation rules must also ensure the caller is a participant. Avoid broad conversation reads or broad call permissions.
+
+## 8. Notification Worker compatibility
+
+The Worker reads:
+
+- `calls/{callId}`
+- `conversations/{conversationId}`
+- `publicProfiles/{uid}`
+- `conversations/{conversationId}/messages/{messageId}`
+
+The Worker currently forwards the caller's Firebase ID token to Firestore REST. Therefore, its Firestore reads are subject to that user's Firestore permissions. The caller can read the call and conversation as a participant, but public profile access and message access must also match the actual rules.
+
+The supplied rules do not currently define `calls`, so the Worker call verification will fail under those rules. Do not work around this by giving all authenticated users access to all calls.
+
+## 9. Important adjacent security findings
+
+These are separate from Firestore call rules and must be addressed before production approval:
+
+1. The TURN API key is embedded in client-side `communication.js`. Move credential issuance behind a protected service and rotate/restrict the exposed key as appropriate.
+2. The notification Worker needs rate limiting, strict push endpoint validation, a per-user subscription cap, recipient block/preference checks, generic lock-screen message previews by default, and safe error responses.
+3. Web Push subscription records need concurrency-safe update handling or a data model that avoids read-modify-write races.
+4. The Worker must authenticate and authorize every notification request; never trust a client-supplied UID or display name.
+5. Review account suspension/deletion and token revocation behaviour for notification delivery.
+6. Do not store or log VAPID private keys, Firebase secrets, TURN secrets, or raw authentication tokens in source control.
+
+## 10. Required emulator tests before rules approval
+
+Use a dedicated demo Firebase project ID and local Auth, Firestore, and Realtime Database emulators. Never point these tests at the production project.
+
+At minimum test:
+
+### Call creation
+- Signed-in caller creates a valid call with two conversation participants: allow.
+- Caller creates a call for a conversation they do not belong to: deny.
+- Caller invents a callee who is not in the conversation: deny.
+- Caller equals callee: deny.
+- Three or more participants: deny.
+- Invalid call type/status or missing required fields: deny.
+- Caller attempts to set another user's UID as caller: deny.
+
+### Call reads and queries
+- Caller reads own call: allow.
+- Callee reads own call: allow.
+- Unrelated signed-in user reads call: deny.
+- Unauthenticated user reads call: deny.
+- Participant query with `array-contains` their UID: allow.
+- Query without participant constraint: deny.
+
+### Status changes
+- Callee accepts ringing call: allow.
+- Callee rejects ringing call: allow.
+- Either participant ends ringing or accepted call: allow.
+- Unrelated user changes status: deny.
+- Caller changes immutable participants/caller/callee/conversation fields: deny.
+- Terminal call is reopened: deny.
+- Invalid transition or unexpected field addition: deny.
+
+### Signaling
+- Participant creates correctly addressed allowed signal: allow.
+- Non-participant creates or reads signal: deny.
+- Sender spoofs `senderId`: deny.
+- Sender addresses a third party: deny.
+- Unknown signal kind: deny.
+- Malformed/oversized SDP or ICE payload: deny.
+- Signaling query by participant: allow.
+- Unrestricted signaling query: deny.
+
+### Worker integration
+- Valid caller token + valid ringing call + correct recipient: notification request can pass authorization.
+- Caller attempts to notify a non-participant: deny.
+- Call is ended/rejected or recipient blocked: no push.
+- Invalid/expired token: deny.
+- Repeated requests hit rate limits.
+- No message text is exposed in notification preview unless the recipient explicitly enables previews.
+
+## 11. Implementation gate
+
+Do not paste a partial `match /calls` snippet into production rules. Do not deploy any rules yet.
+
+Before implementing, inspect the complete current `communication.js` and every call-related helper for all writes and fields; inspect the current full Firestore rules source from the actual test configuration; then write a complete rules file and emulator tests on the isolated branch. Verify the rules with automated emulator tests, review the diff, and obtain explicit approval before any production deployment.
+
+No Firebase CLI commands, emulator runs, rules writes, Worker requests, production changes, or deployments were performed for this design.
