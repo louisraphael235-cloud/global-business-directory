@@ -293,3 +293,44 @@ A separate Cloudflare Worker signature broker is the preferred architecture to p
 ### Safety boundary
 
 Architecture research and audit documentation only. No code, Cloudflare Worker, secrets, Cloudinary settings, Firebase settings, production data, or deployment were changed. No runtime or load tests were run.
+
+
+## Stage 7 — upload authorization matrix — 13 December 2026
+
+This matrix records the limits visible in the inspected browser code and separates them from the controls a trusted upload service must enforce. Client-side values are current UX behavior, not server-side security limits. Where source did not establish a count or limit, the value is explicitly marked **not established** rather than guessed.
+
+| Upload purpose | Current source-side constraint | Required authorization rule | Proposed trusted policy status |
+|---|---|---|---|
+| Member profile photo | JPG/PNG/WebP; max 5 MB per file | Authenticated UID; purpose fixed to member-profile; image resource only; one replacement slot; write only that UID's profile | Preserve 5 MB and formats; confirm server-side |
+| Member cover photo | JPG/PNG/WebP; max 5 MB per file | Authenticated UID; purpose fixed to member-cover; one replacement slot; write only that UID's profile | Preserve 5 MB and formats; confirm server-side |
+| Member gallery | JPG/PNG/WebP; max 5 MB per file | Authenticated UID; purpose fixed to member-gallery; enforce ownership and gallery count at write time | Per-file 5 MB visible; maximum gallery count not established in this audit |
+| Business profile and cover | JPG/PNG/WebP; max 5 MB per file | Verify authenticated UID owns the target business record; purpose fixed to business-profile or business-cover | Preserve 5 MB and formats; confirm server-side |
+| Business gallery/listing photos | JPG/PNG/WebP; max 5 MB each; up to 10 photos in inspected listing flows | Verify business ownership; enforce total count (existing + new) <= 10 atomically; purpose fixed to business-gallery | Preserve 10 total and 5 MB each; confirm server-side |
+| Feed post photos | JPG/PNG/WebP; max 5 MB each; up to 4 photos per post | Authenticated UID; purpose fixed to feed-post; max 4 assets per post; bind assets to post author | Preserve 4 and 5 MB; confirm server-side |
+| Business-post photos | JPG/PNG/WebP; max 5 MB each; up to 4 per post in inspected flow | Verify UID owns the business and can publish for it; bind assets to business/post | Preserve 4 and 5 MB; confirm server-side |
+| Community post photo | JPG/PNG/WebP; max 5 MB; inspected composer uploads one image | Authenticated UID; purpose fixed to community-post; one image unless product requirements deliberately change | Preserve one and 5 MB; confirm server-side |
+| Chat image | JPG/PNG/WebP; max 5 MB per file | Authenticated UID; verify caller is a participant in the target conversation; purpose fixed to chat-image | Preserve 5 MB and formats; confirm server-side |
+| Chat wallpaper | Image input up to 15 MB before optional browser conversion; helper may upload converted image | Authenticated UID; verify conversation membership and decide whether wallpaper is shared or per-user before permitting write; image-only | 15 MB is only a pre-conversion client limit; final upload size/format behavior needs a deliberate canonical limit |
+| Voice note | Audio MIME prefix; max 8 MB in chat helper; MediaRecorder preview also rejects >8 MB | Authenticated UID; verify conversation membership; purpose fixed to voice-note; audio resource only; explicit audio format allowlist; never accept arbitrary video | Preserve 8 MB provisionally; exact audio formats/resource type must be verified against Cloudinary before enabling |
+
+### Authorization and data model rules applying to every purpose
+
+1. The broker derives the UID exclusively from a verified Firebase ID token. It ignores any UID supplied in the request body.
+2. The client selects only a fixed purpose enum. The broker maps each purpose to a fixed Cloudinary resource type, format allowlist, maximum byte count, folder template, and public-ID strategy. It does not sign arbitrary caller-supplied Cloudinary parameters.
+3. Business uploads require a server-side ownership check against the business record. Chat images, voice notes, and wallpaper uploads require a server-side conversation-membership check. A valid Firebase token alone is not sufficient.
+4. The broker enforces per-file bytes and per-user/purpose quotas. Multi-file limits (4 post photos, 10 business gallery photos) must also be enforced when the application record is written; a signature issued for one file cannot authorize unlimited uploads.
+5. Each accepted upload is recorded with authenticated owner UID, purpose, Cloudinary public_id, resource_type, format, bytes, and creation time. Firestore stores a reference to this asset record rather than trusting a client-supplied URL as proof of ownership.
+6. The server validates Cloudinary's returned upload details before the application accepts the asset reference. Deletion is a separate authenticated operation that verifies ownership and that no live record still references the asset.
+7. Wallpaper scope remains a product/security decision: current code writes wallpaper through a conversation-oriented helper, while the audit previously found wallpaper stored on the shared conversation record. Decide shared-for-all-participants versus private-per-user before designing authorization and rules.
+
+### Open items before implementation
+
+- Confirm whether member-gallery count should be capped and choose a product limit; no count is asserted by this audit.
+- Decide a canonical final wallpaper size and supported image formats after conversion. The existing 15 MB input check is not a trusted upload limit.
+- Confirm the exact audio MIME/format set produced by supported mobile browsers and accepted by the Cloudinary voice resource configuration. The broad `audio/*` browser check is not an acceptable server allowlist.
+- Decide whether each purpose receives a separate signed upload template or a smaller set of templates with equally strict server-enforced purpose rules.
+- Design concurrency-safe quota/count enforcement so parallel upload requests cannot exceed the allowed count.
+
+### Scope and verification
+
+This stage documents source-derived limits and the authorization policy needed to enforce them. It does not implement a broker, alter presets, change application code, or deploy anything. No Cloudinary upload, Firebase emulator, browser, load, or runtime test was run. The proposed policies are design requirements, not evidence that current uploads are secure.
