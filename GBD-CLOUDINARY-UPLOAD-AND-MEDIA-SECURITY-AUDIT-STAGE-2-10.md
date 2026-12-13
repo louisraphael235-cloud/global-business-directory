@@ -88,3 +88,17 @@ The owner confirmed that the preset review is complete and asked to proceed with
 ## Safety and scope
 
 This audit made no application code changes, no Cloudinary changes, no Firebase changes, and no deployment. Dashboard verification was limited to the visible preset details recorded above; other restrictions remain unverified.
+
+
+### Voice-note preset editor — General tab — 13 December 2026
+
+The owner opened the gbd_voice_notes preset in the xx3luuyj (Test) environment. The General tab showed:
+
+- Preset name: gbd_voice_notes; signing mode: **Unsigned**.
+- PID: 9c286f24-0a3e-42de-8b1f-7b8ef4cdf941.
+- Asset folder displayed as samples/ecommerce with gbd_voice_notes.
+- Overwrite assets with the same public ID: disabled.
+- Generated public ID: the editor displayed the option to auto-generate an unguessable public ID value.
+- Preset-list settings: unique filename enabled, disallow public ID enabled, use uploaded filename disabled, and use asset folder as public ID prefix disabled.
+
+The preset is therefore confirmed as an unsigned browser-upload preset. Unique filenames, disabled overwrite, and disallowing caller-supplied public IDs reduce collision/replacement risks, but do not authenticate the uploader or establish ownership. The asset folder shown is an organizational setting and is not an authorization boundary. Allowed resource types, formats, maximum file size, and other upload restrictions remain unverified unless confirmed elsewhere in the preset editor. No settings were changed or saved.
