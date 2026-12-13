@@ -324,3 +324,64 @@ Therefore:
 - The Worker source and non-secret binding names/configuration must be supplied from its repository or Cloudflare dashboard for a real audit. Secret values must remain redacted.
 
 This section is an audit/design update only. No Metered request was made, no credential was rotated, no Worker endpoint was called, and no app, Firebase, Cloudflare, or production setting was changed.
+
+
+## 15. Further call lifecycle and missed-call implementation findings
+
+Read-only inspection of the remaining call handlers in communication.js confirms:
+
+### 15.1 Call acceptance and signaling order
+
+- Caller creates the parent call document with status: ringing before acquiring microphone/camera media and before TURN setup and offer publication.
+- Caller writes the offer to the fixed signaling/offer document only after local media and peer connection setup.
+- Callee can accept quickly; it waits up to 25 seconds for the offer document, then writes the fixed signaling/answer document and updates the parent call to accepted.
+- The caller listens to the parent call document for acceptance/terminal status and to the signaling subcollection for answer/ICE/upgrade messages.
+- The callee listens to the parent and signaling only after acceptance setup succeeds.
+- If callee setup fails, the client attempts to mark the parent call ended and clears local UI.
+- Caller setup failure attempts a best-effort parent update to ended; that write is not awaited in the catch path.
+- Caller waits for the push request promise after offer publication. Push failure is caught and shown as a warning, but a slow Worker response can delay completion of the caller's setup handler.
+
+Rules and tests must allow the correct participant transitions while rejecting unrelated users, stale clients, and terminal-state reopening. Consider server-authoritative call expiry/cleanup so abandoned ringing documents do not remain active indefinitely.
+
+### 15.2 Incoming-call discovery
+
+- A live listener queries the calls collection with participants array-contains me.uid.
+- The client then checks callerId / calleeId against the signed-in UID.
+- A callee receives the incoming UI only for a ringing call when no other call is active and local call setup is not busy.
+- The client tracks pending incoming call IDs in an in-memory set and removes IDs on accepted/rejected or ended snapshots.
+- The listener's client-side participant checks are not a security boundary. Firestore rules must ensure query results can only include calls for which the requester is an authorized participant.
+- A calls collection rule must support this participant query; a rule that merely allows direct document reads is insufficient.
+
+### 15.3 Missed-call events are currently client-authored
+
+- Both caller and callee clients can attempt to create a missed-call message for their own role/audience.
+- The deterministic message ID is call-{callId}-{role}; the client checks for an existing document before writing.
+- The client writes the message and updates the conversation's lastMessage / lastMessageAt in one batch.
+- The UI filters call-event messages by callAudienceUid, so each participant sees only their own missed-call event.
+- The client checks the audience UID against its own UID, but a malicious client can forge these fields unless Firestore rules independently bind the message to the authenticated user and the referenced call.
+- The caller and callee may race to write their own event; deterministic IDs reduce duplicates per role but do not make the event trusted.
+- Recommended safer design: a trusted backend derives call outcome and participants from the call document and writes the two audience-specific events, or rules tightly validate the client-authored event against the call and conversation documents. Do not permit arbitrary clients to create arbitrary callEvent messages.
+
+### 15.4 Call termination and missed-call semantics
+
+- A call marked ended without acceptedAt is treated as missed by the listener, including calls that may have ended because of setup failure or caller cancellation.
+- The client attempts to record missed-call history for up to 30 days after the call's creation timestamp; this is a client-side age check, not automatic server cleanup.
+- The UI records a local-storage flag for missed-call alert display. This flag is per browser/device and is not authoritative delivery state.
+- The current model does not clearly distinguish no-answer timeout, caller cancellation, setup failure, network loss, and explicit hang-up before acceptance. A reviewed terminal reason field (e.g. endReason) and server-authoritative timeout policy should be designed before implementation so missed-call history is accurate.
+
+### 15.5 Additional emulator and integration cases
+
+Add tests for:
+- caller/callee query isolation and unauthorized query denial;
+- offer arriving before or after callee starts waiting;
+- caller media/TURN setup failure after call document creation;
+- call-create timeout followed by late successful document creation;
+- push Worker hanging or timing out after offer creation;
+- callee setup failure and best-effort terminal update;
+- caller cancellation before acceptance versus genuine no-answer;
+- both clients attempting missed-call writes at the same time;
+- forged callEvent, callAudienceUid, callId, callDirection, and mismatched conversation IDs;
+- stale ringing calls and duplicate snapshots;
+- ensuring a terminal call cannot return to ringing or accepted.
+
+This is a source audit/design addition only. No rules or application code were changed; no emulator or live call was run.
