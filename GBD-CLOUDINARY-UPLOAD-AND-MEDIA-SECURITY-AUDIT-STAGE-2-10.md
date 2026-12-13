@@ -122,3 +122,12 @@ The owner inspected the Optimize and Deliver tab for gbd_voice_notes. Delivery t
 ### Voice-note preset editor — Advanced tab — 13 December 2026
 
 The owner inspected the Advanced tab for gbd_voice_notes. Backup displayed Account default. Notification URL had its explanatory prompt, with no configured URL supplied. Async upload was displayed with its description; selected state was not confirmed. Eval script and On success script areas displayed example JavaScript snippets; these are treated as examples, not active configured scripts. Proxy showed an example URL placeholder, with no configured proxy supplied. Headers was listed, with no configured header values supplied. Return delete token and Invalidate CDN cache on overwrite were visible, but their selected states were not confirmed. No settings were changed or saved.
+
+
+### Voice-note preset editor — Addons tab — 13 December 2026
+
+The owner inspected the Addons tab for gbd_voice_notes. The catalog displayed optional background removal, image/video auto-tagging, image/video moderation and malware detection, AI media analysis, OCR, facial analysis, document conversion, and video transcription add-ons. Add to Preset controls were visible. No add-on was confirmed as applied to this preset. Catalog availability and displayed configuration examples are not treated as active protections. No settings were changed or saved.
+
+### Voice-note preset dashboard review — completion note — 13 December 2026
+
+The owner has supplied the visible contents of all six preset editor tabs (General, Transform, Manage and Analyze, Optimize and Deliver, Advanced, and Addons) for gbd_voice_notes. Fields whose selected state or configured value was not visible remain explicitly unverified; they are not assumed disabled. The confirmed unsigned mode remains a material risk because direct browser uploads are not authenticated by the preset. No Cloudinary setting was changed or saved.
