@@ -112,3 +112,8 @@ The owner inspected the Transform tab for gbd_voice_notes. No incoming transform
 ### Voice-note preset editor — Manage and Analyze tab — 13 December 2026
 
 The owner inspected the Manage and Analyze tab for gbd_voice_notes. The view displayed optional tags, context metadata, manual moderation, and media-analysis options for face coordinates, perceptual hash, quality analysis, predominant colors/histogram, media metadata (image/video/audio), auto chaptering, auto transcription, and automatic video details. No selected tags, context values, or enabled analysis/moderation settings were confirmed. The options are recorded as available UI controls, not active protections. No settings were changed or saved.
+
+
+### Voice-note preset editor — Optimize and Deliver tab — 13 December 2026
+
+The owner inspected the Optimize and Deliver tab for gbd_voice_notes. Delivery type displayed Upload. Access control displayed Select... with no selected rule visible. No specific output format was shown. The allowed-formats section displayed its configuration prompt, but no allowed-format list was supplied. The discard-original-filename option was visible, but its selected state was not confirmed. These settings remain unverified; no access restriction or format allowlist is assumed. No settings were changed or saved.
