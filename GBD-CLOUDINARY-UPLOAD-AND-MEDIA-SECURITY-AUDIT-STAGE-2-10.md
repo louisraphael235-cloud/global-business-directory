@@ -236,3 +236,60 @@ The current browser-to-Cloudinary unsigned upload flow remains the active observ
 ### Safety boundary
 
 Read-only repository inspection only. No source code, Firebase settings, Cloudinary settings, secrets, assets, database records, or production deployment were changed. No emulator, CLI, integration, or live upload tests were run. This is not a security approval.
+
+
+## Stage 6 — Upload broker architecture and cost feasibility
+
+Date: 2026-12-13
+Scope: documentation review of Cloudflare Workers, Firebase ID-token verification, and Cloudinary signed uploads. No services or settings changed.
+
+### Recommended design
+
+Use a new, dedicated Cloudflare Worker as a narrow upload-signature broker. Keep the existing notification Worker separate. The browser obtains a Firebase ID token, requests an upload signature from the broker, and uploads the media directly to Cloudinary. The Worker should not proxy large media files unless a later requirement makes that necessary.
+
+### Authentication and authorization
+
+- Verify the Firebase ID token cryptographically using Google's published signing keys.
+- Validate signature, key ID, expiration, issued-at time, audience equal to the isolated Firebase project ID, issuer equal to `https://securetoken.google.com/gbd-rebuild`, and non-empty subject UID.
+- Derive UID only from the verified token; ignore caller-supplied UID values.
+- Authorize a fixed purpose enum and fixed per-purpose parameter templates. Do not sign arbitrary client-provided Cloudinary parameters.
+- Keep Cloudinary API secret in a Cloudflare Worker Secret, never in browser code, repository files, or plaintext Worker vars.
+- Apply per-user and per-IP rate limits/quotas and restrict allowed resource types, formats, byte sizes, folders, and public-ID strategy.
+- Return only the signature and required non-secret upload parameters. The client uploads directly to Cloudinary.
+- Verify the Cloudinary upload response before persisting asset metadata; do not trust a client-supplied URL as proof of successful authorized upload.
+
+### Cost and platform findings
+
+Cloudflare's published Workers Free limits currently list 100,000 requests per day and 10 ms CPU time per invocation. The paid Workers plan has a $5 USD monthly minimum. A signature endpoint should be lightweight, but Firebase JWT verification and key handling must be measured against the Free CPU limit before choosing a production plan. Cloudflare documents encrypted per-Worker Secrets for sensitive values.
+
+Firebase Authentication remains separate from Firebase Spark database/hosting billing; a custom Worker can verify Firebase ID tokens using Google's public signing keys without embedding a Firebase service-account private key in the app.
+
+### Cloudinary upload model
+
+Cloudinary supports signed Upload API requests. Signatures are generated on the server using the API secret; Cloudinary documents that signatures are time-limited (one hour). The Worker must sign only server-selected, validated parameters. Never implement a general-purpose endpoint that signs arbitrary parameters supplied by the browser.
+
+### Important caveats / unresolved decisions
+
+- Free-plan request and CPU limits are published ceilings, not proof that this workload will remain free. Test JWT verification and request handling under the actual Worker plan.
+- Cloudinary account plan/usage, upload limits, and any relevant delivery/transform charges must be checked separately; this review does not establish that Cloudinary media storage or delivery is free.
+- Confirm exact maximum bytes and allowed MIME/format for each purpose, including voice notes.
+- Confirm whether the existing unsigned presets will be disabled, rotated, or temporarily retained during migration.
+- Define how the Worker will verify business ownership and conversation membership where a purpose requires it. Token authentication alone is not authorization to upload to every business or conversation.
+- Define safe handling of uploaded assets and orphan cleanup. Signature issuance alone does not prove the final upload succeeded.
+
+### Sources reviewed
+
+- Cloudflare Workers pricing: https://developers.cloudflare.com/workers/platform/pricing/
+- Cloudflare Workers limits: https://developers.cloudflare.com/workers/platform/limits/
+- Cloudflare Worker Secrets: https://developers.cloudflare.com/workers/configuration/secrets/
+- Firebase ID-token verification: https://firebase.google.com/docs/auth/admin/verify-id-tokens
+- Cloudinary Upload API: https://cloudinary.com/documentation/image_upload_api_reference
+- Cloudinary authentication signatures: https://cloudinary.com/documentation/authentication_signatures
+
+### Stage 6 conclusion
+
+A separate Cloudflare Worker signature broker is the preferred architecture to prototype, subject to a Free-plan CPU feasibility test and Cloudinary account-limit review. Do not implement or deploy it until those checks and purpose-specific authorization rules are defined.
+
+### Safety boundary
+
+Architecture research and audit documentation only. No code, Cloudflare Worker, secrets, Cloudinary settings, Firebase settings, production data, or deployment were changed. No runtime or load tests were run.
