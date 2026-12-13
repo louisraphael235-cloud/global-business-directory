@@ -1,0 +1,55 @@
+# Cloudinary Upload and Media Security Audit — Stage 2.10
+
+Branch: `gbd-isolated-firebase-dec13`
+Scope: tracked application source inspected for Cloudinary upload endpoints, presets, client validation, URL validation, and media persistence.
+Status: source review only. No Cloudinary dashboard, API secrets, upload preset settings, stored assets, or production configuration were accessed or changed.
+
+## Findings
+
+### 1. Shared unsigned preset is used throughout the browser
+The inspected upload paths use cloud `xx3luuyj` and preset `gbd_business_photos`. Requests send `upload_preset` directly from browser code to `https://api.cloudinary.com/v1_1/xx3luuyj/...`. No server-side signing or authenticated upload broker was found in these inspected paths. The cloud name and preset name are identifiers, not API secrets; no API secret was identified in the inspected excerpts.
+
+Affected flows include:
+- `businesses.html`: business profile, cover, and gallery images.
+- `business.html`: business profile/cover photos and business-post images.
+- `member.html`: member profile/cover/gallery images and business listing images.
+- `home.html`: feed post images.
+- `community.html`: community post image.
+- `communication.js`: chat images, voice/audio media, and chat wallpaper images.
+
+### 2. Browser-side restrictions are not an upload security boundary
+Several image forms check MIME type and size in JavaScript (commonly JPG/PNG/WebP, 5 MB; galleries up to 10; posts up to 4). Chat audio checks audio MIME and 8 MB; wallpaper checks image MIME and 15 MB before optional client-side conversion. These checks improve user experience but can be bypassed by calling the Cloudinary upload endpoint directly. The actual preset restrictions (allowed formats, resource types, maximum file size, folder restrictions, overwrite, moderation, and rate/abuse controls) cannot be confirmed from repository source.
+
+### 3. One preset spans different resource types
+Image uploads use the `image/upload` endpoint, chat image/wallpaper uses `auto/upload`, and voice media uses `video/upload`. All use the same unsigned preset. The preset must be explicitly configured to allow only the required resource types and formats; audio/video support should not be granted broadly just to make voice notes work. Prefer separate least-privilege presets for images and audio/video if Cloudinary configuration supports the needed constraints.
+
+### 4. Folder values are supplied by the client
+The browser appends folder names such as `global-business-directory/members`, `/posts`, `/community`, `/messages`, and `/chat-wallpapers`. Client-provided folder values are not authorization. Confirm preset-level folder controls and prevent callers from selecting arbitrary folders or overwriting existing assets.
+
+### 5. URL checks are inconsistent and do not establish asset ownership
+Some readers accept HTTPS URLs whose hostname is `res.cloudinary.com`; other helpers use a string prefix check. These checks do not verify the expected cloud-name path, resource type, folder, public ID, or ownership. A URL on the Cloudinary delivery domain is not proof that the asset belongs to the current user or to GBD. Firestore rules cannot inspect the bytes of an uploaded file or prove ownership of a Cloudinary asset.
+
+### 6. Deletion and orphan cleanup need a lifecycle plan
+Profile/gallery removal updates Firestore profile fields or arrays; business photo removal updates listing fields; message/post deletion is handled separately in app data. No Cloudinary authenticated delete operation was identified in the inspected upload paths. Removed assets may remain stored and billable. Do not add client-side delete credentials; use a trusted server-side cleanup workflow after ownership and reference checks.
+
+## Required remediation before public launch
+
+1. Inspect the Cloudinary console preset `gbd_business_photos` directly. Record its signing mode, allowed formats/resource types, maximum file size, allowed folders, overwrite/unique filename settings, access mode, moderation, and any upload rate controls. The source code cannot prove these settings.
+2. Replace broad unsigned direct uploads with a trusted server-side upload authorization flow (or tightly restricted separate unsigned presets only where unavoidable). Enforce authenticated UID, permitted purpose, MIME/resource type, size, folder, and quotas server-side.
+3. Separate image uploads from audio/video uploads. Keep voice media on a narrowly constrained resource type and allowed audio formats; do not enable arbitrary `auto` or video uploads for all clients.
+4. Validate returned Cloudinary asset identifiers against the authenticated user and intended purpose before persisting them. Store structured asset metadata (public ID, resource type, format, bytes, owner UID, purpose) rather than relying only on a delivery URL.
+5. Standardize URL validation to exact HTTPS Cloudinary host and expected cloud path, but treat this only as delivery validation—not authorization.
+6. Add rate limits, per-user storage/upload quotas, abuse monitoring, and a cleanup job that deletes only verified unreferenced assets through a server-side credential.
+7. Add tests for oversized files, spoofed MIME, unsupported formats, wrong resource type, arbitrary folder, cross-user asset references, URL host/path spoofing, duplicate/overwrite attempts, and upload flooding.
+
+## Security decisions still outstanding
+
+- Actual Cloudinary preset configuration and whether unsigned uploads are enabled.
+- Whether the preset permits audio/video and what formats/resource types it accepts.
+- Trusted backend choice for signed upload authorization and deletion.
+- Asset ownership metadata and per-user quotas.
+- Retention/deletion policy for removed photos, posts, messages, and wallpapers.
+
+## Safety and scope
+
+This audit made no application code changes, no Cloudinary changes, no Firebase changes, and no deployment. It does not establish that the Cloudinary account is currently misconfigured; it establishes that client code alone does not enforce the claimed restrictions and that the preset/dashboard configuration must be verified before launch.
