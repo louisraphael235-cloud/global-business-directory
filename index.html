@@ -849,21 +849,11 @@ body.gbd-splash-active{overflow:hidden}
   </footer>
 
   <script type="module">
-    import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+    import { getGbdApp } from "./firebase-config.js";
     import { getFirestore, collection, query, where, getDocs, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
-      authDomain: "global-business-director-7b2ee.firebaseapp.com",
-      projectId: "global-business-director-7b2ee",
-      storageBucket: "global-business-director-7b2ee.firebasestorage.app",
-      messagingSenderId: "733831199717",
-      appId: "1:733831199717:web:c63e396c42e1983373cd0c",
-      measurementId: "G-6HS6X3TER0"
-    };
-
-    const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+    const app = getGbdApp();
     const db = getFirestore(app);
     const auth = getAuth(app);
     onAuthStateChanged(auth, user => { signedInUser = user; });
