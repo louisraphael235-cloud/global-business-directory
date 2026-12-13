@@ -107,3 +107,8 @@ The preset is therefore confirmed as an unsigned browser-upload preset. Unique f
 ### Voice-note preset editor — Transform tab — 13 December 2026
 
 The owner inspected the Transform tab for gbd_voice_notes. No incoming transformation or eager transformation was entered in the supplied view. The listed popular transformation strings are examples, not confirmed active settings. The asynchronous eager-transformations option was visible, but its selected state was not confirmed. No settings were changed or saved.
+
+
+### Voice-note preset editor — Manage and Analyze tab — 13 December 2026
+
+The owner inspected the Manage and Analyze tab for gbd_voice_notes. The view displayed optional tags, context metadata, manual moderation, and media-analysis options for face coordinates, perceptual hash, quality analysis, predominant colors/histogram, media metadata (image/video/audio), auto chaptering, auto transcription, and automatic video details. No selected tags, context values, or enabled analysis/moderation settings were confirmed. The options are recorded as available UI controls, not active protections. No settings were changed or saved.
