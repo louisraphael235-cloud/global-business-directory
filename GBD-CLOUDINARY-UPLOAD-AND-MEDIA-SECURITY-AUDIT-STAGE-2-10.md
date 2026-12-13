@@ -102,3 +102,8 @@ The owner opened the gbd_voice_notes preset in the xx3luuyj (Test) environment. 
 - Preset-list settings: unique filename enabled, disallow public ID enabled, use uploaded filename disabled, and use asset folder as public ID prefix disabled.
 
 The preset is therefore confirmed as an unsigned browser-upload preset. Unique filenames, disabled overwrite, and disallowing caller-supplied public IDs reduce collision/replacement risks, but do not authenticate the uploader or establish ownership. The asset folder shown is an organizational setting and is not an authorization boundary. Allowed resource types, formats, maximum file size, and other upload restrictions remain unverified unless confirmed elsewhere in the preset editor. No settings were changed or saved.
+
+
+### Voice-note preset editor — Transform tab — 13 December 2026
+
+The owner inspected the Transform tab for gbd_voice_notes. No incoming transformation or eager transformation was entered in the supplied view. The listed popular transformation strings are examples, not confirmed active settings. The asynchronous eager-transformations option was visible, but its selected state was not confirmed. No settings were changed or saved.
