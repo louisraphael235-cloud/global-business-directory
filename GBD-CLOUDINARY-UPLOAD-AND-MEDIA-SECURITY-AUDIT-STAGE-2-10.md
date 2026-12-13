@@ -477,3 +477,90 @@ The grant store and asset registry must support one-time consumption and concurr
 ### Scope and verification
 
 Stage 8 adds an API and lifecycle design to the audit document only. No Worker source, application source, Cloudinary preset, Firebase rule/data, secret, or deployment was changed. No endpoint exists as a result of this document. No runtime, integration, load, or Cloudinary API test was performed.
+
+
+## Stage 9 — durable storage decision and trade-off review — 13 December 2026
+
+### Decision summary
+
+**Recommended prototype: Cloudflare SQLite-backed Durable Objects for upload grants, one-time consumption, per-user quota counters, and the authoritative upload-asset registry. Keep Firestore as the application database for GBD profiles, businesses, posts, messages, and references to registered asset IDs. Do not use Workers KV as the authorization or quota source of truth.**
+
+This is a design recommendation for a test-only prototype, not an implementation approval. It is intended to avoid introducing a Firebase service-account private key into the Worker while giving the upload broker strongly consistent, transactional storage for grant consumption and counters. It does not remove the need to securely verify business ownership and conversation membership against the isolated Firestore project.
+
+### Storage option comparison
+
+| Option | Strengths | Risks / limitations | Assessment |
+|---|---|---|---|
+| Cloudflare Workers KV | Available on Free and Paid; simple binding; good for cached/configuration reads | Eventually consistent; writes limited to 1 write/second per key; unsuitable for atomic grant consumption or race-safe quotas | **Do not use** for grants, counters, ownership, or asset lifecycle truth |
+| SQLite-backed Durable Objects | Available on Workers Free and Paid; strongly consistent, transactional per object; supports SQL; suitable for atomic state transitions | State is private to each object; design routing/sharding carefully; Free tier has daily request/read/write/storage ceilings; app cannot query it directly like Firestore | **Preferred for broker-owned state** |
+| Firestore in isolated Firebase project | Already the GBD application database; app can reference assets; free daily quotas exist | Worker needs a secure server-side write path; privileged service-account credential management increases risk; Firestore free-tier limits apply; transaction/rules design still required | **Keep for app data and app-visible references; do not make it the only grant lock without a secure Worker access design** |
+| Cloudflare D1 | SQL database with Worker bindings; suitable for relational records and cross-request queries | D1 transaction and consistency design differs from a single Durable Object; adds another database and operational surface | Not selected for the initial broker prototype |
+
+### Proposed data ownership split
+
+**SQLite-backed Durable Objects — trusted broker state**
+- Pending upload grants: opaque grant ID, UID, purpose, target ID, fixed public ID, resource type, expected policy, expiry, and state.
+- One-time grant consumption and duplicate-completion prevention.
+- Per-UID/per-purpose quota counters and active pending-grant limits, updated transactionally.
+- Verified asset registry: application asset ID, UID, purpose, target, Cloudinary asset ID/public ID, resource type, format, bytes, secure URL, timestamps, and lifecycle status.
+- Cleanup/reconciliation records for expired grants and orphaned Cloudinary uploads.
+
+**Firestore — GBD application state**
+- Existing business, member, post, conversation, and message records remain the application-facing data.
+- Application records should store stable `assetId` references returned by the broker, rather than treating arbitrary Cloudinary URLs as proof of ownership.
+- The Worker must perform trusted authorization checks for business ownership and conversation membership. The exact secure Firestore read path must be designed and tested before implementation.
+- A consistency/reconciliation rule is required for the case where the broker registers an asset but the corresponding app record write fails. The asset must remain pending/unattached until a safe retry or cleanup process resolves it.
+
+### Important authorization boundary
+
+A Durable Object is not a replacement for Firebase authorization. It can atomically manage broker state, but it cannot independently know whether a user currently owns a business or belongs to a conversation unless the Worker checks the isolated Firestore data or receives an equally trustworthy authorization result. Do not trust client-supplied owner IDs, conversation participant lists, or business status.
+
+The inspected repository did not expose a root `firestore.rules` file through the attempted branch file lookup, and the full effective deployed Firestore rules were not established in this stage. Therefore, no claim is made that the current Firestore rules permit or safely constrain the Worker’s required reads. The secure authorization read path remains a blocker.
+
+### Cost and free-tier notes
+
+- Cloudflare's current Durable Objects documentation says SQLite-backed Durable Objects are available on Workers Free and Paid plans. The published Free allowances include 100,000 requests/day, 5 million SQL row reads/day, 100,000 SQL row writes/day, and 5 GB total SQLite storage; exceeding a Free limit causes further operations of that type to fail until the daily reset. These are account-level ceilings, not a guarantee of unlimited free use.
+- Cloudflare documents strongly consistent, transactional storage for SQLite-backed Durable Objects. This is the key reason it is preferred over Workers KV for one-time grants and quota enforcement.
+- Cloudflare Workers KV is eventually consistent and is not recommended for data requiring atomic read/write transactions.
+- Firestore's published free quota for one qualifying database is 1 GiB stored, 50,000 document reads/day, 20,000 writes/day, 20,000 deletes/day, and 10 GiB monthly outbound transfer. TTL deletes, backups, point-in-time recovery, restore, and clone operations are not included in the free quota and require billing.
+- This review does not estimate Cloudinary storage/delivery costs, Cloudflare overage costs, Firebase usage beyond free quotas, or currency conversion/tax.
+
+### Implementation rules for the prototype
+
+1. Use one SQLite-backed Durable Object class with a documented object-ID partition strategy. Do not create a single hot object for every user if it becomes a throughput bottleneck; shard by stable UID-derived object IDs and define how cross-user/shared targets are authorized.
+2. Make grant state transitions atomic: `pending -> consumed` or `pending -> expired/rejected`. Two simultaneous completion requests must not register the same grant twice.
+3. Make quota increments and releases transactional and idempotent. A retry with the same client request ID must not double-count or issue unlimited grants.
+4. Use a unique constraint for grant IDs and asset IDs, and index owner UID, purpose, target, status, and expiry for lookup/cleanup.
+5. Keep pending grant expiry short and run cleanup/reconciliation using Durable Object alarms or a bounded scheduled process. Do not rely on Firestore TTL for security-critical expiry.
+6. Store only media metadata in the Durable Object. Never store uploaded media bytes, Firebase bearer tokens, Cloudinary API secrets, or signing secrets in the database.
+7. Keep the Cloudinary API secret in a Worker Secret. Keep any Firebase privileged credential out of the prototype unless a documented alternative cannot meet the authorization requirements; if a service-account credential becomes necessary, scope it to the minimum project/permissions and document rotation and compromise response.
+8. Add reconciliation for both failure directions: asset registered by broker but app record write fails; app record points to an asset that was later rejected/deleted. Never silently orphan or reassign assets across users.
+9. Enforce a fail-closed behavior: if Durable Object storage or the Firestore authorization check is unavailable, do not issue a grant or accept completion.
+10. Set and test spending limits/alerts where available, and monitor Free-plan request, row-read, row-write, and storage ceilings.
+
+### Remaining blockers / decisions
+
+- Design and verify the Worker’s secure Firestore authorization read path for business ownership and conversation membership. Full deployed rules and current schema must be established first.
+- Confirm whether the Worker may use user-token-scoped Firestore REST reads (subject to rules) or whether a narrowly scoped privileged service credential is required. Do not assume either path works until tested against the isolated project.
+- Define the Durable Object partition strategy and atomic quota schema, including shared conversation wallpaper semantics.
+- Confirm Cloudflare account eligibility for SQLite-backed Durable Objects and current Free plan limits in the actual account before implementation.
+- Define reconciliation and retention rules for replaced profile images, deleted posts/messages, business transfers, and orphaned uploads.
+- Confirm Cloudinary Admin API availability and account limits for server-side asset verification and deletion.
+
+### Sources reviewed
+
+- Cloudflare Durable Objects pricing: https://developers.cloudflare.com/durable-objects/platform/pricing/
+- Cloudflare Durable Objects limits: https://developers.cloudflare.com/durable-objects/platform/limits/
+- Cloudflare SQLite-backed Durable Object storage: https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/
+- Cloudflare Workers KV consistency: https://developers.cloudflare.com/kv/reference/faq/
+- Cloudflare storage product guidance: https://developers.cloudflare.com/workers/platform/storage-options/
+- Firestore quotas and free usage: https://firebase.google.com/docs/firestore/quotas
+- Firestore pricing: https://firebase.google.com/docs/firestore/pricing
+
+### Stage 9 conclusion
+
+Use SQLite-backed Durable Objects as the broker's transactional source of truth for grants, quotas, and asset lifecycle. Keep Firestore as the GBD app database and store broker-issued asset IDs in app records. Do not use Workers KV for security-critical grant or quota state. The unresolved Firestore authorization path is a hard blocker: no broker implementation should begin until ownership and membership checks can be proven against the isolated project.
+
+### Scope and verification
+
+Stage 9 updates this audit document only. No Durable Object, D1 database, KV namespace, Firestore collection/rule, Worker secret, Cloudinary setting, application code, or deployment was created or changed. No live billing/account eligibility check, emulator test, transaction test, concurrency test, or runtime test was performed.
