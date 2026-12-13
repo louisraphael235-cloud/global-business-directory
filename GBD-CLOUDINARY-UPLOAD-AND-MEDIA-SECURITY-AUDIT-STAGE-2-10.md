@@ -131,3 +131,30 @@ The owner inspected the Addons tab for gbd_voice_notes. The catalog displayed op
 ### Voice-note preset dashboard review — completion note — 13 December 2026
 
 The owner has supplied the visible contents of all six preset editor tabs (General, Transform, Manage and Analyze, Optimize and Deliver, Advanced, and Addons) for gbd_voice_notes. Fields whose selected state or configured value was not visible remain explicitly unverified; they are not assumed disabled. The confirmed unsigned mode remains a material risk because direct browser uploads are not authenticated by the preset. No Cloudinary setting was changed or saved.
+
+
+## Application implementation audit — voice notes and chat media — 13 December 2026
+
+Inspected the isolated-branch source in communication.js, including uploadCloudinaryFile(), uploadCloudinaryAudio(), uploadChatMedia(), sendMediaMessage(), voice recording/preview handling, and persistOutgoingMessage(). Also inspected image-upload call sites in member.html, businesses.html, business.html, home.html, and community.html.
+
+### Confirmed implementation findings
+
+1. **Dedicated voice preset is not used by the voice-note upload function.** communication.js uploadCloudinaryAudio() appends upload_preset=gbd_business_photos, then posts to https://api.cloudinary.com/v1_1/xx3luuyj/video/upload. The dashboard-confirmed gbd_voice_notes preset is therefore not selected by this function. This is a concrete preset mismatch.
+2. **Voice recordings use Cloudinary's video resource endpoint.** The browser validates that the selected Blob has an audio MIME type and is no larger than 8 MB, then sends it to video/upload. This resource-type choice is consistent with Cloudinary's audio/video resource handling, but the active preset must explicitly permit the required audio formats/resource type. Dashboard details supplied so far do not establish that permission.
+3. **Client-only validation.** The 8 MB and audio MIME checks occur in communication.js before upload. They can be bypassed by direct requests and must not be treated as server-enforced upload limits.
+4. **The generic chat media helper uses the business-photo preset.** uploadCloudinaryFile() uses gbd_business_photos and the auto/upload endpoint for chat images and chat wallpaper photos. The wallpaper path accepts image/* up to 15 MB before optional client-side conversion; the image path applies JPG/PNG/WebP and 5 MB checks. These are client-side checks.
+5. **Upload results are stored primarily as delivery URLs.** sendMediaMessage() persists mediaType, mediaUrl, optional durationSeconds, text, and message sender/time fields through persistOutgoingMessage(). No Cloudinary public_id, resource_type, format, bytes, owner UID, or upload-purpose metadata is added in this path. A URL alone does not provide a strong ownership record.
+6. **Other image flows also upload directly from the browser.** The inspected business, member, home-feed, business-post, and community-post flows call Cloudinary directly with unsigned presets. Client-side checks and client-supplied folder values do not authorize the uploader.
+7. **Voice recording flow includes a local preview before upload.** MediaRecorder records locally, then the user sends the preview; upload occurs in uploadCloudinaryAudio() when sendMediaMessage() is called. The local preview is not a security control for the remote upload.
+
+### Required correction plan — not implemented
+
+- Change the voice upload path to use the dedicated gbd_voice_notes preset, after confirming through a trusted test upload or Cloudinary configuration evidence that it accepts only the required audio resource type/formats and appropriate size limits. Do not change the endpoint casually; retain the Cloudinary resource type required for audio.
+- Configure restrictive preset-level format/resource-type/size controls where Cloudinary supports them, and keep the business-photo preset for image-only purposes. Avoid sharing an image preset with voice uploads.
+- Replace unrestricted unsigned browser uploads with a trusted authenticated upload authorization service, or document and enforce the narrowest possible unsigned-preset constraints as an interim measure. Enforce authenticated UID, upload purpose, resource type, MIME/format, size, folder, and quotas server-side.
+- Persist structured Cloudinary asset metadata alongside the delivery URL: public_id, resource_type, format, bytes, authenticated owner UID, and purpose. Validate the returned upload response before saving the message.
+- Add tests for wrong preset, unsupported audio MIME/format, oversized audio, wrong resource type, arbitrary folder, spoofed direct upload, cross-user asset references, and missing/invalid asset metadata.
+
+### Scope and verification
+
+This was a read-only source audit on branch gbd-isolated-firebase-dec13. No application code, Cloudinary preset, Firebase data/rules, or production deployment was changed. No browser, Cloudinary upload, Firebase emulator, or end-to-end test was run. Findings describe inspected source, not runtime test results.
