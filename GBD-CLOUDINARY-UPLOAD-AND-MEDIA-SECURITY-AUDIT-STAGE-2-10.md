@@ -196,3 +196,43 @@ F. Test direct-upload bypass, wrong purpose/folder, oversized and unsupported fi
 ### Scope and verification
 
 Read-only source inspection on the isolated branch. No code, preset, Firebase rules/data, or production deployment changed. No live Cloudinary upload, browser test, emulator test, or end-to-end test was run. This audit confirms implementation patterns in the inspected source; it does not establish the effective limits configured by Cloudinary or Firestore rules.
+
+
+## Stage 5 — Backend availability and hosting configuration review
+
+Date: 2026-12-13
+Scope: read-only review of the isolated branch tree and `firebase.json`.
+
+### Findings
+
+- No `functions/` directory or Firebase Cloud Functions source is present in the isolated branch tree.
+- No `api/` directory or application upload API route is present.
+- `firebase.json` configures Firebase Hosting static content and a root-to-`index.html` rewrite only; it does not define a Functions deployment target or upload-service rewrite.
+- No Cloudflare upload Worker source or Wrangler configuration is present in the repository tree.
+- The existing external Worker source-availability note identifies the known Cloudflare Worker as the call/push notification Worker and confirms its implementation is not available in this repository. It must not be treated as a Cloudinary upload broker.
+- Therefore, no authenticated server-side Cloudinary upload authorization path is currently verifiable in this repository.
+
+### Security implications
+
+The current browser-to-Cloudinary unsigned upload flow remains the active observed architecture. Client-side authentication state, MIME checks, file-size checks, folder names, and preset names do not independently authorize an upload or establish media ownership. The Cloudinary preset restrictions reduce some upload risks but do not prove the uploader is an authenticated GBD member.
+
+### Recommended architecture (not implemented)
+
+1. Add a dedicated authenticated upload broker, preferably a separate Cloudflare Worker or Firebase HTTPS function selected after environment and deployment constraints are confirmed.
+2. Verify Firebase ID tokens server-side and derive the UID from the verified token; never accept a caller-supplied UID as proof of identity.
+3. Accept a narrow purpose enum (profile, cover, business gallery, feed/community post, chat image, voice note, wallpaper) and enforce per-purpose resource type, MIME/format, byte limit, ownership, quota, and rate limits server-side.
+4. Keep Cloudinary API secret exclusively in server-side secret storage. Return only narrowly scoped upload authorization or a server-mediated upload result.
+5. Persist structured asset metadata (Cloudinary public ID, asset ID where available, resource type, format, bytes, owner UID, purpose, and creation time) in the authenticated app data model.
+6. Define deletion/cleanup authorization and orphan cleanup before rollout.
+7. Use separate test and production credentials/configuration; do not reuse production secrets in the isolated project.
+
+### Decisions still required
+
+- Choose the upload broker platform and confirm it can be operated within the user's cost/billing constraints.
+- Confirm whether direct unsigned uploads will be disabled after migration, and define a controlled transition for existing assets.
+- Confirm per-purpose maximum file sizes and accepted audio/image formats.
+- Confirm how existing media records will be backfilled with ownership metadata, if needed.
+
+### Safety boundary
+
+Read-only repository inspection only. No source code, Firebase settings, Cloudinary settings, secrets, assets, database records, or production deployment were changed. No emulator, CLI, integration, or live upload tests were run. This is not a security approval.
