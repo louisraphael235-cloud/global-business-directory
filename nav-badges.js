@@ -1,17 +1,11 @@
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getGbdApp } from "./firebase-config.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore, collection, query, where, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
-  authDomain: "global-business-director-7b2ee.firebaseapp.com",
-  projectId: "global-business-director-7b2ee",
-  storageBucket: "global-business-director-7b2ee.firebasestorage.app",
-  messagingSenderId: "733831199717",
-  appId: "1:733831199717:web:c63e396c42e1983373cd0c"
-};
 
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+
+const app = getGbdApp();
 const auth = getAuth(app);
 const db = getFirestore(app);
 const readKey = uid => "gbd-notification-read-" + uid;
