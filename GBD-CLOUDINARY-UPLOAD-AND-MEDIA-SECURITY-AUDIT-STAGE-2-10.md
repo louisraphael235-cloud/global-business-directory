@@ -50,6 +50,26 @@ Profile/gallery removal updates Firestore profile fields or arrays; business pho
 - Asset ownership metadata and per-user quotas.
 - Retention/deletion policy for removed photos, posts, messages, and wallpapers.
 
+
+## Dashboard verification — 13 December 2026
+
+The owner inspected the Cloudinary console for product environment `xx3luuyj (Test)` and expanded the `gbd_business_photos` preset. The following settings were visible:
+
+- Preset name: `gbd_business_photos`.
+- Signing mode: **Unsigned**.
+- Asset folder: `global-business-directory`.
+- Overwrite assets with the same public ID: disabled.
+- Generated public ID: the UI displayed the option to auto-generate an unguessable public ID; this was the selected option as reported by the owner.
+- Generated display name: use the filename of the uploaded file as the asset's display name.
+
+The preset list also showed `gbd_voice_notes` as **Unsigned**, with `overwrite:false`, `unique filename:true`, `use filename:false`, and `disallow public id:true`. The `gbd_business_photos` list row showed `overwrite:false`, `unique filename:false`, and `use filename as display name:true`.
+
+The dashboard details supplied so far do **not** show allowed formats, resource types, maximum file size, access mode, moderation, or rate controls. Those remain unverified. The fixed asset folder is an organizational default, not proof of authorization or a server-enforced per-user folder boundary.
+
+### Updated conclusion
+
+Unsigned browser upload is confirmed for both named presets. The business preset's unguessable generated public ID and disabled overwrite reduce predictable-ID collisions and replacement risk, but do not authenticate uploaders or establish ownership. Do not treat these settings as sufficient protection. No dashboard settings were changed.
+
 ## Safety and scope
 
-This audit made no application code changes, no Cloudinary changes, no Firebase changes, and no deployment. It does not establish that the Cloudinary account is currently misconfigured; it establishes that client code alone does not enforce the claimed restrictions and that the preset/dashboard configuration must be verified before launch.
+This audit made no application code changes, no Cloudinary changes, no Firebase changes, and no deployment. Dashboard verification was limited to the visible preset details recorded above; other restrictions remain unverified.
