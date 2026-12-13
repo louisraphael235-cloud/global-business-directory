@@ -334,3 +334,146 @@ This matrix records the limits visible in the inspected browser code and separat
 ### Scope and verification
 
 This stage documents source-derived limits and the authorization policy needed to enforce them. It does not implement a broker, alter presets, change application code, or deploy anything. No Cloudinary upload, Firebase emulator, browser, load, or runtime test was run. The proposed policies are design requirements, not evidence that current uploads are secure.
+
+
+## Stage 8 — upload broker API contract and asset lifecycle — 13 December 2026
+
+Status: design specification only. This section defines the narrow interface to implement after the outstanding authorization and policy decisions are resolved. It is not deployed code and does not create a live Worker.
+
+### Design principles
+
+- A dedicated upload Worker is separate from the existing call-notification Worker.
+- Every endpoint is HTTPS-only and requires a Firebase ID token in the Authorization: Bearer header, except an optional health endpoint that reveals no configuration or secrets.
+- The Worker verifies the token against the isolated Firebase project `gbd-rebuild`, derives the UID from the verified `sub`, and never accepts a caller-supplied UID as identity.
+- The browser uploads bytes directly to Cloudinary. The Worker issues narrowly scoped authorization and later verifies the resulting asset; it does not relay media bytes.
+- The Worker accepts a fixed purpose name and only the minimum target identifiers needed for authorization. It never accepts arbitrary Cloudinary upload parameters, arbitrary folders, arbitrary public IDs, or a caller-selected resource type.
+- No Cloudinary API secret, Firebase service-account private key, or signing secret is returned to the browser.
+
+### Endpoint A — issue one upload grant
+
+`POST /v1/uploads/authorize`
+
+Required request headers:
+- `Authorization: Bearer <Firebase ID token>`
+- `Content-Type: application/json`
+
+Request body fields:
+- `purpose`: required fixed enum, one of `member-profile`, `member-cover`, `member-gallery`, `business-profile`, `business-cover`, `business-gallery`, `feed-post`, `business-post`, `community-post`, `chat-image`, `chat-wallpaper`, `voice-note`.
+- `targetId`: required only for a business, conversation, or already-created post target; must be validated against the authenticated UID and the purpose. Omit for personal profile purposes.
+- `clientRequestId`: optional client-generated idempotency key; it is not an authorization credential.
+
+The Worker must:
+1. Verify the Firebase token and derive UID.
+2. Validate the purpose enum and required/forbidden target fields.
+3. Check account state and applicable upload restrictions.
+4. For business purposes, verify the UID owns the named business and that its state permits the requested action.
+5. For chat purposes, verify the UID is a current participant in the named conversation. For wallpaper, apply the explicitly selected shared-versus-private policy.
+6. Enforce per-file byte/format policy, user/purpose quotas, request rate limits, and multi-file workflow limits. The requested file byte count and MIME hint may be used to reject early, but the actual Cloudinary response must be checked after upload.
+7. Create a server-generated opaque grant ID and server-generated public ID/folder values. Store a short-lived pending grant bound to UID, purpose, target, allowed resource type, expected format policy, byte ceiling, exact public ID, expiry, and one-time state. The grant must not be reusable for a different purpose or target.
+8. Generate a Cloudinary signature over only server-selected parameters, including timestamp and the exact server-generated public ID and any required fixed upload parameters. Never sign arbitrary client parameters.
+9. Return only the grant ID, Cloudinary cloud name/API key, upload endpoint/resource type, timestamp, signature, exact public ID, and any fixed non-secret parameters Cloudinary requires. Do not return the API secret.
+
+Illustrative success response (field names are a proposed contract, not current implementation):
+```json
+{
+  "grantId": "opaque-one-time-grant",
+  "cloudName": "xx3luuyj",
+  "apiKey": "server-configured-public-api-key",
+  "resourceType": "image",
+  "uploadEndpoint": "https://api.cloudinary.com/v1_1/xx3luuyj/image/upload",
+  "timestamp": 1797180000,
+  "publicId": "server-generated-value",
+  "signature": "server-generated-signature",
+  "parameters": {}
+}
+```
+
+The response must not include an API secret, Firebase service-account key, or unrestricted parameter-signing capability. The signature's validity window should be kept as short as Cloudinary's supported signature model and operational clock-skew needs allow; Cloudinary's documented signature lifetime and any stricter application grant expiry are separate controls.
+
+### Endpoint B — verify and register a completed upload
+
+`POST /v1/uploads/complete`
+
+Required headers: same Firebase bearer token and JSON content type.
+
+Request body:
+- `grantId`: required opaque grant returned by authorize.
+- `cloudinaryPublicId`: required, must exactly match the grant.
+- `resourceType`, `format`, `bytes`, and `secureUrl`: client may send the upload response values as hints, but none are trusted without server-side verification.
+- `assetId`: optional Cloudinary asset identifier if returned by the Upload API.
+
+The Worker must:
+1. Verify the same authenticated UID and load the pending grant.
+2. Confirm the grant belongs to that UID, has not expired, has not been consumed, and matches the purpose and target.
+3. Query Cloudinary server-to-server using its authenticated API to retrieve the asset details for the exact public ID and resource type. Do not treat browser-submitted response fields or URL as authoritative.
+4. Compare the verified resource type, format, byte count, public ID, delivery URL/cloud path, and creation details with the grant's allowed policy. Reject unexpected or oversized assets.
+5. Re-check that the target remains authorized (business ownership or conversation membership) before registration.
+6. Atomically consume the one-time grant and create an asset metadata record. Store owner UID, purpose, target ID, Cloudinary asset ID/public ID, resource type, format, bytes, secure delivery URL, creation time, and lifecycle status.
+7. Return an application asset ID and the verified delivery URL/metadata needed by the app. The app should persist the application asset ID as its reference, not use a client URL as proof of ownership.
+
+A failed or abandoned upload leaves a pending grant until expiry. A cleanup process must reconcile expired grants and any Cloudinary asset created but never registered.
+
+### Endpoint C — authenticated asset deletion
+
+`DELETE /v1/assets/{assetId}`
+
+The Worker must verify the Firebase token, load the registered asset metadata, and authorize deletion based on owner UID and purpose-specific ownership. For business assets, verify current business ownership or an authorized admin workflow. For chat assets, verify the deletion policy and conversation membership; message deletion and media deletion must not silently diverge from the agreed retention policy.
+
+Before deleting from Cloudinary, check that the asset is not referenced by another active profile, business, post, message, or wallpaper record. Shared assets require explicit rules. Delete through Cloudinary's authenticated server API, then mark the metadata deleted (or retain a tombstone for audit). Never expose Cloudinary delete tokens or API secrets to the browser.
+
+### Error contract
+
+Use predictable JSON errors with an application code, safe message, and request ID. Do not return raw Cloudinary credentials, stack traces, token contents, or internal Worker configuration.
+
+| HTTP status | Application code | Meaning |
+|---|---|---|
+| 400 | `INVALID_REQUEST` | Missing or malformed purpose/target/body |
+| 401 | `UNAUTHENTICATED` | Missing, invalid, expired, or wrong-project Firebase token |
+| 403 | `NOT_AUTHORIZED` | User does not own the business, belong to the conversation, or meet account policy |
+| 404 | `GRANT_OR_ASSET_NOT_FOUND` | Unknown, expired, or unavailable grant/asset |
+| 409 | `GRANT_ALREADY_USED` | Grant was already completed or consumed |
+| 413 | `FILE_TOO_LARGE` | Requested or verified asset exceeds the purpose limit |
+| 415 | `UNSUPPORTED_MEDIA` | Resource type or format is not allowed for the purpose |
+| 429 | `RATE_LIMITED` | Rate or quota limit reached |
+| 502/503 | `UPLOAD_PROVIDER_ERROR` | Cloudinary or required authorization data source unavailable |
+
+The client should show a concise user-facing message and retain retry context only when safe. A retry must request a fresh grant; it must not replay a consumed grant.
+
+### Data records and lifecycle states
+
+Proposed application-side asset record:
+- `assetId` (application-generated stable ID)
+- `ownerUid`
+- `purpose`
+- `targetType` and `targetId` where applicable
+- `cloudinaryAssetId`, `publicId`, `resourceType`, `format`, `bytes`
+- `secureUrl`
+- `status`: `pending`, `active`, `deletion_pending`, `deleted`, or `rejected`
+- `createdAt`, `verifiedAt`, and optional `deletedAt`
+
+The grant store and asset registry must support one-time consumption and concurrency-safe quota enforcement. A plain in-memory Worker variable is not durable and must not be used for grants, counters, or ownership records. Select a durable store only after confirming its consistency, cost, and access-control model. If Firestore is used, define the trusted access path and rules; if Cloudflare storage is used, define how the app and Firestore records remain consistent.
+
+### Operational safeguards
+
+- Restrict CORS to the actual GBD app origins; CORS is not authentication.
+- Validate content using server-verified Cloudinary metadata and, where available, file signature/content inspection or moderation. MIME headers supplied by the browser are untrusted.
+- Apply per-UID and per-IP throttles, per-purpose quotas, maximum pending grants, and abuse monitoring.
+- Log request ID, UID, purpose, outcome, and safe provider error codes; never log bearer tokens, signatures, API secrets, or raw media.
+- Keep test and production Cloudinary credentials, Worker deployments, and Firebase project audiences separate.
+- Rotate the Cloudinary API secret if it has ever been exposed; no secret was found in the inspected application source.
+- Do not disable existing unsigned presets until all app paths have migrated and a rollback plan is tested. Conversely, do not describe the current unsigned paths as protected by this proposed design.
+
+### Decisions required before implementation
+
+1. Select and approve the durable store for pending grants, asset metadata, quotas, and one-time consumption.
+2. Confirm exact allowed audio formats and the Cloudinary resource type for voice notes.
+3. Decide shared or per-user wallpaper ownership.
+4. Decide member-gallery count and final wallpaper size/format limits.
+5. Define how post IDs are created before photo upload, or use a draft-upload target that can be securely bound to the eventual post.
+6. Define asset retention rules for deleted messages/posts, replaced profile photos, and business ownership changes.
+7. Confirm Cloudinary API key/secret availability for the isolated test environment and verify plan/API limits before any live test.
+8. Approve a test-only Worker and isolated Cloudinary credentials before implementation. Do not reuse production secrets.
+
+### Scope and verification
+
+Stage 8 adds an API and lifecycle design to the audit document only. No Worker source, application source, Cloudinary preset, Firebase rule/data, secret, or deployment was changed. No endpoint exists as a result of this document. No runtime, integration, load, or Cloudinary API test was performed.
