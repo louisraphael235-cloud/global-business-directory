@@ -117,3 +117,8 @@ The owner inspected the Manage and Analyze tab for gbd_voice_notes. The view dis
 ### Voice-note preset editor — Optimize and Deliver tab — 13 December 2026
 
 The owner inspected the Optimize and Deliver tab for gbd_voice_notes. Delivery type displayed Upload. Access control displayed Select... with no selected rule visible. No specific output format was shown. The allowed-formats section displayed its configuration prompt, but no allowed-format list was supplied. The discard-original-filename option was visible, but its selected state was not confirmed. These settings remain unverified; no access restriction or format allowlist is assumed. No settings were changed or saved.
+
+
+### Voice-note preset editor — Advanced tab — 13 December 2026
+
+The owner inspected the Advanced tab for gbd_voice_notes. Backup displayed Account default. Notification URL had its explanatory prompt, with no configured URL supplied. Async upload was displayed with its description; selected state was not confirmed. Eval script and On success script areas displayed example JavaScript snippets; these are treated as examples, not active configured scripts. Proxy showed an example URL placeholder, with no configured proxy supplied. Headers was listed, with no configured header values supplied. Return delete token and Invalidate CDN cache on overwrite were visible, but their selected states were not confirmed. No settings were changed or saved.
