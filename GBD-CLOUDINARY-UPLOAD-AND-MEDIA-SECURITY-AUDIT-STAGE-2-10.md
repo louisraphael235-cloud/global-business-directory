@@ -564,3 +564,90 @@ Use SQLite-backed Durable Objects as the broker's transactional source of truth 
 ### Scope and verification
 
 Stage 9 updates this audit document only. No Durable Object, D1 database, KV namespace, Firestore collection/rule, Worker secret, Cloudinary setting, application code, or deployment was created or changed. No live billing/account eligibility check, emulator test, transaction test, concurrency test, or runtime test was performed.
+
+
+## Stage 10 — final security review and implementation-readiness gate — 13 December 2026
+
+### Executive decision
+
+**Status: NOT READY for implementation or production rollout.**
+
+The audit has established the current browser-upload exposure, a purpose-specific authorization matrix, a proposed signature-broker API, and a candidate durable-storage design. It has not established that the isolated Firebase authorization model, Cloudflare account limits, Cloudinary account capabilities, or end-to-end upload lifecycle work in practice.
+
+The preferred design remains:
+- Dedicated Cloudflare Worker for upload authorization and asset lifecycle.
+- Firebase ID-token authentication against the isolated project.
+- SQLite-backed Durable Objects for broker-owned grants, one-time consumption, quotas, and asset metadata.
+- Firestore for GBD application records and authorization facts, subject to a proven secure Worker read path.
+- Direct browser-to-Cloudinary transfer using narrowly scoped signed uploads.
+- No media proxying through the Worker by default.
+
+This is a design recommendation, not a security certification.
+
+### Readiness checklist
+
+| Area | Required evidence before implementation/rollout | Current status |
+|---|---|---|
+| Isolated project identity | Confirm every token, audience, issuer, API request, and data read targets `gbd-rebuild`, never production | Configuration recorded; end-to-end token verification not tested |
+| Firebase authentication | Verify ID-token signature, key ID, issuer, audience, expiry, issued-at, and UID; reject wrong-project and revoked/disabled accounts as required | Design documented; implementation/test absent |
+| Firestore authorization | Obtain the actual isolated Firestore rules and canonical schemas; prove trusted reads for business owner and conversation participant checks | **BLOCKER — not established** |
+| Business permissions | Define permitted business states and ownership-transfer behavior; test non-owner, former owner, pending, rejected, and deleted business cases | **BLOCKER — policy/tests absent** |
+| Conversation permissions | Define participant membership, blocked/deleted account behavior, removed participants, and wallpaper scope; test non-members and former members | **BLOCKER — policy/tests absent** |
+| Purpose policy | Approve image/audio formats, byte ceilings, gallery counts, post limits, wallpaper behavior, and resource types for every purpose | Partly derived from current client code; decisions remain |
+| Signature safety | Sign only server-generated, fixed parameters; bind each short-lived grant to UID, purpose, target, resource type, exact public ID, and one-time state | Contract documented; no code or test |
+| Durable state | Confirm actual account eligibility and limits; implement atomic grant consumption, quota updates, expiry, and unique constraints | Candidate SQLite Durable Object design only |
+| Cloudinary verification | Confirm isolated API key/secret availability, Admin API access, resource types, account plan/limits, and server-side verification/deletion behavior | **BLOCKER — not tested** |
+| Asset registration | Verify Cloudinary response server-to-server; create authoritative asset metadata; bind app record to asset ID; reconcile partial failures | Contract documented; no implementation |
+| Deletion and retention | Approve retention behavior for replaced photos, deleted posts/messages, business transfers, shared wallpapers, and orphaned uploads | **BLOCKER — product policy absent** |
+| Existing unsigned presets | Inventory all callers, migrate every flow, test rollback, then disable or restrict unsigned presets | Existing callers identified; migration not started |
+| Abuse prevention | Test per-UID/IP throttles, per-purpose quotas, pending-grant caps, replay resistance, and upload floods | Requirements documented; not tested |
+| Operational security | Configure secret storage, least privilege, CORS allowlist, safe logs, alerting, rotation, and incident response | Requirements documented; not configured |
+| Cost/limits | Confirm actual Cloudflare plan and Durable Object allowances, Worker CPU budget, Firestore usage, and Cloudinary storage/delivery charges | Published limits reviewed in prior stage; account-specific costs/limits not verified |
+| Quality assurance | Unit, emulator, integration, concurrency, mobile-browser, failure-recovery, and security tests pass on isolated test resources | **BLOCKER — no tests run** |
+| Deployment safety | Test-only Worker and isolated Cloudinary credentials; explicit approval before production credentials, preset migration, or deployment | Not started; production untouched |
+
+### Mandatory negative tests
+
+Before a test release can be considered, the implementation must demonstrate that it rejects:
+
+1. Missing, malformed, expired, wrong-audience, wrong-issuer, and invalid-signature Firebase tokens.
+2. Caller-supplied UID that differs from the token UID; UID must never be an authorization input.
+3. Unknown purpose, extra Cloudinary parameters, arbitrary folder/public ID, unexpected resource type, and disallowed formats.
+4. A user uploading to a business they do not own, a business whose state disallows editing, or a business after ownership changes.
+5. A non-member or removed participant requesting chat media or wallpaper authorization.
+6. Oversized files, too many gallery/post assets, quota exhaustion, and parallel requests attempting to exceed a count.
+7. Reuse, replay, expiry, or cross-purpose/cross-target use of a grant.
+8. Forged completion payloads, mismatched public IDs, unverified delivery URLs, unexpected Cloudinary resource types, and assets whose verified byte count exceeds policy.
+9. Duplicate completion calls and concurrent completion calls for the same grant.
+10. Unauthorized deletion, deletion of a shared/referenced asset, and attempts to delete another user's media.
+11. Firestore, Durable Object, or Cloudinary outages; all authorization and registration paths must fail closed.
+12. Partial failures where Cloudinary accepts an upload but registration fails, or registration succeeds but the app record write fails; reconciliation must recover safely without cross-user reassignment.
+
+### Implementation sequence after explicit approval
+
+1. Resolve and document the isolated Firestore rules/schema and secure ownership/membership read path.
+2. Approve the final purpose policy, including wallpaper scope and audio formats.
+3. Verify Cloudflare Durable Object eligibility/limits and Cloudinary test credentials/API access.
+4. Build a test-only Worker and storage schema on the isolated branch; do not touch the existing notification Worker.
+5. Add automated unit tests for token validation, purpose mapping, grant binding, quota transactions, and authorization denial cases.
+6. Integrate one low-risk image purpose first, using isolated Cloudinary credentials; verify completion and asset metadata server-to-server.
+7. Add remaining purposes incrementally, then deletion, reconciliation, quotas, rate limiting, and monitoring.
+8. Migrate each browser upload flow away from unsigned uploads; test every flow and rollback.
+9. Only after test evidence and a separate explicit approval, plan production credential setup and rollout. Do not deploy or disable existing presets as part of this audit.
+
+### Final audit findings
+
+- The existing app uses browser-direct unsigned Cloudinary uploads in multiple areas and reuses the business photo preset for voice-note uploads.
+- Browser MIME, file-size, folder, and count checks improve user experience but are not security boundaries.
+- No authenticated upload-signature broker was found in the inspected repository paths.
+- The repository did not establish a deployable upload backend or a verified Firestore authorization read path for the required ownership and membership checks.
+- The recommended broker and storage architecture is technically plausible, but account-specific feasibility and runtime behavior remain unverified.
+- No application source, Firebase rules/data, Cloudflare Worker, Durable Object, KV namespace, Cloudinary preset, credential, media asset, or production deployment was changed during Stages 2–10.
+
+### Final status
+
+**Audit documentation complete for Stages 2–10. Implementation readiness: blocked.** The next work should not be another Cloudinary dashboard review. The highest-value next step is to establish the isolated Firestore rules and canonical business/conversation schemas, then design and test the Worker authorization read path. Do not begin coding the upload broker until that blocker is resolved and the user explicitly approves implementation.
+
+### Scope and verification
+
+Stage 10 adds the final readiness decision and test gate to the audit file. This is documentation-only. No code, service, database, credential, preset, asset, or deployment was changed. No unit, emulator, integration, concurrency, browser, mobile, or live upload test was run. No production change was made.
