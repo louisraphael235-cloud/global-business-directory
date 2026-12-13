@@ -80,6 +80,9 @@ The owner also inspected the `Transform`, `Manage and Analyze`, `Optimize and De
 - **Optimize and Deliver:** Delivery type showed `Upload`. Access control showed `Select...`; no selected access-control rule was visible. Format conversion showed no specific format. Allowed formats showed an empty/no-list state in the supplied view. The discard-original-filename option was visible, but its selected state was not confirmed.
 - **Advanced:** The editor showed notification URL, asynchronous upload, eval script, on-success script, proxy, headers, return-delete-token, and CDN invalidation options. No configured notification URL or proxy was supplied; enabled states for the remaining toggles were not confirmed. The displayed JavaScript examples are UI examples and are not treated as active configured scripts.
 
+
+- **Addons:** The editor displayed available background removal, auto-tagging, moderation/malware detection, AI media analysis, OCR, facial analysis, document conversion, and video transcription add-ons with `Add to Preset` controls. No applied add-on was identified in the supplied view. Availability in the catalog does not mean an add-on is active.
+
 The owner confirmed that the preset review is complete and asked to proceed without repeating requests to revisit the same settings. Accordingly, any setting whose selected state was not visible remains marked **unverified**, rather than inferred to be disabled. No settings were changed or saved.
 
 ## Safety and scope
