@@ -1,17 +1,10 @@
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getGbdApp } from "./firebase-config.js";
 import { getDatabase, ref, onValue, push, set, remove, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 
-const config = {
-  apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
-  authDomain: "global-business-director-7b2ee.firebaseapp.com",
-  databaseURL: "https://global-business-director-7b2ee-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "global-business-director-7b2ee",
-  storageBucket: "global-business-director-7b2ee.firebasestorage.app",
-  messagingSenderId: "733831199717",
-  appId: "1:733831199717:web:c63e396c42e1983373cd0c"
-};
 
-const app = getApps().length ? getApp() : initializeApp(config);
+
+const app = getGbdApp();
 const realtime = getDatabase(app);
 let styleAdded = false;
 
