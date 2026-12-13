@@ -1,11 +1,12 @@
 // GBD Settings module. Extracted without changing the existing settings logic.
 
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getGbdApp } from "./firebase-config.js";
 import{getAuth,onAuthStateChanged,signOut,updateProfile,sendPasswordResetEmail,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,updateDoc,addDoc,collection,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { setOnlineStatusPreference, watchOnlineStatusPreference } from "/presence.js";
-const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
-const app=getApps().length ? getApp() : initializeApp(config),auth=getAuth(app),db=getFirestore(app),status=document.getElementById("status");let user=null;
+
+const app=getGbdApp(),auth=getAuth(app),db=getFirestore(app),status=document.getElementById("status");let user=null;
 try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Local sign-in persistence unavailable; using Firebase default.",error)}
 function note(t,type=""){status.textContent=t;status.className="notice"+(type?" "+type:"")}
 const GBD_CALL_WORKER="https://gbd-call-notifications.louisraphael235.workers.dev";
