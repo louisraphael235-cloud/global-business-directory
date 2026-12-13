@@ -158,3 +158,41 @@ Inspected the isolated-branch source in communication.js, including uploadCloudi
 ### Scope and verification
 
 This was a read-only source audit on branch gbd-isolated-firebase-dec13. No application code, Cloudinary preset, Firebase data/rules, or production deployment was changed. No browser, Cloudinary upload, Firebase emulator, or end-to-end test was run. Findings describe inspected source, not runtime test results.
+
+
+## Remaining image-upload paths — 13 December 2026
+
+Inspected upload functions and call sites in home.html, community.html, business.html, member.html, businesses.html, and communication.js on branch gbd-isolated-firebase-dec13.
+
+### Confirmed paths
+
+- home.html uploadPostPhoto(): direct unsigned `image/upload` using `gbd_business_photos`, folder `global-business-directory/posts`. UI allows up to four JPG/PNG/WebP images, max 5 MB each.
+- community.html upload(): direct unsigned `image/upload` using `gbd_business_photos`, folder `global-business-directory/community`. Client validates JPG/PNG/WebP and max 5 MB; current inspected input selects one photo.
+- business.html uploadOwnerPhoto(): direct unsigned `image/upload` using `gbd_business_photos`, folder `global-business-directory`. Owner UI checks signed-in user matches business owner before updating Firestore, but that UI check does not authorize the Cloudinary upload itself. Business gallery is capped at 10 photos by client logic. Business-post photos use same preset, `image/upload`, posts folder, up to four JPG/PNG/WebP images, max 5 MB each.
+- member.html upload(): direct unsigned `image/upload` using `gbd_business_photos`, members folder, JPG/PNG/WebP max 5 MB. uploadBiz(): direct unsigned `image/upload` using same preset for business listing images.
+- businesses.html uploadBusinessPhotos(): direct unsigned `image/upload` using `gbd_business_photos`; profile, cover and gallery photos are all uploaded through the same preset. Client-side checks restrict JPG/PNG/WebP and max 5 MB each, with up to 10 gallery photos.
+- communication.js uploadCloudinaryFile(): direct unsigned `auto/upload` using `gbd_business_photos`; called for chat images and chat wallpaper. Chat image check is JPG/PNG/WebP max 5 MB. Wallpaper accepts image/* up to 15 MB, with optional browser conversion before upload.
+- communication.js uploadCloudinaryAudio(): direct unsigned `video/upload` using `gbd_business_photos`; voice-specific details are documented in the preceding audit section.
+
+### Cross-cutting risks and design decisions
+
+1. The same unsigned business-photo preset is shared across numerous distinct purposes and, in the inspected paths, multiple resource endpoints (`image/upload`, `auto/upload`, and `video/upload`). Separate narrowly scoped presets should be used for profile/business images, posts/community images, chat images/wallpapers, and voice audio where Cloudinary's preset controls permit.
+2. Folder strings are supplied by browser code. They are organizational hints, not a trusted user-ownership boundary. A caller can construct a direct request with a different folder unless server-side authorization or restrictive Cloudinary configuration prevents it.
+3. Client-side file size, MIME, count and ownership checks improve normal user experience but are bypassable. Enforce corresponding rules in a trusted upload authorization service and validate returned asset metadata before writing Firestore records.
+4. The inspected upload helpers generally return only `secure_url`. Firestore media records should retain `public_id`, `resource_type`, `format`, `bytes`, owner UID, and purpose, enabling ownership checks, moderation, deletion, and cost accounting.
+5. The business page's owner check protects the intended UI flow but is not proof that a browser upload belongs to that business. Firestore rules must independently protect the business document update and media references.
+6. Existing UI removal/deletion of a photo is not evidence that the Cloudinary asset is deleted. The earlier finding remains: no authenticated Cloudinary delete/cleanup flow was identified in the inspected upload paths.
+7. Chat wallpaper is saved on the conversation record and therefore appears to be a shared conversation-level choice, not a per-user private setting. This is a product/schema decision to settle before enforcing ownership rules.
+
+### Consolidated correction order
+
+A. Define allowed upload purposes and resource types, maximum bytes, MIME/format allowlists, count/quota limits, folder conventions, and ownership for each feature.
+B. Implement a trusted authenticated upload authorization service that derives UID and permitted purpose server-side; never trust browser-provided folder or owner identity.
+C. Split presets by purpose and resource type; reserve the dedicated voice preset for audio uploads and validate it with a real controlled test.
+D. Persist structured asset metadata with each business/profile/post/community/chat media reference.
+E. Add authenticated deletion/cleanup and orphan-asset reconciliation.
+F. Test direct-upload bypass, wrong purpose/folder, oversized and unsupported files, cross-user references, deleted/replaced media, and quota exhaustion.
+
+### Scope and verification
+
+Read-only source inspection on the isolated branch. No code, preset, Firebase rules/data, or production deployment changed. No live Cloudinary upload, browser test, emulator test, or end-to-end test was run. This audit confirms implementation patterns in the inspected source; it does not establish the effective limits configured by Cloudinary or Firestore rules.
