@@ -70,6 +70,18 @@ The dashboard details supplied so far do **not** show allowed formats, resource 
 
 Unsigned browser upload is confirmed for both named presets. The business preset's unguessable generated public ID and disabled overwrite reduce predictable-ID collisions and replacement risk, but do not authenticate uploaders or establish ownership. Do not treat these settings as sufficient protection. No dashboard settings were changed.
 
+
+### Additional preset editor tabs inspected — 13 December 2026
+
+The owner also inspected the `Transform`, `Manage and Analyze`, `Optimize and Deliver`, and `Advanced` tabs for `gbd_business_photos`.
+
+- **Transform:** The editor showed incoming/eager transformation examples and an asynchronous eager-transformation option. No active custom transformation was confirmed.
+- **Manage and Analyze:** The editor showed optional tags, context metadata, manual moderation, face coordinates, perceptual hash, quality analysis, predominant colors/histogram, media metadata, auto chaptering, auto transcription, and video details. No enabled state was confirmed for these options.
+- **Optimize and Deliver:** Delivery type showed `Upload`. Access control showed `Select...`; no selected access-control rule was visible. Format conversion showed no specific format. Allowed formats showed an empty/no-list state in the supplied view. The discard-original-filename option was visible, but its selected state was not confirmed.
+- **Advanced:** The editor showed notification URL, asynchronous upload, eval script, on-success script, proxy, headers, return-delete-token, and CDN invalidation options. No configured notification URL or proxy was supplied; enabled states for the remaining toggles were not confirmed. The displayed JavaScript examples are UI examples and are not treated as active configured scripts.
+
+The owner confirmed that the preset review is complete and asked to proceed without repeating requests to revisit the same settings. Accordingly, any setting whose selected state was not visible remains marked **unverified**, rather than inferred to be disabled. No settings were changed or saved.
+
 ## Safety and scope
 
 This audit made no application code changes, no Cloudinary changes, no Firebase changes, and no deployment. Dashboard verification was limited to the visible preset details recorded above; other restrictions remain unverified.
