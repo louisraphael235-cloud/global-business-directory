@@ -1,10 +1,11 @@
 // GBD communication module: messaging, notifications, voice notes, voice calls and video calls.
 // Existing Firebase/WebRTC logic preserved during extraction.
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getGbdApp } from "./firebase-config.js";
 import{getAuth,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,onSnapshot,addDoc,orderBy,serverTimestamp,getDocs,arrayUnion,arrayRemove,increment,writeBatch,runTransaction}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";import{watchPresence,applyOnlineDot,startPresence}from"/presence.js";
-const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
-const app=getApps().length ? getApp() : initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
+
+const app=getGbdApp(),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Local sign-in persistence unavailable; using Firebase default.",error)}
 const GBD_CALL_WORKER = "https://gbd-call-notifications.louisraphael235.workers.dev";
 let callPushReady = false;
