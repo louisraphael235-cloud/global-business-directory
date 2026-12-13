@@ -1,12 +1,12 @@
 # Firestore rules correction proposal (review only)
 
-**Status:** exact deployed rules text supplied by the project owner; this document records the proposed narrow changes.  
+**Status:** review notes only. The complete deployed Firestore rules export is still missing. The only rules text previously supplied was the default locked configuration (`allow read, write: if false`).  
 **Production impact:** none. No Firebase rules have been published.  
 **Deployment boundary:** keep the rules file out of Firebase deployment configuration until emulator tests and owner approval are complete.
 
 ## Source received
 
-The complete Firestore rules text was supplied in chat. It includes account controls, businesses, users, public profiles, usernames, reviews, favorites, support reports, posts, follows, conversations, messages, reports, calls/signaling, directory categories, announcements, admin activity, and a default deny. Preserve all of those match blocks and existing restrictions when preparing the complete corrected file. Do not reconstruct or replace unrelated policies.
+Only the default locked rules snippet was supplied in chat. The actual deployed rules export—including match blocks for users, public profiles, businesses, posts, conversations, messages, calls and admin collections—has not been provided or verified. The collection list below is inferred from application code and prior audit notes; it is not proof of the live rules. Do not create a replacement ruleset from these notes. Obtain and inspect the complete deployed rules first.
 
 ## Finding 1 — mark-unread is denied
 
@@ -75,4 +75,4 @@ The current review-branch `recordMissedCallInDM()` writes the event message and 
 
 ## Release boundary
 
-The complete rules text has been received, but no corrected full rules file has yet been published or wired into Firebase deployment configuration. The next implementation step is to create the complete corrected rules file and emulator tests on the isolated review branch, compile and run those tests, review the diff, and request explicit approval before any live Firebase rules publication.
+The complete deployed rules text has not been received. No corrected full rules file has been published or wired into Firebase deployment configuration. The next implementation step is to create the complete corrected rules file and emulator tests on the isolated review branch, compile and run those tests, review the diff, and request explicit approval before any live Firebase rules publication.
