@@ -292,3 +292,35 @@ Before rules or application changes:
 6. Keep push delivery and WebRTC media transport as separately tested integrations; the Firebase Emulator Suite does not emulate either external service.
 
 This remains a design/audit update only. No application code, Firestore rules, TURN provider settings, Worker configuration, Firebase data, emulator, or production service was changed or tested.
+
+
+## 14. Follow-up TURN and notification architecture inspection
+
+A further read-only inspection of the first 360 lines of `communication.js` confirms the current browser-side TURN flow:
+
+- The browser directly requests the Metered TURN credentials endpoint over HTTPS.
+- The request URL includes a provider API key embedded in the JavaScript source.
+- The returned JSON is used directly as the `iceServers` array passed to `new RTCPeerConnection({ iceServers })`.
+- This request is not mediated by the GBD notification Worker and does not show a Firebase ID token being sent to a GBD-owned credential service.
+- The client checks only HTTP success and that the response is a non-empty array before using the configuration.
+
+Security implications and required target design:
+
+1. Treat the embedded Metered API key as compromised/exposed because it is shipped to every browser. The key value is deliberately not repeated in this document.
+2. Do not simply move the same permanent key into another JavaScript file or public environment variable; that does not protect it.
+3. Replace direct browser-to-provider master-key access with a GBD-controlled HTTPS endpoint. The endpoint must verify the Firebase ID token, derive the UID from the verified token (never trust a client-supplied UID), apply per-account/device rate limits and abuse controls, and request short-lived TURN credentials from the provider using a server-held secret.
+4. Return only the short-lived ICE server configuration needed by the WebRTC client. Do not return the provider master key.
+5. Keep secrets in protected server-side secret storage, never in Git, browser bundles, logs, or client-visible configuration.
+6. Rotate/revoke the exposed provider key after the replacement service is ready, and confirm the deployed browser bundle no longer contains it.
+7. Test credential issuance for signed-out users, invalid/expired tokens, disabled accounts, excessive requests, expired credentials, and valid active accounts.
+
+### Notification Worker source boundary reaffirmed
+
+The repository's existing `GBD-EXTERNAL-NOTIFICATION-WORKER-SOURCE-CHECK.md` confirms that the connected GitHub account exposes no Worker source or Wrangler configuration. The browser code confirms calls to `/public-key`, `/subscribe`, `/notify`, and `/notify-message`, but this does not establish how the Worker authenticates or authorizes those requests.
+
+Therefore:
+- Worker authentication, recipient authorization, KV key design, VAPID secret handling, cleanup, CORS, rate limiting, and production/test isolation remain unverified.
+- Do not send test or production requests to the live Worker while source and a separate test environment are unavailable.
+- The Worker source and non-secret binding names/configuration must be supplied from its repository or Cloudflare dashboard for a real audit. Secret values must remain redacted.
+
+This section is an audit/design update only. No Metered request was made, no credential was rotated, no Worker endpoint was called, and no app, Firebase, Cloudflare, or production setting was changed.
