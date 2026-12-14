@@ -32,7 +32,7 @@ jobs:
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
       - name: Upload lockfile for review
-        uses: actions/upload-artifact@c7d193f32edcb4b2a1c0e6f8f5f7f3f5d5f3d4f0
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: gbd-admin-claim-package-lock
           path: tools/admin-claim/package-lock.json
