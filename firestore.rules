@@ -10,10 +10,6 @@ service cloud.firestore {
     }
     function str(v, n) { return v is string && v.size() <= n; }
     function userData(uid) { return get(/databases/$(database)/documents/users/$(uid)).data; }
-    function visible(uid) {
-      return !exists(/databases/$(database)/documents/users/$(uid))
-        || userData(uid).get('preferences', {}).get('profileVisible', true) == true;
-    }
     function blocked(uid) {
       return signedIn()
         && ((exists(/databases/$(database)/documents/users/$(request.auth.uid))
@@ -42,9 +38,11 @@ service cloud.firestore {
         && (
           (!resource.data.get('likes', []).hasAny([request.auth.uid])
             && request.resource.data.likes.hasAny([request.auth.uid])
+            && request.resource.data.likes.hasAll(resource.data.get('likes', []))
             && request.resource.data.likes.size() == resource.data.get('likes', []).size() + 1)
           || (resource.data.get('likes', []).hasAny([request.auth.uid])
             && !request.resource.data.likes.hasAny([request.auth.uid])
+            && resource.data.get('likes', []).hasAll(request.resource.data.likes)
             && request.resource.data.likes.size() == resource.data.get('likes', []).size() - 1)
         );
     }
@@ -75,17 +73,21 @@ service cloud.firestore {
     }
 
     match /publicProfiles/{uid} {
-      allow get, list: if (resource.data.userId == uid && visible(uid)) || self(uid) || admin();
+      // Public directory queries must include where('discoverable', '==', true).
+      // Private profiles remain readable only by their owner and admins.
+      allow get, list: if resource.data.discoverable == true || self(uid) || admin();
       allow create: if self(uid) && enabled()
         && request.resource.data.userId == uid
         && request.resource.data.keys().hasOnly([
-          'userId','username','displayName','profilePhoto','coverPhoto','bio','updatedAt'
-        ]);
+          'userId','username','displayName','profilePhoto','coverPhoto','bio','discoverable','updatedAt'
+        ])
+        && request.resource.data.discoverable is bool;
       allow update: if self(uid) && enabled()
         && request.resource.data.userId == resource.data.userId
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'username','displayName','profilePhoto','coverPhoto','bio','updatedAt'
-        ]);
+          'username','displayName','profilePhoto','coverPhoto','bio','discoverable','updatedAt'
+        ])
+        && request.resource.data.discoverable is bool;
       allow delete: if false;
     }
 
@@ -145,7 +147,10 @@ service cloud.firestore {
     }
 
     match /follows/{followId} {
-      allow get, list: if signedIn() || admin();
+      allow get: if signedIn() || admin();
+      // A user's following-list query must constrain followerId to their own UID.
+      // Public follower counts should use a trusted aggregate, not collection-wide reads.
+      allow list: if signedIn() && resource.data.followerId == request.auth.uid;
       allow create: if enabled()
         && request.resource.data.keys().hasOnly(['followerId','targetId','targetType','createdAt'])
         && request.resource.data.followerId == request.auth.uid
@@ -177,7 +182,10 @@ service cloud.firestore {
             && approvedBusiness(request.resource.data.businessId)));
       allow update: if enabled() && resource.data.authorId == request.auth.uid
         && request.resource.data.authorId == resource.data.authorId
-        && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','images','updatedAt'])
+        && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','images','updatedAt'])
+          && str(request.resource.data.text, 2000)
+          && request.resource.data.images is list
+          && request.resource.data.images.size() <= 4)
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes']) && validLikeChange()));
       allow delete: if admin() || (enabled() && resource.data.authorId == request.auth.uid);
 
@@ -244,14 +252,9 @@ service cloud.firestore {
             && approvedBusiness(request.resource.data.businessId)
             && get(/databases/$(database)/documents/businesses/$(request.resource.data.businessId)).data.ownerId
               == request.resource.data.ownerId));
-      allow update: if enabled()
-        && resource.data.participants is list
-        && resource.data.participants.hasAny([request.auth.uid])
-        && request.resource.data.participants == resource.data.participants
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'lastMessage','lastMessageAt','unreadCounts','typingUsers',
-          'archivedBy','mutedBy','pinnedBy','chatWallpaper','wallpaperUpdatedAt'
-        ]);
+      // Shared conversation metadata is immutable from clients until per-user
+      // preferences and message-preview updates move to a trusted design.
+      allow update: if false;
       allow delete: if false;
 
       match /messages/{messageId} {
@@ -271,13 +274,17 @@ service cloud.firestore {
           && (!('durationSeconds' in request.resource.data)
             || (request.resource.data.durationSeconds is number
               && request.resource.data.durationSeconds >= 0 && request.resource.data.durationSeconds <= 600));
+        // Only the original sender may edit or soft-delete their own message.
+        // Receipts and saved-message state must move to per-user documents or a
+        // trusted backend; client array edits could otherwise alter another user's state.
         allow update: if enabled() && member(conversationId)
-          && ((resource.data.senderId == request.auth.uid
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-                'text','edited','editedAt','mediaUrl','mediaType','deletedForEveryone','deletedBy','deletedAt'
-              ]))
-            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['savedBy'])
-            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy','deliveredTo']));
+          && resource.data.senderId == request.auth.uid
+          && request.resource.data.senderId == resource.data.senderId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'text','edited','editedAt','mediaUrl','mediaType','deletedForEveryone','deletedBy','deletedAt'
+          ])
+          && (!('deletedBy' in request.resource.data)
+            || request.resource.data.deletedBy == request.auth.uid);
         allow delete: if false;
       }
     }
@@ -303,12 +310,11 @@ service cloud.firestore {
       allow update: if enabled() && resource.data.participants is list
         && resource.data.participants.hasAny([request.auth.uid])
         && request.resource.data.participants == resource.data.participants
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt','acceptedAt','callType'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt','acceptedAt'])
         && ((resource.data.status == 'ringing'
               && request.resource.data.status in ['accepted','rejected','ended']
               && (request.resource.data.status == 'ended' || request.auth.uid == resource.data.calleeId))
-          || (resource.data.status == 'accepted' && request.resource.data.status == 'ended')
-          || request.resource.data.status == resource.data.status);
+          || (resource.data.status == 'accepted' && request.resource.data.status == 'ended'));
       allow delete: if false;
       match /signaling/{signalId} {
         allow get, list: if signedIn()
