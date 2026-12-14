@@ -59,6 +59,31 @@ service cloud.firestore {
             && request.resource.data.likes.size() == resource.data.get('likes', []).size() - 1)
         );
     }
+    function validSupportReplyHistoryAppend() {
+      let oldHistory = resource.data.get('replyHistory', []);
+      let newHistory = request.resource.data.get('replyHistory', []);
+      return oldHistory is list
+        && newHistory is list
+        && oldHistory.size() < 100
+        && newHistory.size() == oldHistory.size() + 1
+        && newHistory.hasAll(oldHistory)
+        && newHistory[oldHistory.size()] is map
+        && newHistory[oldHistory.size()].keys().hasAll([
+          'toEmail','subject','message','sentBy','sentAt'
+        ])
+        && newHistory[oldHistory.size()].keys().hasOnly([
+          'toEmail','subject','message','sentBy','sentAt'
+        ])
+        && str(newHistory[oldHistory.size()].toEmail, 254)
+        && newHistory[oldHistory.size()].toEmail.size() > 0
+        && str(newHistory[oldHistory.size()].subject, 150)
+        && newHistory[oldHistory.size()].subject.size() > 0
+        && str(newHistory[oldHistory.size()].message, 5000)
+        && newHistory[oldHistory.size()].message.size() > 0
+        && str(newHistory[oldHistory.size()].sentBy, 254)
+        && newHistory[oldHistory.size()].sentBy.size() > 0
+        && newHistory[oldHistory.size()].sentAt is timestamp;
+    }
 
     match /users/{uid} {
       allow get: if self(uid) || admin();
@@ -484,8 +509,8 @@ service cloud.firestore {
         && request.resource.data.status in ['New','Reviewing','Resolved']
         && (!('adminNote' in request.resource.data) || str(request.resource.data.adminNote, 1000))
         && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp)
-        && (!('replyHistory' in request.resource.data)
-          || (request.resource.data.replyHistory is list && request.resource.data.replyHistory.size() <= 100));
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['replyHistory'])
+          || validSupportReplyHistoryAppend());
       allow delete: if false;
     }
     match /accountControls/{uid} {
