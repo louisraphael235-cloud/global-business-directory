@@ -51,6 +51,22 @@ Before any execution, an authorized project owner must independently confirm all
 - Validate the locked install with `npm ci` in a non-privileged job before any privileged workflow execution.
 - Confirm the workflow environment approval is actually enforced; merely naming an environment is not proof that required reviewers are configured.
 
+## Repository-wide custom-claims writer inventory (Stage 139)
+
+A recursive inventory of the isolated branch's tracked JavaScript/TypeScript source files found two direct Admin SDK custom-claims writers:
+
+1. `tools/admin-claim/set-test-admin-claim.mjs` — the newer utility referenced by `.github/workflows/gbd-test-admin-claim.yml`. It reads existing claims, merges `admin: true`, writes the full object, then verifies the target claim and preservation of previously observed keys.
+2. `scripts/set-test-admin-claim.mjs` — a second, older standalone utility. It also reads the user's claims and calls `setCustomUserClaims` with a merged object, then verifies only `admin: true`. It has the same read-merge-write race and weaker post-write verification. The inspected claim workflow does not reference this older path.
+
+No other direct occurrences of `setCustomUserClaims` or equivalent custom-claims write patterns were found in the 14 tracked JavaScript/TypeScript files returned by the recursive tree inventory. This is a source scan, not proof about external Cloud Functions, Cloud Run services, console operators, untracked files, or other repositories.
+
+### Required containment before any claim change
+
+- Treat both scripts as claim writers. Do not run the older `scripts/set-test-admin-claim.mjs`; it is not the workflow's selected entry point and has weaker verification.
+- Before a future authorized run, search all other repositories and deployed backend services, and confirm no operator or service is changing custom claims for the designated UID during the maintenance window.
+- Consider removing or clearly decommissioning the older standalone script in a separately reviewed change. It was not modified in this audit.
+- The current workflow's concurrency group serializes only its own workflow runs; it does not coordinate with the older script or external writers.
+
 ## Execution gate
 
 Do not dispatch the claim workflow until every check above is independently verified and the user explicitly authorizes the isolated test claim. A request to continue the audit or say “Next” is not authorization to grant the claim.
