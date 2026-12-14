@@ -243,11 +243,19 @@ import { getGbdApp } from "./firebase-config.js";
     const name = displayName || user.displayName || "";
     const userRef = doc(db, "users", user.uid);
     const userSnap = await getDoc(userRef);
+    const userData = userSnap.exists() ? userSnap.data() : {};
+    const userPrefs = userData.preferences || {};
+
+    // New accounts start private. Existing preferences are preserved.
     await setDoc(userRef, {
       uid: user.uid,
       email: user.email || "",
       displayName: name,
       ...extra,
+      preferences: {
+        ...userPrefs,
+        profileVisible: typeof userPrefs.profileVisible === "boolean" ? userPrefs.profileVisible : false
+      },
       ...(!userSnap.exists() ? {
         role: "customer",
         createdAt: serverTimestamp()
@@ -255,25 +263,32 @@ import { getGbdApp } from "./firebase-config.js";
       updatedAt: serverTimestamp()
     }, { merge: true });
 
-    // Reserve a unique, searchable handle atomically for email, Google and phone accounts.
+    // Keep the public directory record private unless a saved preference explicitly says otherwise.
     const publicRef = doc(db, "publicProfiles", user.uid);
     const username = await runTransaction(db, async transaction => {
       const publicSnap = await transaction.get(publicRef);
       const existing = publicSnap.exists() ? publicSnap.data() : {};
-      if (existing.username) return existing.username;
+      const discoverable = typeof existing.discoverable === "boolean"
+        ? existing.discoverable
+        : (typeof userPrefs.profileVisible === "boolean" ? userPrefs.profileVisible : false);
+      const handle = existing.username || "";
+      let available = handle;
 
-      const base = usernameBase(name || existing.displayName || user.email?.split("@")[0] || "member");
-      const candidates = [base, ...Array.from({ length: 30 }, (_, i) => base.slice(0, 11) + String(i + 1).padStart(2, "0"))];
-      const refs = candidates.map(handle => doc(db, "usernames", handle));
-      const snaps = [];
-      for (const ref of refs) snaps.push(await transaction.get(ref));
-      const available = candidates.find((handle, index) => !snaps[index].exists());
-      if (!available) throw new Error("We could not create a unique username right now. Please try again.");
-      transaction.set(refs[candidates.indexOf(available)], {
-        userId: user.uid,
-        username: available,
-        createdAt: serverTimestamp()
-      });
+      if (!available) {
+        const base = usernameBase(name || existing.displayName || user.email?.split("@")[0] || "member");
+        const candidates = [base, ...Array.from({ length: 30 }, (_, i) => base.slice(0, 11) + String(i + 1).padStart(2, "0"))];
+        const refs = candidates.map(value => doc(db, "usernames", value));
+        const snaps = [];
+        for (const ref of refs) snaps.push(await transaction.get(ref));
+        available = candidates.find((value, index) => !snaps[index].exists());
+        if (!available) throw new Error("We could not create a unique username right now. Please try again.");
+        transaction.set(refs[candidates.indexOf(available)], {
+          userId: user.uid,
+          username: available,
+          createdAt: serverTimestamp()
+        });
+      }
+
       transaction.set(publicRef, {
         userId: user.uid,
         username: available,
@@ -281,10 +296,22 @@ import { getGbdApp } from "./firebase-config.js";
         profilePhoto: existing.profilePhoto || "",
         coverPhoto: existing.coverPhoto || "",
         bio: existing.bio || "",
+        discoverable,
         updatedAt: serverTimestamp()
       }, { merge: true });
       return available;
     });
+
+    // Keep the private preference aligned with the public directory flag.
+    await setDoc(userRef, {
+      preferences: {
+        ...userPrefs,
+        profileVisible: typeof userPrefs.profileVisible === "boolean"
+          ? userPrefs.profileVisible
+          : false
+      },
+      updatedAt: serverTimestamp()
+    }, { merge: true });
     return username;
   }
 
