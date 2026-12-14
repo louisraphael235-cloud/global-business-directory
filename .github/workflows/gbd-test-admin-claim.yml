@@ -40,14 +40,14 @@ jobs:
         with:
           node-version: 20
 
+      - name: Install pinned Firebase Admin SDK before authentication
+        run: npm install --no-save --package-lock=false --ignore-scripts firebase-admin@13.0.2
+
       - name: Authenticate to the isolated Firebase project
         uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed
         with:
           credentials_json: ${{ secrets.GBD_REBUILD_ADMIN_SERVICE_ACCOUNT_JSON }}
           project_id: gbd-rebuild
-
-      - name: Install pinned Firebase Admin SDK
-        run: npm install --no-save --package-lock=false --ignore-scripts firebase-admin@13.0.2
 
       - name: Grant and verify isolated test claim
         env:
