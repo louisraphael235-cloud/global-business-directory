@@ -154,7 +154,7 @@ onAuthStateChanged(auth,user=>{
  try{readIds=new Set(JSON.parse(localStorage.getItem(readKey(user.uid))||"[]"))}catch{readIds=new Set()}
  tools.hidden=false;host.innerHTML='<div class="empty">Loading your notifications…</div>';
  const watch=(q,assign,label)=>stopWatchers.push(onSnapshot(q,snap=>{assign(snap.docs);refreshNotifications()},error=>{console.error(label,error);notice.textContent="Could not sync "+label+": "+error.message;notice.className="notice error"}));
- watch(query(collection(db,"follows"),where("targetId","==",user.uid),where("targetType","==","user")),docs=>{followDocs=docs},"followers");
+ watch(collection(db,"users",user.uid,"followers"),docs=>{followDocs=docs.filter(f=>f.data().targetType==="user"&&f.data().targetId===user.uid)},"followers");
  watch(query(collection(db,"conversations"),where("participants","array-contains",user.uid)),docs=>{conversationDocs=docs},"messages");
  watch(query(collection(db,"posts"),where("authorId","==",user.uid),limit(25)),docs=>{
   postDocs=docs;
@@ -165,7 +165,7 @@ onAuthStateChanged(auth,user=>{
  },"your posts");
  watch(query(collection(db,"businesses"),where("ownerId","==",user.uid)),docs=>{
   businessDocs=docs;
-  for(const business of docs){if(businessFollowDocs[business.id]!==undefined)continue;businessFollowDocs[business.id]=[];stopWatchers.push(onSnapshot(query(collection(db,"follows"),where("targetId","==",business.id),where("targetType","==","business")),snap=>{businessFollowDocs[business.id]=snap.docs;refreshNotifications()},error=>console.warn("Business follower notifications unavailable",business.id,error)))}
+  for(const business of docs){if(businessFollowDocs[business.id]!==undefined)continue;businessFollowDocs[business.id]=[];stopWatchers.push(onSnapshot(collection(db,"businesses",business.id,"followers"),snap=>{businessFollowDocs[business.id]=snap.docs.filter(f=>f.data().targetType==="business"&&f.data().targetId===business.id);refreshNotifications()},error=>console.warn("Business follower notifications unavailable",business.id,error)))}
   refreshNotifications();
  },"your businesses");
 });
