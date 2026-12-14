@@ -92,6 +92,24 @@ service cloud.firestore {
         allow update: if false;
       }
 
+      // Per-user conversation preferences. These never modify shared conversation data.
+      match /conversationPrefs/{conversationId} {
+        allow get, list: if self(uid);
+        allow create, update: if self(uid) && enabled() && member(conversationId)
+          && request.resource.data.keys().hasOnly([
+            'archived','muted','pinned','wallpaper','updatedAt'
+          ])
+          && (!('archived' in request.resource.data) || request.resource.data.archived is bool)
+          && (!('muted' in request.resource.data) || request.resource.data.muted is bool)
+          && (!('pinned' in request.resource.data) || request.resource.data.pinned is bool)
+          && (!('wallpaper' in request.resource.data)
+            || (request.resource.data.wallpaper is string
+              && request.resource.data.wallpaper.size() <= 2048))
+          && (!('updatedAt' in request.resource.data)
+            || request.resource.data.updatedAt is timestamp);
+        allow delete: if self(uid) && enabled() && member(conversationId);
+      }
+
       match /followers/{followerId} {
         allow get, list: if self(uid) || admin();
         allow create: if enabled()
