@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { applicationDefault, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 
@@ -7,6 +8,16 @@ const expectedUid = "XWHEYBX7B0TMLIAC2UPhghngLZH3";
 
 if (projectId !== "gbd-rebuild" || confirmation !== "GRANT_TEST_ADMIN") {
   throw new Error("Safety check failed: only the confirmed gbd-rebuild test project is allowed.");
+}
+
+const credentialPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+if (!credentialPath) {
+  throw new Error("Safety check failed: isolated service-account credentials are unavailable.");
+}
+
+const credential = JSON.parse(readFileSync(credentialPath, "utf8"));
+if (credential.project_id !== "gbd-rebuild") {
+  throw new Error("Safety check failed: credentials are not from the isolated gbd-rebuild project.");
 }
 
 const app = getApps()[0] ?? initializeApp({
