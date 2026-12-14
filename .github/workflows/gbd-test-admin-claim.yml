@@ -1,0 +1,44 @@
+name: Grant isolated GBD test admin claim
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_project:
+        description: Must be exactly gbd-rebuild
+        required: true
+        type: string
+      confirmation:
+        description: Type GRANT_TEST_ADMIN to continue
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  grant-test-admin:
+    if: >-
+      github.ref == 'refs/heads/gbd-isolated-firebase-dec13' &&
+      inputs.target_project == 'gbd-rebuild' &&
+      inputs.confirmation == 'GRANT_TEST_ADMIN'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out isolated branch
+        uses: actions/checkout@v4
+        with:
+          ref: gbd-isolated-firebase-dec13
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Firebase Admin SDK
+        run: npm install --no-save --package-lock=false firebase-admin@13
+
+      - name: Grant and verify isolated test claim
+        env:
+          GBD_REBUILD_ADMIN_SERVICE_ACCOUNT_JSON: ${{ secrets.GBD_REBUILD_ADMIN_SERVICE_ACCOUNT_JSON }}
+          TARGET_PROJECT_ID: ${{ inputs.target_project }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: node scripts/set-test-admin-claim.mjs
