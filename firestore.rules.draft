@@ -459,7 +459,7 @@ service cloud.firestore {
         && request.resource.data.reportedUserId != request.auth.uid
         && str(request.resource.data.reason, 1000)
         && request.resource.data.reason.size() > 0
-        && (!('status' in request.resource.data) || request.resource.data.status == 'New');
+        && (!('status' in request.resource.data) || request.resource.data.status == 'new');
       allow get, list: if admin();
       allow update, delete: if false;
     }
