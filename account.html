@@ -299,20 +299,15 @@ import { getGbdApp } from "./firebase-config.js";
         discoverable,
         updatedAt: serverTimestamp()
       }, { merge: true });
-      return available;
+      return { username: available, discoverable };
     });
 
     // Keep the private preference aligned with the public directory flag.
     await setDoc(userRef, {
-      preferences: {
-        ...userPrefs,
-        profileVisible: typeof userPrefs.profileVisible === "boolean"
-          ? userPrefs.profileVisible
-          : false
-      },
+      preferences: { ...userPrefs, profileVisible: username.discoverable },
       updatedAt: serverTimestamp()
     }, { merge: true });
-    return username;
+    return username.username;
   }
 
   sendPhoneCode.addEventListener("click", async () => {
