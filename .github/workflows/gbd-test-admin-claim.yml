@@ -33,12 +33,17 @@ jobs:
         with:
           node-version: 20
 
+      - name: Authenticate to the isolated Firebase project
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GBD_REBUILD_ADMIN_SERVICE_ACCOUNT_JSON }}
+          project_id: gbd-rebuild
+
       - name: Install Firebase Admin SDK
         run: npm install --no-save --package-lock=false firebase-admin@13
 
       - name: Grant and verify isolated test claim
         env:
-          GBD_REBUILD_ADMIN_SERVICE_ACCOUNT_JSON: ${{ secrets.GBD_REBUILD_ADMIN_SERVICE_ACCOUNT_JSON }}
           TARGET_PROJECT_ID: ${{ inputs.target_project }}
           CONFIRMATION: ${{ inputs.confirmation }}
         run: node scripts/set-test-admin-claim.mjs
