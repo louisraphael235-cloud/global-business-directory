@@ -42,7 +42,11 @@ Before any execution, an authorized project owner must independently confirm all
 
 ## Script and workflow blockers to resolve
 
-- The script currently reads the existing claims and then writes a merged claims object. This preserves observed claims in the normal case, but a concurrent update between read and write can still be lost. Do not run until concurrency is prevented operationally or the write path is redesigned and reviewed.
+- Firebase Authentication custom claims are replaced as a whole by `setCustomUserClaims`; there is no compare-and-swap/version precondition in this script. The read-merge-write sequence can overwrite another writer's claim changes if they occur between the read and write.
+- The workflow's GitHub `concurrency` group serializes only runs in that workflow group. It does not lock Firebase Console edits, other workflows, backend services, or other Admin SDK clients.
+- Therefore, the current script is safe to consider only during a controlled single-writer maintenance window: identify every process/person that can write custom claims for this test account, pause those writers, verify the pause, run the isolated operation, read back and compare claims, then restore writers. If all writers cannot be identified and paused, do not execute.
+- A Firestore/distributed lock would help only if every custom-claims writer were changed to honor the same lock; adding a lock to this one script alone would not solve the race. Do not add extra database permissions or claim that the race is fixed by GitHub concurrency.
+- A stronger future design would centralize all custom-claim mutations behind one controlled service that serializes writes for each UID. That requires changing every claim-writing path and testing it before replacing this one-off utility.
 - Confirm that the GitHub authentication action exports `GOOGLE_APPLICATION_CREDENTIALS` for the script as expected and that the credentials resolve to `gbd-rebuild`.
 - Validate the locked install with `npm ci` in a non-privileged job before any privileged workflow execution.
 - Confirm the workflow environment approval is actually enforced; merely naming an environment is not proof that required reviewers are configured.
