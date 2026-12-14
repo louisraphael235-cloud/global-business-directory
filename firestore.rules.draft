@@ -414,12 +414,19 @@ service cloud.firestore {
             ? conversationData(conversationId).participants[1]
             : conversationData(conversationId).participants[0])
           && (!('mediaType' in request.resource.data)
-            || request.resource.data.mediaType in ['image','audio'])
+            || request.resource.data.mediaType in ['image','audio']
+            || (request.resource.data.mediaType == null
+              && request.resource.data.get('forwarded', false) == true))
           && (!('mediaUrl' in request.resource.data)
+            || (request.resource.data.mediaUrl == ''
+              && request.resource.data.get('forwarded', false) == true)
             || (str(request.resource.data.mediaUrl, 2048)
               && request.resource.data.mediaUrl.matches('https://res\\.cloudinary\\.com/.*')))
           && (!('mediaType' in request.resource.data)
             || ('mediaUrl' in request.resource.data))
+          && (!('mediaType' in request.resource.data)
+            || request.resource.data.mediaType == null
+            || request.resource.data.mediaUrl.matches('https://res\\.cloudinary\\.com/.*'))
           && (!('durationSeconds' in request.resource.data)
             || (request.resource.data.mediaType == 'audio'
               && request.resource.data.durationSeconds is number
@@ -439,6 +446,7 @@ service cloud.firestore {
               && str(request.resource.data.replyTo.senderName, 100)
               && str(request.resource.data.replyTo.text, 5000)
               && (!('mediaType' in request.resource.data.replyTo)
+                || request.resource.data.replyTo.mediaType == null
                 || request.resource.data.replyTo.mediaType in ['image','audio'])));
         // Only the original sender may edit or soft-delete their own message.
         // Receipts and saved-message state must move to per-user documents or a
