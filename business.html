@@ -134,6 +134,24 @@ if(currentBusiness.ownerId){
 const posts=await getDocs(query(collection(db,"posts"),where("authorId","==",currentBusiness.ownerId)));
 posts.forEach(p=>{const values=p.data().likes;if(Array.isArray(values))likes+=values.length});
 }
+$("likeCount").textContent=likes+" Likes received";
+if(currentUser.uid!==currentBusiness.ownerId){
+button.hidden=false;
+const refresh=async()=>{const following=await isFollowingBusiness(db,currentUser.uid,businessId);button.textContent=following?"Following":"Follow"};
+await refresh();
+button.onclick=async()=>{
+button.disabled=true;status.textContent="";
+try{
+const following=await isFollowingBusiness(db,currentUser.uid,businessId);
+if(following)await unfollowBusiness(db,currentUser.uid,businessId);
+else await followBusiness(db,currentUser.uid,businessId);
+await refresh();
+}catch(e){status.textContent="Could not update your follow. Please try again.";console.error(e)}
+finally{button.disabled=false}
+};
+}else{button.hidden=true}
+}catch(e){console.error(e);status.textContent="Business social information is temporarily unavailable."}
+}
 
 async function loadBusinessActivity(){
  const host=$("businessActivityList");if(!host)return;host.replaceChildren();
