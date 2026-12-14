@@ -134,43 +134,6 @@ if(currentBusiness.ownerId){
 const posts=await getDocs(query(collection(db,"posts"),where("authorId","==",currentBusiness.ownerId)));
 posts.forEach(p=>{const values=p.data().likes;if(Array.isArray(values))likes+=values.length});
 }
-$("likeCount").textContent=likes+" Likes received";
-if(currentUser.uid!==currentBusiness.ownerId){
-button.hidden=false;
-const refresh=async()=>{const following=await isFollowingBusiness(db,currentUser.uid,businessId);button.textContent=following?"Following":"Follow"};
-await refresh();
-button.onclick=async()=>{
-button.disabled=true;status.textContent="";
-try{
-const following=await isFollowingBusiness(db,currentUser.uid,businessId);
-if(following)await unfollowBusiness(db,currentUser.uid,businessId);
-else await followBusiness(db,currentUser.uid,businessId);
-await refresh();
-}catch(e){status.textContent="Could not update your follow. Please try again.";console.error(e)}
-finally{button.disabled=false}
-};
-}else{button.hidden=true}
-}catch(e){console.error(e);status.textContent="Business social information is temporarily unavailable."}
-}
-$("likeCount").textContent=likes+" Likes received";
-if(currentUser&&currentUser.uid!==currentBusiness.ownerId){
-button.hidden=false;
-const followRef=doc(db,"follows",currentUser.uid+"_business_"+businessId);
-const mine=await getDoc(followRef);
-button.textContent=mine.exists()?"Following":"Follow";
-button.onclick=async()=>{
-button.disabled=true;
-try{
-const fresh=await getDoc(followRef);
-if(fresh.exists())await deleteDoc(followRef);
-else await setDoc(followRef,{followerId:currentUser.uid,targetId:businessId,targetType:"business",createdAt:serverTimestamp()});
-await loadBusinessSocial();
-}catch(e){status.textContent="Could not update your follow. Please check the Firestore rules.";console.error(e)}
-finally{button.disabled=false}
-};
-}else if(!currentUser){button.hidden=false;button.textContent="Sign in to follow";button.onclick=()=>location.href="account.html"}
-}catch(e){console.error(e);status.textContent="Social counts are unavailable. Check that the latest Firestore rules are published."}
-}
 
 async function loadBusinessActivity(){
  const host=$("businessActivityList");if(!host)return;host.replaceChildren();
