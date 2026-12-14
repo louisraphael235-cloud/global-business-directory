@@ -2,6 +2,12 @@ name: Generate isolated admin-claim dependency lockfile
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - gbd-isolated-firebase-dec13
+    paths:
+      - 'tools/admin-claim/package.json'
+      - '.github/workflows/gbd-admin-claim-lockfile.yml'
 
 permissions:
   contents: read
