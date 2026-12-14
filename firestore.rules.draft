@@ -408,14 +408,38 @@ service cloud.firestore {
             'forwarded','forwardedFrom','durationSeconds','replyTo','replyToText'
           ])
           && str(request.resource.data.text, 5000)
+          && request.resource.data.createdAt is timestamp
+          && str(request.resource.data.senderName, 100)
           && !blocked(conversationData(conversationId).participants[0] == request.auth.uid
             ? conversationData(conversationId).participants[1]
             : conversationData(conversationId).participants[0])
-          && (!('mediaType' in request.resource.data) || request.resource.data.mediaType in ['image','audio'])
-          && (!('mediaUrl' in request.resource.data) || str(request.resource.data.mediaUrl, 2048))
+          && (!('mediaType' in request.resource.data)
+            || request.resource.data.mediaType in ['image','audio'])
+          && (!('mediaUrl' in request.resource.data)
+            || (str(request.resource.data.mediaUrl, 2048)
+              && request.resource.data.mediaUrl.matches('https://res\\.cloudinary\\.com/.*')))
+          && (!('mediaType' in request.resource.data)
+            || ('mediaUrl' in request.resource.data))
           && (!('durationSeconds' in request.resource.data)
-            || (request.resource.data.durationSeconds is number
-              && request.resource.data.durationSeconds >= 0 && request.resource.data.durationSeconds <= 600));
+            || (request.resource.data.mediaType == 'audio'
+              && request.resource.data.durationSeconds is number
+              && request.resource.data.durationSeconds >= 0
+              && request.resource.data.durationSeconds <= 600))
+          && (!('forwarded' in request.resource.data)
+            || request.resource.data.forwarded == true)
+          && (!('forwardedFrom' in request.resource.data)
+            || str(request.resource.data.forwardedFrom, 100))
+          && (!('replyTo' in request.resource.data)
+            || (request.resource.data.replyTo is map
+              && request.resource.data.replyTo.keys().hasOnly([
+                'id','senderId','senderName','text','mediaType'
+              ])
+              && str(request.resource.data.replyTo.id, 200)
+              && str(request.resource.data.replyTo.senderId, 128)
+              && str(request.resource.data.replyTo.senderName, 100)
+              && str(request.resource.data.replyTo.text, 5000)
+              && (!('mediaType' in request.resource.data.replyTo)
+                || request.resource.data.replyTo.mediaType in ['image','audio'])));
         // Only the original sender may edit or soft-delete their own message.
         // Receipts and saved-message state must move to per-user documents or a
         // trusted backend; client array edits could otherwise alter another user's state.
@@ -425,8 +449,26 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'text','edited','editedAt','mediaUrl','mediaType','deletedForEveryone','deletedBy','deletedAt'
           ])
-          && (!('deletedBy' in request.resource.data)
-            || request.resource.data.deletedBy == request.auth.uid);
+          && (
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'text','edited','editedAt'
+              ])
+              && str(request.resource.data.text, 5000)
+              && request.resource.data.edited == true
+              && request.resource.data.editedAt is timestamp
+              && resource.data.get('deletedForEveryone', false) == false)
+            ||
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'text','mediaUrl','mediaType','deletedForEveryone','deletedBy','deletedAt'
+              ])
+              && request.resource.data.text == ''
+              && request.resource.data.mediaUrl == ''
+              && request.resource.data.mediaType == null
+              && request.resource.data.deletedForEveryone == true
+              && request.resource.data.deletedBy == request.auth.uid
+              && request.resource.data.deletedAt is timestamp
+              && resource.data.get('deletedForEveryone', false) == false)
+          );
         allow delete: if false;
       }
     }
@@ -484,7 +526,8 @@ service cloud.firestore {
         && request.resource.data.reportedUserId != request.auth.uid
         && str(request.resource.data.reason, 1000)
         && request.resource.data.reason.size() > 0
-        && (!('status' in request.resource.data) || request.resource.data.status == 'new');
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.status == 'new';
       allow get, list: if admin();
       allow update, delete: if false;
     }
