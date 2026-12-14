@@ -1,0 +1,10 @@
+{
+  "name": "gbd-isolated-admin-claim",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Isolated Firebase Authentication claim utility dependencies",
+  "dependencies": {
+    "firebase-admin": "13.0.2"
+  }
+}
