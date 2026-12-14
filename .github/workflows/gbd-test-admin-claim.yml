@@ -40,8 +40,9 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install pinned Firebase Admin SDK before authentication
-        run: npm install --no-save --package-lock=false --ignore-scripts firebase-admin@13.0.2
+      - name: Install exact locked dependencies
+        working-directory: tools/admin-claim
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Authenticate to the isolated Firebase project
         uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed
@@ -53,4 +54,4 @@ jobs:
         env:
           TARGET_PROJECT_ID: ${{ inputs.target_project }}
           CONFIRMATION: ${{ inputs.confirmation }}
-        run: node scripts/set-test-admin-claim.mjs
+        run: node tools/admin-claim/set-test-admin-claim.mjs
