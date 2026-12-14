@@ -192,8 +192,7 @@ service cloud.firestore {
         && request.resource.data.ownerId == resource.data.ownerId
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'businessName','category','country','city','address','description','offerings',
-          'phone','website','photos','profilePhoto','coverPhoto','updatedAt','status',
-          'verificationStatus','verificationRequestedAt'
+          'phone','website','photos','profilePhoto','coverPhoto','updatedAt','status'
         ])
         && (!('status' in request.resource.data)
           || request.resource.data.status == resource.data.status
@@ -285,8 +284,9 @@ service cloud.firestore {
             && approvedBusiness(request.resource.data.businessId)));
       allow update: if enabled() && resource.data.authorId == request.auth.uid
         && request.resource.data.authorId == resource.data.authorId
-        && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','images','updatedAt'])
+        && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','images','editedAt'])
           && str(request.resource.data.text, 2000)
+          && request.resource.data.editedAt is timestamp
           && request.resource.data.images is list
           && request.resource.data.images.size() <= 4)
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes']) && validLikeChange()));
