@@ -1,0 +1,40 @@
+name: Generate isolated admin-claim dependency lockfile
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gbd-admin-claim-lockfile
+  cancel-in-progress: false
+
+jobs:
+  generate-lockfile:
+    if: github.ref == 'refs/heads/gbd-isolated-firebase-dec13'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out isolated branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: gbd-isolated-firebase-dec13
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 20
+
+      - name: Generate dependency lockfile
+        working-directory: tools/admin-claim
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Upload lockfile for review
+        uses: actions/upload-artifact@c7d193f32edcb4b2a1c0e6f8f5f7f3f5d5f3d4f0
+        with:
+          name: gbd-admin-claim-package-lock
+          path: tools/admin-claim/package-lock.json
+          if-no-files-found: error
+          retention-days: 7
