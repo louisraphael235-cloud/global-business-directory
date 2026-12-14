@@ -70,6 +70,43 @@ service cloud.firestore {
         && (!('blockedUsers' in request.resource.data)
           || (request.resource.data.blockedUsers is list && request.resource.data.blockedUsers.size() <= 500));
       allow delete: if false;
+
+      // Private relationship lists: users can inspect only their own lists.
+      match /following/{relationshipId} {
+        allow get, list: if self(uid) || admin();
+        allow create: if self(uid) && enabled()
+          && request.resource.data.keys().hasOnly(['followerId','targetId','targetType','createdAt'])
+          && request.resource.data.followerId == request.auth.uid
+          && request.resource.data.targetId is string
+          && request.resource.data.targetId != uid
+          && request.resource.data.targetType in ['user','business']
+          && relationshipId == request.resource.data.targetType + '_' + request.resource.data.targetId
+          && (request.resource.data.targetType == 'user'
+            ? exists(/databases/$(database)/documents/users/$(request.resource.data.targetId))
+            : approvedBusiness(request.resource.data.targetId))
+          && !blocked(request.resource.data.targetId)
+          && existsAfter(/databases/$(database)/documents/$(request.resource.data.targetType == 'user' ? 'users' : 'businesses')/$(request.resource.data.targetId)/followers/$(uid));
+        allow delete: if self(uid)
+          && resource.data.followerId == request.auth.uid
+          && !existsAfter(/databases/$(database)/documents/$(resource.data.targetType == 'user' ? 'users' : 'businesses')/$(resource.data.targetId)/followers/$(uid));
+        allow update: if false;
+      }
+
+      match /followers/{followerId} {
+        allow get, list: if self(uid) || admin();
+        allow create: if enabled()
+          && followerId == request.auth.uid
+          && request.resource.data.followerId == request.auth.uid
+          && request.resource.data.targetId == uid
+          && request.resource.data.targetType == 'user'
+          && request.resource.data.keys().hasOnly(['followerId','targetId','targetType','createdAt'])
+          && exists(/databases/$(database)/documents/users/$(followerId)/following/user_$(uid))
+          && !blocked(uid);
+        allow delete: if signedIn()
+          && followerId == request.auth.uid
+          && resource.data.followerId == request.auth.uid;
+        allow update: if false;
+      }
     }
 
     match /publicProfiles/{uid} {
@@ -126,6 +163,24 @@ service cloud.firestore {
         && (!('verificationStatus' in request.resource.data)
           || request.resource.data.verificationStatus == 'pending'));
       allow delete: if admin();
+
+      // Only the business owner may inspect its private follower list.
+      match /followers/{followerId} {
+        allow get, list: if admin() || isBusinessOwner(id);
+        allow create: if enabled()
+          && followerId == request.auth.uid
+          && request.resource.data.followerId == request.auth.uid
+          && request.resource.data.targetId == id
+          && request.resource.data.targetType == 'business'
+          && request.resource.data.keys().hasOnly(['followerId','targetId','targetType','createdAt'])
+          && approvedBusiness(id)
+          && exists(/databases/$(database)/documents/users/$(followerId)/following/business_$(id))
+          && !blocked(get(/databases/$(database)/documents/businesses/$(id)).data.ownerId);
+        allow delete: if signedIn()
+          && followerId == request.auth.uid
+          && resource.data.followerId == request.auth.uid;
+        allow update: if false;
+      }
     }
 
     match /reviews/{reviewId} {
