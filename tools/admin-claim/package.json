@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Isolated Firebase Authentication claim utility dependencies",
+  "description": "Pinned dependencies for the isolated Firebase Authentication claim utility",
   "dependencies": {
     "firebase-admin": "13.0.2"
   }
