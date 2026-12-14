@@ -1,0 +1,363 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function admin() { return signedIn() && request.auth.token.admin == true; }
+    function self(uid) { return signedIn() && request.auth.uid == uid; }
+    function enabled() {
+      return signedIn() && (!exists(/databases/$(database)/documents/accountControls/$(request.auth.uid))
+        || get(/databases/$(database)/documents/accountControls/$(request.auth.uid)).data.status != 'disabled');
+    }
+    function str(v, n) { return v is string && v.size() <= n; }
+    function userData(uid) { return get(/databases/$(database)/documents/users/$(uid)).data; }
+    function visible(uid) {
+      return !exists(/databases/$(database)/documents/users/$(uid))
+        || userData(uid).get('preferences', {}).get('profileVisible', true) == true;
+    }
+    function blocked(uid) {
+      return signedIn()
+        && ((exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && userData(request.auth.uid).get('blockedUsers', []).hasAny([uid]))
+        || (exists(/databases/$(database)/documents/users/$(uid))
+          && userData(uid).get('blockedUsers', []).hasAny([request.auth.uid])));
+    }
+    function isBusinessOwner(id) {
+      return signedIn() && exists(/databases/$(database)/documents/businesses/$(id))
+        && get(/databases/$(database)/documents/businesses/$(id)).data.ownerId == request.auth.uid;
+    }
+    function approvedBusiness(id) {
+      return exists(/databases/$(database)/documents/businesses/$(id))
+        && get(/databases/$(database)/documents/businesses/$(id)).data.status == 'approved';
+    }
+    function conversationData(id) { return get(/databases/$(database)/documents/conversations/$(id)).data; }
+    function member(id) {
+      return signedIn() && exists(/databases/$(database)/documents/conversations/$(id))
+        && conversationData(id).participants is list
+        && conversationData(id).participants.size() == 2
+        && conversationData(id).participants.hasAny([request.auth.uid]);
+    }
+    function validLikeChange() {
+      return request.resource.data.likes is list
+        && resource.data.get('likes', []) is list
+        && (
+          (!resource.data.get('likes', []).hasAny([request.auth.uid])
+            && request.resource.data.likes.hasAny([request.auth.uid])
+            && request.resource.data.likes.size() == resource.data.get('likes', []).size() + 1)
+          || (resource.data.get('likes', []).hasAny([request.auth.uid])
+            && !request.resource.data.likes.hasAny([request.auth.uid])
+            && request.resource.data.likes.size() == resource.data.get('likes', []).size() - 1)
+        );
+    }
+
+    match /users/{uid} {
+      allow get: if self(uid) || admin();
+      allow list: if false;
+      allow create: if self(uid) && enabled()
+        && request.resource.data.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'uid','email','displayName','profilePhoto','coverPhoto','bio','role',
+          'createdAt','updatedAt','preferences','blockedUsers','photos','username'
+        ])
+        && (!('role' in request.resource.data) || request.resource.data.role == 'customer')
+        && (!('displayName' in request.resource.data) || str(request.resource.data.displayName, 100))
+        && (!('bio' in request.resource.data) || str(request.resource.data.bio, 2000))
+        && (!('blockedUsers' in request.resource.data)
+          || (request.resource.data.blockedUsers is list && request.resource.data.blockedUsers.size() <= 500));
+      allow update: if self(uid) && enabled()
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'displayName','profilePhoto','coverPhoto','bio','updatedAt','preferences',
+          'blockedUsers','photos','username'
+        ])
+        && (!('blockedUsers' in request.resource.data)
+          || (request.resource.data.blockedUsers is list && request.resource.data.blockedUsers.size() <= 500));
+      allow delete: if false;
+    }
+
+    match /publicProfiles/{uid} {
+      allow get, list: if (resource.data.userId == uid && visible(uid)) || self(uid) || admin();
+      allow create: if self(uid) && enabled()
+        && request.resource.data.userId == uid
+        && request.resource.data.keys().hasOnly([
+          'userId','username','displayName','profilePhoto','coverPhoto','bio','updatedAt'
+        ]);
+      allow update: if self(uid) && enabled()
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'username','displayName','profilePhoto','coverPhoto','bio','updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /usernames/{username} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if enabled()
+        && request.resource.data.keys().hasOnly(['userId','username','createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.username == username
+        && username.matches('^[a-z0-9_]{3,20}$');
+      allow update, delete: if false;
+    }
+
+    match /businesses/{id} {
+      allow get, list: if admin() || resource.data.status == 'approved'
+        || (signedIn() && resource.data.ownerId == request.auth.uid);
+      allow create: if enabled() && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly([
+          'ownerId','ownerEmail','businessName','category','country','city','address',
+          'description','offerings','phone','website','status','createdAt','updatedAt',
+          'photos','profilePhoto','coverPhoto'
+        ])
+        && str(request.resource.data.businessName, 150)
+        && request.resource.data.photos is list && request.resource.data.photos.size() <= 10;
+      allow update: if admin() || (enabled() && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'businessName','category','country','city','address','description','offerings',
+          'phone','website','photos','profilePhoto','coverPhoto','updatedAt',
+          'verificationStatus','verificationRequestedAt'
+        ])
+        && (!('photos' in request.resource.data)
+          || (request.resource.data.photos is list && request.resource.data.photos.size() <= 10))
+        && (!('verificationStatus' in request.resource.data)
+          || request.resource.data.verificationStatus == 'pending'));
+      allow delete: if admin();
+    }
+
+    match /reviews/{reviewId} {
+      allow get, list: if admin() || resource.data.status == 'approved'
+        || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if enabled()
+        && request.resource.data.keys().hasOnly([
+          'businessId','businessName','userId','reviewerId','reviewerName','rating','comment','status','createdAt'
+        ])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.reviewerId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && str(request.resource.data.comment, 1000)
+        && approvedBusiness(request.resource.data.businessId)
+        && !blocked(get(/databases/$(database)/documents/businesses/$(request.resource.data.businessId)).data.ownerId);
+      allow update, delete: if admin();
+    }
+
+    match /follows/{followId} {
+      allow get, list: if signedIn() || admin();
+      allow create: if enabled()
+        && request.resource.data.keys().hasOnly(['followerId','targetId','targetType','createdAt'])
+        && request.resource.data.followerId == request.auth.uid
+        && request.resource.data.targetId is string
+        && request.resource.data.targetId != request.auth.uid
+        && request.resource.data.targetType in ['user','business']
+        && followId == request.auth.uid + '_' + request.resource.data.targetType + '_' + request.resource.data.targetId
+        && (request.resource.data.targetType == 'user'
+          ? exists(/databases/$(database)/documents/users/$(request.resource.data.targetId))
+          : approvedBusiness(request.resource.data.targetId))
+        && !blocked(request.resource.data.targetId);
+      allow delete: if signedIn() && resource.data.followerId == request.auth.uid;
+      allow update: if false;
+    }
+
+    match /posts/{postId} {
+      allow get, list: if signedIn();
+      allow create: if enabled() && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'authorId','authorName','authorPhoto','authorType','businessId','text',
+          'city','country','area','location','images','likes','createdAt','updatedAt'
+        ])
+        && str(request.resource.data.text, 2000)
+        && request.resource.data.images is list && request.resource.data.images.size() <= 4
+        && (!('authorType' in request.resource.data) || request.resource.data.authorType == 'business')
+        && (!('authorType' in request.resource.data && request.resource.data.authorType == 'business')
+          || (request.resource.data.businessId is string
+            && isBusinessOwner(request.resource.data.businessId)
+            && approvedBusiness(request.resource.data.businessId)));
+      allow update: if enabled() && resource.data.authorId == request.auth.uid
+        && request.resource.data.authorId == resource.data.authorId
+        && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','images','updatedAt'])
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes']) && validLikeChange()));
+      allow delete: if admin() || (enabled() && resource.data.authorId == request.auth.uid);
+
+      match /comments/{commentId} {
+        allow get, list: if signedIn();
+        allow create: if enabled()
+          && request.resource.data.keys().hasOnly(['authorId','authorName','authorPhoto','text','createdAt'])
+          && request.resource.data.authorId == request.auth.uid
+          && str(request.resource.data.text, 2000)
+          && !blocked(get(/databases/$(database)/documents/posts/$(postId)).data.authorId);
+        allow update, delete: if admin() || (enabled() && resource.data.authorId == request.auth.uid);
+      }
+      match /reposts/{uid} {
+        allow get, list: if signedIn();
+        allow create: if self(uid) && enabled()
+          && request.resource.data.keys().hasOnly(['authorId','authorName','createdAt'])
+          && request.resource.data.authorId == uid;
+        allow delete: if self(uid);
+        allow update: if false;
+      }
+    }
+
+    match /communityPosts/{postId} {
+      allow get, list: if resource.data.status == 'published' || admin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if enabled()
+        && request.resource.data.keys().hasOnly([
+          'userId','authorName','authorPhoto','text','imageUrl','status','createdAt','updatedAt'
+        ])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'published'
+        && str(request.resource.data.text, 2000);
+      allow update: if admin();
+      allow delete: if admin() || (enabled() && resource.data.userId == request.auth.uid);
+    }
+
+    match /communityReports/{reportId} {
+      allow create: if enabled() && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'postId','postOwnerId','reporterId','reporterName','reason','status','createdAt'
+        ])
+        && str(request.resource.data.reason, 300) && request.resource.data.status == 'pending';
+      allow get, list, update, delete: if admin();
+    }
+
+    match /conversations/{conversationId} {
+      allow get, list: if (signedIn() && resource.data.participants is list
+        && resource.data.participants.size() == 2
+        && resource.data.participants.hasAny([request.auth.uid])) || admin();
+      allow create: if enabled()
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.participants.hasAny([request.auth.uid])
+        && request.resource.data.keys().hasOnly([
+          'conversationType','businessId','businessName','customerId','customerName',
+          'ownerId','ownerName','participants','lastMessage','createdAt','lastMessageAt',
+          'unreadCounts','typingUsers','archivedBy','mutedBy','pinnedBy'
+        ])
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.ownerId in request.resource.data.participants
+        && !blocked(request.resource.data.ownerId)
+        && (request.resource.data.conversationType == 'member'
+          || (request.resource.data.conversationType == 'business'
+            && approvedBusiness(request.resource.data.businessId)
+            && get(/databases/$(database)/documents/businesses/$(request.resource.data.businessId)).data.ownerId
+              == request.resource.data.ownerId));
+      allow update: if enabled()
+        && resource.data.participants is list
+        && resource.data.participants.hasAny([request.auth.uid])
+        && request.resource.data.participants == resource.data.participants
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'lastMessage','lastMessageAt','unreadCounts','typingUsers',
+          'archivedBy','mutedBy','pinnedBy','chatWallpaper','wallpaperUpdatedAt'
+        ]);
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get, list: if member(conversationId) || admin();
+        allow create: if enabled() && member(conversationId)
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.keys().hasOnly([
+            'senderId','senderName','text','createdAt','mediaUrl','mediaType',
+            'forwarded','forwardedFrom','durationSeconds','replyTo','replyToText'
+          ])
+          && str(request.resource.data.text, 5000)
+          && !blocked(conversationData(conversationId).participants[0] == request.auth.uid
+            ? conversationData(conversationId).participants[1]
+            : conversationData(conversationId).participants[0])
+          && (!('mediaType' in request.resource.data) || request.resource.data.mediaType in ['image','audio'])
+          && (!('mediaUrl' in request.resource.data) || str(request.resource.data.mediaUrl, 2048))
+          && (!('durationSeconds' in request.resource.data)
+            || (request.resource.data.durationSeconds is number
+              && request.resource.data.durationSeconds >= 0 && request.resource.data.durationSeconds <= 600));
+        allow update: if enabled() && member(conversationId)
+          && ((resource.data.senderId == request.auth.uid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'text','edited','editedAt','mediaUrl','mediaType','deletedForEveryone','deletedBy','deletedAt'
+              ]))
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['savedBy'])
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy','deliveredTo']));
+        allow delete: if false;
+      }
+    }
+
+    match /calls/{callId} {
+      allow get, list: if signedIn() && resource.data.participants is list
+        && resource.data.participants.hasAny([request.auth.uid]);
+      allow create: if enabled()
+        && request.resource.data.keys().hasOnly([
+          'conversationId','callerId','calleeId','callerName','calleeName','participants','callType','status','createdAt'
+        ])
+        && request.resource.data.callerId == request.auth.uid
+        && request.resource.data.calleeId is string
+        && request.resource.data.calleeId != request.auth.uid
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.participants.hasAll([request.auth.uid,request.resource.data.calleeId])
+        && member(request.resource.data.conversationId)
+        && conversationData(request.resource.data.conversationId).participants.hasAll(request.resource.data.participants)
+        && !blocked(request.resource.data.calleeId)
+        && request.resource.data.callType in ['voice','video']
+        && request.resource.data.status == 'ringing';
+      allow update: if enabled() && resource.data.participants is list
+        && resource.data.participants.hasAny([request.auth.uid])
+        && request.resource.data.participants == resource.data.participants
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt','acceptedAt','callType'])
+        && ((resource.data.status == 'ringing'
+              && request.resource.data.status in ['accepted','rejected','ended']
+              && (request.resource.data.status == 'ended' || request.auth.uid == resource.data.calleeId))
+          || (resource.data.status == 'accepted' && request.resource.data.status == 'ended')
+          || request.resource.data.status == resource.data.status);
+      allow delete: if false;
+      match /signaling/{signalId} {
+        allow get, list: if signedIn()
+          && get(/databases/$(database)/documents/calls/$(callId)).data.participants.hasAny([request.auth.uid]);
+        allow create: if enabled()
+          && get(/databases/$(database)/documents/calls/$(callId)).data.participants.hasAny([request.auth.uid])
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.recipientId in get(/databases/$(database)/documents/calls/$(callId)).data.participants
+          && request.resource.data.recipientId != request.auth.uid
+          && request.resource.data.kind in ['offer','answer','ice','upgrade-offer','upgrade-answer']
+          && request.resource.data.keys().hasOnly(['senderId','recipientId','kind','payload','createdAt']);
+        allow update, delete: if false;
+      }
+    }
+
+    match /reports/{reportId} {
+      allow create: if enabled() && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'type','reportedUserId','reporterId','conversationId','reason','status','createdAt'
+        ])
+        && request.resource.data.type == 'messaging_contact'
+        && str(request.resource.data.reason, 1000);
+      allow get, list, update, delete: if admin();
+    }
+    match /supportReports/{reportId} {
+      allow create: if enabled()
+        && request.resource.data.keys().hasOnly([
+          'category','subject','message','contactEmail','reporterUid','relatedBusiness','createdAt','status'
+        ])
+        && (!('reporterUid' in request.resource.data) || request.resource.data.reporterUid == request.auth.uid)
+        && request.resource.data.status == 'New';
+      allow get, list, update, delete: if admin();
+    }
+    match /accountControls/{uid} {
+      allow get: if self(uid) || admin();
+      allow list: if admin();
+      allow create, update, delete: if admin();
+    }
+    match /adminActivity/{id} { allow read, write: if admin(); }
+    match /directoryCategories/{id} {
+      allow read: if true;
+      allow create, update, delete: if admin();
+    }
+    match /siteAnnouncements/{id} {
+      allow get, list: if admin() || resource.data.status == 'published';
+      allow create, update, delete: if admin();
+    }
+
+    // Client-created missed-call history is denied until trusted server verification exists.
+    match /{document=**} { allow read, write: if false; }
+  }
+}
