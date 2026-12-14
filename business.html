@@ -93,6 +93,7 @@ import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebase
 import { getGbdApp } from "./firebase-config.js";
 import{getFirestore,doc,getDoc,collection,query,where,getDocs,setDoc,deleteDoc,updateDoc,addDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { followBusiness, unfollowBusiness, isFollowingBusiness } from "./follow-service.js";
 
 const app=getGbdApp(),db=getFirestore(app),auth=getAuth(app);let currentUser=null,currentBusiness=null,activePhoto=null;const CLOUD="xx3luuyj",PRESET="gbd_business_photos";
 const $=id=>document.getElementById(id),businessId=new URLSearchParams(location.search).get("id");
@@ -121,18 +122,35 @@ $("photoSave").addEventListener("click",async()=>{if(!activePhoto)return;const b
 
 async function loadBusinessSocial(){
 const status=$("socialStatus"),button=$("followBusiness");
-if(!currentUser){$("followerCount").textContent="Sign in to view followers";$("followingCount").textContent="";$("likeCount").textContent="";button.hidden=false;button.textContent="Sign in to follow";button.onclick=()=>location.href="account.html";return;}
+$("followerCount").textContent="— Followers";
+$("followingCount").textContent="— Following";
+if(!currentUser){
+$("likeCount").textContent="";
+button.hidden=false;button.textContent="Sign in to follow";button.onclick=()=>location.href="account.html";return;
+}
 try{
-const [followers,following]=await Promise.all([
-getDocs(query(collection(db,"follows"),where("targetId","==",businessId),where("targetType","==","business"))),
-getDocs(query(collection(db,"follows"),where("followerId","==",businessId),where("targetType","==","business")))
-]);
-$("followerCount").textContent=followers.size+" Followers";
-$("followingCount").textContent=following.size+" Following";
 let likes=0;
 if(currentBusiness.ownerId){
 const posts=await getDocs(query(collection(db,"posts"),where("authorId","==",currentBusiness.ownerId)));
 posts.forEach(p=>{const values=p.data().likes;if(Array.isArray(values))likes+=values.length});
+}
+$("likeCount").textContent=likes+" Likes received";
+if(currentUser.uid!==currentBusiness.ownerId){
+button.hidden=false;
+const refresh=async()=>{const following=await isFollowingBusiness(db,currentUser.uid,businessId);button.textContent=following?"Following":"Follow"};
+await refresh();
+button.onclick=async()=>{
+button.disabled=true;status.textContent="";
+try{
+const following=await isFollowingBusiness(db,currentUser.uid,businessId);
+if(following)await unfollowBusiness(db,currentUser.uid,businessId);
+else await followBusiness(db,currentUser.uid,businessId);
+await refresh();
+}catch(e){status.textContent="Could not update your follow. Please try again.";console.error(e)}
+finally{button.disabled=false}
+};
+}else{button.hidden=true}
+}catch(e){console.error(e);status.textContent="Business social information is temporarily unavailable."}
 }
 $("likeCount").textContent=likes+" Likes received";
 if(currentUser&&currentUser.uid!==currentBusiness.ownerId){
