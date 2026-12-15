@@ -88,11 +88,13 @@ service cloud.firestore {
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name","category","country","description"])) ||
         (admin() &&
          request.resource.data.ownerId == resource.data.ownerId &&
-         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status","verified","reviewedAt","reviewedBy"]) &&
-         request.resource.data.status in ["approved","rejected"] &&
-         request.resource.data.reviewedBy == request.auth.uid &&
-         request.resource.data.reviewedAt == request.time &&
-         (!("verified" in request.resource.data) || request.resource.data.verified is bool));
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status","verified","reviewedAt","reviewedBy","verificationUpdatedAt","verificationUpdatedBy"]) &&
+         request.resource.data.status in ["pending","approved","rejected"] &&
+         (!("reviewedBy" in request.resource.data) || request.resource.data.reviewedBy == request.auth.uid) &&
+         (!("reviewedAt" in request.resource.data) || request.resource.data.reviewedAt == request.time) &&
+         (!("verified" in request.resource.data) || request.resource.data.verified is bool) &&
+         (!("verificationUpdatedBy" in request.resource.data) || request.resource.data.verificationUpdatedBy == request.auth.uid) &&
+         (!("verificationUpdatedAt" in request.resource.data) || request.resource.data.verificationUpdatedAt == request.time));
       allow delete: if admin();
     }
     match /businessReviews/{reviewId} {
@@ -187,7 +189,12 @@ service cloud.firestore {
     }
     match /accountControls/{uid} {
       allow read: if owner(uid) || admin();
-      allow write: if admin();
+      allow create, update: if admin() &&
+        request.resource.data.keys().hasOnly(["status","updatedAt","updatedBy"]) &&
+        request.resource.data.status in ["active","disabled"] &&
+        request.resource.data.updatedBy == request.auth.uid &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if false;
     }
     match /{document=**} { allow read, write: if false; }
   }
