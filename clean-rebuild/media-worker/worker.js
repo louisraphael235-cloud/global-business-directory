@@ -46,7 +46,7 @@ async function verifyFirebaseToken(token, projectId) {
   const jwksResponse = await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com");
   if (!jwksResponse.ok) throw new Error("Could not verify sign-in token");
   const jwks = await jwksResponse.json();
-  const jwk = jwks.keys?.find(key => key.kid === header.kid && key.alg === "RS256");
+  const jwk = jwks.keys?.find(key => key.kid === header.kid && key.kty === "RSA");
   if (!jwk) throw new Error("Unknown sign-in key");
   const publicKey = await crypto.subtle.importKey("jwk", jwk, {
     name: "RSASSA-PKCS1-v1_5", hash: "SHA-256"
