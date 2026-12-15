@@ -1,0 +1,7 @@
+name = "gbd-media-upload"
+main = "worker.js"
+compatibility_date = "2026-12-15"
+
+[vars]
+FIREBASE_PROJECT_ID = "gbd-rebuild"
+# Set APP_ORIGIN and Cloudinary settings in the Cloudflare dashboard.
