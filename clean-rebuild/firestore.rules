@@ -20,7 +20,15 @@ service cloud.firestore {
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["displayName","photoURL","country","bio","showOnlineStatus","lastSeen"]);
       allow delete: if false;
     }
-    match /publicProfiles/{uid} {\n      allow read: if activeMember();\n      allow create: if owner(uid) && request.resource.data.uid == uid &&\n        request.resource.data.keys().hasOnly(["uid","displayName","photoURL","country","bio","createdAt","updatedAt"]);\n      allow update: if owner(uid) && request.resource.data.uid == resource.data.uid &&\n        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["displayName","photoURL","country","bio","updatedAt"]);\n      allow delete: if false;\n    }\n    match /posts/{postId} {
+    match /publicProfiles/{uid} {
+      allow read: if activeMember();
+      allow create: if owner(uid) && request.resource.data.uid == uid &&
+        request.resource.data.keys().hasOnly(["uid","displayName","photoURL","country","bio","createdAt","updatedAt"]);
+      allow update: if owner(uid) && request.resource.data.uid == resource.data.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["displayName","photoURL","country","bio","updatedAt"]);
+      allow delete: if false;
+    }
+    match /posts/{postId} {
       allow read: if activeMember() && resource.data.visibility == "public";
       allow create: if activeMember() &&
         request.resource.data.authorId == request.auth.uid &&
