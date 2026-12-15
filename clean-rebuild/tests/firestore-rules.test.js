@@ -69,3 +69,52 @@ test("disabled accounts cannot create posts", async () => {
     createdAt: new Date(), visibility: "public"
   }));
 });
+
+test("email and Google sign-in profile writes match the allowed profile fields", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  await assertSucceeds(setDoc(doc(alice, "users/alice"), {
+    uid: "alice", displayName: "Alice", email: "alice@example.test",
+    createdAt: new Date(), lastSeen: new Date(), status: "active"
+  }));
+  await assertSucceeds(setDoc(doc(alice, "users/alice"), {
+    uid: "alice", displayName: "Alice Updated", email: "alice@example.test",
+    lastSeen: new Date(), status: "active"
+  }, { merge: true }));
+  await assertSucceeds(setDoc(doc(alice, "publicProfiles/alice"), {
+    uid: "alice", displayName: "Alice Updated", photoURL: "",
+    updatedAt: new Date(), createdAt: new Date()
+  }, { merge: true }));
+  await assertSucceeds(setDoc(doc(alice, "publicProfiles/alice"), {
+    uid: "alice", displayName: "Alice New Name", photoURL: "",
+    updatedAt: new Date()
+  }, { merge: true }));
+});
+
+test("business owners can edit listing details but cannot change ownership or approval", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  const listing = doc(alice, "businesses/alice-shop");
+  await assertSucceeds(setDoc(listing, {
+    ownerId: "alice", name: "Alice Shop", category: "Retail",
+    country: "Nigeria", description: "First description",
+    status: "pending", createdAt: new Date()
+  }));
+  await assertSucceeds(setDoc(listing, {
+    name: "Alice Shop Updated", description: "Updated description"
+  }, { merge: true }));
+  await assertFails(setDoc(listing, { ownerId: "bob" }, { merge: true }));
+  await assertFails(setDoc(listing, { status: "approved" }, { merge: true }));
+});
+
+test("members cannot edit another member's post", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  const bob = env.authenticatedContext("bob").firestore();
+  const post = doc(alice, "posts/alice-post");
+  await assertSucceeds(setDoc(post, {
+    authorId: "alice", authorName: "Alice", body: "Original post",
+    createdAt: new Date(), visibility: "public"
+  }));
+  await assertFails(setDoc(doc(bob, "posts/alice-post"), {
+    authorId: "alice", authorName: "Alice", body: "Changed by Bob",
+    createdAt: new Date(), visibility: "public"
+  }, { merge: true }));
+});
