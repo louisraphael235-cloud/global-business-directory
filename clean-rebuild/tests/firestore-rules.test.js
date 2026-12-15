@@ -59,6 +59,27 @@ test("business listings start pending and cannot be self-approved", async () => 
   }));
 });
 
+test("members can publish up to four approved Cloudinary post photos", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  const photos = [
+    "https://res.cloudinary.com/xx3luuyj/image/upload/v1/gbd/users/alice/a.jpg",
+    "https://res.cloudinary.com/xx3luuyj/image/upload/v1/gbd/users/alice/b.jpg"
+  ];
+  await assertSucceeds(addDoc(collection(alice, "posts"), {
+    authorId: "alice", authorName: "Alice", body: "Photo post",
+    photoUrls: photos, createdAt: new Date(), visibility: "public"
+  }));
+  await assertFails(addDoc(collection(alice, "posts"), {
+    authorId: "alice", authorName: "Alice", body: "External image",
+    photoUrls: ["https://evil.example/a.jpg"], createdAt: new Date(), visibility: "public"
+  }));
+  await assertFails(addDoc(collection(alice, "posts"), {
+    authorId: "alice", authorName: "Alice", body: "Too many photos",
+    photoUrls: Array(5).fill("https://res.cloudinary.com/xx3luuyj/image/upload/v1/gbd/users/alice/a.jpg"),
+    createdAt: new Date(), visibility: "public"
+  }));
+});
+
 test("disabled accounts cannot create posts", async () => {
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), "accountControls/alice"), { status: "disabled" });
