@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#4b168c">
+  <meta name="description" content="Find What Matters. Connect Without Borders.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Global Business Directory</title>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Global Business Directory home"><span class="brand-mark">GBD</span><span><b>Global Business</b><small>Directory</small></span></a>
+      <button id="signout" class="quiet hidden" type="button">Sign out</button>
+    </header>
+    <main>
+      <section id="auth-screen" class="auth-wrap">
+        <div class="hero">
+          <div class="hero-mark">GBD</div>
+          <p class="eyebrow">GLOBAL BUSINESS DIRECTORY</p>
+          <h1>Find What Matters.<br><em>Connect Without Borders.</em></h1>
+          <p class="muted">Discover businesses, meet people and grow your connections around the world.</p>
+        </div>
+        <div class="auth-card">
+          <div class="tabs"><button class="tab active" data-auth="signin">Sign in</button><button class="tab" data-auth="signup">Create account</button></div>
+          <form id="auth-form">
+            <label id="name-label" class="hidden">Full name<input id="full-name" autocomplete="name" maxlength="80"></label>
+            <label>Email address<input id="email" type="email" autocomplete="email" required></label>
+            <label>Password<input id="password" type="password" autocomplete="current-password" minlength="8" required></label>
+            <button class="primary wide" id="auth-submit">Sign in</button>
+          </form>
+          <button id="google-signin" class="google wide" type="button">Continue with Google</button>
+          <button id="forgot" class="text-button" type="button">Forgot password?</button>
+          <p id="auth-message" class="message" role="status"></p>
+        </div>
+      </section>
+      <section id="member-app" class="hidden">
+        <div class="welcome"><div><p class="eyebrow">YOUR WORLDWIDE NETWORK</p><h1 id="welcome-title">Welcome</h1></div><span class="online-dot" title="Signed in"></span></div>
+        <nav class="nav" aria-label="Main navigation">
+          <button class="nav-item active" data-view="home">⌂<small>Home</small></button>
+          <button class="nav-item" data-view="discover">⌕<small>Discover</small></button>
+          <button class="nav-item" data-view="directory">▦<small>Directory</small></button>
+          <button class="nav-item" data-view="alerts">♧<small>Alerts</small></button>
+          <button class="nav-item" data-view="messages">✉<small>Messages</small></button>
+          <button class="nav-item" data-view="profile">◉<small>Profile</small></button>
+        </nav>
+        <section id="view-home" class="view">
+          <div class="section-heading"><div><p class="eyebrow">COMMUNITY</p><h2>Your feed</h2></div><span class="pill">Worldwide</span></div>
+          <form id="post-form" class="composer"><label for="post-text">Share something with the GBD community</label><textarea id="post-text" maxlength="2000" placeholder="What would you like to share?" required></textarea><div class="composer-foot"><small>Be respectful. Build connections.</small><button class="primary" type="submit">Publish post</button></div></form>
+          <div id="feed" class="stack"><p class="muted">Loading your community feed…</p></div>
+        </section>
+        <section id="view-discover" class="view hidden"><div class="section-heading"><div><p class="eyebrow">MEET THE COMMUNITY</p><h2>Discover</h2></div></div><p class="muted">Explore people and businesses joining the worldwide GBD community.</p><div id="discover-list" class="stack"></div></section>
+        <section id="view-directory" class="view hidden"><div class="section-heading"><div><p class="eyebrow">WORLDWIDE PLACES</p><h2>Business directory</h2></div></div><form id="business-form" class="composer"><h3>Add your business</h3><label>Business name<input id="business-name" maxlength="100" required></label><label>Category<input id="business-category" maxlength="60" placeholder="e.g. Food, Technology, Fashion" required></label><label>Country<input id="business-country" maxlength="60" required></label><label>Short description<textarea id="business-description" maxlength="500" required></textarea></label><button class="primary" type="submit">Submit business</button><small>New listings are marked pending until reviewed.</small></form><div id="business-list" class="stack"></div></section>
+        <section id="view-alerts" class="view hidden"><div class="section-heading"><div><p class="eyebrow">UPDATES</p><h2>Alerts</h2></div></div><div class="empty">Your important GBD updates will appear here.</div></section>
+        <section id="view-messages" class="view hidden"><div class="section-heading"><div><p class="eyebrow">STAY CONNECTED</p><h2>Messages</h2></div></div><div class="empty">Secure member messaging is being connected in the next build stage.</div></section>
+        <section id="view-profile" class="view hidden"><div class="section-heading"><div><p class="eyebrow">YOUR ACCOUNT</p><h2>Profile & settings</h2></div></div><div class="profile-card"><div class="avatar" id="avatar">G</div><div><h3 id="profile-name">Member</h3><p id="profile-email" class="muted"></p></div></div><div class="settings-card"><h3>Appearance</h3><label>Theme<select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><p class="muted">Account security and privacy controls are managed separately from public profile details.</p><button id="profile-signout" class="outline">Sign out</button></div></section>
+      </section>
+    </main>
+    <footer>© <span id="year"></span> Global Business Directory · Find What Matters. Connect Without Borders.</footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
