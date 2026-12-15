@@ -76,6 +76,19 @@ service cloud.firestore {
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name","category","country","description"]);
       allow delete: if admin();
     }
+    match /businessReviews/{reviewId} {
+      allow read: if activeMember();
+      allow create: if activeMember() &&
+        request.resource.data.keys().hasOnly(["businessId","authorId","rating","text","createdAt"]) &&
+        request.resource.data.authorId == request.auth.uid &&
+        request.resource.data.businessId is string &&
+        exists(/databases/$(database)/documents/businesses/$(request.resource.data.businessId)) &&
+        get(/databases/$(database)/documents/businesses/$(request.resource.data.businessId)).data.status == "approved" &&
+        request.resource.data.rating is int &&
+        request.resource.data.rating >= 1 && request.resource.data.rating <= 5 &&
+        request.resource.data.text is string && request.resource.data.text.size() <= 1000;
+      allow update, delete: if activeMember() && resource.data.authorId == request.auth.uid;
+    }
     match /conversations/{conversationId} {
       function isParticipant() {
         return signedIn() && request.auth.uid in resource.data.participants;
