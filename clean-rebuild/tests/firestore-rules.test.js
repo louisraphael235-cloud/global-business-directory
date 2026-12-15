@@ -160,6 +160,17 @@ test("members cannot edit another member's post", async () => {
   }, { merge: true }));
 });
 
+test("members can review approved businesses with one-to-five-star ratings only", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "businesses/shop-1"), {ownerId:"owner",name:"Shop",status:"approved"});
+    await setDoc(doc(context.firestore(), "businesses/shop-pending"), {ownerId:"owner",name:"Pending",status:"pending"});
+  });
+  await assertSucceeds(addDoc(collection(alice,"businessReviews"),{businessId:"shop-1",authorId:"alice",rating:5,text:"Excellent service",createdAt:new Date()}));
+  await assertFails(addDoc(collection(alice,"businessReviews"),{businessId:"shop-1",authorId:"alice",rating:6,text:"Invalid rating",createdAt:new Date()}));
+  await assertFails(addDoc(collection(alice,"businessReviews"),{businessId:"shop-pending",authorId:"alice",rating:4,text:"Not approved",createdAt:new Date()}));
+});
+
 test("only the two conversation participants can read a private conversation", async () => {
   const alice = env.authenticatedContext("alice").firestore();
   const bob = env.authenticatedContext("bob").firestore();
