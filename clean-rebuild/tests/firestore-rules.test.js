@@ -18,7 +18,7 @@ test("a member can create and read only their own private user document", async 
   const alice = env.authenticatedContext("alice").firestore();
   await assertSucceeds(setDoc(doc(alice, "users/alice"), {
     uid: "alice", displayName: "Alice", email: "alice@example.test",
-    status: "active", createdAt: new Date()
+    status: "active", createdAt: serverTimestamp()
   }));
   await assertSucceeds(getDoc(doc(alice, "users/alice")));
   const bob = env.authenticatedContext("bob").firestore();
@@ -62,11 +62,11 @@ test("signed-in members can create public posts only as themselves", async () =>
   const alice = env.authenticatedContext("alice").firestore();
   await assertSucceeds(addDoc(collection(alice, "posts"), {
     authorId: "alice", authorName: "Alice", body: "Hello GBD",
-    createdAt: new Date(), visibility: "public"
+    createdAt: serverTimestamp(), visibility: "public"
   }));
   await assertFails(addDoc(collection(alice, "posts"), {
     authorId: "bob", authorName: "Bob", body: "Spoofed post",
-    createdAt: new Date(), visibility: "public"
+    createdAt: serverTimestamp(), visibility: "public"
   }));
 });
 
@@ -76,17 +76,17 @@ test("business owners can attach up to ten secure Cloudinary photos to pending l
   await assertSucceeds(addDoc(collection(alice, "businesses"), {
     ownerId: "alice", name: "Photo Shop", category: "Retail",
     country: "Nigeria", description: "Ten photo test", status: "pending",
-    photoUrls: Array.from({ length: 10 }, (_, i) => url(i)), createdAt: new Date()
+    photoUrls: Array.from({ length: 10 }, (_, i) => url(i)), createdAt: serverTimestamp()
   }));
   await assertFails(addDoc(collection(alice, "businesses"), {
     ownerId: "alice", name: "Too Many", category: "Retail",
     country: "Nigeria", description: "Eleven photo test", status: "pending",
-    photoUrls: Array.from({ length: 11 }, (_, i) => url(i)), createdAt: new Date()
+    photoUrls: Array.from({ length: 11 }, (_, i) => url(i)), createdAt: serverTimestamp()
   }));
   await assertFails(addDoc(collection(alice, "businesses"), {
     ownerId: "alice", name: "External Photo", category: "Retail",
     country: "Nigeria", description: "External URL", status: "pending",
-    photoUrls: ["https://evil.example/photo.jpg"], createdAt: new Date()
+    photoUrls: ["https://evil.example/photo.jpg"], createdAt: serverTimestamp()
   }));
 });
 
@@ -96,12 +96,12 @@ test("business listings start pending and cannot be self-approved", async () => 
   await assertSucceeds(setDoc(listing, {
     ownerId: "alice", name: "Alice Shop", category: "Retail",
     country: "Nigeria", description: "Test listing",
-    status: "pending", createdAt: new Date()
+    status: "pending", createdAt: serverTimestamp()
   }));
   await assertFails(setDoc(listing, {
     ownerId: "alice", name: "Alice Shop", category: "Retail",
     country: "Nigeria", description: "Test listing",
-    status: "approved", createdAt: new Date()
+    status: "approved", createdAt: serverTimestamp()
   }));
 });
 
@@ -113,16 +113,16 @@ test("members can publish up to four approved Cloudinary post photos", async () 
   ];
   await assertSucceeds(addDoc(collection(alice, "posts"), {
     authorId: "alice", authorName: "Alice", body: "Photo post",
-    photoUrls: photos, createdAt: new Date(), visibility: "public"
+    photoUrls: photos, createdAt: serverTimestamp(), visibility: "public"
   }));
   await assertFails(addDoc(collection(alice, "posts"), {
     authorId: "alice", authorName: "Alice", body: "External image",
-    photoUrls: ["https://evil.example/a.jpg"], createdAt: new Date(), visibility: "public"
+    photoUrls: ["https://evil.example/a.jpg"], createdAt: serverTimestamp(), visibility: "public"
   }));
   await assertFails(addDoc(collection(alice, "posts"), {
     authorId: "alice", authorName: "Alice", body: "Too many photos",
     photoUrls: Array(5).fill("https://res.cloudinary.com/xx3luuyj/image/upload/v1/gbd/users/alice/a.jpg"),
-    createdAt: new Date(), visibility: "public"
+    createdAt: serverTimestamp(), visibility: "public"
   }));
 });
 
@@ -133,7 +133,7 @@ test("disabled accounts cannot create posts", async () => {
   const alice = env.authenticatedContext("alice").firestore();
   await assertFails(addDoc(collection(alice, "posts"), {
     authorId: "alice", authorName: "Alice", body: "Should be blocked",
-    createdAt: new Date(), visibility: "public"
+    createdAt: serverTimestamp(), visibility: "public"
   }));
 });
 
@@ -141,7 +141,7 @@ test("email and Google sign-in profile writes match the allowed profile fields",
   const alice = env.authenticatedContext("alice").firestore();
   await assertSucceeds(setDoc(doc(alice, "users/alice"), {
     uid: "alice", displayName: "Alice", email: "alice@example.test",
-    createdAt: new Date(), lastSeen: new Date(), status: "active"
+    createdAt: serverTimestamp(), lastSeen: new Date(), status: "active"
   }));
   await assertSucceeds(setDoc(doc(alice, "users/alice"), {
     uid: "alice", displayName: "Alice Updated", email: "alice@example.test",
@@ -149,11 +149,11 @@ test("email and Google sign-in profile writes match the allowed profile fields",
   }, { merge: true }));
   await assertSucceeds(setDoc(doc(alice, "publicProfiles/alice"), {
     uid: "alice", displayName: "Alice Updated", photoURL: "",
-    updatedAt: new Date(), createdAt: new Date()
+    updatedAt: serverTimestamp(), createdAt: serverTimestamp()
   }, { merge: true }));
   await assertSucceeds(setDoc(doc(alice, "publicProfiles/alice"), {
     uid: "alice", displayName: "Alice New Name", photoURL: "",
-    updatedAt: new Date()
+    updatedAt: serverTimestamp()
   }, { merge: true }));
 });
 
@@ -163,7 +163,7 @@ test("business owners can edit listing details but cannot change ownership or ap
   await assertSucceeds(setDoc(listing, {
     ownerId: "alice", name: "Alice Shop", category: "Retail",
     country: "Nigeria", description: "First description",
-    status: "pending", createdAt: new Date()
+    status: "pending", createdAt: serverTimestamp()
   }));
   await assertSucceeds(setDoc(listing, {
     name: "Alice Shop Updated", description: "Updated description"
@@ -178,11 +178,11 @@ test("members cannot edit another member's post", async () => {
   const post = doc(alice, "posts/alice-post");
   await assertSucceeds(setDoc(post, {
     authorId: "alice", authorName: "Alice", body: "Original post",
-    createdAt: new Date(), visibility: "public"
+    createdAt: serverTimestamp(), visibility: "public"
   }));
   await assertFails(setDoc(doc(bob, "posts/alice-post"), {
     authorId: "alice", authorName: "Alice", body: "Changed by Bob",
-    createdAt: new Date(), visibility: "public"
+    createdAt: serverTimestamp(), visibility: "public"
   }, { merge: true }));
 });
 
@@ -203,12 +203,13 @@ test("only the two conversation participants can read a private conversation", a
   const mallory = env.authenticatedContext("mallory").firestore();
   const conversation = doc(alice, "conversations/alice-bob");
   await assertSucceeds(setDoc(conversation, {
-    participants: ["alice", "bob"], createdAt: new Date(), updatedAt: new Date()
+    participants: ["alice", "bob"], createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    lastMessage: "", lastMessageAt: serverTimestamp()
   }));
   await assertSucceeds(getDoc(doc(bob, "conversations/alice-bob")));
   await assertFails(getDoc(doc(mallory, "conversations/alice-bob")));
   await assertFails(setDoc(doc(mallory, "conversations/mallory-alice"), {
-    participants: ["alice", "bob"], createdAt: new Date()
+    participants: ["alice", "bob"], createdAt: serverTimestamp()
   }));
 });
 
@@ -218,18 +219,18 @@ test("only conversation participants can send messages as themselves", async () 
   const mallory = env.authenticatedContext("mallory").firestore();
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), "conversations/alice-bob"), {
-      participants: ["alice", "bob"], createdAt: new Date()
+      participants: ["alice", "bob"], createdAt: serverTimestamp()
     });
   });
   const aliceMessage = doc(alice, "conversations/alice-bob/messages/message-1");
   await assertSucceeds(setDoc(aliceMessage, {
-    senderId: "alice", text: "Hello", type: "text", createdAt: new Date()
+    senderId: "alice", text: "Hello", type: "text", createdAt: serverTimestamp()
   }));
   await assertFails(setDoc(doc(alice, "conversations/alice-bob/messages/spoof"), {
-    senderId: "bob", text: "Impersonating Bob", type: "text", createdAt: new Date()
+    senderId: "bob", text: "Impersonating Bob", type: "text", createdAt: serverTimestamp()
   }));
   await assertFails(setDoc(doc(mallory, "conversations/alice-bob/messages/intruder"), {
-    senderId: "mallory", text: "I should not be here", type: "text", createdAt: new Date()
+    senderId: "mallory", text: "I should not be here", type: "text", createdAt: serverTimestamp()
   }));
   await assertSucceeds(getDoc(doc(bob, "conversations/alice-bob/messages/message-1")));
   await assertFails(getDoc(doc(mallory, "conversations/alice-bob/messages/message-1")));
@@ -240,18 +241,18 @@ test("conversation participants can send Cloudinary image messages but not arbit
   const alice = env.authenticatedContext("alice").firestore();
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), "conversations/alice-bob"), {
-      participants: ["alice", "bob"], createdAt: new Date()
+      participants: ["alice", "bob"], createdAt: serverTimestamp()
     });
   });
   await assertSucceeds(setDoc(doc(alice, "conversations/alice-bob/messages/photo"), {
     senderId: "alice", type: "image", text: "photo.jpg",
     mediaUrl: "https://res.cloudinary.com/xx3luuyj/image/upload/v123/gbd/users/alice/photo.jpg",
-    publicId: "gbd/users/alice/photo-123", createdAt: new Date()
+    publicId: "gbd/users/alice/photo-123", createdAt: serverTimestamp()
   }));
   await assertFails(setDoc(doc(alice, "conversations/alice-bob/messages/external"), {
     senderId: "alice", type: "image", text: "photo.jpg",
     mediaUrl: "https://evil.example/photo.jpg",
-    publicId: "gbd/users/alice/photo-456", createdAt: new Date()
+    publicId: "gbd/users/alice/photo-456", createdAt: serverTimestamp()
   }));
 });
 
@@ -259,18 +260,18 @@ test("conversation participants can send valid Cloudinary voice messages", async
   const alice = env.authenticatedContext("alice").firestore();
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), "conversations/alice-bob"), {
-      participants: ["alice", "bob"], createdAt: new Date()
+      participants: ["alice", "bob"], createdAt: serverTimestamp()
     });
   });
   await assertSucceeds(setDoc(doc(alice, "conversations/alice-bob/messages/voice"), {
     senderId: "alice", type: "audio", text: "Voice message",
     mediaUrl: "https://res.cloudinary.com/xx3luuyj/video/upload/v123/gbd/users/alice/voice.webm",
-    publicId: "gbd/users/alice/voice-123", createdAt: new Date()
+    publicId: "gbd/users/alice/voice-123", createdAt: serverTimestamp()
   }));
   await assertFails(setDoc(doc(alice, "conversations/alice-bob/messages/bad-voice"), {
     senderId: "alice", type: "audio", text: "Voice message",
     mediaUrl: "https://evil.example/voice.webm",
-    publicId: "gbd/users/alice/voice-456", createdAt: new Date()
+    publicId: "gbd/users/alice/voice-456", createdAt: serverTimestamp()
   }));
 });
 
@@ -279,12 +280,12 @@ test("a sender can edit only message text or delete their own message", async ()
   const bob = env.authenticatedContext("bob").firestore();
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), "conversations/alice-bob"), {
-      participants: ["alice", "bob"], createdAt: new Date()
+      participants: ["alice", "bob"], createdAt: serverTimestamp()
     });
   });
   const message = doc(alice, "conversations/alice-bob/messages/owned");
   await assertSucceeds(setDoc(message, {
-    senderId: "alice", text: "Original", type: "text", createdAt: new Date()
+    senderId: "alice", text: "Original", type: "text", createdAt: serverTimestamp()
   }));
   await assertSucceeds(setDoc(message, { text: "Edited" }, { merge: true }));
   await assertFails(setDoc(message, { senderId: "bob" }, { merge: true }));
@@ -302,24 +303,24 @@ test("typing indicators are private to participants and each member can change o
   const mallory = env.authenticatedContext("mallory").firestore();
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), "conversations/alice-bob"), {
-      participants: ["alice", "bob"], createdAt: new Date()
+      participants: ["alice", "bob"], createdAt: serverTimestamp()
     });
   });
   const aliceTyping = doc(alice, "conversations/alice-bob/typing/alice");
-  await assertSucceeds(setDoc(aliceTyping, { typing: true, updatedAt: new Date() }));
+  await assertSucceeds(setDoc(aliceTyping, { typing: true, updatedAt: serverTimestamp() }));
   await assertSucceeds(getDoc(doc(bob, "conversations/alice-bob/typing/alice")));
   await assertFails(getDoc(doc(mallory, "conversations/alice-bob/typing/alice")));
   await assertFails(setDoc(doc(alice, "conversations/alice-bob/typing/bob"), {
-    typing: true, updatedAt: new Date()
+    typing: true, updatedAt: serverTimestamp()
   }));
-  await assertFails(setDoc(aliceTyping, { typing: true, secret: "extra", updatedAt: new Date() }, { merge: true }));
-  await assertSucceeds(setDoc(aliceTyping, { typing: false, updatedAt: new Date() }, { merge: true }));
+  await assertFails(setDoc(aliceTyping, { typing: true, secret: "extra", updatedAt: serverTimestamp() }, { merge: true }));
+  await assertSucceeds(setDoc(aliceTyping, { typing: false, updatedAt: serverTimestamp() }, { merge: true }));
 });
 
 test("only admins can approve or reject business listings", async () => {
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), "businesses/pending-shop"), {
-      ownerId: "owner", name: "Pending Shop", status: "pending", createdAt: new Date()
+      ownerId: "owner", name: "Pending Shop", status: "pending", createdAt: serverTimestamp()
     });
   });
   const member = env.authenticatedContext("member").firestore();
