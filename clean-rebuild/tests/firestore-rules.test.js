@@ -158,6 +158,25 @@ test("only conversation participants can send messages as themselves", async () 
 });
 
 
+test("conversation participants can send Cloudinary image messages but not arbitrary media URLs", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "conversations/alice-bob"), {
+      participants: ["alice", "bob"], createdAt: new Date()
+    });
+  });
+  await assertSucceeds(setDoc(doc(alice, "conversations/alice-bob/messages/photo"), {
+    senderId: "alice", type: "image", text: "photo.jpg",
+    mediaUrl: "https://res.cloudinary.com/xx3luuyj/image/upload/v123/gbd/users/alice/photo.jpg",
+    publicId: "gbd/users/alice/photo-123", createdAt: new Date()
+  }));
+  await assertFails(setDoc(doc(alice, "conversations/alice-bob/messages/external"), {
+    senderId: "alice", type: "image", text: "photo.jpg",
+    mediaUrl: "https://evil.example/photo.jpg",
+    publicId: "gbd/users/alice/photo-456", createdAt: new Date()
+  }));
+});
+
 test("a sender can edit only message text or delete their own message", async () => {
   const alice = env.authenticatedContext("alice").firestore();
   const bob = env.authenticatedContext("bob").firestore();
