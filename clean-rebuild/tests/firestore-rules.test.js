@@ -25,6 +25,18 @@ test("a member can create and read only their own private user document", async 
   await assertFails(getDoc(doc(bob, "users/alice")));
 });
 
+test("suspended members cannot update their private or public profile", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, "accountControls/alice"), { status: "disabled" });
+    await setDoc(doc(db, "users/alice"), { uid: "alice", displayName: "Alice", status: "active" });
+    await setDoc(doc(db, "publicProfiles/alice"), { uid: "alice", displayName: "Alice" });
+  });
+  const alice = env.authenticatedContext("alice").firestore();
+  await assertFails(updateDoc(doc(alice, "users/alice"), { displayName: "Changed" }));
+  await assertFails(updateDoc(doc(alice, "publicProfiles/alice"), { displayName: "Changed" }));
+});
+
 test("a member cannot create a user document for another UID", async () => {
   const alice = env.authenticatedContext("alice").firestore();
   await assertFails(setDoc(doc(alice, "users/bob"), {
