@@ -178,3 +178,24 @@ test("a sender can edit only message text or delete their own message", async ()
   }, { merge: true }));
   await assertSucceeds((await import("firebase/firestore")).deleteDoc(message));
 });
+
+
+test("typing indicators are private to participants and each member can change only their own status", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  const bob = env.authenticatedContext("bob").firestore();
+  const mallory = env.authenticatedContext("mallory").firestore();
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "conversations/alice-bob"), {
+      participants: ["alice", "bob"], createdAt: new Date()
+    });
+  });
+  const aliceTyping = doc(alice, "conversations/alice-bob/typing/alice");
+  await assertSucceeds(setDoc(aliceTyping, { typing: true, updatedAt: new Date() }));
+  await assertSucceeds(getDoc(doc(bob, "conversations/alice-bob/typing/alice")));
+  await assertFails(getDoc(doc(mallory, "conversations/alice-bob/typing/alice")));
+  await assertFails(setDoc(doc(alice, "conversations/alice-bob/typing/bob"), {
+    typing: true, updatedAt: new Date()
+  }));
+  await assertFails(setDoc(aliceTyping, { typing: true, secret: "extra", updatedAt: new Date() }, { merge: true }));
+  await assertSucceeds(setDoc(aliceTyping, { typing: false, updatedAt: new Date() }, { merge: true }));
+});
