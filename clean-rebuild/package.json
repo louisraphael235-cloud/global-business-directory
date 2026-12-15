@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:rules": "firebase emulators:exec --only firestore --project gbd-clean-rebuild-rules-test \"npm run test:rules:unit\"",
-    "test:rules:unit": "node --test tests/firestore-rules.test.js"
+    "test:rules": "node --test tests/firestore-rules.test.js",
+    "test:rules:emulator": "firebase emulators:exec --only firestore --project gbd-clean-rebuild-rules-test \"npm run test:rules\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
