@@ -22,3 +22,25 @@ jobs:
           node-version: 20
       - name: Validate HTML scripts and local references
         run: node scripts/validate-site.mjs
+
+  firestore-rules-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clean-rebuild
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Set up Java for Firestore emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install test dependencies
+        run: npm install
+      - name: Run Firestore security rules tests
+        run: npx firebase emulators:exec --only firestore --project demo-gbd-clean-rebuild "npm run test:rules"
