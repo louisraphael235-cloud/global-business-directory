@@ -362,3 +362,53 @@ test("only admins can suspend and restore member access", async () => {
     status:"disabled",updatedBy:"admin",updatedAt:new Date(),extra:"not allowed"
   }));
 });
+
+test("a follower can notify the followed member but cannot forge a follow alert", async () => {
+  const alice=env.authenticatedContext("alice").firestore();
+  await assertSucceeds(setDoc(doc(alice,"follows/alice__bob"),{followerId:"alice",followingId:"bob",createdAt:new Date()}));
+  await assertSucceeds(addDoc(collection(alice,"notifications/bob/items"),{
+    type:"follow",title:"New follower",body:"Alice followed you",actorId:"alice",
+    sourceId:"alice__bob",createdAt:new Date(),read:false
+  }));
+  await assertFails(addDoc(collection(alice,"notifications/mallory/items"),{
+    type:"follow",title:"Fake",body:"Forged",actorId:"alice",
+    sourceId:"alice__bob",createdAt:new Date(),read:false
+  }));
+});
+test("a conversation participant can notify only the other participant about an existing message", async () => {
+  const alice=env.authenticatedContext("alice").firestore();
+  await env.withSecurityRulesDisabled(async context=>{
+    const db=context.firestore();
+    await setDoc(doc(db,"conversations/alice__bob"),{participants:["alice","bob"]});
+  });
+  await assertSucceeds(setDoc(doc(alice,"conversations/alice__bob/messages/msg-1"),{
+    senderId:"alice",text:"Hello",type:"text",createdAt:new Date()
+  }));
+  await assertSucceeds(addDoc(collection(alice,"notifications/bob/items"),{
+    type:"message",title:"New message",body:"Hello",actorId:"alice",
+    sourceId:"alice__bob",messageId:"msg-1",createdAt:new Date(),read:false
+  }));
+  await assertFails(addDoc(collection(alice,"notifications/mallory/items"),{
+    type:"message",title:"Forged",body:"No",actorId:"alice",
+    sourceId:"alice__bob",messageId:"msg-1",createdAt:new Date(),read:false
+  }));
+});
+test("only admins can create business or missed-call notifications", async () => {
+  await env.withSecurityRulesDisabled(async context=>{
+    await setDoc(doc(context.firestore(),"businesses/shop"),{ownerId:"owner",status:"approved"});
+  });
+  const member=env.authenticatedContext("member").firestore();
+  await assertFails(addDoc(collection(member,"notifications/owner/items"),{
+    type:"business",title:"Approved",body:"Your business is approved",actorId:"member",
+    sourceId:"shop",createdAt:new Date(),read:false
+  }));
+  const adminDb=env.authenticatedContext("admin",{admin:true}).firestore();
+  await assertSucceeds(addDoc(collection(adminDb,"notifications/owner/items"),{
+    type:"business",title:"Approved",body:"Your business is approved",actorId:"admin",
+    sourceId:"shop",createdAt:new Date(),read:false
+  }));
+  await assertFails(addDoc(collection(member,"notifications/owner/items"),{
+    type:"missed_call",title:"Missed call",body:"Call missed",actorId:"member",
+    createdAt:new Date(),read:false
+  }));
+});
