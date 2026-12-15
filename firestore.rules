@@ -85,10 +85,14 @@ service cloud.firestore {
             ? exists(/databases/$(database)/documents/users/$(request.resource.data.targetId))
             : approvedBusiness(request.resource.data.targetId))
           && !blocked(request.resource.data.targetId)
-          && existsAfter(/databases/$(database)/documents/$(request.resource.data.targetType == 'user' ? 'users' : 'businesses')/$(request.resource.data.targetId)/followers/$(uid));
+          && (request.resource.data.targetType == 'user'
+            ? existsAfter(/databases/$(database)/documents/users/$(request.resource.data.targetId)/followers/$(uid))
+            : existsAfter(/databases/$(database)/documents/businesses/$(request.resource.data.targetId)/followers/$(uid)));
         allow delete: if self(uid)
           && resource.data.followerId == request.auth.uid
-          && !existsAfter(/databases/$(database)/documents/$(resource.data.targetType == 'user' ? 'users' : 'businesses')/$(resource.data.targetId)/followers/$(uid));
+          && (resource.data.targetType == 'user'
+            ? !existsAfter(/databases/$(database)/documents/users/$(resource.data.targetId)/followers/$(uid))
+            : !existsAfter(/databases/$(database)/documents/businesses/$(resource.data.targetId)/followers/$(uid)));
         allow update: if false;
       }
 
@@ -118,7 +122,7 @@ service cloud.firestore {
           && request.resource.data.targetId == uid
           && request.resource.data.targetType == 'user'
           && request.resource.data.keys().hasOnly(['followerId','targetId','targetType','createdAt'])
-          && existsAfter(/databases/$(database)/documents/users/$(followerId)/following/user_$(uid))
+          && existsAfter(/databases/$(database)/documents/users/$(followerId)/following/$( 'user_' + uid ))
           && !blocked(uid);
         allow delete: if signedIn()
           && followerId == request.auth.uid
@@ -193,7 +197,7 @@ service cloud.firestore {
           && request.resource.data.targetType == 'business'
           && request.resource.data.keys().hasOnly(['followerId','targetId','targetType','createdAt'])
           && approvedBusiness(id)
-          && existsAfter(/databases/$(database)/documents/users/$(followerId)/following/business_$(id))
+          && existsAfter(/databases/$(database)/documents/users/$(followerId)/following/$( 'business_' + id ))
           && !blocked(get(/databases/$(database)/documents/businesses/$(id)).data.ownerId);
         allow delete: if signedIn()
           && followerId == request.auth.uid
