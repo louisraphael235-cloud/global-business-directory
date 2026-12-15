@@ -8,11 +8,11 @@ let env;
 before(async () => {
   env = await initializeTestEnvironment({
     projectId: "gbd-clean-rebuild-rules-test",
-    firestore: { rules: await readFile(new URL("../clean-rebuild/firestore.rules", import.meta.url), "utf8") }
+    firestore: { rules: await readFile(new URL("../firestore.rules", import.meta.url), "utf8") }
   });
 });
 beforeEach(async () => env.clearFirestore());
-after(async () => env.cleanup());
+after(async () => { if (env) await env.cleanup(); });
 
 test("a member can create and read only their own private user document", async () => {
   const alice = env.authenticatedContext("alice").firestore();
