@@ -113,6 +113,15 @@ service cloud.firestore {
              request.resource.data.mediaUrl.size() <= 2048 &&
              request.resource.data.publicId is string &&
              request.resource.data.publicId.matches('gbd/users/[^/]+/[^/]+') &&
+             request.resource.data.publicId.size() <= 256) ||
+            (request.resource.data.type == "audio" &&
+             request.resource.data.keys().hasOnly(["senderId","type","mediaUrl","publicId","text","createdAt"]) &&
+             request.resource.data.text == "Voice message" &&
+             request.resource.data.mediaUrl is string &&
+             request.resource.data.mediaUrl.matches('https://res\\.cloudinary\\.com/[^/]+/video/upload/[^ ]+') &&
+             request.resource.data.mediaUrl.size() <= 2048 &&
+             request.resource.data.publicId is string &&
+             request.resource.data.publicId.matches('gbd/users/[^/]+/[^/]+') &&
              request.resource.data.publicId.size() <= 256)
           );
         allow update: if canUseConversation() &&
