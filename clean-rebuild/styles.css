@@ -17,3 +17,5 @@
 .business-card .post-photo-gallery{margin-top:12px}.business-card .post-photo-gallery img{border-radius:12px;object-fit:cover;max-height:220px}
 
 .business-review{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.business-review h4{margin:0 0 8px}.business-review-list{font-size:13px;color:var(--muted)}.business-review-item{padding:8px 0;border-top:1px solid var(--line)}.business-review-item strong{color:#B88712;letter-spacing:1px}.business-review-item p{margin:4px 0}.business-review-average{font-weight:800;color:var(--ink)}.business-review-form{display:grid;gap:8px;margin-top:10px}.business-review-form textarea{min-height:68px}
+
+.discover-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.discover-actions button{min-width:104px}
