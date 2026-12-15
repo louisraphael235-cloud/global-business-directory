@@ -11,20 +11,20 @@ service cloud.firestore {
     }
     match /users/{uid} {
       allow read: if owner(uid) || admin();
-      allow create: if owner(uid) &&
+      allow create: if activeMember() && owner(uid) &&
         request.resource.data.keys().hasOnly(["uid","displayName","email","createdAt","lastSeen","status","showOnlineStatus","photoURL","country","bio"]) &&
         request.resource.data.uid == uid &&
         request.resource.data.status == "active";
-      allow update: if owner(uid) &&
+      allow update: if activeMember() && owner(uid) &&
         request.resource.data.uid == resource.data.uid &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["displayName","photoURL","country","bio","showOnlineStatus","lastSeen"]);
       allow delete: if false;
     }
     match /publicProfiles/{uid} {
       allow read: if activeMember();
-      allow create: if owner(uid) && request.resource.data.uid == uid &&
+      allow create: if activeMember() && owner(uid) && request.resource.data.uid == uid &&
         request.resource.data.keys().hasOnly(["uid","displayName","photoURL","country","bio","createdAt","updatedAt"]);
-      allow update: if owner(uid) && request.resource.data.uid == resource.data.uid &&
+      allow update: if activeMember() && owner(uid) && request.resource.data.uid == resource.data.uid &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["displayName","photoURL","country","bio","updatedAt"]);
       allow delete: if false;
     }
