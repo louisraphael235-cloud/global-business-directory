@@ -88,8 +88,13 @@ service cloud.firestore {
           request.resource.data.text.size() > 0 &&
           request.resource.data.text.size() <= 5000 &&
           request.resource.data.type == "text";
-        allow update, delete: if canUseConversation() &&
-          resource.data.senderId == request.auth.uid;
+        allow update: if canUseConversation() &&
+          resource.data.senderId == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(["text"]) &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 5000;
+        allow delete: if canUseConversation() && resource.data.senderId == request.auth.uid;
       }
     }
     match /accountControls/{uid} {
