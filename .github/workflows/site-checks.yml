@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, "overhaul/**"]
+    branches: [main, "overhaul/**", "gbd-isolated-firebase-dec13"]
   workflow_dispatch:
 
 permissions:
