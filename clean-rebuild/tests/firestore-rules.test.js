@@ -118,3 +118,41 @@ test("members cannot edit another member's post", async () => {
     createdAt: new Date(), visibility: "public"
   }, { merge: true }));
 });
+
+test("only the two conversation participants can read a private conversation", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  const bob = env.authenticatedContext("bob").firestore();
+  const mallory = env.authenticatedContext("mallory").firestore();
+  const conversation = doc(alice, "conversations/alice-bob");
+  await assertSucceeds(setDoc(conversation, {
+    participants: ["alice", "bob"], createdAt: new Date(), updatedAt: new Date()
+  }));
+  await assertSucceeds(getDoc(doc(bob, "conversations/alice-bob")));
+  await assertFails(getDoc(doc(mallory, "conversations/alice-bob")));
+  await assertFails(setDoc(doc(mallory, "conversations/mallory-alice"), {
+    participants: ["alice", "bob"], createdAt: new Date()
+  }));
+});
+
+test("only conversation participants can send messages as themselves", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  const bob = env.authenticatedContext("bob").firestore();
+  const mallory = env.authenticatedContext("mallory").firestore();
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "conversations/alice-bob"), {
+      participants: ["alice", "bob"], createdAt: new Date()
+    });
+  });
+  const aliceMessage = doc(alice, "conversations/alice-bob/messages/message-1");
+  await assertSucceeds(setDoc(aliceMessage, {
+    senderId: "alice", text: "Hello", type: "text", createdAt: new Date()
+  }));
+  await assertFails(setDoc(doc(alice, "conversations/alice-bob/messages/spoof"), {
+    senderId: "bob", text: "Impersonating Bob", type: "text", createdAt: new Date()
+  }));
+  await assertFails(setDoc(doc(mallory, "conversations/alice-bob/messages/intruder"), {
+    senderId: "mallory", text: "I should not be here", type: "text", createdAt: new Date()
+  }));
+  await assertSucceeds(getDoc(doc(bob, "conversations/alice-bob/messages/message-1")));
+  await assertFails(getDoc(doc(mallory, "conversations/alice-bob/messages/message-1")));
+});
