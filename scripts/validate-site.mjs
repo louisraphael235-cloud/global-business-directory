@@ -87,6 +87,12 @@ for (const file of htmlFiles) {
   }
 }
 
+// Check the standalone module used by the clean rebuild.
+const cleanApp = path.join(root, "clean-rebuild", "app.js");
+if (fs.existsSync(cleanApp)) {
+  const result = spawnSync(process.execPath, ["--check", cleanApp], { encoding: "utf8" });
+  if (result.status !== 0) failures.push("clean-rebuild/app.js: " + (result.stderr || result.stdout || "syntax check failed").trim());
+}
 const firebasePath = path.join(root, "firebase.json");
 if (fs.existsSync(firebasePath)) {
   try {
