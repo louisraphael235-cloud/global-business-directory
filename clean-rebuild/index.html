@@ -54,7 +54,20 @@
         <section id="view-discover" class="view hidden"><div class="section-heading"><div><p class="eyebrow">MEET THE COMMUNITY</p><h2>Discover</h2></div></div><p class="muted">Explore people and businesses joining the worldwide GBD community.</p><div id="discover-list" class="stack"></div></section>
         <section id="view-directory" class="view hidden"><div class="section-heading"><div><p class="eyebrow">WORLDWIDE PLACES</p><h2>Business directory</h2></div></div><form id="business-form" class="composer"><h3>Add your business</h3><label>Business name<input id="business-name" maxlength="100" required></label><label>Category<input id="business-category" maxlength="60" placeholder="e.g. Food, Technology, Fashion" required></label><label>Country<input id="business-country" maxlength="60" required></label><label>Short description<textarea id="business-description" maxlength="500" required></textarea></label><button class="primary" type="submit">Submit business</button><small>New listings are marked pending until reviewed.</small></form><div id="business-list" class="stack"></div></section>
         <section id="view-alerts" class="view hidden"><div class="section-heading"><div><p class="eyebrow">UPDATES</p><h2>Alerts</h2></div></div><div class="empty">Your important GBD updates will appear here.</div></section>
-        <section id="view-messages" class="view hidden"><div class="section-heading"><div><p class="eyebrow">STAY CONNECTED</p><h2>Messages</h2></div></div><div class="empty">Secure member messaging is being connected in the next build stage.</div></section>
+        <section id="view-messages" class="view hidden">
+          <div class="section-heading"><div><p class="eyebrow">PRIVATE CONNECTIONS</p><h2>Messages</h2></div><span class="pill">Private chat</span></div>
+          <div class="messenger-layout">
+            <aside class="inbox-panel"><div class="inbox-heading"><h3>Your conversations</h3><p class="muted">Choose a member from Discover to start a chat.</p></div><div id="conversation-list" class="conversation-list"><div class="empty">Your inbox is ready. Start a conversation from Discover.</div></div></aside>
+            <section class="chat-panel">
+              <div id="chat-empty" class="chat-empty"><div class="chat-empty-icon">✉</div><h3>Your messages, together</h3><p class="muted">Choose a conversation to read and reply.</p></div>
+              <div id="chat-active" class="hidden chat-active">
+                <header class="chat-header"><button id="chat-back" class="outline chat-back" type="button" aria-label="Back to inbox">‹</button><div class="avatar" id="chat-avatar">G</div><div class="chat-person"><b id="chat-name">Member</b><small>Private conversation</small></div></header>
+                <div id="message-list" class="message-list" aria-live="polite"></div>
+                <form id="message-form" class="message-composer"><textarea id="message-text" maxlength="5000" rows="1" placeholder="Write a message…" required aria-label="Write a message"></textarea><button class="primary" id="send-message" type="submit">Send</button></form>
+              </div>
+            </section>
+          </div>
+        </section>
         <section id="view-profile" class="view hidden"><div class="section-heading"><div><p class="eyebrow">YOUR ACCOUNT</p><h2>Profile & settings</h2></div></div><div class="profile-card"><div class="avatar" id="avatar">G</div><div><h3 id="profile-name">Member</h3><p id="profile-email" class="muted"></p></div></div><div class="settings-card"><h3>Appearance</h3><label>Theme<select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><p class="muted">Account security and privacy controls are managed separately from public profile details.</p><button id="profile-signout" class="outline">Sign out</button></div></section>
       </section>
     </main>
