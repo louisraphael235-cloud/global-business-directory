@@ -303,7 +303,8 @@ test("typing indicators are private to participants and each member can change o
   await assertFails(setDoc(aliceTyping, { typing: true, secret: "extra", updatedAt: new Date() }, { merge: true }));
   await assertSucceeds(setDoc(aliceTyping, { typing: false, updatedAt: new Date() }, { merge: true }));
 });
-\ntest("only admins can approve or reject business listings", async () => {
+
+test("only admins can approve or reject business listings", async () => {
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), "businesses/pending-shop"), {
       ownerId: "owner", name: "Pending Shop", status: "pending", createdAt: new Date()
