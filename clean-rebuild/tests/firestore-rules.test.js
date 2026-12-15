@@ -412,3 +412,99 @@ test("only admins can create business or missed-call notifications", async () =>
     createdAt:new Date(),read:false
   }));
 });
+
+test("members can submit reports about existing users, businesses, posts, and another participant's message", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db=context.firestore();
+    await setDoc(doc(db,"publicProfiles/bob"),{uid:"bob",displayName:"Bob"});
+    await setDoc(doc(db,"businesses/shop"),{ownerId:"bob",name:"Bob Shop",status:"approved"});
+    await setDoc(doc(db,"posts/bob-post"),{authorId:"bob",body:"Post",visibility:"public"});
+    await setDoc(doc(db,"conversations/alice-bob"),{participants:["alice","bob"]});
+    await setDoc(doc(db,"conversations/alice-bob/messages/bob-message"),{senderId:"bob",type:"text",text:"Hello",createdAt:new Date()});
+  });
+  const alice=env.authenticatedContext("alice").firestore();
+  const submit=async (id,data)=>assertSucceeds(setDoc(doc(alice,"supportReports/"+id),{
+    reporterId:"alice",reason:"spam",details:"Please review",status:"open",createdAt:serverTimestamp(),...data
+  }));
+  await submit("user-report",{targetType:"user",targetId:"bob"});
+  await submit("business-report",{targetType:"business",targetId:"shop"});
+  await submit("post-report",{targetType:"post",targetId:"bob-post"});
+  await submit("message-report",{targetType:"message",targetId:"bob-message",conversationId:"alice-bob"});
+});
+
+test("members cannot create forged, self-targeted, malformed, or nonexistent reports", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db=context.firestore();
+    await setDoc(doc(db,"publicProfiles/alice"),{uid:"alice",displayName:"Alice"});
+    await setDoc(doc(db,"publicProfiles/bob"),{uid:"bob",displayName:"Bob"});
+    await setDoc(doc(db,"businesses/alice-shop"),{ownerId:"alice",name:"Alice Shop",status:"approved"});
+    await setDoc(doc(db,"posts/alice-post"),{authorId:"alice",body:"My post",visibility:"public"});
+    await setDoc(doc(db,"conversations/alice-bob"),{participants:["alice","bob"]});
+    await setDoc(doc(db,"conversations/alice-bob/messages/alice-message"),{senderId:"alice",type:"text",text:"Mine"});
+  });
+  const alice=env.authenticatedContext("alice").firestore();
+  const base={reporterId:"alice",reason:"spam",details:"",status:"open",createdAt:serverTimestamp()};
+  await assertFails(setDoc(doc(alice,"supportReports/self-user"),{...base,targetType:"user",targetId:"alice"}));
+  await assertFails(setDoc(doc(alice,"supportReports/self-business"),{...base,targetType:"business",targetId:"alice-shop"}));
+  await assertFails(setDoc(doc(alice,"supportReports/self-post"),{...base,targetType:"post",targetId:"alice-post"}));
+  await assertFails(setDoc(doc(alice,"supportReports/self-message"),{...base,targetType:"message",targetId:"alice-message",conversationId:"alice-bob"}));
+  await assertFails(setDoc(doc(alice,"supportReports/missing"),{...base,targetType:"user",targetId:"nobody"}));
+  await assertFails(setDoc(doc(alice,"supportReports/bad-reason"),{...base,targetType:"user",targetId:"bob",reason:"not-a-reason"}));
+  await assertFails(setDoc(doc(alice,"supportReports/forged"),{...base,targetType:"user",targetId:"bob",reporterId:"mallory"}));
+  await assertFails(setDoc(doc(alice,"supportReports/extra-field"),{...base,targetType:"user",targetId:"bob",admin:true}));
+  await assertFails(setDoc(doc(alice,"supportReports/oversized"),{...base,targetType:"user",targetId:"bob",details:"x".repeat(1001)}));
+});
+
+test("only the reporter and an active admin can read a report; other members cannot", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db=context.firestore();
+    await setDoc(doc(db,"publicProfiles/bob"),{uid:"bob"});
+    await setDoc(doc(db,"supportReports/report-1"),{
+      reporterId:"alice",targetType:"user",targetId:"bob",reason:"spam",details:"Review",
+      status:"open",createdAt:new Date()
+    });
+  });
+  const alice=env.authenticatedContext("alice").firestore();
+  const bob=env.authenticatedContext("bob").firestore();
+  const adminDb=env.authenticatedContext("admin",{admin:true}).firestore();
+  await assertSucceeds(getDoc(doc(alice,"supportReports/report-1")));
+  await assertFails(getDoc(doc(bob,"supportReports/report-1")));
+  await assertSucceeds(getDoc(doc(adminDb,"supportReports/report-1")));
+});
+
+test("only admins can move an open report through moderation states", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(),"supportReports/report-1"),{
+      reporterId:"alice",targetType:"user",targetId:"bob",reason:"spam",details:"",
+      status:"open",createdAt:new Date()
+    });
+  });
+  const member=env.authenticatedContext("member").firestore();
+  const adminDb=env.authenticatedContext("admin",{admin:true}).firestore();
+  const report=doc(adminDb,"supportReports/report-1");
+  await assertFails(updateDoc(doc(member,"supportReports/report-1"),{
+    status:"resolved",moderatorId:"member",moderatorNote:"Done",reviewedAt:serverTimestamp()
+  }));
+  await assertFails(updateDoc(report,{status:"resolved",moderatorId:"admin",moderatorNote:"No timestamp"}));
+  await assertFails(updateDoc(report,{status:"resolved",moderatorId:"admin",moderatorNote:"",reviewedAt:serverTimestamp(),reporterId:"admin"}));
+  await assertSucceeds(updateDoc(report,{status:"reviewing",moderatorId:"admin",moderatorNote:"Review started",reviewedAt:serverTimestamp()}));
+  await assertSucceeds(updateDoc(report,{status:"resolved",moderatorId:"admin",moderatorNote:"Action completed",reviewedAt:serverTimestamp()}));
+  await assertFails(updateDoc(report,{status:"dismissed",moderatorId:"admin",moderatorNote:"Reopen closed report",reviewedAt:serverTimestamp()}));
+  await assertFails(deleteDoc(report));
+});
+
+test("suspended administrators cannot read or moderate reports", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db=context.firestore();
+    await setDoc(doc(db,"accountControls/admin"),{status:"disabled"});
+    await setDoc(doc(db,"supportReports/report-1"),{
+      reporterId:"alice",targetType:"user",targetId:"bob",reason:"spam",details:"",
+      status:"open",createdAt:new Date()
+    });
+  });
+  const adminDb=env.authenticatedContext("admin",{admin:true}).firestore();
+  await assertFails(getDoc(doc(adminDb,"supportReports/report-1")));
+  await assertFails(updateDoc(doc(adminDb,"supportReports/report-1"),{
+    status:"resolved",moderatorId:"admin",moderatorNote:"",reviewedAt:serverTimestamp()
+  }));
+});
