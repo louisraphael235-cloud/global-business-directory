@@ -97,12 +97,25 @@ service cloud.firestore {
         }
         allow read: if canUseConversation();
         allow create: if canUseConversation() &&
-          request.resource.data.keys().hasOnly(["senderId","text","type","createdAt"]) &&
           request.resource.data.senderId == request.auth.uid &&
-          request.resource.data.text is string &&
-          request.resource.data.text.size() > 0 &&
-          request.resource.data.text.size() <= 5000 &&
-          request.resource.data.type == "text";
+          request.resource.data.createdAt == request.time &&
+          (
+            (request.resource.data.type == "text" &&
+             request.resource.data.keys().hasOnly(["senderId","text","type","createdAt"]) &&
+             request.resource.data.text is string &&
+             request.resource.data.text.size() > 0 &&
+             request.resource.data.text.size() <= 5000) ||
+            (request.resource.data.type == "image" &&
+             request.resource.data.keys().hasOnly(["senderId","type","mediaUrl","publicId","text","createdAt"]) &&
+             request.resource.data.text is string &&
+             request.resource.data.text.size() <= 160 &&
+             request.resource.data.mediaUrl is string &&
+             request.resource.data.mediaUrl.matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+') &&
+             request.resource.data.mediaUrl.size() <= 2048 &&
+             request.resource.data.publicId is string &&
+             request.resource.data.publicId.matches('gbd/users/[^/]+/[^/]+') &&
+             request.resource.data.publicId.size() <= 256)
+          );
         allow update: if canUseConversation() &&
           resource.data.senderId == request.auth.uid &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(["text"]) &&
