@@ -13,12 +13,25 @@
 .emoji-tray{display:flex;flex-wrap:wrap;gap:5px;padding:10px 12px;border-top:1px solid var(--line);background:var(--card)}.emoji-tray button{border:0;border-radius:8px;background:var(--soft);font-size:22px;min-width:38px;min-height:38px;padding:3px}.emoji-toggle{min-width:42px;padding:4px;font-size:21px}
 
 .chat-person small{transition:color .15s ease}.chat-person small:not(:empty){color:var(--muted)}
-\n/* Secure photo attachments */\n.message-photo{display:block;width:min(240px,65vw);max-height:280px;object-fit:cover;border-radius:12px}.message-bubble:has(.message-photo){padding:5px}.gallery-toggle{flex:0 0 40px;font-size:22px;line-height:1}\n\n.voice-toggle{flex:0 0 40px;min-width:40px!important;font-size:17px;padding:8px}.message-audio{display:block;max-width:min(260px,70vw);height:40px;margin:4px 0 2px}\n\n.post-photo-picker{display:inline-flex;align-items:center;justify-content:center;padding:9px 13px;border:1px solid var(--line);border-radius:12px;color:var(--ink);font-weight:650;cursor:pointer}.post-photo-preview,.post-photo-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.post-photo-thumb,.post-photo-gallery img{width:100%;max-height:240px;aspect-ratio:4/3;object-fit:cover;border-radius:12px}.post-photo-gallery{max-width:560px}\n
+
+/* Secure photo attachments */
+.message-photo{display:block;width:min(240px,65vw);max-height:280px;object-fit:cover;border-radius:12px}.message-bubble:has(.message-photo){padding:5px}.gallery-toggle{flex:0 0 40px;font-size:22px;line-height:1}
+
+.voice-toggle{flex:0 0 40px;min-width:40px!important;font-size:17px;padding:8px}.message-audio{display:block;max-width:min(260px,70vw);height:40px;margin:4px 0 2px}
+
+.post-photo-picker{display:inline-flex;align-items:center;justify-content:center;padding:9px 13px;border:1px solid var(--line);border-radius:12px;color:var(--ink);font-weight:650;cursor:pointer}.post-photo-preview,.post-photo-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.post-photo-thumb,.post-photo-gallery img{width:100%;max-height:240px;aspect-ratio:4/3;object-fit:cover;border-radius:12px}.post-photo-gallery{max-width:560px}
+
 .business-card .post-photo-gallery{margin-top:12px}.business-card .post-photo-gallery img{border-radius:12px;object-fit:cover;max-height:220px}
 
 .business-review{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.business-review h4{margin:0 0 8px}.business-review-list{font-size:13px;color:var(--muted)}.business-review-item{padding:8px 0;border-top:1px solid var(--line)}.business-review-item strong{color:#B88712;letter-spacing:1px}.business-review-item p{margin:4px 0}.business-review-average{font-weight:800;color:var(--ink)}.business-review-form{display:grid;gap:8px;margin-top:10px}.business-review-form textarea{min-height:68px}
 
 .discover-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.discover-actions button{min-width:104px}
-\n/* Unified in-app alerts */\n.alerts-list{display:grid;gap:10px}.alert-item{display:flex;align-items:center;gap:13px;padding:15px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--yellow);border-radius:14px}.alert-item.read{border-left-color:var(--line);opacity:.78}.alert-mark{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:14px;background:var(--soft);color:var(--ink);font-size:20px;font-weight:800}.alert-copy{min-width:0;flex:1}.alert-copy b{display:block}.alert-copy p{margin:4px 0;color:var(--muted);font-size:13px;line-height:1.45;overflow-wrap:anywhere}.alert-copy small{color:var(--muted);font-size:11px}.alert-item button{font-size:12px;padding:7px 10px}\n
+
+/* Unified in-app alerts */
+.alerts-list{display:grid;gap:10px}.alert-item{display:flex;align-items:center;gap:13px;padding:15px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--yellow);border-radius:14px}.alert-item.read{border-left-color:var(--line);opacity:.78}.alert-mark{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:14px;background:var(--soft);color:var(--ink);font-size:20px;font-weight:800}.alert-copy{min-width:0;flex:1}.alert-copy b{display:block}.alert-copy p{margin:4px 0;color:var(--muted);font-size:13px;line-height:1.45;overflow-wrap:anywhere}.alert-copy small{color:var(--muted);font-size:11px}.alert-item button{font-size:12px;padding:7px 10px}
+
 /* Approved navigation layout: Messages in the header; Settings remain inside Profile. */
 .topbar-actions{display:flex;align-items:center;gap:10px}.header-action{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:7px 12px;border:1px solid #E5B83E;border-radius:10px;background:transparent;color:#fff;font-weight:800}.nav{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:420px){.header-action span{display:none}.header-action{width:42px;justify-content:center;padding:6px}}
+
+/* Five primary destinations: keep the mobile navigation evenly spaced. */
+.nav{grid-template-columns:repeat(5,minmax(0,1fr))}
