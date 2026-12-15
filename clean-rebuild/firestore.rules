@@ -242,7 +242,8 @@ service cloud.firestore {
           get(/databases/$(database)/documents/conversations/$(request.resource.data.sourceId)/messages/$(request.resource.data.messageId)).data.senderId == request.auth.uid;
       }
       function validAdminAlert() {
-        return admin() && request.resource.data.type in ["business","missed_call","system"] &&
+        return admin() && request.resource.data.actorId == request.auth.uid &&
+          request.resource.data.type in ["business","missed_call","system"] &&
           (request.resource.data.type != "business" ||
             (request.resource.data.sourceId is string &&
              exists(/databases/$(database)/documents/businesses/$(request.resource.data.sourceId)) &&
@@ -255,10 +256,12 @@ service cloud.firestore {
         request.resource.data.title is string && request.resource.data.title.size() <= 120 &&
         request.resource.data.body is string && request.resource.data.body.size() <= 500 &&
         request.resource.data.read == false &&
+        request.resource.data.createdAt == request.time &&
         (validFollowAlert() || validMessageAlert() || validAdminAlert());
       allow update: if activeMember() && request.auth.uid == uid &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["read","readAt"]) &&
-        request.resource.data.read is bool;
+        resource.data.read == false && request.resource.data.read == true &&
+        request.resource.data.readAt == request.time;
       allow delete: if false;
     }
     match /{document=**} { allow read, write: if false; }
