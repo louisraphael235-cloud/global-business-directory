@@ -48,7 +48,7 @@
         </nav>
         <section id="view-home" class="view">
           <div class="section-heading"><div><p class="eyebrow">COMMUNITY</p><h2>Your feed</h2></div><span class="pill">Worldwide</span></div>
-          <form id="post-form" class="composer"><label for="post-text">Share something with the GBD community</label><textarea id="post-text" maxlength="2000" placeholder="What would you like to share?" required></textarea><div class="composer-foot"><small>Be respectful. Build connections.</small><button class="primary" type="submit">Publish post</button></div></form>
+          <form id="post-form" class="composer"><label for="post-text">Share something with the GBD community</label><textarea id="post-text" maxlength="2000" placeholder="What would you like to share?" required></textarea><label class="post-photo-picker" for="post-photos">＋ Add photos (up to 4)</label><input id="post-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden><div id="post-photo-preview" class="post-photo-preview" aria-live="polite"></div><div class="composer-foot"><small>Be respectful. Build connections.</small><button class="primary" type="submit">Publish post</button></div></form>
           <div id="feed" class="stack"><p class="muted">Loading your community feed…</p></div>
         </section>
         <section id="view-discover" class="view hidden"><div class="section-heading"><div><p class="eyebrow">MEET THE COMMUNITY</p><h2>Discover</h2></div></div><p class="muted">Explore people and businesses joining the worldwide GBD community.</p><div id="discover-list" class="stack"></div></section>
