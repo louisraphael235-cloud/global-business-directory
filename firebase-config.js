@@ -8,7 +8,8 @@ export const firebaseConfig = Object.freeze({
   projectId: "gbd-rebuild",
   storageBucket: "gbd-rebuild.firebasestorage.app",
   messagingSenderId: "976762338288",
-  appId: "1:976762338288:web:f84bbd49338b1b08affb35"
+  appId: "1:976762338288:web:f84bbd49338b1b08affb35",
+  databaseURL: "https://gbd-rebuild-default-rtdb.firebaseio.com"
 });
 
 export function getGbdApp() {
