@@ -22,3 +22,11 @@
 \n/* Unified in-app alerts */\n.alerts-list{display:grid;gap:10px}.alert-item{display:flex;align-items:center;gap:13px;padding:15px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--yellow);border-radius:14px}.alert-item.read{border-left-color:var(--line);opacity:.78}.alert-mark{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:14px;background:var(--soft);color:var(--ink);font-size:20px;font-weight:800}.alert-copy{min-width:0;flex:1}.alert-copy b{display:block}.alert-copy p{margin:4px 0;color:var(--muted);font-size:13px;line-height:1.45;overflow-wrap:anywhere}.alert-copy small{color:var(--muted);font-size:11px}.alert-item button{font-size:12px;padding:7px 10px}\n
 /* Approved navigation layout: Messages in the header; Settings remain inside Profile. */
 .topbar-actions{display:flex;align-items:center;gap:10px}.header-action{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:7px 12px;border:1px solid #E5B83E;border-radius:10px;background:transparent;color:#fff;font-weight:800}.nav{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:420px){.header-action span{display:none}.header-action{width:42px;justify-content:center;padding:6px}}
+
+
+/* Approved brand artwork */
+.brand-logo{display:block;width:54px;height:54px;object-fit:contain;border-radius:10px;background:#142B50;flex:0 0 54px;}
+.hero-logo{display:block;width:clamp(132px,19vw,176px);height:clamp(132px,19vw,176px);object-fit:contain;border-radius:22px;background:#142B50;box-shadow:0 14px 34px #142B5030;animation:gbd-logo-pulse 3.2s ease-in-out infinite;}
+@keyframes gbd-logo-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@media(max-width:700px){.brand-logo{width:48px;height:48px;flex-basis:48px}.hero-logo{width:142px;height:142px}}
+@media(prefers-reduced-motion:reduce){.hero-logo{animation:none}}
