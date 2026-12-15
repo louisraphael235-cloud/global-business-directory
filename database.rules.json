@@ -6,7 +6,7 @@
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || root.child('presenceSettings').child($uid).child('showOnlineStatus').val() == true)",
         ".write": "auth != null && auth.uid === $uid",
-        ".validate": "newData.hasChildren(['online', 'last_changed']) && newData.getChildrenCount() == 2",
+        ".validate": "newData.numChildren() == 2 && newData.child('online').isBoolean() && newData.child('last_changed').isNumber()",
         "online": {
           ".validate": "newData.isBoolean()"
         },
@@ -22,7 +22,7 @@
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid",
-        ".validate": "newData.hasChildren(['showOnlineStatus']) && newData.getChildrenCount() == 1",
+        ".validate": "newData.numChildren() == 1 && newData.child('showOnlineStatus').isBoolean()",
         "showOnlineStatus": {
           ".validate": "newData.isBoolean()"
         },
