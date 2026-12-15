@@ -1,214 +1,58 @@
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function owner(uid) { return signedIn() && request.auth.uid == uid; }
-    function admin() { return signedIn() && request.auth.token.admin == true; }
-    function activeMember() {
-      return signedIn() &&
-        (!exists(/databases/$(database)/documents/accountControls/$(request.auth.uid)) ||
-         get(/databases/$(database)/documents/accountControls/$(request.auth.uid)).data.status == "active");
-    }
-    match /users/{uid} {
-      allow read: if owner(uid) || admin();
-      allow create: if activeMember() && owner(uid) &&
-        request.resource.data.keys().hasOnly(["uid","displayName","email","createdAt","lastSeen","status","showOnlineStatus","photoURL","country","bio"]) &&
-        request.resource.data.uid == uid &&
-        request.resource.data.status == "active";
-      allow update: if activeMember() && owner(uid) &&
-        request.resource.data.uid == resource.data.uid &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["displayName","photoURL","country","bio","showOnlineStatus","lastSeen"]);
-      allow delete: if false;
-    }
-    match /publicProfiles/{uid} {
-      allow read: if activeMember();
-      allow create: if activeMember() && owner(uid) && request.resource.data.uid == uid &&
-        request.resource.data.keys().hasOnly(["uid","displayName","photoURL","country","bio","createdAt","updatedAt"]);
-      allow update: if activeMember() && owner(uid) && request.resource.data.uid == resource.data.uid &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["displayName","photoURL","country","bio","updatedAt"]);
-      allow delete: if false;
-    }
-    match /follows/{followId} {
-      allow read: if activeMember() &&
-        (resource.data.followerId == request.auth.uid || resource.data.followingId == request.auth.uid);
-      allow create: if activeMember() &&
-        request.resource.data.keys().hasOnly(["followerId","followingId","createdAt"]) &&
-        request.resource.data.followerId == request.auth.uid &&
-        request.resource.data.followingId is string &&
-        request.resource.data.followingId != request.auth.uid &&
-        followId == request.auth.uid + "__" + request.resource.data.followingId;
-      allow update: if false;
-      allow delete: if activeMember() && resource.data.followerId == request.auth.uid;
-    }
-    match /posts/{postId} {
-      allow read: if activeMember() && resource.data.visibility == "public";
-      allow create: if activeMember() &&
-        request.resource.data.authorId == request.auth.uid &&
-        request.resource.data.keys().hasOnly(["authorId","authorName","body","createdAt","visibility","photoUrls"]) &&
-        request.resource.data.body is string &&
-        request.resource.data.body.size() > 0 &&
-        request.resource.data.body.size() <= 2000 &&
-        request.resource.data.visibility == "public" &&
-        (!("photoUrls" in request.resource.data) ||
-          (request.resource.data.photoUrls is list &&
-           request.resource.data.photoUrls.size() <= 4 &&
-           (request.resource.data.photoUrls.size() == 0 || (request.resource.data.photoUrls[0] is string && request.resource.data.photoUrls[0].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+'))) &&
-           (request.resource.data.photoUrls.size() <= 1 || (request.resource.data.photoUrls[1] is string && request.resource.data.photoUrls[1].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+'))) &&
-           (request.resource.data.photoUrls.size() <= 2 || (request.resource.data.photoUrls[2] is string && request.resource.data.photoUrls[2].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+'))) &&
-           (request.resource.data.photoUrls.size() <= 3 || (request.resource.data.photoUrls[3] is string && request.resource.data.photoUrls[3].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+')))));
-      allow update: if activeMember() && resource.data.authorId == request.auth.uid &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["body"]) &&
-        request.resource.data.body is string && request.resource.data.body.size() <= 2000;
-      allow delete: if activeMember() && (resource.data.authorId == request.auth.uid || admin());
-    }
-    match /businesses/{businessId} {
-      allow read: if activeMember() && (resource.data.status == "approved" || resource.data.ownerId == request.auth.uid || admin());
-      allow create: if activeMember() &&
-        request.resource.data.ownerId == request.auth.uid &&
-        request.resource.data.status == "pending" &&
-        request.resource.data.keys().hasOnly(["ownerId","name","category","country","description","status","createdAt","photoUrls"]) &&
-        request.resource.data.name is string && request.resource.data.name.size() > 1 &&
-        request.resource.data.name.size() <= 100 &&
-        (!("photoUrls" in request.resource.data) ||
-          (request.resource.data.photoUrls is list &&
-           request.resource.data.photoUrls.size() <= 10 &&
-          (request.resource.data.photoUrls.size() <= 0 || (request.resource.data.photoUrls[0] is string && request.resource.data.photoUrls[0].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+'))) &&
-          (request.resource.data.photoUrls.size() <= 1 || (request.resource.data.photoUrls[1] is string && request.resource.data.photoUrls[1].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+'))) &&
-          (request.resource.data.photoUrls.size() <= 2 || (request.resource.data.photoUrls[2] is string && request.resource.data.photoUrls[2].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+'))) &&
-          (request.resource.data.photoUrls.size() <= 3 || (request.resource.data.photoUrls[3] is string && request.resource.data.photoUrls[3].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+'))) &&
-          (request.resource.data.photoUrls.size() <= 4 || (request.resource.data.photoUrls[4] is string && request.resource.data.photoUrls[4].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+'))) &&
-          (request.resource.data.photoUrls.size() <= 5 || (request.resource.data.photoUrls[5] is string && request.resource.data.photoUrls[5].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+'))) &&
-          (request.resource.data.photoUrls.size() <= 6 || (request.resource.data.photoUrls[6] is string && request.resource.data.photoUrls[6].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+'))) &&
-          (request.resource.data.photoUrls.size() <= 7 || (request.resource.data.photoUrls[7] is string && request.resource.data.photoUrls[7].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+'))) &&
-          (request.resource.data.photoUrls.size() <= 8 || (request.resource.data.photoUrls[8] is string && request.resource.data.photoUrls[8].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+'))) &&
-          (request.resource.data.photoUrls.size() <= 9 || (request.resource.data.photoUrls[9] is string && request.resource.data.photoUrls[9].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+')))));
-      allow update: if (activeMember() && resource.data.ownerId == request.auth.uid &&
-        request.resource.data.ownerId == resource.data.ownerId &&
-        request.resource.data.status == resource.data.status &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name","category","country","description"])) ||
-        (admin() &&
-         request.resource.data.ownerId == resource.data.ownerId &&
-         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status","verified","reviewedAt","reviewedBy","verificationUpdatedAt","verificationUpdatedBy"]) &&
-         request.resource.data.status in ["pending","approved","rejected"] &&
-         (!("reviewedBy" in request.resource.data) || request.resource.data.reviewedBy == request.auth.uid) &&
-         (!("reviewedAt" in request.resource.data) || request.resource.data.reviewedAt == request.time) &&
-         (!("verified" in request.resource.data) || request.resource.data.verified is bool) &&
-         (!("verificationUpdatedBy" in request.resource.data) || request.resource.data.verificationUpdatedBy == request.auth.uid) &&
-         (!("verificationUpdatedAt" in request.resource.data) || request.resource.data.verificationUpdatedAt == request.time));
-      allow delete: if admin();
-    }
-    match /businessReviews/{reviewId} {
-      allow read: if activeMember();
-      allow create: if activeMember() &&
-        request.resource.data.keys().hasOnly(["businessId","authorId","rating","text","createdAt"]) &&
-        request.resource.data.authorId == request.auth.uid &&
-        request.resource.data.businessId is string &&
-        exists(/databases/$(database)/documents/businesses/$(request.resource.data.businessId)) &&
-        get(/databases/$(database)/documents/businesses/$(request.resource.data.businessId)).data.status == "approved" &&
-        request.resource.data.rating is int &&
-        request.resource.data.rating >= 1 && request.resource.data.rating <= 5 &&
-        request.resource.data.text is string && request.resource.data.text.size() <= 1000;
-      allow update, delete: if activeMember() && resource.data.authorId == request.auth.uid;
-    }
-    match /conversations/{conversationId} {
-      function isParticipant() {
-        return signedIn() && request.auth.uid in resource.data.participants;
-      }
-      allow read: if activeMember() && isParticipant();
-      allow create: if activeMember() &&
-        request.resource.data.keys().hasOnly(["participants","createdAt","updatedAt","lastMessage","lastMessageAt"]) &&
-        request.resource.data.participants is list &&
-        request.resource.data.participants.size() == 2 &&
-        request.auth.uid in request.resource.data.participants &&
-        request.resource.data.participants[0] != request.resource.data.participants[1];
-      allow update: if activeMember() && isParticipant() &&
-        request.resource.data.participants == resource.data.participants &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["updatedAt","lastMessage","lastMessageAt"]);
-      allow delete: if false;
+import { getGbdApp } from "../firebase-config.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, updateProfile, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp, getDocs, where, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
-      match /typing/{uid} {
-        function conversationParticipants() {
-          return get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
-        }
-        allow read: if activeMember() && request.auth.uid in conversationParticipants();
-        allow create, update: if activeMember() &&
-          request.auth.uid == uid &&
-          request.auth.uid in conversationParticipants() &&
-          request.resource.data.keys().hasOnly(["typing","updatedAt"]) &&
-          request.resource.data.typing is bool;
-        allow delete: if activeMember() &&
-          request.auth.uid == uid &&
-          request.auth.uid in conversationParticipants();
-      }
-
-      match /messages/{messageId} {
-        function parentConversation() {
-          return get(/databases/$(database)/documents/conversations/$(conversationId)).data;
-        }
-        function canUseConversation() {
-          return activeMember() &&
-            request.auth.uid in parentConversation().participants;
-        }
-        allow read: if canUseConversation();
-        allow create: if canUseConversation() &&
-          request.resource.data.senderId == request.auth.uid &&
-          (
-            (request.resource.data.type == "text" &&
-             request.resource.data.keys().hasOnly(["senderId","text","type","createdAt"]) &&
-             request.resource.data.text is string &&
-             request.resource.data.text.size() > 0 &&
-             request.resource.data.text.size() <= 5000) ||
-            (request.resource.data.type == "image" &&
-             request.resource.data.keys().hasOnly(["senderId","type","mediaUrl","publicId","text","createdAt"]) &&
-             request.resource.data.text is string &&
-             request.resource.data.text.size() <= 160 &&
-             request.resource.data.mediaUrl is string &&
-             request.resource.data.mediaUrl.matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+') &&
-             request.resource.data.mediaUrl.size() <= 2048 &&
-             request.resource.data.publicId is string &&
-             request.resource.data.publicId.matches('gbd/users/[^/]+/[^/]+') &&
-             request.resource.data.publicId.size() <= 256) ||
-            (request.resource.data.type == "audio" &&
-             request.resource.data.keys().hasOnly(["senderId","type","mediaUrl","publicId","text","createdAt"]) &&
-             request.resource.data.text == "Voice message" &&
-             request.resource.data.mediaUrl is string &&
-             request.resource.data.mediaUrl.matches('https://res\\.cloudinary\\.com/[^/]+/video/upload/[^ ]+') &&
-             request.resource.data.mediaUrl.size() <= 2048 &&
-             request.resource.data.publicId is string &&
-             request.resource.data.publicId.matches('gbd/users/[^/]+/[^/]+') &&
-             request.resource.data.publicId.size() <= 256)
-          );
-        allow update: if canUseConversation() &&
-          resource.data.senderId == request.auth.uid &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(["text"]) &&
-          request.resource.data.text is string &&
-          request.resource.data.text.size() > 0 &&
-          request.resource.data.text.size() <= 5000;
-        allow delete: if canUseConversation() && resource.data.senderId == request.auth.uid;
-      }
-    }
-    match /accountControls/{uid} {
-      allow read: if owner(uid) || admin();
-      allow create, update: if admin() &&
-        request.resource.data.keys().hasOnly(["status","updatedAt","updatedBy"]) &&
-        request.resource.data.status in ["active","disabled"] &&
-        request.resource.data.updatedBy == request.auth.uid &&
-        request.resource.data.updatedAt == request.time;
-      allow delete: if false;
-    }
-    match /notifications/{uid}/items/{notificationId} {
-      allow read: if activeMember() && request.auth.uid == uid;
-      allow create: if admin() &&
-        request.resource.data.keys().hasOnly(["type","title","body","createdAt","read","target"]) &&
-        request.resource.data.type in ["message","follow","business","missed_call","system"] &&
-        request.resource.data.title is string && request.resource.data.title.size() <= 120 &&
-        request.resource.data.body is string && request.resource.data.body.size() <= 500 &&
-        request.resource.data.read == false;
-      allow update: if activeMember() && request.auth.uid == uid &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["read","readAt"]) &&
-        request.resource.data.read is bool;
-      allow delete: if false;
-    }
-    match /{document=**} { allow read, write: if false; }
-  }
-}
+const app=getGbdApp(),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+let authMode="signin",stopFeed=null,stopConversations=null,stopMessages=null,stopAlerts=null,activeConversationId=null,selectedMessage=null,replyDraft=null,stopTyping=null,typingTimer=null,typingSent=false;
+$("year").textContent=new Date().getFullYear();
+const say=(id,msg)=>$(id).textContent=msg;
+document.querySelectorAll("[data-auth]").forEach(b=>b.addEventListener("click",()=>{authMode=b.dataset.auth;document.querySelectorAll("[data-auth]").forEach(x=>x.classList.toggle("active",x===b));$("name-label").classList.toggle("hidden",authMode!=="signup");$("auth-submit").textContent=authMode==="signup"?"Create account":"Sign in";$("password").autocomplete=authMode==="signup"?"new-password":"current-password";say("auth-message","");}));
+$("auth-form").addEventListener("submit",async e=>{e.preventDefault();say("auth-message","Please wait…");try{const email=$("email").value.trim(),password=$("password").value;if(authMode==="signup"){const name=$("full-name").value.trim();if(!name)throw Error("Enter your full name.");const cred=await createUserWithEmailAndPassword(auth,email,password);await updateProfile(cred.user,{displayName:name});await setDoc(doc(db,"users",cred.user.uid),{uid:cred.user.uid,displayName:name,email,createdAt:serverTimestamp(),status:"active",showOnlineStatus:true},{merge:true});}else await signInWithEmailAndPassword(auth,email,password);say("auth-message","Signed in successfully.");}catch(err){say("auth-message",friendly(err));}});
+$("google-signin").addEventListener("click",async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());}catch(e){say("auth-message",friendly(e));}});
+$("forgot").addEventListener("click",async()=>{const email=$("email").value.trim();if(!email)return say("auth-message","Enter your email address first.");try{await sendPasswordResetEmail(auth,email);say("auth-message","Password reset email sent. Check your inbox.");}catch(e){say("auth-message",friendly(e));}});
+async function handleSignOut(button){if(!auth.currentUser)return;const previous=button.textContent;button.disabled=true;button.textContent="Signing out…";say("auth-message","Signing out securely…");try{await signOut(auth);say("auth-message","You have signed out.");}catch(error){say("auth-message","Sign out failed: "+friendly(error));button.disabled=false;button.textContent=previous;}}
+$("signout").addEventListener("click",e=>handleSignOut(e.currentTarget));$("profile-signout").addEventListener("click",e=>handleSignOut(e.currentTarget));
+function friendly(e){const map={"auth/invalid-credential":"Email or password is incorrect.","auth/email-already-in-use":"An account already uses this email.","auth/weak-password":"Use a password with at least 8 characters.","auth/popup-closed-by-user":"Google sign-in was closed.","permission-denied":"Your account does not have permission for that action."};return map[e.code]||e.message||"Something went wrong. Please try again.";}
+onAuthStateChanged(auth,async user=>{if(!user){$("auth-screen").classList.remove("hidden");$("member-app").classList.add("hidden");$("signout").classList.add("hidden");if(stopFeed){stopFeed();stopFeed=null;}if(stopAlerts){stopAlerts();stopAlerts=null;}if(stopConversations){stopConversations();stopConversations=null;}if(stopMessages){stopMessages();stopMessages=null;}if(stopTyping){stopTyping();stopTyping=null;}activeConversationId=null;return;}try{const control=await getDoc(doc(db,"accountControls",user.uid));if(control.exists()&&control.data().status==="disabled"){say("auth-message","This account has been suspended. Contact GBD support if you believe this is a mistake.");await signOut(auth);return;}const name=user.displayName||user.email.split("@")[0];const userRef=doc(db,"users",user.uid);const userSnap=await getDoc(userRef);await setDoc(userRef,{uid:user.uid,displayName:name,email:user.email||"",lastSeen:serverTimestamp(),...(!userSnap.exists()?{status:"active",createdAt:serverTimestamp()}: {})},{merge:true});const publicRef=doc(db,"publicProfiles",user.uid);const publicSnap=await getDoc(publicRef);await setDoc(publicRef,{uid:user.uid,displayName:name,photoURL:user.photoURL||"",updatedAt:serverTimestamp(),...(!publicSnap.exists()?{createdAt:serverTimestamp()}: {})},{merge:true});$("auth-screen").classList.add("hidden");$("member-app").classList.remove("hidden");$("signout").classList.remove("hidden");$("welcome-title").textContent="Welcome, "+name;$("profile-name").textContent=name;$("profile-email").textContent=user.email||"";$("avatar").textContent=name.charAt(0).toUpperCase();$("show-online-status").checked=userSnap.exists()?userSnap.data().showOnlineStatus!==false:true;loadFeed();loadBusinesses();loadDiscover();loadConversations();loadAlerts();}catch(error){say("auth-message","Your account could not be loaded: "+friendly(error));await signOut(auth);}});
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(v=>v.classList.toggle("hidden",v.id!=="view-"+b.dataset.view));}));
+const postPhotosPicker=$("post-photos");postPhotosPicker.addEventListener("change",()=>{const host=$("post-photo-preview");host.replaceChildren();const files=[...(postPhotosPicker.files||[])];if(files.length>4){alert("Choose up to 4 photos per post.");postPhotosPicker.value="";return;}for(const file of files){if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8*1024*1024){alert("Each photo must be JPG, PNG or WebP and no larger than 8 MB.");postPhotosPicker.value="";host.replaceChildren();return;}const img=document.createElement("img");img.alt=file.name;img.src=URL.createObjectURL(file);img.className="post-photo-thumb";host.append(img);}});$("post-form").addEventListener("submit",async e=>{e.preventDefault();const text=$("post-text").value.trim();if(!text)return;try{const picker=$("post-photos"),files=[...(picker.files||[])];if(files.length>4)throw new Error("Choose up to 4 photos per post.");if(files.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>8*1024*1024))throw new Error("Each photo must be JPG, PNG or WebP and no larger than 8 MB.");const photoUrls=[];for(const file of files){const token=await auth.currentUser.getIdToken(),form=new FormData();form.append("kind","image");form.append("file",file,file.name);const response=await fetch("https://gbd-media-upload.louisraphael235.workers.dev/upload",{method:"POST",headers:{Authorization:"Bearer "+token},body:form});const result=await response.json().catch(()=>({}));if(!response.ok||!result.secureUrl)throw new Error(result.error||"A post photo could not be uploaded.");photoUrls.push(result.secureUrl);}await addDoc(collection(db,"posts"),{authorId:auth.currentUser.uid,authorName:auth.currentUser.displayName||auth.currentUser.email,body:text,photoUrls,createdAt:serverTimestamp(),visibility:"public"});$("post-text").value="";picker.value="";$("post-photo-preview").replaceChildren();}catch(err){alert(friendly(err));}});
+function loadFeed(){if(stopFeed)stopFeed();const q=query(collection(db,"posts"),orderBy("createdAt","desc"),limit(40));stopFeed=onSnapshot(q,snap=>{const host=$("feed");host.replaceChildren();if(snap.empty){host.innerHTML='<div class="empty">Your feed is ready. Be the first to share something with the community.</div>';return;}snap.forEach(d=>{const p=d.data(),card=document.createElement("article");card.className="post-card";const meta=document.createElement("div");meta.className="post-meta";meta.innerHTML='<span class="avatar">G</span>';const who=document.createElement("b");who.textContent=p.authorName||"GBD member";meta.append(who);const body=document.createElement("p");body.textContent=p.body||"";card.append(meta,body);if(Array.isArray(p.photoUrls)&&p.photoUrls.length){const gallery=document.createElement("div");gallery.className="post-photo-gallery";p.photoUrls.slice(0,4).forEach(url=>{const img=document.createElement("img");img.src=url;img.alt="Post photo";img.loading="lazy";gallery.append(img);});card.append(gallery);}host.append(card);});},err=>say("auth-message",friendly(err)));}
+const businessPhotosPicker=$("business-photos");
+businessPhotosPicker.addEventListener("change",()=>{const host=$("business-photo-preview");host.replaceChildren();const files=[...(businessPhotosPicker.files||[])];if(files.length>10){alert("Choose up to 10 business photos.");businessPhotosPicker.value="";return;}for(const file of files){if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8*1024*1024){alert("Each photo must be JPG, PNG or WebP and no larger than 8 MB.");businessPhotosPicker.value="";host.replaceChildren();return;}const img=document.createElement("img");img.alt=file.name;img.src=URL.createObjectURL(file);img.className="post-photo-thumb";host.append(img);}});
+$("business-form").addEventListener("submit",async e=>{e.preventDefault();const button=e.submitter,files=[...(businessPhotosPicker.files||[])];if(files.length>10)return alert("Choose up to 10 business photos.");if(files.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>8*1024*1024))return alert("Each photo must be JPG, PNG or WebP and no larger than 8 MB.");try{if(button){button.disabled=true;button.textContent="Uploading photos…";}const photoUrls=[];for(const file of files){const token=await auth.currentUser.getIdToken(),form=new FormData();form.append("kind","image");form.append("file",file,file.name);const response=await fetch("https://gbd-media-upload.louisraphael235.workers.dev/upload",{method:"POST",headers:{Authorization:"Bearer "+token},body:form});const result=await response.json().catch(()=>({}));if(!response.ok||!result.secureUrl)throw new Error(result.error||"A business photo could not be uploaded.");photoUrls.push(result.secureUrl);}const payload={ownerId:auth.currentUser.uid,name:$("business-name").value.trim(),category:$("business-category").value.trim(),country:$("business-country").value.trim(),description:$("business-description").value.trim(),status:"pending",createdAt:serverTimestamp(),...(photoUrls.length?{photoUrls}:{})};await addDoc(collection(db,"businesses"),payload);e.target.reset();$("business-photo-preview").replaceChildren();alert("Business submitted for review.");loadBusinesses();}catch(err){alert(friendly(err));}finally{if(button){button.disabled=false;button.textContent="Submit business";}}});
+async function renderBusinessReviews(businessId,host){try{const snap=await getDocs(query(collection(db,"businessReviews"),where("businessId","==",businessId),limit(50)));host.replaceChildren();if(snap.empty){host.textContent="No reviews yet.";return;}let total=0;snap.forEach(docSnap=>{const review=docSnap.data();total+=review.rating;const row=document.createElement("div");row.className="business-review-item";const stars=document.createElement("strong");stars.textContent="★".repeat(Math.max(0,Math.min(5,review.rating)))+"☆".repeat(5-Math.max(0,Math.min(5,review.rating)));const body=document.createElement("p");body.textContent=review.text||"Rating only";row.append(stars,body);host.append(row);});const avg=document.createElement("p");avg.className="business-review-average";avg.textContent="Average: "+(total/snap.size).toFixed(1)+" / 5 ("+snap.size+" reviews)";host.prepend(avg);}catch(err){host.textContent=friendly(err);}}
+async function loadBusinesses(){try{const [publicSnap,ownSnap]=await Promise.all([getDocs(query(collection(db,"businesses"),where("status","==","approved"),limit(50))),getDocs(query(collection(db,"businesses"),where("ownerId","==",auth.currentUser.uid),limit(50)))]);const docs=new Map();publicSnap.forEach(d=>docs.set(d.id,d));ownSnap.forEach(d=>docs.set(d.id,d));const host=$("business-list");host.replaceChildren();docs.forEach(d=>{const b=d.data(),el=document.createElement("article");el.className="business-card";const h=document.createElement("h3");h.textContent=b.name||"Business";const p=document.createElement("p");p.textContent=[b.category,b.country].filter(Boolean).join(" · ");const desc=document.createElement("p");desc.textContent=b.description||"";const status=document.createElement("span");status.className="business-status";status.textContent=b.status==="approved"?"Verified listing":"Pending review";el.append(h,p,desc,status);if(Array.isArray(b.photoUrls)&&b.photoUrls.length){const gallery=document.createElement("div");gallery.className="post-photo-gallery";b.photoUrls.slice(0,10).forEach(url=>{const img=document.createElement("img");img.src=url;img.alt=(b.name||"Business")+" photo";img.loading="lazy";gallery.append(img);});el.append(gallery);}if(b.status==="approved"){const reviewBox=document.createElement("div");reviewBox.className="business-review";const reviewHeading=document.createElement("h4");reviewHeading.textContent="Customer reviews";const reviewList=document.createElement("div");reviewList.className="business-review-list";reviewList.textContent="Loading reviews…";const form=document.createElement("form");form.className="business-review-form";const ratingLabel=document.createElement("label");ratingLabel.textContent="Your rating";const rating=document.createElement("select");rating.required=true;rating.setAttribute("aria-label","Choose a rating");rating.innerHTML='<option value="">Choose stars</option><option value="5">★★★★★ — Excellent</option><option value="4">★★★★ — Very good</option><option value="3">★★★ — Good</option><option value="2">★★ — Fair</option><option value="1">★ — Poor</option>';ratingLabel.append(rating);const reviewText=document.createElement("textarea");reviewText.maxLength=1000;reviewText.placeholder="Write your review (optional)";reviewText.setAttribute("aria-label","Write your review");const submit=document.createElement("button");submit.className="primary";submit.type="submit";submit.textContent="Submit review";form.append(ratingLabel,reviewText,submit);form.addEventListener("submit",async ev=>{ev.preventDefault();submit.disabled=true;try{await addDoc(collection(db,"businessReviews"),{businessId:d.id,authorId:auth.currentUser.uid,rating:Number(rating.value),text:reviewText.value.trim(),createdAt:serverTimestamp()});rating.value="";reviewText.value="";await renderBusinessReviews(d.id,reviewList);}catch(err){alert(friendly(err));}finally{submit.disabled=false;}});reviewBox.append(reviewHeading,reviewList,form);el.append(reviewBox);renderBusinessReviews(d.id,reviewList);}host.append(el);});if(!docs.size)host.innerHTML='<div class="empty">No business listings yet. Add the first one.</div>';}catch(e){$("business-list").textContent=friendly(e);}}
+async function loadDiscover(){try{const snap=await getDocs(query(collection(db,"publicProfiles"),limit(50)));const host=$("discover-list");host.replaceChildren();for(const d of snap.docs){const u=d.data();if(u.uid===auth.currentUser.uid)continue;const el=document.createElement("article");el.className="business-card discover-member";const h=document.createElement("b");h.textContent=u.displayName||"GBD member";const p=document.createElement("p");p.textContent="Community member";const actions=document.createElement("div");actions.className="discover-actions";const follow=document.createElement("button");follow.className="outline";follow.type="button";follow.textContent="Loading…";follow.disabled=true;const message=document.createElement("button");message.className="primary";message.type="button";message.textContent="Message";message.addEventListener("click",()=>startConversation(u.uid,u.displayName||"GBD member"));follow.addEventListener("click",async()=>{follow.disabled=true;try{if(follow.dataset.following==="yes"){await deleteDoc(doc(db,"follows",auth.currentUser.uid+"__"+u.uid));follow.dataset.following="no";follow.textContent="Follow";}else{await setDoc(doc(db,"follows",auth.currentUser.uid+"__"+u.uid),{followerId:auth.currentUser.uid,followingId:u.uid,createdAt:serverTimestamp()});await createMemberAlert(u.uid,{type:"follow",title:"New follower",body:(auth.currentUser.displayName||"A GBD member")+" started following you.",sourceId:auth.currentUser.uid+"__"+u.uid});follow.dataset.following="yes";follow.textContent="Following";}}catch(err){alert(friendly(err));}finally{follow.disabled=false;}});try{const followSnap=await getDoc(doc(db,"follows",auth.currentUser.uid+"__"+u.uid));follow.dataset.following=followSnap.exists()?"yes":"no";follow.textContent=followSnap.exists()?"Following":"Follow";follow.disabled=false;}catch(err){follow.textContent="Follow unavailable";}actions.append(follow,message);el.append(h,p,actions);host.append(el);}if(!host.children.length)host.innerHTML='<div class="empty">New community members will appear here.</div>';}catch(e){$("discover-list").textContent=friendly(e);}}
+async function createMemberAlert(recipientId,payload){if(!auth.currentUser||!recipientId||recipientId===auth.currentUser.uid)return;try{await addDoc(collection(db,"notifications",recipientId,"items"),{...payload,actorId:auth.currentUser.uid,createdAt:serverTimestamp(),read:false});}catch(error){console.warn("Notification could not be created:",friendly(error));}}
+function loadAlerts(){if(stopAlerts)stopAlerts();const host=$("alerts-list");if(!host||!auth.currentUser)return;const q=query(collection(db,"notifications",auth.currentUser.uid,"items"),orderBy("createdAt","desc"),limit(60));stopAlerts=onSnapshot(q,snap=>{host.replaceChildren();if(snap.empty){host.innerHTML='<div class="empty">No alerts yet. New GBD updates will appear here.</div>';return;}snap.forEach(d=>{const n=d.data(),item=document.createElement("article");item.className="alert-item"+(n.read?" read":"");const mark=document.createElement("span");mark.className="alert-mark";mark.textContent=n.type==="message"?"✉":n.type==="follow"?"＋":n.type==="business"?"▦":n.type==="missed_call"?"☎":"•";const copy=document.createElement("div");copy.className="alert-copy";const title=document.createElement("b");title.textContent=n.title||"GBD update";const body=document.createElement("p");body.textContent=n.body||"You have a new update.";const time=document.createElement("small");time.textContent=n.createdAt?.toDate?n.createdAt.toDate().toLocaleString():"Just now";copy.append(title,body,time);item.append(mark,copy);if(!n.read){const button=document.createElement("button");button.type="button";button.className="outline";button.textContent="Mark read";button.addEventListener("click",async()=>{button.disabled=true;try{await updateDoc(doc(db,"notifications",auth.currentUser.uid,"items",d.id),{read:true,readAt:serverTimestamp()});}catch(error){button.disabled=false;alert(friendly(error));}});item.append(button);}host.append(item);});},err=>{host.textContent=friendly(err);});}
+$("alerts-mark-all")?.addEventListener("click",async()=>{const buttons=[...$("alerts-list").querySelectorAll(".alert-item:not(.read) button")];for(const button of buttons)button.click();});
+function loadConversations(){if(stopConversations)stopConversations();const q=query(collection(db,"conversations"),where("participants","array-contains",auth.currentUser.uid),limit(60));stopConversations=onSnapshot(q,snap=>{const host=$("conversation-list");host.replaceChildren();if(snap.empty){host.innerHTML='<div class="empty">No conversations yet. Visit Discover and tap Message on a member.</div>';return;}const rows=snap.docs.slice().sort((a,b)=>(b.data().lastMessageAt?.toMillis?.()||0)-(a.data().lastMessageAt?.toMillis?.()||0));rows.forEach(d=>{const c=d.data(),other=(c.participants||[]).find(uid=>uid!==auth.currentUser.uid);if(!other)return;getDoc(doc(db,"publicProfiles",other)).then(profile=>{const name=profile.exists()?(profile.data().displayName||"GBD member"):"GBD member";const btn=document.createElement("button");btn.type="button";btn.className="conversation-item"+(activeConversationId===d.id?" active":"");const avatar=document.createElement("span");avatar.className="avatar";avatar.textContent=name.charAt(0).toUpperCase();const copy=document.createElement("span");copy.className="conversation-copy";const title=document.createElement("b");title.textContent=name;const preview=document.createElement("small");preview.textContent=c.lastMessage||"Start a conversation";copy.append(title,preview);btn.append(avatar,copy);btn.addEventListener("click",()=>openConversation(d.id,other,name));host.append(btn);}).catch(()=>{});});},err=>{$("conversation-list").textContent=friendly(err);});}
+async function startConversation(otherUid,otherName){if(!auth.currentUser||otherUid===auth.currentUser.uid)return;const participants=[auth.currentUser.uid,otherUid].sort();const id=participants.join("__");try{const ref=doc(db,"conversations",id),existing=await getDoc(ref);if(!existing.exists())await setDoc(ref,{participants,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:"",lastMessageAt:serverTimestamp()});await openConversation(id,otherUid,otherName);document.querySelector('[data-view="messages"]').click();}catch(e){alert(friendly(e));}}
+async function openConversation(id,otherUid,knownName){activeConversationId=id;let name=knownName||"GBD member";try{const profile=await getDoc(doc(db,"publicProfiles",otherUid));if(profile.exists())name=profile.data().displayName||name;}catch{}$("chat-name").textContent=name;$("chat-avatar").textContent=name.charAt(0).toUpperCase();$("chat-empty").classList.add("hidden");$("chat-active").classList.remove("hidden");$("view-messages").querySelector(".messenger-layout").classList.add("chat-open");if(stopMessages)stopMessages();if(stopTyping){stopTyping();stopTyping=null;}const typingRef=doc(db,"conversations",id,"typing",otherUid);stopTyping=onSnapshot(typingRef,snap=>{$("chat-status").textContent=snap.exists()&&snap.data().typing?"Typing…":"Private conversation";},()=>{$("chat-status").textContent="Private conversation";});applyChatPreferences();const q=query(collection(db,"conversations",id,"messages"),orderBy("createdAt","asc"),limit(200));stopMessages=onSnapshot(q,snap=>{const host=$("message-list");host.replaceChildren();if(snap.empty){const empty=document.createElement("p");empty.className="muted";empty.textContent="Say hello and start the conversation.";host.append(empty);return;}snap.forEach(d=>{const m=d.data(),mine=m.senderId===auth.currentUser.uid,row=document.createElement("div");row.className="message-row"+(mine?" mine":"");const bubble=document.createElement("button");bubble.type="button";bubble.className="message-bubble";if(m.type==="image"&&m.mediaUrl){const photo=document.createElement("img");photo.src=m.mediaUrl;photo.alt=m.text||"Shared photo";photo.loading="lazy";photo.className="message-photo";bubble.append(photo);}else if(m.type==="audio"&&m.mediaUrl){bubble.textContent="Voice message";const player=document.createElement("audio");player.controls=true;player.preload="none";player.src=m.mediaUrl;player.className="message-audio";player.addEventListener("click",event=>event.stopPropagation());row.append(bubble,player);}else{bubble.textContent=m.text||"";}bubble.setAttribute("aria-label","Select message for chat actions");bubble.addEventListener("click",()=>{selectedMessage={id:d.id,text:m.text||"",senderId:m.senderId,mine,name:mine?"You":$("chat-name").textContent,type:m.type||"text",mediaUrl:m.mediaUrl||""};host.querySelectorAll(".message-bubble").forEach(x=>x.classList.remove("selected"));bubble.classList.add("selected");$("chat-menu-toggle").setAttribute("aria-expanded","true");$("chat-menu").classList.remove("hidden");});const time=document.createElement("small");time.className="message-time";time.textContent=m.createdAt?.toDate?m.createdAt.toDate().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"Sending…";if(!(m.type==="audio"&&m.mediaUrl))row.append(bubble);row.append(time);host.append(row);});host.scrollTop=host.scrollHeight;},err=>{$("message-list").textContent=friendly(err);});loadConversations();}
+$("chat-menu-toggle").addEventListener("click",()=>{const menu=$("chat-menu"),open=menu.classList.toggle("hidden")===false;$("chat-menu-toggle").setAttribute("aria-expanded",String(open));});
+$("chat-menu").addEventListener("click",async e=>{const action=e.target.closest("[data-chat-action]")?.dataset.chatAction;if(action){const m=selectedMessage;if(!m)return alert("Tap a message first, then choose an action.");const ref=doc(db,"conversations",activeConversationId,"messages",m.id);if(action==="copy"){try{await navigator.clipboard.writeText(m.text);say("auth-message","Message copied.");}catch{alert("Copy is not available in this browser.");}}else if(action==="edit"){if(!m.mine)return alert("You can edit only your own messages.");const next=prompt("Edit your message",m.text);if(next!==null){const value=next.trim();if(!value)return alert("A message cannot be empty.");if(value.length>5000)return alert("Messages must be 5,000 characters or fewer.");try{await updateDoc(ref,{text:value});}catch(err){alert(friendly(err));}}}else if(action==="delete"){if(!m.mine)return alert("You can delete only your own messages.");if(confirm("Delete this message?"))try{await deleteDoc(ref);selectedMessage=null;}catch(err){alert(friendly(err));}}else if(action==="reply"){replyDraft={name:m.name,text:m.text};$("reply-preview-text").textContent="Replying to "+m.name+": "+m.text.slice(0,180);$("reply-preview").classList.remove("hidden");$("message-text").focus();}else if(action==="forward"){showForwardTargets(m);return;} $("chat-menu").classList.add("hidden");$("chat-menu-toggle").setAttribute("aria-expanded","false");return;}
+const color=e.target.closest("[data-message-color]")?.dataset.messageColor;if(color){applyChatPreference("textColor",color);$("chat-menu").classList.add("hidden");$("chat-menu-toggle").setAttribute("aria-expanded","false");return;}
+const wallpaper=e.target.closest("[data-wallpaper]")?.dataset.wallpaper;if(wallpaper){applyChatPreference("wallpaper",wallpaper);$("chat-menu").classList.add("hidden");$("chat-menu-toggle").setAttribute("aria-expanded","false");}});
+function readChatPreferences(){try{return JSON.parse(localStorage.getItem("gbd-chat-preferences")||"{}");}catch{return {};}}
+function applyChatPreference(key,value){const allowed=key==="textColor"?["default","white","black","purple","orange"]:["plain","soft","warm"];if(!allowed.includes(value))return;const prefs=readChatPreferences();prefs[key]=value;try{localStorage.setItem("gbd-chat-preferences",JSON.stringify(prefs));}catch{}applyChatPreferences();}
+function applyChatPreferences(){const prefs=readChatPreferences(),host=$("message-list");host.dataset.textColor=["default","white","black","purple","orange"].includes(prefs.textColor)?prefs.textColor:"default";host.dataset.wallpaper=["plain","soft","warm"].includes(prefs.wallpaper)?prefs.wallpaper:"plain";}
+applyChatPreferences();
+async function showForwardTargets(message){const menu=$("chat-menu");let panel=$("forward-targets");if(!panel){panel=document.createElement("div");panel.id="forward-targets";panel.className="menu-group";panel.innerHTML="<b>Forward to conversation</b>";menu.append(panel);}panel.replaceChildren();const heading=document.createElement("b");heading.textContent="Forward to conversation";panel.append(heading);const loading=document.createElement("small");loading.textContent="Loading conversations…";panel.append(loading);try{const snap=await getDocs(query(collection(db,"conversations"),where("participants","array-contains",auth.currentUser.uid),limit(60)));loading.remove();let count=0;for(const item of snap.docs){if(item.id===activeConversationId)continue;const data=item.data(),other=(data.participants||[]).find(uid=>uid!==auth.currentUser.uid);if(!other)continue;let name="GBD member";try{const profile=await getDoc(doc(db,"publicProfiles",other));if(profile.exists())name=profile.data().displayName||name;}catch{}const target=document.createElement("button");target.type="button";target.textContent=name;target.addEventListener("click",async()=>{target.disabled=true;try{const forwarded="Forwarded message from "+message.name+": "+message.text;await addDoc(collection(db,"conversations",item.id,"messages"),{senderId:auth.currentUser.uid,text:forwarded.slice(0,5000),type:"text",createdAt:serverTimestamp()});await updateDoc(doc(db,"conversations",item.id),{lastMessage:forwarded.slice(0,180),lastMessageAt:serverTimestamp(),updatedAt:serverTimestamp()});panel.replaceChildren();const done=document.createElement("small");done.textContent="Message forwarded.";panel.append(done);}catch(err){target.disabled=false;alert(friendly(err));}});panel.append(target);count++;}if(!count){const empty=document.createElement("small");empty.textContent="No other conversations available yet.";panel.append(empty);}}catch(err){loading.textContent=friendly(err);}}
+$("cancel-reply").addEventListener("click",()=>{replyDraft=null;$("reply-preview").classList.add("hidden");$("reply-preview-text").textContent="";});
+const commonEmojis=["😀","😃","😂","😊","😍","🥰","😘","😉","😭","😎","🤔","🙌","👏","🙏","👍","👎","❤️","💜","🔥","🎉","✨","💯","🤝","🌍","🚀","☀️","💡","🎯"];
+const emojiTray=$("emoji-tray");commonEmojis.forEach(emoji=>{const button=document.createElement("button");button.type="button";button.textContent=emoji;button.setAttribute("aria-label","Insert "+emoji);button.addEventListener("click",()=>{const field=$("message-text"),start=field.selectionStart,end=field.selectionEnd;field.setRangeText(emoji,start,end,"end");field.focus();emojiTray.classList.add("hidden");$("emoji-toggle").setAttribute("aria-expanded","false");});emojiTray.append(button);});
+$("emoji-toggle").addEventListener("click",()=>{const open=emojiTray.classList.toggle("hidden")===false;$("emoji-toggle").setAttribute("aria-expanded",String(open));});
+function setMyTyping(value){if(!auth.currentUser||!activeConversationId)return;setDoc(doc(db,"conversations",activeConversationId,"typing",auth.currentUser.uid),{typing:value,updatedAt:serverTimestamp()},{merge:true}).catch(()=>{});}
+$("message-text").addEventListener("input",()=>{if($("message-text").value.trim()){if(!typingSent){typingSent=true;setMyTyping(true);}clearTimeout(typingTimer);typingTimer=setTimeout(()=>{setMyTyping(false);typingSent=false;},1800);}else{clearTimeout(typingTimer);setMyTyping(false);typingSent=false;}});
+let voiceRecorder=null,voiceStream=null,voiceChunks=[];const voiceButton=$("voice-toggle");async function uploadVoiceNote(blob,mimeType){if(!activeConversationId||!auth.currentUser)throw new Error("Open a conversation before recording.");if(blob.size>10*1024*1024)throw new Error("Voice notes must be 10 MB or smaller.");const baseMime=(mimeType||"audio/webm").split(";")[0].trim().toLowerCase();const ext=baseMime.includes("ogg")?"ogg":baseMime.includes("mp4")?"m4a":baseMime.includes("mpeg")?"mp3":"webm";const file=new File([blob],"voice-note."+ext,{type:baseMime});const token=await auth.currentUser.getIdToken();const form=new FormData();form.append("kind","audio");form.append("file",file,file.name);const response=await fetch("https://gbd-media-upload.louisraphael235.workers.dev/upload",{method:"POST",headers:{Authorization:"Bearer "+token},body:form});const result=await response.json().catch(()=>({}));if(!response.ok||!result.secureUrl)throw new Error(result.error||"Voice upload failed.");await addDoc(collection(db,"conversations",activeConversationId,"messages"),{senderId:auth.currentUser.uid,type:"audio",mediaUrl:result.secureUrl,publicId:result.publicId||"",text:"Voice message",createdAt:serverTimestamp()});await updateDoc(doc(db,"conversations",activeConversationId),{lastMessage:"🎙 Voice message",lastMessageAt:serverTimestamp(),updatedAt:serverTimestamp()});}voiceButton.addEventListener("click",async()=>{if(voiceRecorder&&voiceRecorder.state==="recording"){voiceRecorder.stop();voiceButton.disabled=true;voiceButton.textContent="…";return;}if(!activeConversationId||!auth.currentUser){alert("Open a conversation before recording.");return;}if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"){alert("Voice recording is not supported in this browser.");return;}try{voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});const preferred=["audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/mp4"].find(type=>MediaRecorder.isTypeSupported?.(type));voiceRecorder=preferred?new MediaRecorder(voiceStream,{mimeType:preferred}):new MediaRecorder(voiceStream);voiceChunks=[];voiceRecorder.addEventListener("dataavailable",event=>{if(event.data?.size)voiceChunks.push(event.data);});voiceRecorder.addEventListener("stop",async()=>{const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||"audio/webm"});voiceStream?.getTracks().forEach(track=>track.stop());voiceStream=null;voiceRecorder=null;voiceChunks=[];try{if(blob.size)await uploadVoiceNote(blob,blob.type||"audio/webm");}catch(error){alert(friendly(error));}finally{voiceButton.disabled=false;voiceButton.textContent="🎙";}});voiceRecorder.start();voiceButton.textContent="■";}catch(error){voiceStream?.getTracks().forEach(track=>track.stop());voiceStream=null;voiceRecorder=null;voiceButton.textContent="🎙";alert(friendly(error));}});
+const imagePicker=$("message-image");$("gallery-toggle").addEventListener("click",()=>imagePicker.click());imagePicker.addEventListener("change",async()=>{const file=imagePicker.files?.[0];if(!file)return;if(!activeConversationId||!auth.currentUser){alert("Open a conversation before attaching a photo.");imagePicker.value="";return;}if(!["image/jpeg","image/png","image/webp"].includes(file.type)){alert("Choose a JPG, PNG or WebP image.");imagePicker.value="";return;}if(file.size>8*1024*1024){alert("Photos must be 8 MB or smaller.");imagePicker.value="";return;}const button=$("gallery-toggle");button.disabled=true;button.textContent="…";try{const token=await auth.currentUser.getIdToken();const form=new FormData();form.append("kind","image");form.append("file",file,file.name);const response=await fetch("https://gbd-media-upload.louisraphael235.workers.dev/upload",{method:"POST",headers:{Authorization:"Bearer "+token},body:form});const result=await response.json().catch(()=>({}));if(!response.ok||!result.secureUrl)throw new Error(result.error||"Photo upload failed.");const imageMessage={senderId:auth.currentUser.uid,type:"image",mediaUrl:result.secureUrl,publicId:result.publicId||"",text:file.name.slice(0,160),createdAt:serverTimestamp()};await addDoc(collection(db,"conversations",activeConversationId,"messages"),imageMessage);await updateDoc(doc(db,"conversations",activeConversationId),{lastMessage:"📷 Photo",lastMessageAt:serverTimestamp(),updatedAt:serverTimestamp()});}catch(error){alert(friendly(error));}finally{imagePicker.value="";button.disabled=false;button.textContent="＋";}});
+$("message-form").addEventListener("submit",async e=>{e.preventDefault();const typed=$("message-text").value.trim();if(!typed||!activeConversationId)return;const text=replyDraft?"↪ "+replyDraft.name+": "+replyDraft.text.slice(0,500)+"\n"+typed:typed;const user=auth.currentUser;if(!user)return;clearTimeout(typingTimer);setMyTyping(false);typingSent=false;const send=$("send-message");send.disabled=true;try{const sentMessage=await addDoc(collection(db,"conversations",activeConversationId,"messages"),{senderId:user.uid,text,type:"text",createdAt:serverTimestamp()});const participants=(await getDoc(doc(db,"conversations",activeConversationId))).data()?.participants||[];const recipient=participants.find(uid=>uid!==user.uid);if(recipient)await createMemberAlert(recipient,{type:"message",title:"New message",body:text.slice(0,180),sourceId:activeConversationId,messageId:sentMessage.id});await updateDoc(doc(db,"conversations",activeConversationId),{lastMessage:text.slice(0,180),lastMessageAt:serverTimestamp()});$("message-text").value="";replyDraft=null;$("reply-preview").classList.add("hidden");$("reply-preview-text").textContent="";}catch(err){alert(friendly(err));}finally{send.disabled=false;$("message-text").focus();}});
+$("chat-back").addEventListener("click",()=>{$("view-messages").querySelector(".messenger-layout").classList.remove("chat-open");});$("chat-menu-toggle").setAttribute("aria-expanded","false");
+const themePreference=()=>{try{return localStorage.getItem("gbd-theme")||"system";}catch{return "system";}};
+function applyTheme(value){const mode=["light","dark","system"].includes(value)?value:"system";const dark=mode==="dark"||(mode==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",dark);$("theme").value=mode;try{localStorage.setItem("gbd-theme",mode);}catch{}}
+applyTheme(themePreference());
+$("show-online-status").addEventListener("change",async e=>{const control=e.currentTarget;control.disabled=true;try{await updateDoc(doc(db,"users",auth.currentUser.uid),{showOnlineStatus:control.checked});}catch(error){control.checked=!control.checked;alert(friendly(error));}finally{control.disabled=false;}});
+$("theme").addEventListener("change",e=>applyTheme(e.target.value));
+const systemTheme=window.matchMedia("(prefers-color-scheme: dark)");systemTheme.addEventListener?.("change",()=>{if(themePreference()==="system")applyTheme("system");});
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
