@@ -156,3 +156,25 @@ test("only conversation participants can send messages as themselves", async () 
   await assertSucceeds(getDoc(doc(bob, "conversations/alice-bob/messages/message-1")));
   await assertFails(getDoc(doc(mallory, "conversations/alice-bob/messages/message-1")));
 });
+
+
+test("a sender can edit only message text or delete their own message", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  const bob = env.authenticatedContext("bob").firestore();
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "conversations/alice-bob"), {
+      participants: ["alice", "bob"], createdAt: new Date()
+    });
+  });
+  const message = doc(alice, "conversations/alice-bob/messages/owned");
+  await assertSucceeds(setDoc(message, {
+    senderId: "alice", text: "Original", type: "text", createdAt: new Date()
+  }));
+  await assertSucceeds(setDoc(message, { text: "Edited" }, { merge: true }));
+  await assertFails(setDoc(message, { senderId: "bob" }, { merge: true }));
+  await assertFails(setDoc(message, { type: "image" }, { merge: true }));
+  await assertFails(setDoc(doc(bob, "conversations/alice-bob/messages/owned"), {
+    text: "Changed by Bob"
+  }, { merge: true }));
+  await assertSucceeds((await import("firebase/firestore")).deleteDoc(message));
+});
