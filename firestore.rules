@@ -84,15 +84,9 @@ service cloud.firestore {
           && (request.resource.data.targetType == 'user'
             ? exists(/databases/$(database)/documents/users/$(request.resource.data.targetId))
             : approvedBusiness(request.resource.data.targetId))
-          && !blocked(request.resource.data.targetId)
-          && (request.resource.data.targetType == 'user'
-            ? existsAfter(/databases/$(database)/documents/users/$(request.resource.data.targetId)/followers/$(uid))
-            : existsAfter(/databases/$(database)/documents/businesses/$(request.resource.data.targetId)/followers/$(uid)));
+          && !blocked(request.resource.data.targetId);
         allow delete: if self(uid)
-          && resource.data.followerId == request.auth.uid
-          && (resource.data.targetType == 'user'
-            ? !existsAfter(/databases/$(database)/documents/users/$(resource.data.targetId)/followers/$(uid))
-            : !existsAfter(/databases/$(database)/documents/businesses/$(resource.data.targetId)/followers/$(uid)));
+          && resource.data.followerId == request.auth.uid;
         allow update: if false;
       }
 
