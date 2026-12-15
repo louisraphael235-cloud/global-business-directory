@@ -82,10 +82,17 @@ service cloud.firestore {
           (request.resource.data.photoUrls.size() <= 7 || (request.resource.data.photoUrls[7] is string && request.resource.data.photoUrls[7].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+'))) &&
           (request.resource.data.photoUrls.size() <= 8 || (request.resource.data.photoUrls[8] is string && request.resource.data.photoUrls[8].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+'))) &&
           (request.resource.data.photoUrls.size() <= 9 || (request.resource.data.photoUrls[9] is string && request.resource.data.photoUrls[9].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+')))));
-      allow update: if activeMember() && resource.data.ownerId == request.auth.uid &&
+      allow update: if (activeMember() && resource.data.ownerId == request.auth.uid &&
         request.resource.data.ownerId == resource.data.ownerId &&
         request.resource.data.status == resource.data.status &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name","category","country","description"]);
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name","category","country","description"])) ||
+        (admin() &&
+         request.resource.data.ownerId == resource.data.ownerId &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status","verified","reviewedAt","reviewedBy"]) &&
+         request.resource.data.status in ["approved","rejected"] &&
+         request.resource.data.reviewedBy == request.auth.uid &&
+         request.resource.data.reviewedAt == request.time &&
+         (!("verified" in request.resource.data) || request.resource.data.verified is bool));
       allow delete: if admin();
     }
     match /businessReviews/{reviewId} {
