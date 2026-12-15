@@ -32,11 +32,18 @@ service cloud.firestore {
       allow read: if activeMember() && resource.data.visibility == "public";
       allow create: if activeMember() &&
         request.resource.data.authorId == request.auth.uid &&
-        request.resource.data.keys().hasOnly(["authorId","authorName","body","createdAt","visibility"]) &&
+        request.resource.data.keys().hasOnly(["authorId","authorName","body","createdAt","visibility","photoUrls"]) &&
         request.resource.data.body is string &&
         request.resource.data.body.size() > 0 &&
         request.resource.data.body.size() <= 2000 &&
-        request.resource.data.visibility == "public";
+        request.resource.data.visibility == "public" &&
+        (!("photoUrls" in request.resource.data) ||
+          (request.resource.data.photoUrls is list &&
+           request.resource.data.photoUrls.size() <= 4 &&
+           (request.resource.data.photoUrls.size() == 0 || (request.resource.data.photoUrls[0] is string && request.resource.data.photoUrls[0].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+'))) &&
+           (request.resource.data.photoUrls.size() <= 1 || (request.resource.data.photoUrls[1] is string && request.resource.data.photoUrls[1].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+'))) &&
+           (request.resource.data.photoUrls.size() <= 2 || (request.resource.data.photoUrls[2] is string && request.resource.data.photoUrls[2].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+'))) &&
+           (request.resource.data.photoUrls.size() <= 3 || (request.resource.data.photoUrls[3] is string && request.resource.data.photoUrls[3].matches('https://res\\.cloudinary\\.com/[^/]+/image/upload/[^ ]+')))));
       allow update: if activeMember() && resource.data.authorId == request.auth.uid &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["body"]) &&
         request.resource.data.body is string && request.resource.data.body.size() <= 2000;
