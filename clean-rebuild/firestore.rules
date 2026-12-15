@@ -4,7 +4,8 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function owner(uid) { return signedIn() && request.auth.uid == uid; }
     function admin() { return signedIn() && request.auth.token.admin == true &&
-      (!exists(/databases/$(database)/documents/accountControls/$(request.auth.uid)) ||\n       get(/databases/$(database)/documents/accountControls/$(request.auth.uid)).data.status == "active"); }
+      (!exists(/databases/$(database)/documents/accountControls/$(request.auth.uid)) ||
+       get(/databases/$(database)/documents/accountControls/$(request.auth.uid)).data.status == "active"); }
     function activeMember() {
       return signedIn() &&
         (!exists(/databases/$(database)/documents/accountControls/$(request.auth.uid)) ||
