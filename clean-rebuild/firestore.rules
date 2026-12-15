@@ -274,14 +274,17 @@ service cloud.firestore {
            request.resource.data.targetId != request.auth.uid &&
            exists(/databases/$(database)/documents/publicProfiles/$(request.resource.data.targetId))) ||
           (request.resource.data.targetType == "business" &&
-           exists(/databases/$(database)/documents/businesses/$(request.resource.data.targetId))) ||
+           exists(/databases/$(database)/documents/businesses/$(request.resource.data.targetId)) &&
+           get(/databases/$(database)/documents/businesses/$(request.resource.data.targetId)).data.ownerId != request.auth.uid) ||
           (request.resource.data.targetType == "post" &&
-           exists(/databases/$(database)/documents/posts/$(request.resource.data.targetId))) ||
+           exists(/databases/$(database)/documents/posts/$(request.resource.data.targetId)) &&
+           get(/databases/$(database)/documents/posts/$(request.resource.data.targetId)).data.authorId != request.auth.uid) ||
           (request.resource.data.targetType == "message" &&
            request.resource.data.conversationId is string &&
            exists(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)) &&
            request.auth.uid in get(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)).data.participants &&
-           exists(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)/messages/$(request.resource.data.targetId)));
+           exists(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)/messages/$(request.resource.data.targetId)) &&
+           get(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)/messages/$(request.resource.data.targetId)).data.senderId != request.auth.uid);
       }
       allow create: if activeMember() &&
         request.resource.data.keys().hasOnly(["reporterId","targetType","targetId","conversationId","reason","details","status","createdAt"]) &&
