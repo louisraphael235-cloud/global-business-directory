@@ -4,7 +4,7 @@
     ".write": false,
     "presence": {
       "$uid": {
-        ".read": "auth != null",
+        ".read": "auth != null && (auth.uid === $uid || root.child('presenceSettings').child($uid).child('showOnlineStatus').val() == true)",
         ".write": "auth != null && auth.uid === $uid"
       }
     },
