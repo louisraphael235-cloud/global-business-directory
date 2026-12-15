@@ -89,9 +89,11 @@ service cloud.firestore {
         request.resource.data.status == resource.data.status &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name","category","country","description"])) ||
         (admin() &&
+         request.auth.uid != resource.data.ownerId &&
          request.resource.data.ownerId == resource.data.ownerId &&
          request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status","verified","reviewedAt","reviewedBy","verificationUpdatedAt","verificationUpdatedBy"]) &&
          request.resource.data.status in ["pending","approved","rejected"] &&
+         (!( "verified" in request.resource.data) || request.resource.data.verified == false || request.resource.data.status == "approved") &&
          (!("reviewedBy" in request.resource.data) || request.resource.data.reviewedBy == request.auth.uid) &&
          (!("reviewedAt" in request.resource.data) || request.resource.data.reviewedAt == request.time) &&
          (!("verified" in request.resource.data) || request.resource.data.verified is bool) &&
