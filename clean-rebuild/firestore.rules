@@ -204,7 +204,10 @@ service cloud.firestore {
              request.resource.data.createdAt == request.time)
           );
         allow update: if canUseConversation() &&
+          resource.data.type == "text" &&
           resource.data.senderId == request.auth.uid &&
+          request.resource.data.senderId == resource.data.senderId &&
+          request.resource.data.type == resource.data.type &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(["text"]) &&
           request.resource.data.text is string &&
           request.resource.data.text.size() > 0 &&
