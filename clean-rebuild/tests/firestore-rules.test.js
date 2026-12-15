@@ -303,3 +303,23 @@ test("typing indicators are private to participants and each member can change o
   await assertFails(setDoc(aliceTyping, { typing: true, secret: "extra", updatedAt: new Date() }, { merge: true }));
   await assertSucceeds(setDoc(aliceTyping, { typing: false, updatedAt: new Date() }, { merge: true }));
 });
+\ntest("only admins can approve or reject business listings", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "businesses/pending-shop"), {
+      ownerId: "owner", name: "Pending Shop", status: "pending", createdAt: new Date()
+    });
+  });
+  const member = env.authenticatedContext("member").firestore();
+  await assertFails(setDoc(doc(member, "businesses/pending-shop"), {
+    status: "approved", ownerId: "owner"
+  }, { merge: true }));
+  const adminDb = env.authenticatedContext("admin", { admin: true }).firestore();
+  await assertSucceeds(setDoc(doc(adminDb, "businesses/pending-shop"), {
+    status: "approved", ownerId: "owner", reviewedBy: "admin",
+    reviewedAt: new Date(), verified: true
+  }, { merge: true }));
+  await assertFails(setDoc(doc(adminDb, "businesses/pending-shop"), {
+    status: "pending", ownerId: "owner", reviewedBy: "admin",
+    reviewedAt: new Date(), verified: true, name: "Tampered by admin"
+  }, { merge: true }));
+});
