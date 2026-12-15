@@ -13,7 +13,7 @@
   <div id="app">
     <header class="topbar">
       <a class="brand" href="#" aria-label="Global Business Directory home"><span class="brand-mark">GBD</span><span><b>Global Business</b><small>Directory</small></span></a>
-      <button id="signout" class="quiet hidden" type="button">Sign out</button>
+      <div class="topbar-actions"><button id="header-messages" class="header-action hidden" type="button" data-view="messages" aria-label="Open messages" title="Messages">✉<span>Messages</span></button><button id="signout" class="quiet hidden" type="button">Sign out</button></div>
     </header>
     <main>
       <section id="auth-screen" class="auth-wrap">
@@ -43,7 +43,6 @@
           <button class="nav-item" data-view="discover">⌕<small>Discover</small></button>
           <button class="nav-item" data-view="directory">▦<small>Directory</small></button>
           <button class="nav-item" data-view="alerts">♧<small>Alerts</small></button>
-          <button class="nav-item" data-view="messages">✉<small>Messages</small></button>
           <button class="nav-item" data-view="profile">◉<small>Profile</small></button>
         </nav>
         <section id="view-home" class="view">
