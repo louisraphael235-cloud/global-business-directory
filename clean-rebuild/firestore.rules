@@ -267,6 +267,48 @@ service cloud.firestore {
         request.resource.data.readAt == request.time;
       allow delete: if false;
     }
+    match /supportReports/{reportId} {
+      function validReportTarget() {
+        return
+          (request.resource.data.targetType == "user" &&
+           request.resource.data.targetId != request.auth.uid &&
+           exists(/databases/$(database)/documents/publicProfiles/$(request.resource.data.targetId))) ||
+          (request.resource.data.targetType == "business" &&
+           exists(/databases/$(database)/documents/businesses/$(request.resource.data.targetId))) ||
+          (request.resource.data.targetType == "post" &&
+           exists(/databases/$(database)/documents/posts/$(request.resource.data.targetId))) ||
+          (request.resource.data.targetType == "message" &&
+           request.resource.data.conversationId is string &&
+           exists(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)) &&
+           request.auth.uid in get(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)).data.participants &&
+           exists(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)/messages/$(request.resource.data.targetId)));
+      }
+      allow create: if activeMember() &&
+        request.resource.data.keys().hasOnly(["reporterId","targetType","targetId","conversationId","reason","details","status","createdAt"]) &&
+        request.resource.data.reporterId == request.auth.uid &&
+        request.resource.data.targetType in ["user","business","post","message"] &&
+        request.resource.data.targetId is string &&
+        request.resource.data.targetId.size() > 0 &&
+        request.resource.data.targetId.size() <= 256 &&
+        request.resource.data.reason in ["harassment","spam","impersonation","inappropriate","fraud","other"] &&
+        request.resource.data.details is string &&
+        request.resource.data.details.size() <= 1000 &&
+        request.resource.data.status == "open" &&
+        request.resource.data.createdAt == request.time &&
+        validReportTarget() &&
+        (request.resource.data.targetType == "message" ||
+          !("conversationId" in request.resource.data));
+      allow read: if activeMember() && (resource.data.reporterId == request.auth.uid || admin());
+      allow update: if admin() &&
+        resource.data.status in ["open","reviewing"] &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status","moderatorId","moderatorNote","reviewedAt"]) &&
+        request.resource.data.status in ["reviewing","resolved","dismissed"] &&
+        request.resource.data.moderatorId == request.auth.uid &&
+        request.resource.data.moderatorNote is string &&
+        request.resource.data.moderatorNote.size() <= 1000 &&
+        request.resource.data.reviewedAt == request.time;
+      allow delete: if false;
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }
