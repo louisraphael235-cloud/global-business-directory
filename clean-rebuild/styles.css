@@ -13,3 +13,4 @@
 .emoji-tray{display:flex;flex-wrap:wrap;gap:5px;padding:10px 12px;border-top:1px solid var(--line);background:var(--card)}.emoji-tray button{border:0;border-radius:8px;background:var(--soft);font-size:22px;min-width:38px;min-height:38px;padding:3px}.emoji-toggle{min-width:42px;padding:4px;font-size:21px}
 
 .chat-person small{transition:color .15s ease}.chat-person small:not(:empty){color:var(--muted)}
+\n/* Secure photo attachments */\n.message-photo{display:block;width:min(240px,65vw);max-height:280px;object-fit:cover;border-radius:12px}.message-bubble:has(.message-photo){padding:5px}.gallery-toggle{flex:0 0 40px;font-size:22px;line-height:1}\n
