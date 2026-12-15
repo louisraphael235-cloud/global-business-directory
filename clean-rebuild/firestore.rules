@@ -196,6 +196,19 @@ service cloud.firestore {
         request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
+    match /notifications/{uid}/items/{notificationId} {
+      allow read: if activeMember() && request.auth.uid == uid;
+      allow create: if admin() &&
+        request.resource.data.keys().hasOnly(["type","title","body","createdAt","read","target"]) &&
+        request.resource.data.type in ["message","follow","business","missed_call","system"] &&
+        request.resource.data.title is string && request.resource.data.title.size() <= 120 &&
+        request.resource.data.body is string && request.resource.data.body.size() <= 500 &&
+        request.resource.data.read == false;
+      allow update: if activeMember() && request.auth.uid == uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["read","readAt"]) &&
+        request.resource.data.read is bool;
+      allow delete: if false;
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }
