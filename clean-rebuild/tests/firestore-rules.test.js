@@ -44,6 +44,26 @@ test("signed-in members can create public posts only as themselves", async () =>
   }));
 });
 
+test("business owners can attach up to ten secure Cloudinary photos to pending listings", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  const url = i => "https://res.cloudinary.com/xx3luuyj/image/upload/v1/gbd/users/alice/photo-" + i + ".jpg";
+  await assertSucceeds(addDoc(collection(alice, "businesses"), {
+    ownerId: "alice", name: "Photo Shop", category: "Retail",
+    country: "Nigeria", description: "Ten photo test", status: "pending",
+    photoUrls: Array.from({ length: 10 }, (_, i) => url(i)), createdAt: new Date()
+  }));
+  await assertFails(addDoc(collection(alice, "businesses"), {
+    ownerId: "alice", name: "Too Many", category: "Retail",
+    country: "Nigeria", description: "Eleven photo test", status: "pending",
+    photoUrls: Array.from({ length: 11 }, (_, i) => url(i)), createdAt: new Date()
+  }));
+  await assertFails(addDoc(collection(alice, "businesses"), {
+    ownerId: "alice", name: "External Photo", category: "Retail",
+    country: "Nigeria", description: "External URL", status: "pending",
+    photoUrls: ["https://evil.example/photo.jpg"], createdAt: new Date()
+  }));
+});
+
 test("business listings start pending and cannot be self-approved", async () => {
   const alice = env.authenticatedContext("alice").firestore();
   const listing = doc(alice, "businesses/test-business");
