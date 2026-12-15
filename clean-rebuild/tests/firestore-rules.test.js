@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { after, before, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, setDoc, getDoc, collection, addDoc } from "firebase/firestore";
+import { doc, setDoc, getDoc, collection, addDoc, deleteDoc } from "firebase/firestore";
 
 let env;
 before(async () => {
@@ -30,6 +30,20 @@ test("a member cannot create a user document for another UID", async () => {
   await assertFails(setDoc(doc(alice, "users/bob"), {
     uid: "bob", displayName: "Impersonation", status: "active"
   }));
+});
+
+test("members can follow and unfollow another member but cannot impersonate or self-follow", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  await assertSucceeds(setDoc(doc(alice,"follows/alice__bob"),{
+    followerId:"alice",followingId:"bob",createdAt:new Date()
+  }));
+  await assertFails(setDoc(doc(alice,"follows/alice__alice"),{
+    followerId:"alice",followingId:"alice",createdAt:new Date()
+  }));
+  await assertFails(setDoc(doc(alice,"follows/alice__mallory"),{
+    followerId:"mallory",followingId:"alice",createdAt:new Date()
+  }));
+  await assertSucceeds(deleteDoc(doc(alice,"follows/alice__bob")));
 });
 
 test("signed-in members can create public posts only as themselves", async () => {
