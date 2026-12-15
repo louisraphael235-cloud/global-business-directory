@@ -28,6 +28,18 @@ service cloud.firestore {
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["displayName","photoURL","country","bio","updatedAt"]);
       allow delete: if false;
     }
+    match /follows/{followId} {
+      allow read: if activeMember() &&
+        (resource.data.followerId == request.auth.uid || resource.data.followingId == request.auth.uid);
+      allow create: if activeMember() &&
+        request.resource.data.keys().hasOnly(["followerId","followingId","createdAt"]) &&
+        request.resource.data.followerId == request.auth.uid &&
+        request.resource.data.followingId is string &&
+        request.resource.data.followingId != request.auth.uid &&
+        followId == request.auth.uid + "__" + request.resource.data.followingId;
+      allow update: if false;
+      allow delete: if activeMember() && resource.data.followerId == request.auth.uid;
+    }
     match /posts/{postId} {
       allow read: if activeMember() && resource.data.visibility == "public";
       allow create: if activeMember() &&
