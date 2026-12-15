@@ -47,13 +47,13 @@ test("a member cannot create a user document for another UID", async () => {
 test("members can follow and unfollow another member but cannot impersonate or self-follow", async () => {
   const alice = env.authenticatedContext("alice").firestore();
   await assertSucceeds(setDoc(doc(alice,"follows/alice__bob"),{
-    followerId:"alice",followingId:"bob",createdAt:new Date()
+    followerId:"alice",followingId:"bob",createdAt:serverTimestamp()
   }));
   await assertFails(setDoc(doc(alice,"follows/alice__alice"),{
-    followerId:"alice",followingId:"alice",createdAt:new Date()
+    followerId:"alice",followingId:"alice",createdAt:serverTimestamp()
   }));
   await assertFails(setDoc(doc(alice,"follows/alice__mallory"),{
-    followerId:"mallory",followingId:"alice",createdAt:new Date()
+    followerId:"mallory",followingId:"alice",createdAt:serverTimestamp()
   }));
   await assertSucceeds(deleteDoc(doc(alice,"follows/alice__bob")));
 });
@@ -141,11 +141,11 @@ test("email and Google sign-in profile writes match the allowed profile fields",
   const alice = env.authenticatedContext("alice").firestore();
   await assertSucceeds(setDoc(doc(alice, "users/alice"), {
     uid: "alice", displayName: "Alice", email: "alice@example.test",
-    createdAt: serverTimestamp(), lastSeen: new Date(), status: "active"
+    createdAt: serverTimestamp(), lastSeen: serverTimestamp(), status: "active"
   }));
   await assertSucceeds(setDoc(doc(alice, "users/alice"), {
     uid: "alice", displayName: "Alice Updated", email: "alice@example.test",
-    lastSeen: new Date(), status: "active"
+    lastSeen: serverTimestamp(), status: "active"
   }, { merge: true }));
   await assertSucceeds(setDoc(doc(alice, "publicProfiles/alice"), {
     uid: "alice", displayName: "Alice Updated", photoURL: "",
@@ -192,9 +192,9 @@ test("members can review approved businesses with one-to-five-star ratings only"
     await setDoc(doc(context.firestore(), "businesses/shop-1"), {ownerId:"owner",name:"Shop",status:"approved"});
     await setDoc(doc(context.firestore(), "businesses/shop-pending"), {ownerId:"owner",name:"Pending",status:"pending"});
   });
-  await assertSucceeds(addDoc(collection(alice,"businessReviews"),{businessId:"shop-1",authorId:"alice",rating:5,text:"Excellent service",createdAt:new Date()}));
-  await assertFails(addDoc(collection(alice,"businessReviews"),{businessId:"shop-1",authorId:"alice",rating:6,text:"Invalid rating",createdAt:new Date()}));
-  await assertFails(addDoc(collection(alice,"businessReviews"),{businessId:"shop-pending",authorId:"alice",rating:4,text:"Not approved",createdAt:new Date()}));
+  await assertSucceeds(addDoc(collection(alice,"businessReviews"),{businessId:"shop-1",authorId:"alice",rating:5,text:"Excellent service",createdAt:serverTimestamp()}));
+  await assertFails(addDoc(collection(alice,"businessReviews"),{businessId:"shop-1",authorId:"alice",rating:6,text:"Invalid rating",createdAt:serverTimestamp()}));
+  await assertFails(addDoc(collection(alice,"businessReviews"),{businessId:"shop-pending",authorId:"alice",rating:4,text:"Not approved",createdAt:serverTimestamp()}));
 });
 
 test("only the two conversation participants can read a private conversation", async () => {
@@ -350,7 +350,7 @@ test("admins can verify approved businesses but members cannot change verificati
 test("only admins can suspend and restore member access", async () => {
   const member=env.authenticatedContext("member").firestore();
   await assertFails(setDoc(doc(member,"accountControls/member"),{
-    status:"disabled",updatedBy:"member",updatedAt:new Date()
+    status:"disabled",updatedBy:"member",updatedAt:serverTimestamp()
   }));
   const adminDb=env.authenticatedContext("admin",{admin:true}).firestore();
   await assertSucceeds(setDoc(doc(adminDb,"accountControls/member"),{
@@ -360,20 +360,20 @@ test("only admins can suspend and restore member access", async () => {
     status:"active",updatedBy:"admin",updatedAt:serverTimestamp()
   }));
   await assertFails(setDoc(doc(adminDb,"accountControls/member"),{
-    status:"disabled",updatedBy:"admin",updatedAt:new Date(),extra:"not allowed"
+    status:"disabled",updatedBy:"admin",updatedAt:serverTimestamp(),extra:"not allowed"
   }));
 });
 
 test("a follower can notify the followed member but cannot forge a follow alert", async () => {
   const alice=env.authenticatedContext("alice").firestore();
-  await assertSucceeds(setDoc(doc(alice,"follows/alice__bob"),{followerId:"alice",followingId:"bob",createdAt:new Date()}));
+  await assertSucceeds(setDoc(doc(alice,"follows/alice__bob"),{followerId:"alice",followingId:"bob",createdAt:serverTimestamp()}));
   await assertSucceeds(addDoc(collection(alice,"notifications/bob/items"),{
     type:"follow",title:"New follower",body:"Alice followed you",actorId:"alice",
-    sourceId:"alice__bob",createdAt:new Date(),read:false
+    sourceId:"alice__bob",createdAt:serverTimestamp(),read:false
   }));
   await assertFails(addDoc(collection(alice,"notifications/mallory/items"),{
     type:"follow",title:"Fake",body:"Forged",actorId:"alice",
-    sourceId:"alice__bob",createdAt:new Date(),read:false
+    sourceId:"alice__bob",createdAt:serverTimestamp(),read:false
   }));
 });
 test("a conversation participant can notify only the other participant about an existing message", async () => {
@@ -383,15 +383,15 @@ test("a conversation participant can notify only the other participant about an 
     await setDoc(doc(db,"conversations/alice__bob"),{participants:["alice","bob"]});
   });
   await assertSucceeds(setDoc(doc(alice,"conversations/alice__bob/messages/msg-1"),{
-    senderId:"alice",text:"Hello",type:"text",createdAt:new Date()
+    senderId:"alice",text:"Hello",type:"text",createdAt:serverTimestamp()
   }));
   await assertSucceeds(addDoc(collection(alice,"notifications/bob/items"),{
     type:"message",title:"New message",body:"Hello",actorId:"alice",
-    sourceId:"alice__bob",messageId:"msg-1",createdAt:new Date(),read:false
+    sourceId:"alice__bob",messageId:"msg-1",createdAt:serverTimestamp(),read:false
   }));
   await assertFails(addDoc(collection(alice,"notifications/mallory/items"),{
     type:"message",title:"Forged",body:"No",actorId:"alice",
-    sourceId:"alice__bob",messageId:"msg-1",createdAt:new Date(),read:false
+    sourceId:"alice__bob",messageId:"msg-1",createdAt:serverTimestamp(),read:false
   }));
 });
 test("only admins can create business or missed-call notifications", async () => {
@@ -401,16 +401,16 @@ test("only admins can create business or missed-call notifications", async () =>
   const member=env.authenticatedContext("member").firestore();
   await assertFails(addDoc(collection(member,"notifications/owner/items"),{
     type:"business",title:"Approved",body:"Your business is approved",actorId:"member",
-    sourceId:"shop",createdAt:new Date(),read:false
+    sourceId:"shop",createdAt:serverTimestamp(),read:false
   }));
   const adminDb=env.authenticatedContext("admin",{admin:true}).firestore();
   await assertSucceeds(addDoc(collection(adminDb,"notifications/owner/items"),{
     type:"business",title:"Approved",body:"Your business is approved",actorId:"admin",
-    sourceId:"shop",createdAt:new Date(),read:false
+    sourceId:"shop",createdAt:serverTimestamp(),read:false
   }));
   await assertFails(addDoc(collection(member,"notifications/owner/items"),{
     type:"missed_call",title:"Missed call",body:"Call missed",actorId:"member",
-    createdAt:new Date(),read:false
+    createdAt:serverTimestamp(),read:false
   }));
 });
 
@@ -421,7 +421,7 @@ test("members can submit reports about existing users, businesses, posts, and an
     await setDoc(doc(db,"businesses/shop"),{ownerId:"bob",name:"Bob Shop",status:"approved"});
     await setDoc(doc(db,"posts/bob-post"),{authorId:"bob",body:"Post",visibility:"public"});
     await setDoc(doc(db,"conversations/alice-bob"),{participants:["alice","bob"]});
-    await setDoc(doc(db,"conversations/alice-bob/messages/bob-message"),{senderId:"bob",type:"text",text:"Hello",createdAt:new Date()});
+    await setDoc(doc(db,"conversations/alice-bob/messages/bob-message"),{senderId:"bob",type:"text",text:"Hello",createdAt:serverTimestamp()});
   });
   const alice=env.authenticatedContext("alice").firestore();
   const submit=async (id,data)=>assertSucceeds(setDoc(doc(alice,"supportReports/"+id),{
@@ -462,7 +462,7 @@ test("only the reporter and an active admin can read a report; other members can
     await setDoc(doc(db,"publicProfiles/bob"),{uid:"bob"});
     await setDoc(doc(db,"supportReports/report-1"),{
       reporterId:"alice",targetType:"user",targetId:"bob",reason:"spam",details:"Review",
-      status:"open",createdAt:new Date()
+      status:"open",createdAt:serverTimestamp()
     });
   });
   const alice=env.authenticatedContext("alice").firestore();
@@ -477,7 +477,7 @@ test("only admins can move an open report through moderation states", async () =
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(),"supportReports/report-1"),{
       reporterId:"alice",targetType:"user",targetId:"bob",reason:"spam",details:"",
-      status:"open",createdAt:new Date()
+      status:"open",createdAt:serverTimestamp()
     });
   });
   const member=env.authenticatedContext("member").firestore();
@@ -500,7 +500,7 @@ test("suspended administrators cannot read or moderate reports", async () => {
     await setDoc(doc(db,"accountControls/admin"),{status:"disabled"});
     await setDoc(doc(db,"supportReports/report-1"),{
       reporterId:"alice",targetType:"user",targetId:"bob",reason:"spam",details:"",
-      status:"open",createdAt:new Date()
+      status:"open",createdAt:serverTimestamp()
     });
   });
   const adminDb=env.authenticatedContext("admin",{admin:true}).firestore();
