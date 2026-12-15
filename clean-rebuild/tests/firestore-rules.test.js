@@ -319,3 +319,33 @@ test("typing indicators are private to participants and each member can change o
     name: "Tampered by admin"
   }));
 });
+
+test("admins can verify approved businesses but members cannot change verification", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "businesses/approved-shop"), {
+      ownerId: "owner", name: "Approved Shop", status: "approved", verified: false
+    });
+  });
+  const member=env.authenticatedContext("member").firestore();
+  await assertFails(updateDoc(doc(member,"businesses/approved-shop"),{verified:true}));
+  const adminDb=env.authenticatedContext("admin",{admin:true}).firestore();
+  await assertSucceeds(updateDoc(doc(adminDb,"businesses/approved-shop"),{
+    verified:true,verificationUpdatedBy:"admin",verificationUpdatedAt:serverTimestamp()
+  }));
+});
+test("only admins can suspend and restore member access", async () => {
+  const member=env.authenticatedContext("member").firestore();
+  await assertFails(setDoc(doc(member,"accountControls/member"),{
+    status:"disabled",updatedBy:"member",updatedAt:new Date()
+  }));
+  const adminDb=env.authenticatedContext("admin",{admin:true}).firestore();
+  await assertSucceeds(setDoc(doc(adminDb,"accountControls/member"),{
+    status:"disabled",updatedBy:"admin",updatedAt:serverTimestamp()
+  }));
+  await assertSucceeds(setDoc(doc(adminDb,"accountControls/member"),{
+    status:"active",updatedBy:"admin",updatedAt:serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(adminDb,"accountControls/member"),{
+    status:"disabled",updatedBy:"admin",updatedAt:new Date(),extra:"not allowed"
+  }));
+});
