@@ -177,6 +177,25 @@ test("conversation participants can send Cloudinary image messages but not arbit
   }));
 });
 
+test("conversation participants can send valid Cloudinary voice messages", async () => {
+  const alice = env.authenticatedContext("alice").firestore();
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "conversations/alice-bob"), {
+      participants: ["alice", "bob"], createdAt: new Date()
+    });
+  });
+  await assertSucceeds(setDoc(doc(alice, "conversations/alice-bob/messages/voice"), {
+    senderId: "alice", type: "audio", text: "Voice message",
+    mediaUrl: "https://res.cloudinary.com/xx3luuyj/video/upload/v123/gbd/users/alice/voice.webm",
+    publicId: "gbd/users/alice/voice-123", createdAt: new Date()
+  }));
+  await assertFails(setDoc(doc(alice, "conversations/alice-bob/messages/bad-voice"), {
+    senderId: "alice", type: "audio", text: "Voice message",
+    mediaUrl: "https://evil.example/voice.webm",
+    publicId: "gbd/users/alice/voice-456", createdAt: new Date()
+  }));
+});
+
 test("a sender can edit only message text or delete their own message", async () => {
   const alice = env.authenticatedContext("alice").firestore();
   const bob = env.authenticatedContext("bob").firestore();
