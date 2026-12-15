@@ -72,6 +72,21 @@ service cloud.firestore {
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["updatedAt","lastMessage","lastMessageAt"]);
       allow delete: if false;
 
+      match /typing/{uid} {
+        function conversationParticipants() {
+          return get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
+        }
+        allow read: if activeMember() && request.auth.uid in conversationParticipants();
+        allow create, update: if activeMember() &&
+          request.auth.uid == uid &&
+          request.auth.uid in conversationParticipants() &&
+          request.resource.data.keys().hasOnly(["typing","updatedAt"]) &&
+          request.resource.data.typing is bool;
+        allow delete: if activeMember() &&
+          request.auth.uid == uid &&
+          request.auth.uid in conversationParticipants();
+      }
+
       match /messages/{messageId} {
         function parentConversation() {
           return get(/databases/$(database)/documents/conversations/$(conversationId)).data;
