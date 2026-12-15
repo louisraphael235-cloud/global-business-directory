@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { after, before, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, setDoc, getDoc, collection, addDoc, deleteDoc } from "firebase/firestore";
+import { doc, setDoc, getDoc, collection, addDoc, deleteDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 
 let env;
 before(async () => {
@@ -310,16 +310,12 @@ test("typing indicators are private to participants and each member can change o
     });
   });
   const member = env.authenticatedContext("member").firestore();
-  await assertFails(setDoc(doc(member, "businesses/pending-shop"), {
-    status: "approved", ownerId: "owner"
-  }, { merge: true }));
+  await assertFails(updateDoc(doc(member, "businesses/pending-shop"), { status: "approved" }));
   const adminDb = env.authenticatedContext("admin", { admin: true }).firestore();
-  await assertSucceeds(setDoc(doc(adminDb, "businesses/pending-shop"), {
-    status: "approved", ownerId: "owner", reviewedBy: "admin",
-    reviewedAt: new Date(), verified: true
-  }, { merge: true }));
-  await assertFails(setDoc(doc(adminDb, "businesses/pending-shop"), {
-    status: "pending", ownerId: "owner", reviewedBy: "admin",
-    reviewedAt: new Date(), verified: true, name: "Tampered by admin"
-  }, { merge: true }));
+  await assertSucceeds(updateDoc(doc(adminDb, "businesses/pending-shop"), {
+    status: "approved", reviewedBy: "admin", reviewedAt: serverTimestamp(), verified: true
+  }));
+  await assertFails(updateDoc(doc(adminDb, "businesses/pending-shop"), {
+    name: "Tampered by admin"
+  }));
 });
