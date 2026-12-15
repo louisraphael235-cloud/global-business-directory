@@ -110,7 +110,15 @@ service cloud.firestore {
         request.resource.data.rating is int &&
         request.resource.data.rating >= 1 && request.resource.data.rating <= 5 &&
         request.resource.data.text is string && request.resource.data.text.size() <= 1000;
-      allow update, delete: if activeMember() && resource.data.authorId == request.auth.uid;
+      allow update: if activeMember() && resource.data.authorId == request.auth.uid &&
+        request.resource.data.authorId == resource.data.authorId &&
+        request.resource.data.businessId == resource.data.businessId &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["rating","text"]) &&
+        request.resource.data.rating is int &&
+        request.resource.data.rating >= 1 && request.resource.data.rating <= 5 &&
+        request.resource.data.text is string &&
+        request.resource.data.text.size() <= 1000;
+      allow delete: if activeMember() && resource.data.authorId == request.auth.uid;
     }
     match /conversations/{conversationId} {
       function isParticipant() {
