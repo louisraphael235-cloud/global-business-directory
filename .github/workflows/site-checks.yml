@@ -45,4 +45,4 @@ jobs:
       - name: Install test dependencies
         run: npm install
       - name: Run Firestore security rules tests
-        run: npx firebase emulators:exec --only firestore --project demo-gbd-clean-rebuild "npm run test:rules"
+        run: npx firebase emulators:exec --only firestore --project gbd-clean-rebuild-rules-test "npm run test:rules"
