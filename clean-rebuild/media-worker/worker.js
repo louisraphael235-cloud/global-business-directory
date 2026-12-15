@@ -90,7 +90,23 @@ export default {
     try {
       const authHeader = request.headers.get("Authorization") || "";
       if (!authHeader.startsWith("Bearer ")) return response({ error: "Sign in is required" }, 401, origin);
-      const uid = await verifyFirebaseToken(authHeader.slice(7), env.FIREBASE_PROJECT_ID || "gbd-rebuild");
+      const idToken = authHeader.slice(7);
+      const projectId = env.FIREBASE_PROJECT_ID || "gbd-rebuild";
+      const uid = await verifyFirebaseToken(idToken, projectId);
+
+      // Check the caller own suspension record using their Firebase ID token.
+      // Firestore rules allow owners to read accountControls/{uid}; fail closed
+      // on unexpected API errors so a suspended account cannot bypass the app.
+      const controlUrl = "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(projectId) + "/databases/(default)/documents/accountControls/" + encodeURIComponent(uid) + "?key=" + encodeURIComponent(env.FIREBASE_API_KEY || "");
+      const controlResponse = await fetch(controlUrl, { headers: { Authorization: "Bearer " + idToken } });
+      if (controlResponse.status === 200) {
+        const control = await controlResponse.json();
+        if (control.fields?.status?.stringValue === "disabled") {
+          return response({ error: "This account is suspended. Media uploads are disabled." }, 403, origin);
+        }
+      } else if (controlResponse.status !== 404) {
+        return response({ error: "Account access could not be verified. Please try again." }, 503, origin);
+      }
 
       const declaredLength = Number(request.headers.get("Content-Length") || 0);
       if (declaredLength > MAX_AUDIO_BYTES + 512 * 1024) {
