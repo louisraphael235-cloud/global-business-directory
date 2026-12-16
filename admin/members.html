@@ -28,6 +28,7 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
 <div class="muted">PRIVATE ADMINISTRATION</div>
 <h1>Members &amp; Businesses</h1>
 <p class="muted">Search member accounts and business listings. Disable or restore website access for an account. Existing posts, messages, profiles and business listings are preserved.</p>
+<div class="notice" role="note"><strong>Important:</strong> This control records an account access status in Firestore. It does not disable the member’s Firebase sign-in or sign them out. Whether the status blocks access to protected data depends on the currently deployed Firestore security rules. Do not treat this control as a complete account suspension until those rules have been reviewed and published.</div>
 <div id="notice" class="notice">Checking administrator access…</div>
 <section id="panel" hidden>
 <div class="toolbar"><input id="search" type="search" placeholder="Search name, email, business or account ID" aria-label="Search accounts"><button class="btn" id="refresh" type="button">Refresh</button></div>
