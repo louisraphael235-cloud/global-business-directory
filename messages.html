@@ -1193,13 +1193,9 @@ async function startLiveCall(type){
   console.error("GBD call start failed",e?.code||"",e);
   if(activeCallId)updateDoc(doc(db,"calls",activeCallId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
   stopDirectoryRingtone();
-  stopCallTimer();
-  stopCallResources();
-  callOverlay.classList.remove("video-call-connected","video-call-preview-ready");
+  clearCallUi();
   $("gbdEndCall").disabled=false;
-  callButtons("active");
   const detail=(e?.code?" ["+e.code+"] ":"")+(e.message||"Please check your connection and permissions.");
-  setCallState("Could not start: "+detail);
   notice("Call could not start: "+detail,"error");
  }finally{callBusy=false}
 }
