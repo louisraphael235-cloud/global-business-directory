@@ -408,3 +408,26 @@ Remaining risks and verification gaps:
 - Make lock-screen message notifications generic by default (for example, “You have a new message”) rather than displaying `lastMessage` or private message content. If preview text is ever offered, it must be an explicit privacy preference with a safe default and consistent behavior across foreground and background delivery.
 - Add integration tests that deliberately delay media acquisition/SDP creation, cancel the call before push delivery, answer before a delayed push arrives, sign out before tapping an old notification, and inspect notification content while the device is locked.
 
+## Finding 14 — voice-to-video upgrade does not implement recipient consent
+
+### Observed call-control behavior
+
+- The caller's Video control immediately opens the caller camera, adds a video sender to the active peer connection, creates a WebRTC offer, writes an `upgrade-offer` signal, and changes the caller's local call type to video before the recipient has accepted anything.
+- The callee's `watchCallSignals()` handler processes an incoming `upgrade-offer` automatically. It changes the remote description, requests camera permission, adds its own camera track, creates an answer, and sends `upgrade-answer`. No accept/decline confirmation UI or explicit recipient action is present in this signal path.
+- The shared call document's `callType` is updated to video by the caller before the recipient responds, so the stored state can claim video while the callee has not consented or completed camera setup.
+- If the callee denies camera permission or setup fails, the signal handler only logs the error. The caller may remain with video tracks and a pending upgrade offer; there is no clear decline response or coordinated rollback to voice.
+- The caller's upgrade flow adds the camera track before negotiation. On failure it reports an error and changes the displayed state to voice, but the inspected catch path does not remove/stop the newly added camera track or restore the peer connection's video sender.
+- The existing session-token checks protect against many late asynchronous operations after hangup, but they do not supply the missing consent protocol or full upgrade rollback.
+
+### Required behavior before release
+
+- A caller's request must create a pending upgrade request with a unique request ID and target UID, without changing the active call type or exposing camera video to the recipient.
+- The recipient must receive a clear in-call prompt with explicit Accept and Decline actions. No camera permission request or camera capture should occur on the recipient device until Accept is tapped.
+- Only after acceptance should both clients negotiate the video tracks and update the shared call type to video. The request must be bound to the current call ID, participants, and session/version so stale requests cannot affect a later call.
+- Decline, timeout, camera-permission denial, SDP failure, network failure, or either participant ending the call must clear the pending request and leave both participants in the original voice call.
+- On any failed upgrade, stop and remove newly acquired camera tracks, remove or disable the video sender as appropriate, restore the prior call UI/state, and synchronize a clear failure/decline status on both devices.
+- Provide visible pending, accepted, declined, timed-out, and failed states; disable duplicate upgrade requests while one is pending.
+- Add two-device integration tests for accept, decline, no response/timeout, camera permission denied, caller cancellation during request, callee hangup, delayed/stale upgrade signals, and recovery to a working voice call.
+
+**Release blocker:** the current code performs an automatic offer/answer upgrade and does not ask the recipient to accept or decline. It does not meet the required consent-first voice-to-video behavior. Do not describe voice-to-video upgrade as fully functional until the protocol, rollback, rules, and two-device tests are implemented.
+
