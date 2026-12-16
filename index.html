@@ -961,6 +961,7 @@ body.gbd-splash-active{overflow:hidden}
 
       message.textContent = "Searching approved businesses...";
       results.replaceChildren();
+      if (businessReviewObserver) businessReviewObserver.disconnect();
 
       try {
         const approvedQuery = query(collection(db, "businesses"), where("status", "==", "approved"));
