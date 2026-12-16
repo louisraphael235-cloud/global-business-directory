@@ -1098,6 +1098,14 @@ body.gbd-splash-active{overflow:hidden}
             submitReview.disabled = true;
             reviewStatus.textContent = "Submitting your review…";
             try {
+              const existingReview = await getDoc(doc(db, "reviews", reviewId));
+              if (existingReview.exists()) {
+                const existingStatus = String(existingReview.data().status || "pending").toLowerCase();
+                reviewStatus.textContent = existingStatus === "approved"
+                  ? "You have already published a review for this business."
+                  : "You already have a review awaiting administrator approval for this business.";
+                return;
+              }
               const displayName = user.displayName || (user.email ? user.email.split("@")[0] : "Directory member");
               await setDoc(doc(db, "reviews", reviewId), {
                 businessId: b.id,
