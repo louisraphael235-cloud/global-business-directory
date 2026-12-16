@@ -264,3 +264,37 @@ The community page inspected contains no comment-rendering, comment-reporting, o
 
 **Release blocker:** the client implements post reports and a basic admin queue, but the exact deployed Firestore rules, duplicate/rate-limit enforcement, audit atomicity, and any comment-moderation feature have not been verified. Do not assume the admin UID check secures the database, and do not deploy moderation changes until the rules and emulator tests prove these restrictions.
 
+## Finding 10 — community publishing and feed safety need server-side validation and privacy controls
+
+The review-branch `community.html` feed queries up to 50 documents where `status == "published"`, ordered by `createdAt`. It uses DOM `textContent` for author names, post titles, and post text, which avoids interpreting those fields as HTML. It only renders image URLs when they are HTTPS URLs on `res.cloudinary.com`. These are positive client-side safeguards.
+
+However, the publishing form writes every new post directly with `status: "published"`; there is no moderation/pending state or automated content review in this flow. Text length is limited to 2,000 characters in the client, and the selected photo is checked for JPEG/PNG/WebP MIME type and a 5 MB size limit in the browser. Those checks can be bypassed by direct API requests and do not prove that the uploaded bytes are a genuine safe image. The upload uses the Cloudinary unsigned upload preset `gbd_business_photos`; the preset's server-side restrictions and abuse protections were not available for verification in this repository.
+
+The post document copies `authorName` and `authorPhoto` from client-side profile/auth data. If no display name exists, the fallback uses the email address's local-part as the public author name. The feed currently renders the author name but does not render `authorPhoto`. This can expose an identifier a member did not intend to publish. The post's author name/photo are client-supplied and must not be treated as verified identity fields.
+
+The feed loads only the newest 50 posts and has no pagination or incremental loading. This is a scalability and discovery limitation, not by itself a security vulnerability. The current page also includes its own sign-in gate; its message that signed-out visitors can view public posts does not override the shared `auth-guard.js`, which redirects non-public pages to sign-in. Confirm the intended access policy before advertising the community feed as publicly readable.
+
+### Required safeguards before release
+
+- Enforce post creation in Firestore rules or a trusted backend: authenticated active author, `userId == request.auth.uid`, strict allowed fields, bounded strings, allowed image URL host/path, server timestamps, and an allowed initial moderation status. Ignore or reject client-supplied author identity fields that could impersonate another member.
+- Decide whether member posts should publish immediately or enter `pending` until automated or administrator review. If immediate publication is retained, define report-triggered hiding/escalation and enforce status transitions server-side.
+- Validate uploaded image content and size at the upload service, not only by browser MIME/size checks. Restrict the Cloudinary unsigned preset to the intended folder, image resource type, formats, file size, transformations, and upload limits; use a trusted signed upload flow if preset restrictions cannot prevent abuse. Verify the returned asset belongs to the expected account/folder before saving its URL.
+- Do not use an email local-part as a public display name. Use an explicitly public display name or a neutral fallback. Treat author name/photo snapshots as display metadata only; ensure they cannot be used to forge a verified badge or impersonate another UID.
+- Keep rendering user content through safe text nodes; do not replace this with `innerHTML` for member-supplied text. Continue validating image URLs before assigning them to image elements.
+- Add server-side limits for post frequency, text length, image count/size, and repeated uploads. Define cleanup for orphaned Cloudinary uploads if the Firestore write fails after upload.
+- Add cursor-based pagination using `createdAt` and document snapshots rather than loading only the newest 50 indefinitely. Preserve the published-status filter in the query and corresponding Firestore rules.
+- Decide whether signed-out users should see community posts. Align the page's copy, shared auth guard, Firestore read rules, and privacy expectations; do not describe the feed as public if sign-in is required.
+- Keep member deletion limited to the author's own post, and prefer a reversible moderation state for administrator removal where report/audit history must remain intact.
+
+### Required emulator and integration tests
+
+- Deny unauthenticated or disabled-account post creation; spoofed `userId`; unknown fields; invalid status; oversized text; invalid image URL; client-selected author verification; and client-supplied moderation/review fields.
+- Verify ordinary members can read only the intended published posts and cannot read pending/rejected or private content; verify admins can review all moderation states.
+- Verify author self-deletion is limited to their own post and administrators can moderate other posts only through authorized transitions.
+- Test real image uploads with spoofed MIME types, oversized files, unsupported formats, malformed URLs, wrong Cloudinary folders, and upload-success/Firestore-failure cleanup.
+- Confirm author display names never fall back to email identifiers and cannot claim another member's verified identity.
+- Verify pagination has stable ordering, no duplicates or omissions between pages, and rules permit the constrained query.
+- Verify the selected signed-out access policy consistently across auth guard, feed UI, and Firestore rules.
+
+**Release blocker:** the client has useful safe text rendering and basic Cloudinary URL checks, but post publication is immediate, upload/content restrictions are only partially client-side, public author metadata is client-supplied, and the intended signed-out feed policy is inconsistent with the shared auth guard. The Cloudinary preset configuration and exact deployed Firestore rules have not been verified. Do not deploy changes based only on this review.
+
