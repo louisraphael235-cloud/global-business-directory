@@ -3,10 +3,10 @@
 This is a new, isolated implementation. It does not replace the existing production site.
 
 ## Brand direction
-- Approved Royal Navy: `#142B50`
-- Approved Gold: `#E5B83E`
+- Approved Purple: `#21143D`
+- Approved Yellow: `#D8AE55`
 - White: `#FFFFFF`
-- Light Silver: `#DDE5EF`
+- Warm ivory: `#FFF9EF`
 - Tagline: **Find What Matters. Connect Without Borders.**
 - The current shell uses a text GBD mark with a restrained pulse. The exact supplied logo file has not yet been integrated; do not treat the text mark as the approved final logo.
 
