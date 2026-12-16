@@ -232,3 +232,35 @@ The support-inbox account-closure action also writes `accountControls/{uid}` dir
 
 **Release blocker:** the repository contains client-side admin checks and direct account-control writes, but the exact deployed Firestore rules and enforcement behavior have not been verified. Do not assume the administrator UI protects the underlying data. Do not deploy account-management changes until the live rules and emulator tests prove the restrictions above.
 
+## Finding 9 — community reporting and moderation need abuse controls and stronger audit guarantees
+
+The review-branch community page lets signed-in members report a published post by creating a `communityReports` document with the post ID, reported member UID, reporter UID/name, free-text reason, pending status, and server timestamp. The form limits the reason to 300 characters in the client, but it does not visibly constrain the reason to a controlled category, prevent repeated reports by the same member, or rate-limit report creation. Client-side limits are not security controls; the Firestore rules must validate the submitted document and bind the reporter UID to `request.auth.uid`.
+
+The private `admin/community.html` workspace loads all `communityPosts` and `communityReports`, lets the designated administrator permanently delete a post, and lets the administrator change a report to pending, reviewing, resolved, or dismissed. The report record stores review timestamp and reviewer UID. The admin page has a hard-coded UID check and also loads the shared admin guard, but neither client-side check replaces Firestore authorization.
+
+The community page inspected contains no comment-rendering, comment-reporting, or comment-moderation workflow. Do not describe comment moderation as implemented until a real feature and its matching security rules exist.
+
+### Required Firestore and workflow safeguards (not verified against production)
+
+- Permit report creation only for an authenticated, active member. Require `reporterId == request.auth.uid`, a valid existing target post, a valid target owner UID matching that post, a bounded reason/category, server timestamp, and an initial status of `pending`. Reject client-supplied review fields, reviewer UID, or resolved/dismissed status.
+- Add abuse controls that do not rely only on the UI: prevent duplicate active reports by the same reporter for the same target, and introduce a server-enforced rate limit or trusted submission endpoint. Define how repeat or malicious reports are handled.
+- Restrict report reads to administrators and restrict report status/review-field updates to administrators. Validate allowed status transitions and reviewer identity. Ordinary members must not list or read other members' reports unless an explicitly designed private status view is added.
+- Restrict community post deletion and moderation status changes to administrators through Firestore rules or a trusted backend. If member self-deletion remains supported, constrain it to the author's own post and preserve the established retention policy. Do not rely on hiding a button.
+- Decide whether post removal should be reversible (for example, a moderated/hidden status with reason and actor) rather than permanent deletion. If permanent removal is retained, document the consequences for reports and audit evidence.
+- Make moderation actions and their audit records atomic where possible, or use a trusted, retryable workflow that cannot silently lose the audit entry after the post/report action succeeds. Audit records should include actor UID, action, target type and ID, prior/new status, reason, and server timestamp, and should be immutable to ordinary clients.
+- Ensure report records remain understandable if the referenced post is removed. Preserve enough non-sensitive target metadata for investigation without unnecessarily copying private content.
+- Add comment reporting/moderation only with equivalent authorization, abuse prevention, audit logging, and retention rules when comment functionality is implemented.
+
+### Required emulator tests
+
+- A signed-in member can report an existing published post using only their own reporter UID and the correct post owner UID.
+- Deny unauthenticated reports, spoofed reporter IDs, mismatched post-owner IDs, nonexistent targets, invalid status, client-supplied review fields, oversized reasons, and invalid timestamps.
+- Deny duplicate/rate-limit bypasses according to the selected enforcement design.
+- Ordinary members cannot list/read all reports, alter report status, or change reviewer metadata.
+- Only the administrator can read moderation queues, resolve/dismiss reports, and remove or hide posts.
+- A member cannot remove another member's post or bypass moderation by calling Firestore directly.
+- Verify the audit entry is created exactly once for each successful moderation action, including retry and partial-failure cases.
+- Verify report history remains useful after a post is hidden or removed and that unrelated posts/comments/messages are preserved.
+
+**Release blocker:** the client implements post reports and a basic admin queue, but the exact deployed Firestore rules, duplicate/rate-limit enforcement, audit atomicity, and any comment-moderation feature have not been verified. Do not assume the admin UID check secures the database, and do not deploy moderation changes until the rules and emulator tests prove these restrictions.
+
