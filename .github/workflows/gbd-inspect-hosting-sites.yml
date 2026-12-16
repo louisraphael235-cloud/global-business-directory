@@ -1,0 +1,39 @@
+name: Inspect GBD Rebuild Hosting Sites (Manual Only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_inspect:
+        description: "Read Hosting site metadata only; do not deploy or modify anything"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_inspect == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools@15.37.0
+
+      - name: List Hosting sites in GBD Rebuild
+        run: firebase hosting:sites:list --project gbd-rebuild --json
+
+      - name: Inspect requested site
+        run: firebase hosting:sites:get gbd-rebuild --project gbd-rebuild --json
