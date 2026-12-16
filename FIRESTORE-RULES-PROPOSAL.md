@@ -354,3 +354,42 @@ Remaining risks and verification gaps:
 - Use emulator/integration tests to prove that disabled accounts cannot read or write protected data even when bypassing the website.
 
 **Release blocker:** client-side authentication and account-control checks are present, but deployed database/storage rules, trusted account-control administration, refresh-token revocation, multi-device session invalidation, and complete protected-route coverage have not been verified. Do not treat the site as secure against disabled-account access until these checks pass against the intended production-equivalent rules and backend.
+
+## Finding 13 — push notification delivery and device subscription lifecycle are not fully verified
+
+### What the review-branch client currently does
+
+- The Messages page registers the root-scoped `/service-worker.js` and requests browser notification permission when the member taps the notification control.
+- It obtains the VAPID public key from the external Cloudflare Worker, creates or reuses a browser Push API subscription, then posts the Firebase ID token and subscription JSON to the Worker's `/subscribe` endpoint.
+- When browser permission is already granted, the Messages page attempts to register the subscription again after authentication.
+- Outgoing calls invoke the Worker's `/notify` endpoint with the target UID, call ID/type, caller display name, and an HTTPS-only caller photo.
+- Outgoing text, media, and forwarded messages invoke `/notify-message` with the sender's Firebase ID token, conversation ID, and message ID.
+- The service worker handles background `push` events, displays a notification, restricts notification-click navigation to the same origin, and opens or focuses a GBD page.
+- When Messages is open, the client also detects unread-count increases and can show a local notification while the page is hidden. This foreground listener cannot run after the page has been closed; closed-app delivery therefore depends on successful Worker delivery to a valid push subscription.
+
+### Gaps and risks found in the repository
+
+- The inspected Messages sign-out path redirects to the account page but does not visibly unsubscribe the browser Push API subscription or call a Worker endpoint to detach the current UID/device association.
+- No `pushsubscriptionchange` handler was found in the service worker. Browser subscription rotation/expiration may therefore leave the server with a stale endpoint unless the user opens Messages and successfully registers again.
+- A browser subscription is device/browser scoped, while the Worker associates it with an authenticated UID. The repository does not show a verified account-switch protocol that removes the previous UID association before registering the same browser subscription for a different account. On shared phones, this creates a risk of stale or misdirected notifications.
+- No server-side source for the Cloudflare Worker was found in this repository. Its Firebase token verification, UID ownership checks, subscription storage, endpoint rotation, deduplication, retry policy, TTL, rate limits, and account-switch cleanup cannot be audited from this code.
+- The call push is requested as soon as the caller creates the call document. The repository does not establish that the Worker checks the current call state before delivering, or that a push can be cancelled/expired when the caller cancels or the callee answers before delivery. A delayed notification may therefore describe a call that is no longer ringing.
+- The service worker trusts the payload's title/body text after length limits. The Worker must ensure message payloads contain no private message text, email address, phone number, or other sensitive content unless that disclosure is explicitly intended. The current client passes caller display name and photo for calls; its fallback caller name can be derived from the Firebase user's email.
+- The service worker's same-origin URL validation is a useful safeguard, but the Worker must also construct safe payload URLs and must not accept arbitrary caller-supplied notification content or navigation targets.
+- The client logs push errors and, for calls, tells the caller that push delivery may have failed. This is useful feedback but does not establish delivery, display, or acknowledgement on the recipient's phone.
+- The client-side unread notification path depends on a live Firestore listener and cannot serve as a fallback when the app is closed, the device is offline, or the browser has suspended the page.
+- No Android browser/PWA runtime test, closed-app delivery test, offline/reconnect test, shared-device account-switch test, token-expiration test, duplicate-delivery test, or real two-device call/message test was run. Worker health checks and invocation counts do not prove end-to-end delivery to a recipient.
+
+### Required safeguards before release
+
+- Audit and version-control the Cloudflare Worker source (or provide a reproducible reviewed artifact). Verify every endpoint authenticates Firebase ID tokens, derives the sender UID from the verified token, checks conversation/call membership, validates target UID and payload schema, and prevents arbitrary users from registering or sending notifications for another UID.
+- Bind each stored subscription to a verified UID and device/subscription endpoint. On sign-out or account switch, securely detach the old UID association; define whether the browser subscription is retained for the next signed-in account or unsubscribed. Never let a stale subscription remain silently associated with a previous account.
+- Handle subscription rotation/expiration, failed endpoints, re-subscription, and deletion. Implement a service-worker `pushsubscriptionchange` recovery path where supported and a reliable authenticated registration refresh when Messages opens.
+- Ensure push payloads are minimal and privacy-safe. Prefer generic message alerts without message body text; validate caller display names and photo URLs server-side; never include email addresses or private conversation content by default.
+- Before sending or delivering a call alert, verify the call still exists, is addressed to the authenticated target, and remains in a ringing state. Set bounded message TTLs, suppress stale/cancelled/answered call notifications where possible, and define how call status changes are reconciled after a delayed push.
+- Make notification delivery idempotent and observable with safe event IDs, bounded retries, stale-endpoint cleanup, and delivery/error metrics that do not expose message contents or credentials.
+- Test permission granted/denied/default, browser closed, PWA closed, device offline, app backgrounded, subscription expiration, token refresh, sign-out, account switch, multiple accounts on one phone, duplicate pushes, stale calls, answered calls, cancelled calls, and notification-click navigation on supported Android browsers and at least two real devices.
+- Keep foreground local notifications as a convenience only; prove closed-app delivery independently through the Worker and browser push infrastructure.
+
+**Release blocker:** the repository contains the client registration, push triggers, and service-worker display handlers, but the external Worker implementation and end-to-end recipient delivery have not been verified. Do not claim reliable closed-app message/call notifications or safe shared-device subscription handling until the Worker audit and real-device tests pass.
+
