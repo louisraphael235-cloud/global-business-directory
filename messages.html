@@ -832,7 +832,7 @@ function addOwnerCheck(el,uid){if(!uid)return;const add=()=>{if(el.querySelector
    connections across restrictive mobile networks and NATs. */
 let activeCallId=null, activeCallType=null, activeCallRole=null, activeCallParticipants=[], peerConnection=null;
 let localCallStream=null, remoteCallStream=null, stopCallDoc=null, stopCallSignals=null, currentCameraFacing="environment";
-let queuedIceCandidates=[], processedSignals=new Set(), callBusy=false, incomingCallData=null;
+let queuedIceCandidates=[], processedSignals=new Set(), callBusy=false, incomingCallData=null, callSessionVersion=0;
 const callOverlay=$("gbdCallOverlay"), callTitle=$("gbdCallTitle"), callState=$("gbdCallState");
 const remoteVideo=$("gbdRemoteVideo"), localVideo=$("gbdLocalVideo");
 
@@ -907,7 +907,7 @@ function stopCallResources(){
  remoteVideo.srcObject=null;remoteVideo.muted=false;localVideo.srcObject=null;
  queuedIceCandidates=[];processedSignals.clear();callBusy=false;
 }
-function clearCallUi(){stopCallTimer();stopDirectoryRingtone();updateSpeakerToggle(false);callOverlay.classList.remove("video-call-connected","video-call-preview-ready","minimized");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
+function clearCallUi(){callSessionVersion++;stopCallTimer();stopDirectoryRingtone();updateSpeakerToggle(false);callOverlay.classList.remove("video-call-connected","video-call-preview-ready","minimized");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
 async function addIceSignal(candidate){
  if(!activeCallId||!me)return;
  const recipient=(activeCallParticipants||[]).find(uid=>uid!==me.uid);
@@ -917,10 +917,11 @@ async function addIceSignal(candidate){
   payload:candidate.toJSON(),createdAt:serverTimestamp()
  });
 }
-async function setupPeerConnection(callData){
+async function setupPeerConnection(callData,isCurrent=()=>true){
  const turnResponse=await fetch("https://gbdvoicevideo.metered.live/api/v1/turn/credentials?apiKey=5a92af8dacb49d31916ba09d7195f87556d5");
  if(!turnResponse.ok)throw new Error("Could not load the Metered TURN configuration (HTTP "+turnResponse.status+").");
  const iceServers=await turnResponse.json();
+ if(!isCurrent())throw new DOMException("Call setup was cancelled.","AbortError");
  if(!Array.isArray(iceServers)||!iceServers.length)throw new Error("Metered returned an empty TURN configuration.");
  peerConnection=new RTCPeerConnection({iceServers});
  remoteCallStream=new MediaStream();
@@ -961,16 +962,18 @@ async function getCallVideoStream(facing="user",includeAudio=false){
  }
  throw lastError||new Error("The camera could not be started.");
 }
-async function acquireCallMedia(type){
+async function acquireCallMedia(type,isCurrent=()=>true){
  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Microphone and camera access require a supported secure browser.");
  currentCameraFacing="user";
  let mediaConstraints={audio:true,video:false};
  if(type==="video"){
   try{localCallStream=await getCallVideoStream("user",true)}
   catch(cameraError){throw new Error("The front camera could not be opened. Check camera permission and try again. "+(cameraError.message||""))}
+  if(!isCurrent()){localCallStream.getTracks().forEach(track=>track.stop());localCallStream=null;throw new DOMException("Call setup was cancelled.","AbortError")}
  }else{
   localCallStream=await navigator.mediaDevices.getUserMedia(mediaConstraints);
  }
+ if(!isCurrent()){localCallStream?.getTracks().forEach(track=>track.stop());localCallStream=null;throw new DOMException("Call setup was cancelled.","AbortError")}
  localVideo.muted=true;
  localVideo.playsInline=true;
  localVideo.srcObject=localCallStream;
@@ -998,7 +1001,9 @@ async function switchLiveCallToVideo(){
   await localVideo.play().catch(()=>{});
   currentCameraFacing="user";
   const offer=await peerConnection.createOffer();
+  if(!isCurrent())return;
   await peerConnection.setLocalDescription(offer);
+  if(!isCurrent())return;
   const recipient=activeCallParticipants.find(uid=>uid!==me.uid);
   await addDoc(collection(db,"calls",activeCallId,"signaling"),{senderId:me.uid,recipientId:recipient,kind:"upgrade-offer",payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()});
   activeCallType="video";callOverlay.dataset.callType="video";callOverlay.classList.add("video-call-preview-ready");
@@ -1125,6 +1130,7 @@ async function startLiveCall(type){
  const peer=(activeData.participants||[]).find(uid=>uid!==me.uid);
  if(!peer){notice("This conversation does not have another participant.","error");return}
  callBusy=true;
+ const session=++callSessionVersion,isCurrent=()=>session===callSessionVersion;
  activeCallId=null;activeCallType=type;activeCallRole="caller";
  activeCallParticipants=[me.uid,peer];incomingCallData=null;
  callTitle.textContent=(type==="video"?"Video":"Voice")+" call";
@@ -1137,6 +1143,7 @@ async function startLiveCall(type){
  try{
   if(!auth.currentUser||auth.currentUser.uid!==me.uid)throw new Error("Your signed-in Firebase account does not match the active member account. Sign out and sign in again.");
   const conversationSnap=await getDoc(doc(db,"conversations",activeId));
+  if(!isCurrent())return;
   if(!conversationSnap.exists())throw new Error("The active conversation document was not found in Firestore. Reopen this chat and try again.");
   const serverParticipants=conversationSnap.data()?.participants;
   if(!Array.isArray(serverParticipants)||!serverParticipants.includes(me.uid)||!serverParticipants.includes(peer)){
@@ -1169,6 +1176,7 @@ async function startLiveCall(type){
    },20000)})
   ]);
   if(callCreateTimeout)clearTimeout(callCreateTimeout);
+  if(!isCurrent()){updateDoc(doc(db,"calls",ref.id),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});return}
   activeCallId=ref.id;
   $("gbdEndCall").disabled=false;
   const pushPromise=sendIncomingCallPush(peer,type,ref.id).then(pushResult=>{
@@ -1178,8 +1186,10 @@ async function startLiveCall(type){
    notice("Call started, but the recipient's push alert could not be delivered: "+(pushError?.message||"Unknown notification error")+". They may still see the call while Messages is open.","error");
   });
   setCallState("Ringing…");
-  await acquireCallMedia(type);
-  await setupPeerConnection({callType:type});
+  await acquireCallMedia(type,isCurrent);
+  if(!isCurrent())return;
+  await setupPeerConnection({callType:type},isCurrent);
+  if(!isCurrent())return;
   watchCallDocument(ref.id);watchCallSignals(ref.id,"caller");
   const offer=await peerConnection.createOffer();
   await peerConnection.setLocalDescription(offer);
@@ -1187,9 +1197,11 @@ async function startLiveCall(type){
    senderId:me.uid,recipientId:peer,kind:"offer",
    payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()
   });
+  if(!isCurrent())return;
   await pushPromise;
  }catch(e){
   if(callCreateTimeout)clearTimeout(callCreateTimeout);
+  if(!isCurrent())return;
   console.error("GBD call start failed",e?.code||"",e);
   if(activeCallId)updateDoc(doc(db,"calls",activeCallId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
   stopDirectoryRingtone();
@@ -1197,7 +1209,7 @@ async function startLiveCall(type){
   $("gbdEndCall").disabled=false;
   const detail=(e?.code?" ["+e.code+"] ":"")+(e.message||"Please check your connection and permissions.");
   notice("Call could not start: "+detail,"error");
- }finally{callBusy=false}
+ }finally{if(isCurrent())callBusy=false}
 }
 
 /* Delegated call-button handling survives chat-header re-renders and late setup errors. */
@@ -1233,31 +1245,37 @@ async function acceptLiveCall(){
  if(!incomingCallData||callBusy)return;
  stopDirectoryRingtone();
  callBusy=true;
- const data=incomingCallData,callId=activeCallId;
+ const data=incomingCallData,callId=activeCallId,session=callSessionVersion,isCurrent=()=>session===callSessionVersion;
  try{
   activeCallType=data.callType;activeCallRole="callee";activeCallParticipants=data.participants||[];
-  await acquireCallMedia(data.callType);
-  await setupPeerConnection(data);
+  await acquireCallMedia(data.callType,isCurrent);
+  if(!isCurrent())return;
+  await setupPeerConnection(data,isCurrent);
+  if(!isCurrent())return;
   // The caller publishes the ringing document before media and TURN setup.
   // Wait for the offer instead of failing if the recipient answers quickly.
   const offerData=await waitForCallOffer(callId,25000);
+  if(!isCurrent())return;
   await peerConnection.setRemoteDescription(new RTCSessionDescription(offerData.payload));
   await flushQueuedIceCandidates();
   const answer=await peerConnection.createAnswer();
   await peerConnection.setLocalDescription(answer);
+  if(!isCurrent())return;
   await setDoc(doc(db,"calls",callId,"signaling","answer"),{
    senderId:me.uid,recipientId:data.callerId,kind:"answer",
    payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()
   });
   await updateDoc(doc(db,"calls",callId),{status:"accepted",acceptedAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  if(!isCurrent())return;
   watchCallDocument(callId);watchCallSignals(callId,"callee");
   callTitle.textContent=callTitle.textContent||"Caller";
   startCallTimer();callButtons("active");
  }catch(e){
+  if(!isCurrent())return;
   notice("Could not accept the call: "+e.message,"error");
   updateDoc(doc(db,"calls",callId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
   clearCallUi();
- }finally{callBusy=false}
+ }finally{if(isCurrent())callBusy=false}
 }
 async function rejectLiveCall(){
  if(!activeCallId)return;
