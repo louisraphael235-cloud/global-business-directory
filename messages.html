@@ -1025,54 +1025,58 @@ async function switchLiveCallToVideo(){
 }
 async function switchLiveCallCamera(){
  if(activeCallType!=="video"||!localCallStream||!peerConnection)return;
+ const callId=activeCallId,pc=peerConnection,session=callSessionVersion,isCurrent=()=>session===callSessionVersion&&activeCallId===callId&&peerConnection===pc;
  const button=$("gbdSwitchCameraCall");
- const sender=peerConnection.getSenders().find(item=>item.track?.kind==="video");
+ const sender=pc.getSenders().find(item=>item.track?.kind==="video");
  if(!sender){notice("The video connection is not ready yet.","error");return}
  const previousFacing=currentCameraFacing||"user";
  const next=previousFacing==="user"?"environment":"user";
  const oldTrack=localCallStream.getVideoTracks()[0];
  button.disabled=true;
+ let nextStream=null;
  try{
-  // Android devices often cannot open both physical cameras simultaneously.
-  // Stop the active camera before requesting the other one.
-  if(oldTrack){await sender.replaceTrack(null);localCallStream.removeTrack(oldTrack);oldTrack.stop()}
-  // Try the requested camera once. If it fails, the catch block below
-  // restores the previous camera rather than repeating the same request.
-  const nextStream=await getCallVideoStream(next,false);
+  if(oldTrack){await sender.replaceTrack(null);if(!isCurrent())return;localCallStream.removeTrack(oldTrack);oldTrack.stop()}
+  nextStream=await getCallVideoStream(next,false);
+  if(!isCurrent()){nextStream.getTracks().forEach(track=>track.stop());return}
   const nextTrack=nextStream.getVideoTracks()[0];
   if(!nextTrack)throw new Error("The selected camera did not return a video track.");
   await sender.replaceTrack(nextTrack);
+  if(!isCurrent()){nextStream.getTracks().forEach(track=>track.stop());return}
   localCallStream.addTrack(nextTrack);
-  localVideo.srcObject=localCallStream;
-  localVideo.muted=true;localVideo.playsInline=true;
+  localVideo.srcObject=localCallStream;localVideo.muted=true;localVideo.playsInline=true;
   await localVideo.play().catch(()=>{});
+  if(!isCurrent()){nextStream.getTracks().forEach(track=>track.stop());return}
   currentCameraFacing=next;
   button.title=next==="environment"?"Switch to front camera":"Switch to rear camera";
   button.setAttribute("aria-label",button.title);
  }catch(error){
-  // Restore the previous camera if the requested camera cannot be opened.
+  if(!isCurrent())return;
   try{
    const restoreStream=await getCallVideoStream(previousFacing,false);
+   if(!isCurrent()){restoreStream.getTracks().forEach(track=>track.stop());return}
    const restoredTrack=restoreStream.getVideoTracks()[0];
    if(restoredTrack){
     await sender.replaceTrack(restoredTrack);
-    localCallStream.addTrack(restoredTrack);
-    localVideo.srcObject=localCallStream;
+    if(!isCurrent()){restoreStream.getTracks().forEach(track=>track.stop());return}
+    localCallStream.addTrack(restoredTrack);localVideo.srcObject=localCallStream;
     await localVideo.play().catch(()=>{});
     currentCameraFacing=previousFacing;
    }
-  }catch(restoreError){console.warn("Could not restore previous camera",restoreError)}
-  notice("Could not switch camera: "+(error.message||"The phone could not start that camera."),"error");
- }finally{button.disabled=false}
+  }catch(restoreError){if(isCurrent())console.warn("Could not restore previous camera",restoreError)}
+  if(isCurrent())notice("Could not switch camera: "+(error.message||"The phone could not start that camera."),"error");
+ }finally{if(isCurrent())button.disabled=false}
 }
 async function flushQueuedIceCandidates(){
- if(!peerConnection?.remoteDescription||!queuedIceCandidates.length)return;
+ const pc=peerConnection;
+ if(!pc?.remoteDescription||!queuedIceCandidates.length)return;
  const pending=queuedIceCandidates.splice(0);
  for(let i=0;i<pending.length;i++){
-  try{await peerConnection.addIceCandidate(new RTCIceCandidate(pending[i]))}
+  if(peerConnection!==pc)return;
+  try{await pc.addIceCandidate(new RTCIceCandidate(pending[i]))}
   catch(error){
+   if(peerConnection!==pc)return;
    console.warn("Queued ICE candidate could not be applied",error);
-   if(!peerConnection?.remoteDescription)queuedIceCandidates.unshift(...pending.slice(i));
+   if(!pc.remoteDescription)queuedIceCandidates.unshift(...pending.slice(i));
   }
  }
 }
@@ -1087,46 +1091,59 @@ function watchCallSignals(callId,role){
    processedSignals.add(change.doc.id);
    const signal=change.doc.data();
    if(signal.senderId===me.uid)continue;
+   const pc=peerConnection;
+   if(!pc)continue;
    try{
-    if(signal.kind==="answer"&&role==="caller"&&peerConnection&&!peerConnection.currentRemoteDescription){
-     const pc=peerConnection;
+    if(signal.kind==="answer"&&role==="caller"&&!pc.currentRemoteDescription){
      await pc.setRemoteDescription(new RTCSessionDescription(signal.payload));
      if(!isCurrent()||peerConnection!==pc)return;
      await flushQueuedIceCandidates();
      if(!isCurrent()||peerConnection!==pc)return;
      setCallState("Connecting…");
-    }else if(signal.kind==="upgrade-offer"&&role==="callee"&&peerConnection){
+    }else if(signal.kind==="upgrade-offer"&&role==="callee"){
      if(activeCallType!=="video"){
       setCallState("Switching to video…");
-      await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
-     await flushQueuedIceCandidates();
-      const cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"user"}},audio:false});
+      await pc.setRemoteDescription(new RTCSessionDescription(signal.payload));
+      if(!isCurrent()||peerConnection!==pc)return;
+      await flushQueuedIceCandidates();
+      if(!isCurrent()||peerConnection!==pc)return;
+      const cameraStream=await getCallVideoStream("user",false);
+      if(!isCurrent()||peerConnection!==pc){cameraStream.getTracks().forEach(track=>track.stop());return}
       const cameraTrack=cameraStream.getVideoTracks()[0];
-      if(!cameraTrack)throw new Error("Camera did not provide a video track.");
+      if(!cameraTrack){cameraStream.getTracks().forEach(track=>track.stop());throw new Error("Camera did not provide a video track.")}
       localCallStream.addTrack(cameraTrack);
-      peerConnection.addTrack(cameraTrack,localCallStream);
+      pc.addTrack(cameraTrack,localCallStream);
       localVideo.srcObject=localCallStream;localVideo.style.display="block";localVideo.muted=true;localVideo.playsInline=true;
       await localVideo.play().catch(()=>{});
+      if(!isCurrent()||peerConnection!==pc){cameraStream.getTracks().forEach(track=>track.stop());return}
       activeCallType="video";callOverlay.dataset.callType="video";callOverlay.classList.add("video-call-preview-ready");
-      await updateDoc(doc(db,"calls",activeCallId),{callType:"video",updatedAt:serverTimestamp()});
+      await updateDoc(doc(db,"calls",callId),{callType:"video",updatedAt:serverTimestamp()});
+      if(!isCurrent()||peerConnection!==pc)return;
      }
-     const upgradeAnswer=await peerConnection.createAnswer();
-     await peerConnection.setLocalDescription(upgradeAnswer);
-     await addDoc(collection(db,"calls",activeCallId,"signaling"),{senderId:me.uid,recipientId:signal.senderId,kind:"upgrade-answer",payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()});
+     const upgradeAnswer=await pc.createAnswer();
+     if(!isCurrent()||peerConnection!==pc)return;
+     await pc.setLocalDescription(upgradeAnswer);
+     if(!isCurrent()||peerConnection!==pc)return;
+     await addDoc(collection(db,"calls",callId,"signaling"),{senderId:me.uid,recipientId:signal.senderId,kind:"upgrade-answer",payload:pc.localDescription.toJSON(),createdAt:serverTimestamp()});
+     if(!isCurrent()||peerConnection!==pc)return;
      callButtons("active");setCallState("Video connected");
-    }else if(signal.kind==="upgrade-answer"&&role==="caller"&&peerConnection){
-     await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
+    }else if(signal.kind==="upgrade-answer"&&role==="caller"){
+     await pc.setRemoteDescription(new RTCSessionDescription(signal.payload));
+     if(!isCurrent()||peerConnection!==pc)return;
      await flushQueuedIceCandidates();
+     if(!isCurrent()||peerConnection!==pc)return;
      activeCallType="video";callOverlay.dataset.callType="video";callOverlay.classList.add("video-call-preview-ready");
-     await updateDoc(doc(db,"calls",activeCallId),{callType:"video",updatedAt:serverTimestamp()});
+     await updateDoc(doc(db,"calls",callId),{callType:"video",updatedAt:serverTimestamp()});
+     if(!isCurrent()||peerConnection!==pc)return;
      callButtons("active");setCallState("Video connected");
     }else if(signal.kind==="ice"&&signal.payload){
-     if(peerConnection?.remoteDescription)await peerConnection.addIceCandidate(new RTCIceCandidate(signal.payload));
+     if(pc.remoteDescription)await pc.addIceCandidate(new RTCIceCandidate(signal.payload));
      else queuedIceCandidates.push(signal.payload);
+     if(!isCurrent()||peerConnection!==pc)return;
     }
-   }catch(e){console.warn("Could not process call signal",e)}
+   }catch(e){if(isCurrent())console.warn("Could not process call signal",e)}
   }
- },e=>{setCallState("Call signalling error: "+e.message)});
+ },e=>{if(isCurrent())setCallState("Call signalling error: "+e.message)});
 }
 function watchCallDocument(callId){
  if(stopCallDoc)stopCallDoc();
