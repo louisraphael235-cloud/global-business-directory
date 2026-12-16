@@ -150,3 +150,17 @@ Firestore rules do not filter query results. The Discover query must include the
 - Editing a private profile's name, photo, cover, or bio does not republish it.
 
 **Release blocker:** the current Firebase Console Firestore rules have not been changed or emulator-tested for this visibility policy. Do not deploy the client privacy changes until the matching rule restrictions are added and tested.
+
+## Finding 5 — rejected business listings cannot be resubmitted by their owner
+
+The current business owner portal tells rejected owners to edit their listing before resubmitting, but its edit handler updates business details without changing `status`. The existing Firestore business-owner update policy (previously supplied by the project owner) requires `request.resource.data.status == resource.data.status`, while administrator status changes are limited to `approved` or `rejected`. Therefore, simply changing the client to write `status: "pending"` would be rejected by the current rules.
+
+**Required coordinated correction before enabling resubmission:**
+
+- Permit an authenticated business owner to change only `status` from `rejected` to `pending`, while keeping `ownerId` unchanged.
+- Keep all existing owner field restrictions and validation for business details, photos, and verification requests.
+- Keep administrators as the only actors who can approve or reject listings.
+- In the owner portal, when saving edits to a rejected listing, submit the updated details and the `rejected` → `pending` transition together; show a clear “Resubmitted for review” message only after Firestore confirms the write.
+- Test that owners cannot approve their own listings, change another owner's listing, or move an approved listing back to pending.
+
+**Release blocker:** do not enable the client resubmission transition until the exact production Firestore rules have been updated and tested. The full live rules are not stored in this repository, and this proposal does not deploy or change Firebase rules.
