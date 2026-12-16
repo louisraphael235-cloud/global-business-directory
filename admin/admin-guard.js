@@ -68,5 +68,21 @@ if (path !== "/admin/login.html") {
     }
     addSessionControls();
     document.documentElement.classList.remove("gbd-admin-pending");
+  }, error => {
+    console.error("Administrator access could not be verified.", error);
+    document.body.replaceChildren();
+    const main = document.createElement("main");
+    main.style.cssText = "max-width:560px;margin:12vh auto;padding:24px;font:16px/1.5 Arial,sans-serif;color:#21143D;background:#FFF9EF;border:1px solid #E9E1D5;border-radius:14px";
+    const heading = document.createElement("h1");
+    heading.textContent = "Admin access check unavailable";
+    const message = document.createElement("p");
+    message.textContent = "We could not verify your administrator session. No admin content has been opened. Check your connection and sign in again.";
+    const link = document.createElement("a");
+    link.href = "/admin/login.html";
+    link.textContent = "Return to admin sign in";
+    link.style.cssText = "display:inline-block;padding:10px 14px;border-radius:8px;background:#21143D;color:#fff;text-decoration:none;font-weight:bold";
+    main.append(heading, message, link);
+    document.body.appendChild(main);
+    document.documentElement.classList.remove("gbd-admin-pending");
   });
 }
