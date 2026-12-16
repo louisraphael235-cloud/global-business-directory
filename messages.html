@@ -1042,6 +1042,17 @@ async function switchLiveCallCamera(){
   notice("Could not switch camera: "+(error.message||"The phone could not start that camera."),"error");
  }finally{button.disabled=false}
 }
+async function flushQueuedIceCandidates(){
+ if(!peerConnection?.remoteDescription||!queuedIceCandidates.length)return;
+ const pending=queuedIceCandidates.splice(0);
+ for(let i=0;i<pending.length;i++){
+  try{await peerConnection.addIceCandidate(new RTCIceCandidate(pending[i]))}
+  catch(error){
+   console.warn("Queued ICE candidate could not be applied",error);
+   if(!peerConnection?.remoteDescription)queuedIceCandidates.unshift(...pending.slice(i));
+  }
+ }
+}
 function watchCallSignals(callId,role){
  if(stopCallSignals)stopCallSignals();
  stopCallSignals=onSnapshot(collection(db,"calls",callId,"signaling"),async snap=>{
@@ -1053,11 +1064,13 @@ function watchCallSignals(callId,role){
    try{
     if(signal.kind==="answer"&&role==="caller"&&peerConnection&&!peerConnection.currentRemoteDescription){
      await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
+     await flushQueuedIceCandidates();
      setCallState("Connecting…");
     }else if(signal.kind==="upgrade-offer"&&role==="callee"&&peerConnection){
      if(activeCallType!=="video"){
       setCallState("Switching to video…");
       await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
+     await flushQueuedIceCandidates();
       const cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"user"}},audio:false});
       const cameraTrack=cameraStream.getVideoTracks()[0];
       if(!cameraTrack)throw new Error("Camera did not provide a video track.");
@@ -1074,6 +1087,7 @@ function watchCallSignals(callId,role){
      callButtons("active");setCallState("Video connected");
     }else if(signal.kind==="upgrade-answer"&&role==="caller"&&peerConnection){
      await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
+     await flushQueuedIceCandidates();
      activeCallType="video";callOverlay.dataset.callType="video";callOverlay.classList.add("video-call-preview-ready");
      await updateDoc(doc(db,"calls",activeCallId),{callType:"video",updatedAt:serverTimestamp()});
      callButtons("active");setCallState("Video connected");
@@ -1223,6 +1237,7 @@ async function acceptLiveCall(){
   // Wait for the offer instead of failing if the recipient answers quickly.
   const offerData=await waitForCallOffer(callId,25000);
   await peerConnection.setRemoteDescription(new RTCSessionDescription(offerData.payload));
+  await flushQueuedIceCandidates();
   const answer=await peerConnection.createAnswer();
   await peerConnection.setLocalDescription(answer);
   await setDoc(doc(db,"calls",callId,"signaling","answer"),{
