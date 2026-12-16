@@ -164,3 +164,42 @@ The current business owner portal tells rejected owners to edit their listing be
 - Test that owners cannot approve their own listings, change another owner's listing, or move an approved listing back to pending.
 
 **Release blocker:** do not enable the client resubmission transition until the exact production Firestore rules have been updated and tested. The full live rules are not stored in this repository, and this proposal does not deploy or change Firebase rules.
+
+## Finding 6 — account closure is a support request, not an automated deletion workflow
+
+The Settings page currently submits an account-closure request to `supportReports`. It explicitly tells the member that the account remains active until support verifies the request and an administrator blocks access. It also states that permanent Firebase Authentication identity deletion is not automated. The current client does not call `deleteUser` and does not delete the member's posts, photos, chats, reviews, or business listings. This is safer than a client-side destructive delete, but it does not yet fulfill the requested end-to-end account-closure behavior.
+
+### Required secure backend workflow (not implemented or deployed)
+
+- Keep the existing support-request step, but ensure only the signed-in requester can create a request for their own UID. The request must not let a client choose an arbitrary `reporterUid`, mark itself verified, or set its own processing status.
+- After identity verification, use an authenticated administrator-only server function (or another trusted server process) to set `accountControls/{uid}.status` to the blocked/disabled value used by the live rules. Do not rely on hiding pages or a client-side flag for access revocation.
+- Enforce the disabled-account check in Firestore and Realtime Database rules, and in every callable/HTTP backend that accepts Firebase ID tokens. Revoke refresh tokens and disable/delete the Firebase Authentication identity only through trusted Admin SDK code after the access-blocking step succeeds.
+- Preserve shared posts, comments, messages, call records, reviews, business listings, and uploaded media. Remove or anonymize private profile/account data only under a documented retention policy. Do not cascade-delete shared records just because their author closes an account.
+- Make processing idempotent, log administrator actions, and expose a clear request state (submitted, identity verified, access blocked, identity disabled, completed/retained-data review).
+
+### Required tests before release
+
+- A member can submit a closure request only for their own UID; another UID cannot be supplied or spoofed.
+- A normal member cannot mark a request verified/completed or change another member's `accountControls` document.
+- An administrator can block an account through the trusted backend; the blocked member is denied protected Firestore and Realtime Database access and protected server endpoints.
+- A blocked member cannot regain access by refreshing a token, opening a cached protected page, or using a second device.
+- The Auth identity is disabled/revoked only after the block is confirmed; retries do not duplicate destructive actions.
+- Shared posts, photos, chats, reviews, business records, and conversation history remain available according to the retention policy after closure.
+- An administrator cannot accidentally delete shared content while processing a closure request.
+
+**Release blocker:** the client currently provides request submission only. The trusted account-closure backend, exact production rules, token revocation behavior, and preservation tests are not present in this repository and have not been verified. Do not advertise account deletion as complete, and do not replace the current request flow with client-side `deleteUser` or bulk document deletion.
+
+## Finding 7 — protected-page access depends on server-side account controls
+
+The review-branch account page verifies Firebase's current authentication state and checks email verification for email/password accounts. Protected pages such as Settings, Home, and Profile redirect unauthenticated visitors to the account page. These are useful client-side gates, but they do not by themselves prove that a suspended account is blocked: the exact live Firestore/Realtime Database rules and any backend endpoint checks are not stored in this repository for independent verification. The account page's post-login destination is constrained to the same origin, which avoids accepting an external redirect URL.
+
+### Required verification
+
+- Confirm the live Firestore rules apply the active-account predicate to every protected collection and subcollection, including reads, queries, creates, updates, and deletes.
+- Confirm the live Realtime Database rules apply the same account status policy to presence and call signalling.
+- Confirm administrator account-control changes take effect for existing sessions and refresh-token renewal, not just new page loads.
+- Test email/password and Google sign-in for active, unverified, disabled, and deleted identities. Ensure an unverified email account is signed out and cannot continue into protected pages.
+- Test protected page direct links and browser back navigation after sign-out, while recognizing that client redirects are not a substitute for Firestore rules.
+
+**Release blocker:** client-side redirects and static checks do not establish that disabled accounts are denied by the live backend. Verify the exact deployed rules and account-control implementation before production release.
+
