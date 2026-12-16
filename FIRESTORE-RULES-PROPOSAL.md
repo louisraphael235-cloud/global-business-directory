@@ -318,3 +318,39 @@ The public profile currently displays display name, username, city/country, bio,
 - Add Firestore and Realtime Database emulator tests for owner reads, discoverable/non-discoverable direct reads, public list queries, profile-field allowlists, verification spoofing, private-post reads, published-post queries, presence visibility off/on, and cross-user presence-settings access.
 
 **Release blocker:** the browser hides non-discoverable profiles only after reading their documents, and public profile posts are queried without a published-status filter. The exact deployed Firestore and Realtime Database rules are unavailable in this repository and have not been verified. Do not publish this branch or treat profile privacy as secure until direct-read denial and published-only post access pass emulator tests against the intended rules.
+
+## Finding 12 — authentication guards are present, but session expiry and disabled-account enforcement still require backend proof
+
+The review inspected `auth-guard.js`, `account.html`, `home.html`, `messages.html`, and `settings.html`.
+
+Positive controls observed:
+- `auth-guard.js` listens to Firebase ID-token changes, redirects signed-out visitors from protected pages to the account page, and checks `accountControls/{uid}` before removing the protected-page loading lock.
+- Account statuses `disabled`, `suspended`, and `removed` cause the client to stop presence/call alerts, sign out, and redirect to login.
+- If the account-control read fails, the guard fails closed by stopping presence/call alerts, signing out, and redirecting.
+- The email/password login path checks `emailVerified`; registration sends verification and signs the new user out until they verify.
+- The shared sign-out helper awaits Firebase `signOut`, clears session storage, and navigates to the login page. The inspected home and settings sign-out actions use that helper.
+- The guard masks protected pages during navigation and reloads a page restored from the back-forward cache.
+- A background lock marker is recorded when the protected page is hidden; returning after the configured one-minute background threshold signs the member out. A separate inactivity timer is configured for 15 minutes.
+
+Remaining risks and verification gaps:
+- These are browser-side guards. A user can bypass client navigation and call Firestore, Realtime Database, Storage, or callable/backend endpoints directly unless every protected resource independently enforces authentication and active-account status.
+- The guard treats a missing `accountControls/{uid}` document as an active account. Confirm that the intended policy is fail-open for legacy accounts and that only trusted admin/backend code can create or change account-control records. Rules must prevent members from changing their own status.
+- A successful client-side sign-out does not prove that previously issued ID tokens, refresh tokens, other devices, push subscriptions, or already-open listeners have been revoked. The repository code inspected here does not establish server-side refresh-token revocation or a global session/device revocation workflow.
+- The account guard's ID-token listener checks account status when the page loads and when Firebase emits a token change. The 15-minute inactivity timer signs out locally, but this is not a server-side session lifetime policy. Confirm token refresh and disabled-account enforcement on long-lived sessions and multiple devices.
+- The background lock is a client-side convenience, not an authorization boundary. It depends on browser lifecycle events and session storage, which can be unavailable or behave differently across browsers.
+- The email verification check is explicit in the email/password path. Verify the intended verification policy for Google and phone authentication, including linked providers and legacy accounts.
+- A protected page that omits `auth-guard.js` could render before its own page-level auth check. The sample inspected pages include the shared guard, but a complete site-wide inventory was not completed in this pass.
+- No emulator, two-device, refresh-token revocation, offline, or browser back/forward runtime tests were run. The repository does not include the deployed Firestore rules, so their active-account coverage cannot be confirmed.
+
+### Required safeguards before release
+
+- Enforce active-account checks in Firestore rules for every protected collection and subcollection, Realtime Database rules, Storage access policy, and trusted backend endpoints. Deny access for disabled/suspended/removed users regardless of page or API path.
+- Restrict all reads/writes of `accountControls` to trusted administrator/backend paths; members must not create, edit, or delete their own control records. Validate allowed statuses and protect the primary administrator.
+- Decide and document whether a missing account-control record means active or denied; test legacy accounts and account provisioning accordingly.
+- Implement and test server-side refresh-token revocation or equivalent session invalidation for disable/remove actions, including other devices. Clear or invalidate push registrations and terminate active listeners/calls as part of the trusted workflow.
+- Apply one explicit verification policy to email, Google, phone, and linked sign-in providers.
+- Inventory every protected HTML route and ensure the shared guard runs before protected content is displayed; keep page-level checks as defense in depth.
+- Test sign-out, direct URL entry, browser back/forward cache, tab restore, offline/online transitions, background return after one minute, inactivity after 15 minutes, token refresh, disabled-account changes while a page is open, and concurrent sessions.
+- Use emulator/integration tests to prove that disabled accounts cannot read or write protected data even when bypassing the website.
+
+**Release blocker:** client-side authentication and account-control checks are present, but deployed database/storage rules, trusted account-control administration, refresh-token revocation, multi-device session invalidation, and complete protected-route coverage have not been verified. Do not treat the site as secure against disabled-account access until these checks pass against the intended production-equivalent rules and backend.
