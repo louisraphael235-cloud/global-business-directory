@@ -1081,6 +1081,11 @@ body.gbd-splash-active{overflow:hidden}
             signIn.textContent = "Sign in to write a review";
             signIn.style.cssText = "font-weight:bold;color:#49365F;";
             reviewForm.append(signIn);
+          } else if (signedInUser.uid === b.ownerId) {
+            const ownerNote = document.createElement("p");
+            ownerNote.textContent = "Business owners cannot review their own listing. Customers can leave reviews after signing in.";
+            ownerNote.style.cssText = "font-size:13px;color:#70677B;margin:0;";
+            reviewForm.append(ownerNote);
           } else {
             reviewForm.append(ratingLabel, comment, submitReview);
           }
@@ -1089,6 +1094,7 @@ body.gbd-splash-active{overflow:hidden}
             event.preventDefault();
             const user = auth.currentUser;
             if (!user) { reviewStatus.textContent = "Please sign in before submitting a review."; return; }
+            if (user.uid === b.ownerId) { reviewStatus.textContent = "Business owners cannot review their own listing."; return; }
             const stars = Number(rating.value), text = comment.value.trim();
             if (!(stars >= 1 && stars <= 5) || text.length < 10) {
               reviewStatus.textContent = "Choose a star rating and write at least 10 characters.";
