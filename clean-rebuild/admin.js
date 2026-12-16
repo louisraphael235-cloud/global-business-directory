@@ -1,4 +1,4 @@
-import { getGbdApp } from "../firebase-config.js";
+import { getGbdApp } from "./firebase-config.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore, collection, query, where, orderBy, getDocs, getDoc, doc, updateDoc, setDoc, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const app=getGbdApp(),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
