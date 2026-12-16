@@ -1,0 +1,38 @@
+name: GBD Rebuild Preview (Manual Only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_preview:
+        description: "Confirm deployment to the gbd-rebuild PREVIEW channel only"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gbd-rebuild-preview
+  cancel-in-progress: true
+
+jobs:
+  deploy_preview:
+    if: github.ref == 'refs/heads/gbd-clean-rebuild-dec15' && inputs.confirm_preview == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out rebuild branch
+        uses: actions/checkout@v4
+        with:
+          ref: gbd-clean-rebuild-dec15
+
+      - name: Deploy clean rebuild to Firebase Hosting preview only
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD }}
+          projectId: gbd-rebuild
+          entryPoint: clean-rebuild
+          channelId: gbd-rebuild-preview
+          expires: 7d
