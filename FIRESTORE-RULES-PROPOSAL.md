@@ -110,3 +110,43 @@ This permits a participant to add only their own UID with value `true`; it does 
 - Deny setting another UID's flag, setting the value to false, removing a flag, changing message text in the same update, or changing any other field alongside `hiddenFor`.
 - Verify both single-message and bulk “Delete for me” actions for text, image, and voice messages.
 - Verify “Delete for everyone” still follows the existing sender-only tombstone rule and remains visible as the deleted-message notice to both participants.
+
+
+## Finding 4 — member profile visibility is not enforced
+
+The Settings page stores `preferences.profileVisible` in the private `users/{uid}` document, but the review branch's Discover page previously queried all `publicProfiles` without a visibility filter. The profile page also reads a selected public profile directly. A UI-only filter is not sufficient: Firestore rules must prevent a signed-in member from reading a profile whose `discoverable` field is not exactly `true`.
+
+### Review-branch client changes
+
+The review branch now:
+- Writes `publicProfiles/{uid}.discoverable` when the member changes the visibility setting.
+- Keeps `discoverable: false` when a hidden member edits their display name or profile.
+- Makes profile synchronization respect `users/{uid}.preferences.profileVisible`.
+- Queries Discover with `where("discoverable", "==", true)`.
+- Checks `discoverable === true` before rendering a direct public profile.
+- Treats older public-profile documents with no `discoverable` field as not discoverable until the owner explicitly enables visibility.
+
+### Required Firestore rules change (not deployed)
+
+Preserve the existing `publicProfiles/{userId}` match block and its current owner/admin write restrictions. Narrow reads so:
+- An authenticated owner can read their own profile document even when it is private.
+- An administrator can read profiles according to the existing admin policy.
+- Other signed-in members can read a profile only when `resource.data.discoverable == true`.
+- Collection queries by ordinary members are allowed only when they constrain `discoverable == true`; the client query now includes this exact equality filter.
+- A profile owner may set `discoverable` to a boolean while retaining all existing field validation and ownership checks. Do not let a non-owner set or change this field.
+
+Firestore rules do not filter query results. The Discover query must include the visibility constraint, and the rule must require the same constraint for list access. Direct document reads must also be restricted; otherwise a hidden profile can still be opened by guessing its document ID.
+
+### Required emulator tests
+
+- Owner can read their own profile whether discoverable is true or false.
+- Another signed-in member can read a profile with `discoverable == true`.
+- Another signed-in member cannot get a profile with `discoverable == false`, a missing field, or a non-boolean value.
+- A query constrained to `discoverable == true` succeeds for ordinary members.
+- An unfiltered query of `publicProfiles` fails for ordinary members.
+- Non-owner attempts to change `discoverable` fail.
+- Owner can turn visibility off, and the profile immediately disappears from Discover and direct profile links.
+- Owner can turn visibility back on, and the profile becomes discoverable again.
+- Editing a private profile's name, photo, cover, or bio does not republish it.
+
+**Release blocker:** the current Firebase Console Firestore rules have not been changed or emulator-tested for this visibility policy. Do not deploy the client privacy changes until the matching rule restrictions are added and tested.
