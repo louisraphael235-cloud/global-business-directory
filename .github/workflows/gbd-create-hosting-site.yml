@@ -1,0 +1,40 @@
+name: Create GBD Rebuild Firebase Hosting Site (Manual Only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_create:
+        description: "Create the permanent default Firebase Hosting site gbd-rebuild"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gbd-create-hosting-site
+  cancel-in-progress: false
+
+jobs:
+  create_hosting_site:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_create == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools@15.37.0
+
+      - name: Create the default Hosting site
+        run: firebase hosting:sites:create gbd-rebuild --project gbd-rebuild
