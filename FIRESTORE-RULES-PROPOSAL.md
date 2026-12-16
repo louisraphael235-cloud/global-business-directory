@@ -76,3 +76,37 @@ The current review-branch `recordMissedCallInDM()` writes the event message and 
 ## Release boundary
 
 The complete rules text has been received, but no corrected full rules file has yet been published or wired into Firebase deployment configuration. The next implementation step is to create the complete corrected rules file and emulator tests on the isolated review branch, compile and run those tests, review the diff, and request explicit approval before any live Firebase rules publication.
+
+## Finding 3 — per-user “Delete for me” requires a narrowly scoped message update
+
+The review-branch client now stores the current user's hide choice on the message as a map entry:
+
+```js
+{ ["hiddenFor." + request.auth.uid]: true }
+```
+
+The chat listener omits a message only when `hiddenFor[me.uid] == true`. The other participant's copy remains visible. The bulk “Delete for me” action uses the same per-user map field. “Delete for everyone” remains the existing sender-only tombstone action.
+
+Add the following as another OR alternative to the existing message `allow update` expression. Keep all existing update alternatives and the surrounding conversation-member requirement intact:
+
+```firestore
+|| (
+  request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenFor'])
+  && request.resource.data.get('hiddenFor', {}).diff(
+    resource.data.get('hiddenFor', {})
+  ).affectedKeys().hasOnly([request.auth.uid])
+  && request.resource.data.get('hiddenFor', {}).get(request.auth.uid, false) == true
+  && resource.data.get('hiddenFor', {}).get(request.auth.uid, false) != true
+)
+```
+
+This permits a participant to add only their own UID with value `true`; it does not permit changing another person's hide flag, removing an existing flag, editing message content through this branch, or changing any other top-level field. Do not add a new subcollection or broaden read access.
+
+### Required tests for this branch
+
+- Participant A can set only `hiddenFor.A = true`; participant B can still read and render the message.
+- Participant B can independently set `hiddenFor.B = true`; A's existing hide flag remains unchanged.
+- Reopening or refreshing each user's chat keeps their own hidden message hidden.
+- Deny setting another UID's flag, setting the value to false, removing a flag, changing message text in the same update, or changing any other field alongside `hiddenFor`.
+- Verify both single-message and bulk “Delete for me” actions for text, image, and voice messages.
+- Verify “Delete for everyone” still follows the existing sender-only tombstone rule and remains visible as the deleted-message notice to both participants.
