@@ -884,8 +884,10 @@ function callButtons(mode){
  $("gbdSwitchCameraCall").hidden=mode!=="active"||activeCallType!=="video";
   $("gbdSwapVideoViews").hidden=mode!=="active"||activeCallType!=="video"||!callOverlay.classList.contains("video-call-connected");
  $("gbdEndCall").hidden=mode!=="active";
- updateCallToggle($("gbdMuteCall"),true,"Mute microphone","Unmute microphone");
- updateCallToggle($("gbdCameraCall"),true,"Turn camera off","Turn camera on");
+ const microphoneTrack=localCallStream?.getAudioTracks().find(track=>track.readyState==="live");
+ const cameraTrack=localCallStream?.getVideoTracks().find(track=>track.readyState==="live");
+ updateCallToggle($("gbdMuteCall"),microphoneTrack?microphoneTrack.enabled:true,"Mute microphone","Unmute microphone");
+ updateCallToggle($("gbdCameraCall"),cameraTrack?cameraTrack.enabled:true,"Turn camera off","Turn camera on");
 }
 let callTimerInterval=null,callConnectedAt=0,speakerOutputActive=false;
 function stopCallTimer(){if(callTimerInterval){clearInterval(callTimerInterval);callTimerInterval=null}callConnectedAt=0}
