@@ -832,7 +832,7 @@ function addOwnerCheck(el,uid){if(!uid)return;const add=()=>{if(el.querySelector
    connections across restrictive mobile networks and NATs. */
 let activeCallId=null, activeCallType=null, activeCallRole=null, activeCallParticipants=[], peerConnection=null;
 let localCallStream=null, remoteCallStream=null, stopCallDoc=null, stopCallSignals=null, currentCameraFacing="environment";
-let queuedIceCandidates=[], processedSignals=new Set(), callBusy=false, incomingCallData=null, callSessionVersion=0;
+let queuedIceCandidates=[], processedSignals=new Set(), callBusy=false, incomingCallData=null, callSessionVersion=0,stopCallOfferWait=null;
 const callOverlay=$("gbdCallOverlay"), callTitle=$("gbdCallTitle"), callState=$("gbdCallState");
 const remoteVideo=$("gbdRemoteVideo"), localVideo=$("gbdLocalVideo");
 
@@ -907,7 +907,7 @@ function stopCallResources(){
  remoteVideo.srcObject=null;remoteVideo.muted=false;localVideo.srcObject=null;
  queuedIceCandidates=[];processedSignals.clear();callBusy=false;
 }
-function clearCallUi(){callSessionVersion++;stopCallTimer();stopDirectoryRingtone();updateSpeakerToggle(false);callOverlay.classList.remove("video-call-connected","video-call-preview-ready","minimized");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
+function clearCallUi(){callSessionVersion++;if(stopCallOfferWait){stopCallOfferWait();stopCallOfferWait=null}stopCallTimer();stopDirectoryRingtone();updateSpeakerToggle(false);callOverlay.classList.remove("video-call-connected","video-call-preview-ready","minimized");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
 async function addIceSignal(candidate){
  if(!activeCallId||!me)return;
  const recipient=(activeCallParticipants||[]).find(uid=>uid!==me.uid);
@@ -923,23 +923,27 @@ async function setupPeerConnection(callData,isCurrent=()=>true){
  const iceServers=await turnResponse.json();
  if(!isCurrent())throw new DOMException("Call setup was cancelled.","AbortError");
  if(!Array.isArray(iceServers)||!iceServers.length)throw new Error("Metered returned an empty TURN configuration.");
- peerConnection=new RTCPeerConnection({iceServers});
+ const pc=new RTCPeerConnection({iceServers});
+ peerConnection=pc;
  remoteCallStream=new MediaStream();
- remoteVideo.srcObject=remoteCallStream;
+ const remoteStream=remoteCallStream;
+ remoteVideo.srcObject=remoteStream;
  remoteVideo.muted=false;remoteVideo.volume=1;
- peerConnection.ontrack=e=>{
-  e.streams[0]?.getTracks().forEach(track=>remoteCallStream.addTrack(track));
-  if(!e.streams.length)remoteCallStream.addTrack(e.track);
+ pc.ontrack=e=>{
+  if(peerConnection!==pc)return;
+  e.streams[0]?.getTracks().forEach(track=>remoteStream.addTrack(track));
+  if(!e.streams.length)remoteStream.addTrack(e.track);
   remoteVideo.muted=false;remoteVideo.volume=1;remoteVideo.play().catch(error=>console.warn("Remote call audio playback needs a user gesture",error));callOverlay.classList.add("video-call-connected");stopDirectoryRingtone();setCallState("Connected");
  };
- peerConnection.onicecandidate=e=>{if(e.candidate)addIceSignal(e.candidate).catch(err=>console.warn("ICE signal failed",err))};
- peerConnection.onconnectionstatechange=()=>{
-  const state=peerConnection?.connectionState;
+ pc.onicecandidate=e=>{if(peerConnection===pc&&e.candidate)addIceSignal(e.candidate).catch(err=>console.warn("ICE signal failed",err))};
+ pc.onconnectionstatechange=()=>{
+  if(peerConnection!==pc)return;
+  const state=pc.connectionState;
   if(state==="connected"){stopDirectoryRingtone();callOverlay.classList.add("video-call-connected");setCallState("Connected")}  else if(state==="connecting")setCallState("Connecting…");
   else if(state==="failed")setCallState("Connection failed. A TURN relay may be required.");
   else if(state==="disconnected")setCallState("Connection interrupted…");
  };
- if(localCallStream)localCallStream.getTracks().forEach(track=>peerConnection.addTrack(track,localCallStream));
+ if(localCallStream)localCallStream.getTracks().forEach(track=>pc.addTrack(track,localCallStream));
  await flushQueuedIceCandidates();
 }
 async function getCallVideoStream(facing="user",includeAudio=false){
@@ -989,30 +993,35 @@ async function acquireCallMedia(type,isCurrent=()=>true){
 }
 async function switchLiveCallToVideo(){
  if(!activeCallId||activeCallType==="video"||!peerConnection||!localCallStream||callBusy)return;
+ const callId=activeCallId,pc=peerConnection,session=callSessionVersion,isCurrent=()=>session===callSessionVersion&&activeCallId===callId&&peerConnection===pc;
  const button=$("gbdUpgradeVideoCall");button.disabled=true;callBusy=true;
+ let cameraStream=null;
  try{
   setCallState("Opening camera…");
-  const cameraStream=await getCallVideoStream("user",false);
+  cameraStream=await getCallVideoStream("user",false);
+  if(!isCurrent()){cameraStream.getTracks().forEach(track=>track.stop());return}
   const cameraTrack=cameraStream.getVideoTracks()[0];
   if(!cameraTrack)throw new Error("The camera did not provide a video track.");
   localCallStream.addTrack(cameraTrack);
-  peerConnection.addTrack(cameraTrack,localCallStream);
+  pc.addTrack(cameraTrack,localCallStream);
   localVideo.srcObject=localCallStream;localVideo.style.display="block";localVideo.muted=true;localVideo.playsInline=true;
   await localVideo.play().catch(()=>{});
+  if(!isCurrent()){cameraStream.getTracks().forEach(track=>track.stop());return}
   currentCameraFacing="user";
-  const offer=await peerConnection.createOffer();
+  const offer=await pc.createOffer();
   if(!isCurrent())return;
-  await peerConnection.setLocalDescription(offer);
+  await pc.setLocalDescription(offer);
   if(!isCurrent())return;
   const recipient=activeCallParticipants.find(uid=>uid!==me.uid);
-  await addDoc(collection(db,"calls",activeCallId,"signaling"),{senderId:me.uid,recipientId:recipient,kind:"upgrade-offer",payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()});
+  await addDoc(collection(db,"calls",callId,"signaling"),{senderId:me.uid,recipientId:recipient,kind:"upgrade-offer",payload:pc.localDescription.toJSON(),createdAt:serverTimestamp()});
+  if(!isCurrent())return;
   activeCallType="video";callOverlay.dataset.callType="video";callOverlay.classList.add("video-call-preview-ready");
-  await updateDoc(doc(db,"calls",activeCallId),{callType:"video",updatedAt:serverTimestamp()});
+  await updateDoc(doc(db,"calls",callId),{callType:"video",updatedAt:serverTimestamp()});
+  if(!isCurrent())return;
   callButtons("active");setCallState("Waiting for video…");
  }catch(error){
-  notice("Could not switch to video: "+(error.message||"Camera unavailable"),"error");
-  setCallState("Voice call");
- }finally{button.disabled=false;callBusy=false}
+  if(isCurrent()){notice("Could not switch to video: "+(error.message||"Camera unavailable"),"error");setCallState("Voice call")}
+ }finally{if(isCurrent()){button.disabled=false;callBusy=false}}
 }
 async function switchLiveCallCamera(){
  if(activeCallType!=="video"||!localCallStream||!peerConnection)return;
@@ -1069,16 +1078,22 @@ async function flushQueuedIceCandidates(){
 }
 function watchCallSignals(callId,role){
  if(stopCallSignals)stopCallSignals();
+ const session=callSessionVersion,isCurrent=()=>session===callSessionVersion&&activeCallId===callId;
  stopCallSignals=onSnapshot(collection(db,"calls",callId,"signaling"),async snap=>{
+  if(!isCurrent())return;
   for(const change of snap.docChanges()){
+   if(!isCurrent())return;
    if(change.type!=="added"||processedSignals.has(change.doc.id))continue;
    processedSignals.add(change.doc.id);
    const signal=change.doc.data();
    if(signal.senderId===me.uid)continue;
    try{
     if(signal.kind==="answer"&&role==="caller"&&peerConnection&&!peerConnection.currentRemoteDescription){
-     await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
+     const pc=peerConnection;
+     await pc.setRemoteDescription(new RTCSessionDescription(signal.payload));
+     if(!isCurrent()||peerConnection!==pc)return;
      await flushQueuedIceCandidates();
+     if(!isCurrent()||peerConnection!==pc)return;
      setCallState("Connecting…");
     }else if(signal.kind==="upgrade-offer"&&role==="callee"&&peerConnection){
      if(activeCallType!=="video"){
@@ -1115,7 +1130,9 @@ function watchCallSignals(callId,role){
 }
 function watchCallDocument(callId){
  if(stopCallDoc)stopCallDoc();
+ const session=callSessionVersion;
  stopCallDoc=onSnapshot(doc(db,"calls",callId),snap=>{
+  if(activeCallId!==callId||callSessionVersion!==session)return;
   if(!snap.exists()){clearCallUi();return}
   const data=snap.data();
   if(["rejected","ended"].includes(data.status)){
@@ -1233,9 +1250,12 @@ function waitForCallOffer(callId,timeoutMs=25000){
   const finish=(error,value)=>{
    if(settled)return;
    settled=true;clearTimeout(timer);unsubscribe();
+   if(stopCallOfferWait===cancel)stopCallOfferWait=null;
    if(error)reject(error);else resolve(value);
   };
+  const cancel=()=>finish(new DOMException("Call setup was cancelled.","AbortError"));
   const timer=setTimeout(()=>finish(new Error("The caller's call setup took too long. Please ask them to call again.")),timeoutMs);
+  stopCallOfferWait=cancel;
   unsubscribe=onSnapshot(offerRef,snapshot=>{
    if(snapshot.exists())finish(null,snapshot.data());
   },error=>finish(error));
