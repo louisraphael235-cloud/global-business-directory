@@ -27,7 +27,7 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
 <main>
 <div class="muted">PRIVATE ADMINISTRATION</div>
 <h1>Members &amp; Businesses</h1>
-<p class="muted">Search member accounts and business listings. Disable or restore website access for an account. Existing posts, messages, profiles and business listings are preserved.</p>
+<p class="muted">Search member accounts and business listings. Disable or restore a member’s Firebase sign-in access. Existing posts, messages, profiles and business listings are preserved. The administrator action is processed securely by the server.</p>
 <div id="notice" class="notice">Checking administrator access…</div>
 <section id="panel" hidden>
 <div class="toolbar"><input id="search" type="search" placeholder="Search name, email, business or account ID" aria-label="Search accounts"><button class="btn" id="refresh" type="button">Refresh</button></div>
@@ -38,9 +38,10 @@ footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import{getFirestore,collection,getDocs,doc,setDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import{getFirestore,collection,getDocs}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
 const cfg={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
-const ADMIN_UID="XWHEYBX7B0TMLIAC2UPhghngLZH3",app=initializeApp(cfg,"GBD_ADMIN"),auth=getAuth(app),db=getFirestore(app);
+const ADMIN_UID="XWHEYBX7B0TMLIAC2UPhghngLZH3",app=initializeApp(cfg,"GBD_ADMIN"),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app,"europe-west1"),setMemberAccess=httpsCallable(functions,"setMemberAccess");
 const notice=document.getElementById("notice"),panel=document.getElementById("panel"),host=document.getElementById("accounts"),search=document.getElementById("search"),count=document.getElementById("count");
 let rows=[];
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -54,11 +55,12 @@ function render(){
   const item=document.createElement("article");item.className="account";
   const avatar=x.photo?'<img class="avatar" src="'+esc(x.photo)+'" alt="">':'<div class="avatar">'+esc((x.name||x.businessName||"A").slice(0,1).toUpperCase())+'</div>';
   const isSelf=x.ownerId===auth.currentUser?.uid;
+  const hasOwner=Boolean(x.ownerId);
   const action=x.status==="disabled"?"enable":"disable";
   const label=x.status==="disabled"?"Restore account access":"Disable account access";
   const state=x.status==="disabled"?'<span class="disabled">· DISABLED</span>':'<span class="active">· ACTIVE</span>';
   const details='<div style="min-width:0;flex:1"><h2>'+esc(x.name||x.businessName||"Account")+state+'</h2><span class="kind">'+esc(x.type)+'</span><p>'+esc(x.email||"No email on file")+'</p>'+(x.businessName?'<p>Business: '+esc(x.businessName)+'</p>':'')+(x.bio?'<p>'+esc(x.bio)+'</p>':'')+'<p>Account owner ID: '+esc(x.ownerId||x.id)+'</p>'+(x.businessId?'<p>Business listing ID: '+esc(x.businessId)+'</p>':'')+'</div>';
-  item.innerHTML=avatar+details+'<div class="actions"><button class="btn" type="button" data-action="'+action+'" data-uid="'+esc(x.ownerId||x.id)+'" '+(isSelf?"disabled title=\"You cannot disable your administrator account\"":"")+'>'+label+'</button></div>';
+  item.innerHTML=avatar+details+'<div class="actions"><button class="btn" type="button" data-action="'+action+'" data-uid="'+esc(x.ownerId)+'" '+(!hasOwner?'disabled title="This business listing has no linked owner account"':(isSelf?'disabled title="You cannot disable your administrator account"':''))+'>'+(hasOwner?label:'Owner account unavailable')+'</button></div>';
   host.append(item);
  });
 }
@@ -94,18 +96,15 @@ document.getElementById("refresh").addEventListener("click",load);
 host.addEventListener("click",async event=>{
  const button=event.target.closest("button[data-action]");if(!button)return;
  const uid=button.dataset.uid,action=button.dataset.action;
- if(!uid||uid===ADMIN_UID){alert("For security, you cannot disable the administrator account.");return}
+ if(!uid||uid===ADMIN_UID){alert("For security, you cannot disable the administrator account or an unlinked business listing.");return}
  const disabling=action==="disable";
  if(!confirm(disabling?"Disable this account owner’s access to the website? Their content and business listings will be preserved.":"Restore this account owner’s access to the website?"))return;
  button.disabled=true;
  try{
-  await setDoc(doc(db,"accountControls",uid),{
-   uid,status:disabling?"disabled":"active",reason:disabling?"Disabled by administrator":"",
-   disabledAt:disabling?serverTimestamp():null,disabledBy:auth.currentUser.uid,updatedAt:serverTimestamp()
-  },{merge:true});
+  await setMemberAccess({targetUid:uid,action:disabling?"disable":"enable"});
   await load();
-  notice.textContent=disabling?"Account disabled. Its content and listings have been preserved.":"Account access restored.";
- }catch(e){button.disabled=false;notice.textContent="Could not update account status: "+e.message;notice.className="notice error"}
+  notice.textContent=disabling?"Firebase sign-in disabled. Existing content and listings have been preserved.":"Firebase sign-in restored.";
+ }catch(e){button.disabled=false;notice.textContent="Could not change Firebase sign-in status: "+e.message;notice.className="notice error"}
 });
 onAuthStateChanged(auth,user=>{
  if(!user){notice.textContent="Please sign in with your administrator account.";setTimeout(()=>location.href="/admin/login.html?returnTo=/admin/members.html",700);return}
