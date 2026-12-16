@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   deploy_preview:
-    if: github.ref == 'refs/heads/gbd-clean-rebuild-dec15' && inputs.confirm_preview == 'yes'
+    if: inputs.confirm_preview == 'yes'
     runs-on: ubuntu-latest
     steps:
       - name: Check out rebuild branch
