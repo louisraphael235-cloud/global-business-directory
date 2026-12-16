@@ -898,6 +898,19 @@ body.gbd-splash-active{overflow:hidden}
     }
 
 
+    const businessReviewObserver = "IntersectionObserver" in window
+      ? new IntersectionObserver(entries => {
+          entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            const host = entry.target;
+            businessReviewObserver.unobserve(host);
+            if (host.dataset.reviewsLoaded === "true") return;
+            host.dataset.reviewsLoaded = "true";
+            loadBusinessReviews(host.dataset.businessId, host);
+          });
+        }, { rootMargin: "180px 0px" })
+      : null;
+
     async function loadBusinessReviews(businessId, host) {
       try {
         const q = query(collection(db, "reviews"), where("businessId", "==", businessId), where("status", "==", "approved"));
@@ -1127,7 +1140,9 @@ body.gbd-splash-active{overflow:hidden}
           });
           reviewSection.appendChild(reviewForm);
           card.appendChild(reviewSection);
-          loadBusinessReviews(b.id, reviewList);
+          reviewList.dataset.businessId = b.id;
+          if (businessReviewObserver) businessReviewObserver.observe(reviewList);
+          else loadBusinessReviews(b.id, reviewList);
 
           const contacts = document.createElement("div");
           addContactLink(contacts, "Call business", b.phone, "phone");
