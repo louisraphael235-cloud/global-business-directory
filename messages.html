@@ -793,9 +793,18 @@ function updateBulkMessageBar(){
  bar.classList.toggle("active",messageSelectionMode);bar.replaceChildren();
  if(!messageSelectionMode)return;
  const label=document.createElement("strong");label.textContent=selectedMessageIds.size+" selected";bar.appendChild(label);
- const all=document.createElement("button");all.type="button";all.textContent="Select all";all.disabled=!ownMessageIds.length;all.addEventListener("click",()=>{selectedMessageIds=new Set([...document.querySelectorAll("#chatMessages .bubble")].filter(b=>b.dataset.messageDeleted!=="true").map(b=>b.dataset.messageId));document.querySelectorAll("#chatMessages .message-select-checkbox").forEach(c=>c.checked=true);updateBulkMessageBar()});bar.appendChild(all);
+ const all=document.createElement("button");all.type="button";all.textContent="Select all";all.disabled=!document.querySelector("#chatMessages .bubble:not([data-message-deleted=\"true\"])");all.addEventListener("click",()=>{selectedMessageIds=new Set([...document.querySelectorAll("#chatMessages .bubble")].filter(b=>b.dataset.messageDeleted!=="true").map(b=>b.dataset.messageId));document.querySelectorAll("#chatMessages .message-select-checkbox").forEach(c=>c.checked=true);updateBulkMessageBar()});bar.appendChild(all);
  const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";cancel.addEventListener("click",()=>{messageSelectionMode=false;selectedMessageIds.clear();document.querySelectorAll("#chatMessages .message-select-control").forEach(x=>x.remove());updateBulkMessageBar();const b=$("toggleMessageSelection");if(b)b.textContent="Select"});bar.appendChild(cancel);
- const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Delete selected";del.disabled=!selectedMessageIds.size;del.addEventListener("click",bulkDeleteSelectedMessages);bar.appendChild(del);
+ const hide=document.createElement("button");hide.type="button";hide.textContent="Delete for me";hide.disabled=!selectedMessageIds.size;hide.addEventListener("click",bulkHideSelectedMessages);bar.appendChild(hide);const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Delete for everyone";del.disabled=![...selectedMessageIds].some(id=>ownMessageIds.includes(id));del.addEventListener("click",bulkDeleteSelectedMessages);bar.appendChild(del);
+}
+async function bulkHideSelectedMessages(){
+ const ids=[...selectedMessageIds];if(!ids.length||!activeId||!me)return;
+ if(!confirm("Remove "+ids.length+" selected message"+(ids.length===1?"":"s")+" from your chat only? Other people will still see them."))return;
+ const bar=$("bulkMessageBar"),buttons=bar?.querySelectorAll("button")||[];buttons.forEach(b=>b.disabled=true);
+ try{
+  for(let i=0;i<ids.length;i+=400){const batch=writeBatch(db);ids.slice(i,i+400).forEach(id=>batch.update(doc(db,"conversations",activeId,"messages",id),{["hiddenFor."+me.uid]:true}));await batch.commit()}
+  selectedMessageIds.clear();messageSelectionMode=false;updateBulkMessageBar();const toggle=$("toggleMessageSelection");if(toggle)toggle.textContent="Select";notice(ids.length+" message"+(ids.length===1?"":"s")+" deleted for you.","success");
+ }catch(e){notice("Some messages could not be hidden: "+e.message+". Your selection is preserved.","error");updateBulkMessageBar()}
 }
 async function bulkDeleteSelectedMessages(){
  const ids=[...selectedMessageIds].filter(id=>ownMessageIds.includes(id));if(!ids.length)return;
@@ -811,7 +820,7 @@ async function showSavedMessages(){
  results.forEach(item=>{const row=document.createElement("div");row.className="saved-message-item";const content=document.createElement("div");content.className="saved-message-content";const who=document.createElement("strong");who.textContent=item.conversation.conversationType==="member"?nameFor(item.conversation):(item.conversation.businessName||nameFor(item.conversation));const preview=document.createElement("div");const m=item.message;preview.textContent=m.deletedForEveryone?"This message was deleted":m.text||(m.mediaType==="image"?"📷 Photo":m.mediaType==="audio"?"🎙 Voice message":"Saved message");const when=document.createElement("small");when.textContent=dateText(m.createdAt);content.append(who,preview,when);const open=document.createElement("button");open.type="button";open.textContent="Open";open.addEventListener("click",async()=>{pendingSavedMessageId=item.id;overlay.classList.remove("open");await openConversation(item.conversation.id,item.conversation)});row.append(content,open);list.appendChild(row)});
  }catch(e){status.textContent="Could not load saved messages: "+e.message;notice("Saved messages could not be loaded.","error")}
 }
-async function exportActiveConversation(){if(!activeId||!activeData||!me)return;const button=$("exportChatButton");if(button){button.disabled=true;button.textContent="…"}try{const snap=await getDocs(query(collection(db,"conversations",activeId,"messages"),orderBy("createdAt","asc")));const title=activeData.conversationType==="member"?nameFor(activeData):(activeData.businessName||nameFor(activeData));const lines=["Global Business Directory — Conversation Export","Conversation: "+title,"Exported: "+new Date().toLocaleString(),""];snap.docs.forEach(d=>{const m=d.data();const time=m.createdAt?.toDate?.()?.toLocaleString?.()||"";let body=m.deletedForEveryone?"[Message deleted]":(m.text||"");if(m.mediaType==="image")body+=(body?" ":"")+"[Photo attachment"+(m.mediaUrl?": "+m.mediaUrl:"")+"]";if(m.mediaType==="audio")body+=(body?" ":"")+"[Voice message"+(m.mediaUrl?": "+m.mediaUrl:"")+"]";if(!body)body="[Message]";lines.push("["+time+"] "+(m.senderName|| (m.senderId===me.uid?"You":"Member"))+": "+body)});const blob=new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="conversation-"+new Date().toISOString().slice(0,10)+".txt";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);notice("Conversation export is ready.","success")}catch(e){notice("Could not export this conversation: "+e.message,"error")}finally{if(button){button.disabled=false;button.textContent="⇩"}}}
+async function exportActiveConversation(){if(!activeId||!activeData||!me)return;const button=$("exportChatButton");if(button){button.disabled=true;button.textContent="…"}try{const snap=await getDocs(query(collection(db,"conversations",activeId,"messages"),orderBy("createdAt","asc")));const title=activeData.conversationType==="member"?nameFor(activeData):(activeData.businessName||nameFor(activeData));const lines=["Global Business Directory — Conversation Export","Conversation: "+title,"Exported: "+new Date().toLocaleString(),""];snap.docs.forEach(d=>{const m=d.data();if(m.hiddenFor?.[me.uid]===true)return;const time=m.createdAt?.toDate?.()?.toLocaleString?.()||"";let body=m.deletedForEveryone?"[Message deleted]":(m.text||"");if(m.mediaType==="image")body+=(body?" ":"")+"[Photo attachment"+(m.mediaUrl?": "+m.mediaUrl:"")+"]";if(m.mediaType==="audio")body+=(body?" ":"")+"[Voice message"+(m.mediaUrl?": "+m.mediaUrl:"")+"]";if(!body)body="[Message]";lines.push("["+time+"] "+(m.senderName|| (m.senderId===me.uid?"You":"Member"))+": "+body)});const blob=new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="conversation-"+new Date().toISOString().slice(0,10)+".txt";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);notice("Conversation export is ready.","success")}catch(e){notice("Could not export this conversation: "+e.message,"error")}finally{if(button){button.disabled=false;button.textContent="⇩"}}}
 function peerUserId(data){if(!data||!me)return null;return data.conversationType==="member"?(data.customerId===me.uid?data.ownerId:data.customerId):(data.customerId===me.uid?data.ownerId:data.customerId)}
 async function refreshBlockState(){const peer=peerUserId(activeData);if(!peer){activePeerBlocked=false;return}try{const snap=await getDoc(doc(db,"users",me.uid));activePeerBlocked=(snap.data()?.blockedUsers||[]).includes(peer)}catch(e){console.warn("Could not check block state",e);activePeerBlocked=false}applyBlockState()}
 function applyBlockState(){const composer=$("messageText"),send=$("sendButton"),voice=$("voiceRecordButton"),call=$("voiceCallButton"),video=$("videoCallButton");[composer,send,voice,call,video].forEach(el=>{if(el)el.disabled=activePeerBlocked});const safety=$("chatSafetyToggle");if(safety)safety.textContent=activePeerBlocked?"Unblock":"Safety";let banner=$("blockedContactNotice");if(activePeerBlocked){if(!banner){banner=document.createElement("div");banner.id="blockedContactNotice";banner.style.cssText="padding:10px 14px;background:#fff1f0;color:#a12b24;text-align:center;font-size:13px;border-top:1px solid #ffd5d1";$("composer").insertAdjacentElement("beforebegin",banner)}banner.textContent="You blocked this contact. Sending messages and calls is disabled until you unblock them."}else if(banner)banner.remove()}
@@ -823,7 +832,7 @@ function addOwnerCheck(el,uid){if(!uid)return;const add=()=>{if(el.querySelector
    connections across restrictive mobile networks and NATs. */
 let activeCallId=null, activeCallType=null, activeCallRole=null, activeCallParticipants=[], peerConnection=null;
 let localCallStream=null, remoteCallStream=null, stopCallDoc=null, stopCallSignals=null, currentCameraFacing="environment";
-let queuedIceCandidates=[], processedSignals=new Set(), callBusy=false, incomingCallData=null;
+let queuedIceCandidates=[], processedSignals=new Set(), callBusy=false, incomingCallData=null, callSessionVersion=0,stopCallOfferWait=null;
 const callOverlay=$("gbdCallOverlay"), callTitle=$("gbdCallTitle"), callState=$("gbdCallState");
 const remoteVideo=$("gbdRemoteVideo"), localVideo=$("gbdLocalVideo");
 
@@ -875,8 +884,10 @@ function callButtons(mode){
  $("gbdSwitchCameraCall").hidden=mode!=="active"||activeCallType!=="video";
   $("gbdSwapVideoViews").hidden=mode!=="active"||activeCallType!=="video"||!callOverlay.classList.contains("video-call-connected");
  $("gbdEndCall").hidden=mode!=="active";
- updateCallToggle($("gbdMuteCall"),true,"Mute microphone","Unmute microphone");
- updateCallToggle($("gbdCameraCall"),true,"Turn camera off","Turn camera on");
+ const microphoneTrack=localCallStream?.getAudioTracks().find(track=>track.readyState==="live");
+ const cameraTrack=localCallStream?.getVideoTracks().find(track=>track.readyState==="live");
+ updateCallToggle($("gbdMuteCall"),microphoneTrack?microphoneTrack.enabled:true,"Mute microphone","Unmute microphone");
+ updateCallToggle($("gbdCameraCall"),cameraTrack?cameraTrack.enabled:true,"Turn camera off","Turn camera on");
 }
 let callTimerInterval=null,callConnectedAt=0,speakerOutputActive=false;
 function stopCallTimer(){if(callTimerInterval){clearInterval(callTimerInterval);callTimerInterval=null}callConnectedAt=0}
@@ -896,7 +907,7 @@ function stopCallResources(){
  remoteVideo.srcObject=null;remoteVideo.muted=false;localVideo.srcObject=null;
  queuedIceCandidates=[];processedSignals.clear();callBusy=false;
 }
-function clearCallUi(){stopCallTimer();stopDirectoryRingtone();updateSpeakerToggle(false);callOverlay.classList.remove("video-call-connected","video-call-preview-ready","minimized");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
+function clearCallUi(){callSessionVersion++;if(stopCallOfferWait){stopCallOfferWait();stopCallOfferWait=null}stopCallTimer();stopDirectoryRingtone();updateSpeakerToggle(false);callOverlay.classList.remove("video-call-connected","video-call-preview-ready","minimized");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
 async function addIceSignal(candidate){
  if(!activeCallId||!me)return;
  const recipient=(activeCallParticipants||[]).find(uid=>uid!==me.uid);
@@ -906,31 +917,34 @@ async function addIceSignal(candidate){
   payload:candidate.toJSON(),createdAt:serverTimestamp()
  });
 }
-async function setupPeerConnection(callData){
+async function setupPeerConnection(callData,isCurrent=()=>true){
  const turnResponse=await fetch("https://gbdvoicevideo.metered.live/api/v1/turn/credentials?apiKey=5a92af8dacb49d31916ba09d7195f87556d5");
  if(!turnResponse.ok)throw new Error("Could not load the Metered TURN configuration (HTTP "+turnResponse.status+").");
  const iceServers=await turnResponse.json();
+ if(!isCurrent())throw new DOMException("Call setup was cancelled.","AbortError");
  if(!Array.isArray(iceServers)||!iceServers.length)throw new Error("Metered returned an empty TURN configuration.");
- peerConnection=new RTCPeerConnection({iceServers});
+ const pc=new RTCPeerConnection({iceServers});
+ peerConnection=pc;
  remoteCallStream=new MediaStream();
- remoteVideo.srcObject=remoteCallStream;
+ const remoteStream=remoteCallStream;
+ remoteVideo.srcObject=remoteStream;
  remoteVideo.muted=false;remoteVideo.volume=1;
- peerConnection.ontrack=e=>{
-  e.streams[0]?.getTracks().forEach(track=>remoteCallStream.addTrack(track));
-  if(!e.streams.length)remoteCallStream.addTrack(e.track);
+ pc.ontrack=e=>{
+  if(peerConnection!==pc)return;
+  e.streams[0]?.getTracks().forEach(track=>remoteStream.addTrack(track));
+  if(!e.streams.length)remoteStream.addTrack(e.track);
   remoteVideo.muted=false;remoteVideo.volume=1;remoteVideo.play().catch(error=>console.warn("Remote call audio playback needs a user gesture",error));callOverlay.classList.add("video-call-connected");stopDirectoryRingtone();setCallState("Connected");
  };
- peerConnection.onicecandidate=e=>{if(e.candidate)addIceSignal(e.candidate).catch(err=>console.warn("ICE signal failed",err))};
- peerConnection.onconnectionstatechange=()=>{
-  const state=peerConnection?.connectionState;
+ pc.onicecandidate=e=>{if(peerConnection===pc&&e.candidate)addIceSignal(e.candidate).catch(err=>console.warn("ICE signal failed",err))};
+ pc.onconnectionstatechange=()=>{
+  if(peerConnection!==pc)return;
+  const state=pc.connectionState;
   if(state==="connected"){stopDirectoryRingtone();callOverlay.classList.add("video-call-connected");setCallState("Connected")}  else if(state==="connecting")setCallState("Connecting…");
   else if(state==="failed")setCallState("Connection failed. A TURN relay may be required.");
   else if(state==="disconnected")setCallState("Connection interrupted…");
  };
- if(localCallStream)localCallStream.getTracks().forEach(track=>peerConnection.addTrack(track,localCallStream));
- for(const candidate of queuedIceCandidates.splice(0)){
-  try{await peerConnection.addIceCandidate(new RTCIceCandidate(candidate))}catch(e){console.warn("Queued ICE candidate rejected",e)}
- }
+ if(localCallStream)localCallStream.getTracks().forEach(track=>pc.addTrack(track,localCallStream));
+ await flushQueuedIceCandidates();
 }
 async function getCallVideoStream(facing="user",includeAudio=false){
  const facingMode={ideal:facing};
@@ -952,16 +966,18 @@ async function getCallVideoStream(facing="user",includeAudio=false){
  }
  throw lastError||new Error("The camera could not be started.");
 }
-async function acquireCallMedia(type){
+async function acquireCallMedia(type,isCurrent=()=>true){
  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Microphone and camera access require a supported secure browser.");
  currentCameraFacing="user";
  let mediaConstraints={audio:true,video:false};
  if(type==="video"){
   try{localCallStream=await getCallVideoStream("user",true)}
   catch(cameraError){throw new Error("The front camera could not be opened. Check camera permission and try again. "+(cameraError.message||""))}
+  if(!isCurrent()){localCallStream.getTracks().forEach(track=>track.stop());localCallStream=null;throw new DOMException("Call setup was cancelled.","AbortError")}
  }else{
   localCallStream=await navigator.mediaDevices.getUserMedia(mediaConstraints);
  }
+ if(!isCurrent()){localCallStream?.getTracks().forEach(track=>track.stop());localCallStream=null;throw new DOMException("Call setup was cancelled.","AbortError")}
  localVideo.muted=true;
  localVideo.playsInline=true;
  localVideo.srcObject=localCallStream;
@@ -977,117 +993,163 @@ async function acquireCallMedia(type){
 }
 async function switchLiveCallToVideo(){
  if(!activeCallId||activeCallType==="video"||!peerConnection||!localCallStream||callBusy)return;
+ const callId=activeCallId,pc=peerConnection,session=callSessionVersion,isCurrent=()=>session===callSessionVersion&&activeCallId===callId&&peerConnection===pc;
  const button=$("gbdUpgradeVideoCall");button.disabled=true;callBusy=true;
+ let cameraStream=null;
  try{
   setCallState("Opening camera…");
-  const cameraStream=await getCallVideoStream("user",false);
+  cameraStream=await getCallVideoStream("user",false);
+  if(!isCurrent()){cameraStream.getTracks().forEach(track=>track.stop());return}
   const cameraTrack=cameraStream.getVideoTracks()[0];
   if(!cameraTrack)throw new Error("The camera did not provide a video track.");
   localCallStream.addTrack(cameraTrack);
-  peerConnection.addTrack(cameraTrack,localCallStream);
+  pc.addTrack(cameraTrack,localCallStream);
   localVideo.srcObject=localCallStream;localVideo.style.display="block";localVideo.muted=true;localVideo.playsInline=true;
   await localVideo.play().catch(()=>{});
+  if(!isCurrent()){cameraStream.getTracks().forEach(track=>track.stop());return}
   currentCameraFacing="user";
-  const offer=await peerConnection.createOffer();
-  await peerConnection.setLocalDescription(offer);
+  const offer=await pc.createOffer();
+  if(!isCurrent())return;
+  await pc.setLocalDescription(offer);
+  if(!isCurrent())return;
   const recipient=activeCallParticipants.find(uid=>uid!==me.uid);
-  await addDoc(collection(db,"calls",activeCallId,"signaling"),{senderId:me.uid,recipientId:recipient,kind:"upgrade-offer",payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()});
+  await addDoc(collection(db,"calls",callId,"signaling"),{senderId:me.uid,recipientId:recipient,kind:"upgrade-offer",payload:pc.localDescription.toJSON(),createdAt:serverTimestamp()});
+  if(!isCurrent())return;
   activeCallType="video";callOverlay.dataset.callType="video";callOverlay.classList.add("video-call-preview-ready");
-  await updateDoc(doc(db,"calls",activeCallId),{callType:"video",updatedAt:serverTimestamp()});
+  await updateDoc(doc(db,"calls",callId),{callType:"video",updatedAt:serverTimestamp()});
+  if(!isCurrent())return;
   callButtons("active");setCallState("Waiting for video…");
  }catch(error){
-  notice("Could not switch to video: "+(error.message||"Camera unavailable"),"error");
-  setCallState("Voice call");
- }finally{button.disabled=false;callBusy=false}
+  if(isCurrent()){notice("Could not switch to video: "+(error.message||"Camera unavailable"),"error");setCallState("Voice call")}
+ }finally{if(isCurrent()){button.disabled=false;callBusy=false}}
 }
 async function switchLiveCallCamera(){
  if(activeCallType!=="video"||!localCallStream||!peerConnection)return;
+ const callId=activeCallId,pc=peerConnection,session=callSessionVersion,isCurrent=()=>session===callSessionVersion&&activeCallId===callId&&peerConnection===pc;
  const button=$("gbdSwitchCameraCall");
- const sender=peerConnection.getSenders().find(item=>item.track?.kind==="video");
+ const sender=pc.getSenders().find(item=>item.track?.kind==="video");
  if(!sender){notice("The video connection is not ready yet.","error");return}
  const previousFacing=currentCameraFacing||"user";
  const next=previousFacing==="user"?"environment":"user";
  const oldTrack=localCallStream.getVideoTracks()[0];
  button.disabled=true;
+ let nextStream=null;
  try{
-  // Android devices often cannot open both physical cameras simultaneously.
-  // Stop the active camera before requesting the other one.
-  if(oldTrack){await sender.replaceTrack(null);localCallStream.removeTrack(oldTrack);oldTrack.stop()}
-  // Try the requested camera once. If it fails, the catch block below
-  // restores the previous camera rather than repeating the same request.
-  const nextStream=await getCallVideoStream(next,false);
+  if(oldTrack){await sender.replaceTrack(null);if(!isCurrent())return;localCallStream.removeTrack(oldTrack);oldTrack.stop()}
+  nextStream=await getCallVideoStream(next,false);
+  if(!isCurrent()){nextStream.getTracks().forEach(track=>track.stop());return}
   const nextTrack=nextStream.getVideoTracks()[0];
   if(!nextTrack)throw new Error("The selected camera did not return a video track.");
   await sender.replaceTrack(nextTrack);
+  if(!isCurrent()){nextStream.getTracks().forEach(track=>track.stop());return}
   localCallStream.addTrack(nextTrack);
-  localVideo.srcObject=localCallStream;
-  localVideo.muted=true;localVideo.playsInline=true;
+  localVideo.srcObject=localCallStream;localVideo.muted=true;localVideo.playsInline=true;
   await localVideo.play().catch(()=>{});
+  if(!isCurrent()){nextStream.getTracks().forEach(track=>track.stop());return}
   currentCameraFacing=next;
   button.title=next==="environment"?"Switch to front camera":"Switch to rear camera";
   button.setAttribute("aria-label",button.title);
  }catch(error){
-  // Restore the previous camera if the requested camera cannot be opened.
+  if(!isCurrent())return;
   try{
    const restoreStream=await getCallVideoStream(previousFacing,false);
+   if(!isCurrent()){restoreStream.getTracks().forEach(track=>track.stop());return}
    const restoredTrack=restoreStream.getVideoTracks()[0];
    if(restoredTrack){
     await sender.replaceTrack(restoredTrack);
-    localCallStream.addTrack(restoredTrack);
-    localVideo.srcObject=localCallStream;
+    if(!isCurrent()){restoreStream.getTracks().forEach(track=>track.stop());return}
+    localCallStream.addTrack(restoredTrack);localVideo.srcObject=localCallStream;
     await localVideo.play().catch(()=>{});
     currentCameraFacing=previousFacing;
    }
-  }catch(restoreError){console.warn("Could not restore previous camera",restoreError)}
-  notice("Could not switch camera: "+(error.message||"The phone could not start that camera."),"error");
- }finally{button.disabled=false}
+  }catch(restoreError){if(isCurrent())console.warn("Could not restore previous camera",restoreError)}
+  if(isCurrent())notice("Could not switch camera: "+(error.message||"The phone could not start that camera."),"error");
+ }finally{if(isCurrent())button.disabled=false}
+}
+async function flushQueuedIceCandidates(){
+ const pc=peerConnection;
+ if(!pc?.remoteDescription||!queuedIceCandidates.length)return;
+ const pending=queuedIceCandidates.splice(0);
+ for(let i=0;i<pending.length;i++){
+  if(peerConnection!==pc)return;
+  try{await pc.addIceCandidate(new RTCIceCandidate(pending[i]))}
+  catch(error){
+   if(peerConnection!==pc)return;
+   console.warn("Queued ICE candidate could not be applied",error);
+   if(!pc.remoteDescription)queuedIceCandidates.unshift(...pending.slice(i));
+  }
+ }
 }
 function watchCallSignals(callId,role){
  if(stopCallSignals)stopCallSignals();
+ const session=callSessionVersion,isCurrent=()=>session===callSessionVersion&&activeCallId===callId;
  stopCallSignals=onSnapshot(collection(db,"calls",callId,"signaling"),async snap=>{
+  if(!isCurrent())return;
   for(const change of snap.docChanges()){
+   if(!isCurrent())return;
    if(change.type!=="added"||processedSignals.has(change.doc.id))continue;
    processedSignals.add(change.doc.id);
    const signal=change.doc.data();
    if(signal.senderId===me.uid)continue;
+   const pc=peerConnection;
+   if(!pc)continue;
    try{
-    if(signal.kind==="answer"&&role==="caller"&&peerConnection&&!peerConnection.currentRemoteDescription){
-     await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
+    if(signal.kind==="answer"&&role==="caller"&&!pc.currentRemoteDescription){
+     await pc.setRemoteDescription(new RTCSessionDescription(signal.payload));
+     if(!isCurrent()||peerConnection!==pc)return;
+     await flushQueuedIceCandidates();
+     if(!isCurrent()||peerConnection!==pc)return;
      setCallState("Connecting…");
-    }else if(signal.kind==="upgrade-offer"&&role==="callee"&&peerConnection){
+    }else if(signal.kind==="upgrade-offer"&&role==="callee"){
      if(activeCallType!=="video"){
       setCallState("Switching to video…");
-      await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
-      const cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"user"}},audio:false});
+      await pc.setRemoteDescription(new RTCSessionDescription(signal.payload));
+      if(!isCurrent()||peerConnection!==pc)return;
+      await flushQueuedIceCandidates();
+      if(!isCurrent()||peerConnection!==pc)return;
+      const cameraStream=await getCallVideoStream("user",false);
+      if(!isCurrent()||peerConnection!==pc){cameraStream.getTracks().forEach(track=>track.stop());return}
       const cameraTrack=cameraStream.getVideoTracks()[0];
-      if(!cameraTrack)throw new Error("Camera did not provide a video track.");
+      if(!cameraTrack){cameraStream.getTracks().forEach(track=>track.stop());throw new Error("Camera did not provide a video track.")}
       localCallStream.addTrack(cameraTrack);
-      peerConnection.addTrack(cameraTrack,localCallStream);
+      pc.addTrack(cameraTrack,localCallStream);
       localVideo.srcObject=localCallStream;localVideo.style.display="block";localVideo.muted=true;localVideo.playsInline=true;
       await localVideo.play().catch(()=>{});
+      if(!isCurrent()||peerConnection!==pc){cameraStream.getTracks().forEach(track=>track.stop());return}
       activeCallType="video";callOverlay.dataset.callType="video";callOverlay.classList.add("video-call-preview-ready");
-      await updateDoc(doc(db,"calls",activeCallId),{callType:"video",updatedAt:serverTimestamp()});
+      await updateDoc(doc(db,"calls",callId),{callType:"video",updatedAt:serverTimestamp()});
+      if(!isCurrent()||peerConnection!==pc)return;
      }
-     const upgradeAnswer=await peerConnection.createAnswer();
-     await peerConnection.setLocalDescription(upgradeAnswer);
-     await addDoc(collection(db,"calls",activeCallId,"signaling"),{senderId:me.uid,recipientId:signal.senderId,kind:"upgrade-answer",payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()});
+     const upgradeAnswer=await pc.createAnswer();
+     if(!isCurrent()||peerConnection!==pc)return;
+     await pc.setLocalDescription(upgradeAnswer);
+     if(!isCurrent()||peerConnection!==pc)return;
+     await addDoc(collection(db,"calls",callId,"signaling"),{senderId:me.uid,recipientId:signal.senderId,kind:"upgrade-answer",payload:pc.localDescription.toJSON(),createdAt:serverTimestamp()});
+     if(!isCurrent()||peerConnection!==pc)return;
      callButtons("active");setCallState("Video connected");
-    }else if(signal.kind==="upgrade-answer"&&role==="caller"&&peerConnection){
-     await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
+    }else if(signal.kind==="upgrade-answer"&&role==="caller"){
+     await pc.setRemoteDescription(new RTCSessionDescription(signal.payload));
+     if(!isCurrent()||peerConnection!==pc)return;
+     await flushQueuedIceCandidates();
+     if(!isCurrent()||peerConnection!==pc)return;
      activeCallType="video";callOverlay.dataset.callType="video";callOverlay.classList.add("video-call-preview-ready");
-     await updateDoc(doc(db,"calls",activeCallId),{callType:"video",updatedAt:serverTimestamp()});
+     await updateDoc(doc(db,"calls",callId),{callType:"video",updatedAt:serverTimestamp()});
+     if(!isCurrent()||peerConnection!==pc)return;
      callButtons("active");setCallState("Video connected");
     }else if(signal.kind==="ice"&&signal.payload){
-     if(peerConnection?.remoteDescription)await peerConnection.addIceCandidate(new RTCIceCandidate(signal.payload));
+     if(pc.remoteDescription)await pc.addIceCandidate(new RTCIceCandidate(signal.payload));
      else queuedIceCandidates.push(signal.payload);
+     if(!isCurrent()||peerConnection!==pc)return;
     }
-   }catch(e){console.warn("Could not process call signal",e)}
+   }catch(e){if(isCurrent())console.warn("Could not process call signal",e)}
   }
- },e=>{setCallState("Call signalling error: "+e.message)});
+ },e=>{if(isCurrent())setCallState("Call signalling error: "+e.message)});
 }
 function watchCallDocument(callId){
  if(stopCallDoc)stopCallDoc();
+ const session=callSessionVersion;
  stopCallDoc=onSnapshot(doc(db,"calls",callId),snap=>{
+  if(activeCallId!==callId||callSessionVersion!==session)return;
   if(!snap.exists()){clearCallUi();return}
   const data=snap.data();
   if(["rejected","ended"].includes(data.status)){
@@ -1102,6 +1164,7 @@ async function startLiveCall(type){
  const peer=(activeData.participants||[]).find(uid=>uid!==me.uid);
  if(!peer){notice("This conversation does not have another participant.","error");return}
  callBusy=true;
+ const session=++callSessionVersion,isCurrent=()=>session===callSessionVersion;
  activeCallId=null;activeCallType=type;activeCallRole="caller";
  activeCallParticipants=[me.uid,peer];incomingCallData=null;
  callTitle.textContent=(type==="video"?"Video":"Voice")+" call";
@@ -1114,6 +1177,7 @@ async function startLiveCall(type){
  try{
   if(!auth.currentUser||auth.currentUser.uid!==me.uid)throw new Error("Your signed-in Firebase account does not match the active member account. Sign out and sign in again.");
   const conversationSnap=await getDoc(doc(db,"conversations",activeId));
+  if(!isCurrent())return;
   if(!conversationSnap.exists())throw new Error("The active conversation document was not found in Firestore. Reopen this chat and try again.");
   const serverParticipants=conversationSnap.data()?.participants;
   if(!Array.isArray(serverParticipants)||!serverParticipants.includes(me.uid)||!serverParticipants.includes(peer)){
@@ -1146,6 +1210,7 @@ async function startLiveCall(type){
    },20000)})
   ]);
   if(callCreateTimeout)clearTimeout(callCreateTimeout);
+  if(!isCurrent()){updateDoc(doc(db,"calls",ref.id),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});return}
   activeCallId=ref.id;
   $("gbdEndCall").disabled=false;
   const pushPromise=sendIncomingCallPush(peer,type,ref.id).then(pushResult=>{
@@ -1155,8 +1220,10 @@ async function startLiveCall(type){
    notice("Call started, but the recipient's push alert could not be delivered: "+(pushError?.message||"Unknown notification error")+". They may still see the call while Messages is open.","error");
   });
   setCallState("Ringing…");
-  await acquireCallMedia(type);
-  await setupPeerConnection({callType:type});
+  await acquireCallMedia(type,isCurrent);
+  if(!isCurrent())return;
+  await setupPeerConnection({callType:type},isCurrent);
+  if(!isCurrent())return;
   watchCallDocument(ref.id);watchCallSignals(ref.id,"caller");
   const offer=await peerConnection.createOffer();
   await peerConnection.setLocalDescription(offer);
@@ -1164,21 +1231,19 @@ async function startLiveCall(type){
    senderId:me.uid,recipientId:peer,kind:"offer",
    payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()
   });
+  if(!isCurrent())return;
   await pushPromise;
  }catch(e){
   if(callCreateTimeout)clearTimeout(callCreateTimeout);
+  if(!isCurrent())return;
   console.error("GBD call start failed",e?.code||"",e);
   if(activeCallId)updateDoc(doc(db,"calls",activeCallId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
   stopDirectoryRingtone();
-  stopCallTimer();
-  stopCallResources();
-  callOverlay.classList.remove("video-call-connected","video-call-preview-ready");
+  clearCallUi();
   $("gbdEndCall").disabled=false;
-  callButtons("active");
   const detail=(e?.code?" ["+e.code+"] ":"")+(e.message||"Please check your connection and permissions.");
-  setCallState("Could not start: "+detail);
   notice("Call could not start: "+detail,"error");
- }finally{callBusy=false}
+ }finally{if(isCurrent())callBusy=false}
 }
 
 /* Delegated call-button handling survives chat-header re-renders and late setup errors. */
@@ -1202,9 +1267,12 @@ function waitForCallOffer(callId,timeoutMs=25000){
   const finish=(error,value)=>{
    if(settled)return;
    settled=true;clearTimeout(timer);unsubscribe();
+   if(stopCallOfferWait===cancel)stopCallOfferWait=null;
    if(error)reject(error);else resolve(value);
   };
+  const cancel=()=>finish(new DOMException("Call setup was cancelled.","AbortError"));
   const timer=setTimeout(()=>finish(new Error("The caller's call setup took too long. Please ask them to call again.")),timeoutMs);
+  stopCallOfferWait=cancel;
   unsubscribe=onSnapshot(offerRef,snapshot=>{
    if(snapshot.exists())finish(null,snapshot.data());
   },error=>finish(error));
@@ -1214,30 +1282,37 @@ async function acceptLiveCall(){
  if(!incomingCallData||callBusy)return;
  stopDirectoryRingtone();
  callBusy=true;
- const data=incomingCallData,callId=activeCallId;
+ const data=incomingCallData,callId=activeCallId,session=callSessionVersion,isCurrent=()=>session===callSessionVersion;
  try{
   activeCallType=data.callType;activeCallRole="callee";activeCallParticipants=data.participants||[];
-  await acquireCallMedia(data.callType);
-  await setupPeerConnection(data);
+  await acquireCallMedia(data.callType,isCurrent);
+  if(!isCurrent())return;
+  await setupPeerConnection(data,isCurrent);
+  if(!isCurrent())return;
   // The caller publishes the ringing document before media and TURN setup.
   // Wait for the offer instead of failing if the recipient answers quickly.
   const offerData=await waitForCallOffer(callId,25000);
+  if(!isCurrent())return;
   await peerConnection.setRemoteDescription(new RTCSessionDescription(offerData.payload));
+  await flushQueuedIceCandidates();
   const answer=await peerConnection.createAnswer();
   await peerConnection.setLocalDescription(answer);
+  if(!isCurrent())return;
   await setDoc(doc(db,"calls",callId,"signaling","answer"),{
    senderId:me.uid,recipientId:data.callerId,kind:"answer",
    payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()
   });
   await updateDoc(doc(db,"calls",callId),{status:"accepted",acceptedAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  if(!isCurrent())return;
   watchCallDocument(callId);watchCallSignals(callId,"callee");
   callTitle.textContent=callTitle.textContent||"Caller";
   startCallTimer();callButtons("active");
  }catch(e){
+  if(!isCurrent())return;
   notice("Could not accept the call: "+e.message,"error");
   updateDoc(doc(db,"calls",callId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
   clearCallUi();
- }finally{callBusy=false}
+ }finally{if(isCurrent())callBusy=false}
 }
 async function rejectLiveCall(){
  if(!activeCallId)return;
@@ -1465,7 +1540,6 @@ async function recordMissedCallInDM(data,id,kind,role){
 }
 function showMissedCallAlert(data,id){
  const kind=data.callType==="video"?"video":"voice";
- void recordMissedCallInDM(data,id,kind,"callee");
  let seen=false;
  try{seen=localStorage.getItem("gbd-missed-call-"+id)==="1"}catch{}
  if(seen)return;
@@ -1582,7 +1656,7 @@ if(callActions){
 }
 menuWrap.style.order="10";
 $("chatHead").appendChild(menuWrap);
-const peerProfileButton=$("chatPeerProfile");if(peerProfileButton){peerProfileButton.addEventListener("click",()=>{if(data.conversationType==="member"){const peerId=data.customerId===me.uid?data.ownerId:data.customerId;if(peerId)location.href="public-member.html?id="+encodeURIComponent(peerId)}else if(data.businessId){location.href="business.html?id="+encodeURIComponent(data.businessId)}})}setupPeerPresence(data);watchTyping(id);if(data.conversationType==="member")addOwnerCheck($("chatPeerProfile"),data.customerId===me.uid?data.ownerId:data.customerId);else if(data.businessId)getDoc(doc(db,"businesses",data.businessId)).then(s=>{if(s.exists()&&s.data().verified===true){const b=document.createElement("span");b.className="verified-check";b.textContent="✓";b.setAttribute("role","img");b.setAttribute("aria-label","Verified business");b.style.cssText="display:inline-grid;place-items:center;width:18px;height:18px;margin-left:6px;vertical-align:middle;border-radius:50%;background:#168BFF;color:#fff;font:800 12px/1 Arial,sans-serif";$("chatPeerProfile").appendChild(b)}}).catch(()=>{});$("backToInbox").addEventListener("click",()=>{stopMyTyping();if(stopTypingWatch){stopTypingWatch();stopTypingWatch=null}$("messaging").classList.remove("chat-open")});$("wallpaperPanel").hidden=true;document.getElementById("chatHistorySearch")?.remove();const searchBar=document.createElement("div");searchBar.id="chatHistorySearch";searchBar.style.cssText="display:none;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid #e5e7eb;background:#fff";const searchField=document.createElement("input");searchField.type="search";searchField.placeholder="Search messages in this chat";searchField.setAttribute("aria-label","Search messages in this chat");searchField.style.cssText="flex:1;min-width:0;padding:9px 11px;border:1px solid #d8dee8;border-radius:9px;font:14px Arial,sans-serif";const searchCount=document.createElement("small");searchCount.style.cssText="white-space:nowrap;color:#65676b";searchBar.append(searchField,searchCount);$("chatHead").insertAdjacentElement("afterend",searchBar);const translationBar=document.createElement("div");translationBar.id="chatTranslationBar";translationBar.style.cssText="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 14px;border-bottom:1px solid #e5e7eb;background:#fff;font:12px Arial,sans-serif;color:#65676B";const translationLabel=document.createElement("label");translationLabel.textContent="文";translationLabel.title="Translate received messages to";translationLabel.htmlFor="chatTranslationLanguage";const translationLanguage=document.createElement("select");translationLanguage.id="chatTranslationLanguage";translationLanguage.setAttribute("aria-label","Preferred translation language");translationLanguage.style.cssText="padding:6px 9px;border:1px solid #d8dee8;border-radius:8px;background:#fff;color:#1C1E21;font:13px Arial,sans-serif";const translationOptions=[["en","English"],["fr","French"],["es","Spanish"],["pt","Portuguese"],["ar","Arabic"],["de","German"],["zh-CN","Chinese"],["hi","Hindi"],["yo","Yoruba"],["sw","Swahili"],["ha","Hausa"],["ig","Igbo"]];translationOptions.forEach(([code,label])=>{const option=document.createElement("option");option.value=code;option.textContent=label;translationLanguage.appendChild(option)});const savedTranslationLanguage=localStorage.getItem("gbd-translate-language-"+me.uid)||"en";translationLanguage.value=translationOptions.some(([code])=>code===savedTranslationLanguage)?savedTranslationLanguage:"en";translationLanguage.addEventListener("change",()=>localStorage.setItem("gbd-translate-language-"+me.uid,translationLanguage.value));const translationPrivacy=document.createElement("span");translationPrivacy.textContent="Google Translate opens separately; only translate text you are comfortable sharing with Google.";translationPrivacy.hidden=true;translationPrivacy.style.cssText="flex-basis:100%;font-size:10px;color:#7A7F87";translationBar.append(translationLabel,translationLanguage,translationPrivacy);searchBar.insertAdjacentElement("afterend",translationBar);menuPanel.appendChild(translationBar);$("chatSearchToggle").addEventListener("click",()=>{searchBar.style.display=searchBar.style.display==="none"?"flex":"none";if(searchBar.style.display==="flex")searchField.focus();else{searchField.value="";searchField.dispatchEvent(new Event("input"))}});searchField.addEventListener("input",()=>{const term=searchField.value.trim().toLowerCase();let shown=0,total=0;document.querySelectorAll("#chatMessages .bubble").forEach(b=>{total++;const match=!term||(b.dataset.searchText||"").includes(term);b.hidden=!match;if(match)shown++});searchCount.textContent=term?(shown+" of "+total+" found"):""});applyChatWallpaper(data.chatWallpaper||"default");$("messageText").value=restoreChatDraft(id);setDraftSaveStatus($("messageText").value.trim()?"Draft restored from this device":"");updateMessageCharacterCount();updateDraftClearButton();$("messageText").disabled=false;$("sendButton").disabled=false;updateComposerState();setMediaControls(true);renderInbox();if(stopMessages)stopMessages();seenMessageSnapshot=false;let initialChatRender=true;$("chatMessages").innerHTML='<div class="empty">Loading messages…</div>';const q=query(collection(db,"conversations",id,"messages"),orderBy("createdAt","asc"));stopMessages=onSnapshot(q,snap=>{if(seenMessageSnapshot&&!(activeData?.mutedBy||[]).includes(me.uid)&&snap.docChanges().some(ch=>ch.type==="added"&&ch.doc.data().senderId!==me.uid))playDirectoryTone("message",false);seenMessageSnapshot=true;const host=$("chatMessages");const oldScrollHeight=host.scrollHeight,oldScrollTop=host.scrollTop,wasNearBottom=oldScrollHeight-oldScrollTop-host.clientHeight<120;host.replaceChildren();scrollLatestButton.classList.remove("visible");const activeSearch=$("chatHistorySearch")?.querySelector("input")?.value.trim().toLowerCase()||"";ownMessageIds=snap.docs.filter(x=>x.data().senderId===me.uid&&!x.data().deletedForEveryone).map(x=>x.id);selectedMessageIds=new Set([...selectedMessageIds].filter(x=>ownMessageIds.includes(x)));let previousMessageDay="";snap.forEach(d=>{const m=d.data();if(m.callEvent&&m.callAudienceUid&&m.callAudienceUid!==me.uid)return;const messageDate=m.createdAt?.toDate?.();if(messageDate&&!Number.isNaN(messageDate.getTime())){const dayKey=messageDate.toLocaleDateString("en-CA");if(dayKey!==previousMessageDay){const separator=document.createElement("div");separator.className="message-date-separator";const today=new Date();const yesterday=new Date();yesterday.setDate(today.getDate()-1);let label=messageDate.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:messageDate.getFullYear()===today.getFullYear()?undefined:"numeric"});if(messageDate.toDateString()===today.toDateString())label="Today";else if(messageDate.toDateString()===yesterday.toDateString())label="Yesterday";separator.textContent=label;host.appendChild(separator);previousMessageDay=dayKey}}const bubble=document.createElement("div");bubble.className="bubble"+(m.senderId===me.uid?" mine":"");bubble.dataset.messageId=d.id;bubble.dataset.messageOwner=String(m.senderId===me.uid);bubble.dataset.messageDeleted=String(!!m.deletedForEveryone);bubble.dataset.searchText=[m.deletedForEveryone?"This message was deleted":(m.text||""),m.senderName||"",m.mediaType||""].join(" ").toLowerCase();bubble.hidden=!!activeSearch&&!bubble.dataset.searchText.includes(activeSearch);const body=document.createElement("div");const sender=document.createElement("strong");sender.textContent=(m.forwarded?"Forwarded · ":"")+(m.senderId===me.uid?"You":(m.senderName||"Member"));addOwnerCheck(sender,m.senderId);if(m.replyTo&&typeof m.replyTo==="object"){const quote=document.createElement("div");quote.style.cssText="margin:5px 0 7px;padding:6px 9px;border-left:3px solid #1685E8;background:rgba(22,133,232,.08);border-radius:6px;font-size:11px;color:#667085";const quoteName=document.createElement("strong");quoteName.textContent="↪ "+(m.replyTo.senderName||"Member");const quoteText=document.createElement("div");quoteText.textContent=m.replyTo.text|| (m.replyTo.mediaType==="image"?"📷 Photo":m.replyTo.mediaType==="audio"?"🎙 Voice message":"Message");quote.append(quoteName,quoteText);body.appendChild(quote)}const messageText=document.createElement("div");messageText.className="media-caption";messageText.textContent=m.text||"";/* WhatsApp chat bubbles do not repeat the sender name. */if(m.deletedForEveryone){const deleted=document.createElement("em");deleted.textContent="This message was deleted";deleted.style.cssText="color:#777;font-size:13px";body.appendChild(deleted)}else if(m.mediaType==="image"&&typeof m.mediaUrl==="string"&&m.mediaUrl.startsWith("https://res.cloudinary.com/")){const img=document.createElement("img");img.className="bubble-media-image";img.src=m.mediaUrl;img.alt="Shared picture";img.loading="lazy";img.addEventListener("click",()=>window.open(m.mediaUrl,"_blank","noopener"));body.appendChild(img)}else if(m.mediaType==="audio"&&typeof m.mediaUrl==="string"&&m.mediaUrl.startsWith("https://res.cloudinary.com/")){const player=document.createElement("div");player.className="gbd-voice-player";player.setAttribute("role","group");player.setAttribute("aria-label","Voice message");
+const peerProfileButton=$("chatPeerProfile");if(peerProfileButton){peerProfileButton.addEventListener("click",()=>{if(data.conversationType==="member"){const peerId=data.customerId===me.uid?data.ownerId:data.customerId;if(peerId)location.href="public-member.html?id="+encodeURIComponent(peerId)}else if(data.businessId){location.href="business.html?id="+encodeURIComponent(data.businessId)}})}setupPeerPresence(data);watchTyping(id);if(data.conversationType==="member")addOwnerCheck($("chatPeerProfile"),data.customerId===me.uid?data.ownerId:data.customerId);else if(data.businessId)getDoc(doc(db,"businesses",data.businessId)).then(s=>{if(s.exists()&&s.data().verified===true){const b=document.createElement("span");b.className="verified-check";b.textContent="✓";b.setAttribute("role","img");b.setAttribute("aria-label","Verified business");b.style.cssText="display:inline-grid;place-items:center;width:18px;height:18px;margin-left:6px;vertical-align:middle;border-radius:50%;background:#168BFF;color:#fff;font:800 12px/1 Arial,sans-serif";$("chatPeerProfile").appendChild(b)}}).catch(()=>{});$("backToInbox").addEventListener("click",()=>{stopMyTyping();if(stopTypingWatch){stopTypingWatch();stopTypingWatch=null}$("messaging").classList.remove("chat-open")});$("wallpaperPanel").hidden=true;document.getElementById("chatHistorySearch")?.remove();const searchBar=document.createElement("div");searchBar.id="chatHistorySearch";searchBar.style.cssText="display:none;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid #e5e7eb;background:#fff";const searchField=document.createElement("input");searchField.type="search";searchField.placeholder="Search messages in this chat";searchField.setAttribute("aria-label","Search messages in this chat");searchField.style.cssText="flex:1;min-width:0;padding:9px 11px;border:1px solid #d8dee8;border-radius:9px;font:14px Arial,sans-serif";const searchCount=document.createElement("small");searchCount.style.cssText="white-space:nowrap;color:#65676b";searchBar.append(searchField,searchCount);$("chatHead").insertAdjacentElement("afterend",searchBar);const translationBar=document.createElement("div");translationBar.id="chatTranslationBar";translationBar.style.cssText="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 14px;border-bottom:1px solid #e5e7eb;background:#fff;font:12px Arial,sans-serif;color:#65676B";const translationLabel=document.createElement("label");translationLabel.textContent="文";translationLabel.title="Translate received messages to";translationLabel.htmlFor="chatTranslationLanguage";const translationLanguage=document.createElement("select");translationLanguage.id="chatTranslationLanguage";translationLanguage.setAttribute("aria-label","Preferred translation language");translationLanguage.style.cssText="padding:6px 9px;border:1px solid #d8dee8;border-radius:8px;background:#fff;color:#1C1E21;font:13px Arial,sans-serif";const translationOptions=[["en","English"],["fr","French"],["es","Spanish"],["pt","Portuguese"],["ar","Arabic"],["de","German"],["zh-CN","Chinese"],["hi","Hindi"],["yo","Yoruba"],["sw","Swahili"],["ha","Hausa"],["ig","Igbo"]];translationOptions.forEach(([code,label])=>{const option=document.createElement("option");option.value=code;option.textContent=label;translationLanguage.appendChild(option)});const savedTranslationLanguage=localStorage.getItem("gbd-translate-language-"+me.uid)||"en";translationLanguage.value=translationOptions.some(([code])=>code===savedTranslationLanguage)?savedTranslationLanguage:"en";translationLanguage.addEventListener("change",()=>localStorage.setItem("gbd-translate-language-"+me.uid,translationLanguage.value));const translationPrivacy=document.createElement("span");translationPrivacy.textContent="Google Translate opens separately; only translate text you are comfortable sharing with Google.";translationPrivacy.hidden=true;translationPrivacy.style.cssText="flex-basis:100%;font-size:10px;color:#7A7F87";translationBar.append(translationLabel,translationLanguage,translationPrivacy);searchBar.insertAdjacentElement("afterend",translationBar);menuPanel.appendChild(translationBar);$("chatSearchToggle").addEventListener("click",()=>{searchBar.style.display=searchBar.style.display==="none"?"flex":"none";if(searchBar.style.display==="flex")searchField.focus();else{searchField.value="";searchField.dispatchEvent(new Event("input"))}});searchField.addEventListener("input",()=>{const term=searchField.value.trim().toLowerCase();let shown=0,total=0;document.querySelectorAll("#chatMessages .bubble").forEach(b=>{total++;const match=!term||(b.dataset.searchText||"").includes(term);b.hidden=!match;if(match)shown++});searchCount.textContent=term?(shown+" of "+total+" found"):""});applyChatWallpaper(data.chatWallpaper||"default");$("messageText").value=restoreChatDraft(id);setDraftSaveStatus($("messageText").value.trim()?"Draft restored from this device":"");updateMessageCharacterCount();updateDraftClearButton();$("messageText").disabled=false;$("sendButton").disabled=false;updateComposerState();setMediaControls(true);renderInbox();if(stopMessages)stopMessages();seenMessageSnapshot=false;let initialChatRender=true;$("chatMessages").innerHTML='<div class="empty">Loading messages…</div>';const q=query(collection(db,"conversations",id,"messages"),orderBy("createdAt","asc"));stopMessages=onSnapshot(q,snap=>{if(seenMessageSnapshot&&!(activeData?.mutedBy||[]).includes(me.uid)&&snap.docChanges().some(ch=>ch.type==="added"&&ch.doc.data().senderId!==me.uid))playDirectoryTone("message",false);seenMessageSnapshot=true;const host=$("chatMessages");const oldScrollHeight=host.scrollHeight,oldScrollTop=host.scrollTop,wasNearBottom=oldScrollHeight-oldScrollTop-host.clientHeight<120;host.replaceChildren();scrollLatestButton.classList.remove("visible");const activeSearch=$("chatHistorySearch")?.querySelector("input")?.value.trim().toLowerCase()||"";ownMessageIds=snap.docs.filter(x=>x.data().senderId===me.uid&&!x.data().deletedForEveryone).map(x=>x.id);const availableMessageIds=snap.docs.filter(x=>!x.data().deletedForEveryone&&x.data().hiddenFor?.[me.uid]!==true).map(x=>x.id);selectedMessageIds=new Set([...selectedMessageIds].filter(x=>availableMessageIds.includes(x)));let previousMessageDay="";snap.forEach(d=>{const m=d.data();if(m.hiddenFor?.[me.uid]===true)return;if(m.callEvent&&m.callAudienceUid&&m.callAudienceUid!==me.uid)return;const messageDate=m.createdAt?.toDate?.();if(messageDate&&!Number.isNaN(messageDate.getTime())){const dayKey=messageDate.toLocaleDateString("en-CA");if(dayKey!==previousMessageDay){const separator=document.createElement("div");separator.className="message-date-separator";const today=new Date();const yesterday=new Date();yesterday.setDate(today.getDate()-1);let label=messageDate.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:messageDate.getFullYear()===today.getFullYear()?undefined:"numeric"});if(messageDate.toDateString()===today.toDateString())label="Today";else if(messageDate.toDateString()===yesterday.toDateString())label="Yesterday";separator.textContent=label;host.appendChild(separator);previousMessageDay=dayKey}}const bubble=document.createElement("div");bubble.className="bubble"+(m.senderId===me.uid?" mine":"");bubble.dataset.messageId=d.id;bubble.dataset.messageOwner=String(m.senderId===me.uid);bubble.dataset.messageDeleted=String(!!m.deletedForEveryone);bubble.dataset.searchText=[m.deletedForEveryone?"This message was deleted":(m.text||""),m.senderName||"",m.mediaType||""].join(" ").toLowerCase();bubble.hidden=!!activeSearch&&!bubble.dataset.searchText.includes(activeSearch);const body=document.createElement("div");const sender=document.createElement("strong");sender.textContent=(m.forwarded?"Forwarded · ":"")+(m.senderId===me.uid?"You":(m.senderName||"Member"));addOwnerCheck(sender,m.senderId);if(m.replyTo&&typeof m.replyTo==="object"){const quote=document.createElement("div");quote.style.cssText="margin:5px 0 7px;padding:6px 9px;border-left:3px solid #1685E8;background:rgba(22,133,232,.08);border-radius:6px;font-size:11px;color:#667085";const quoteName=document.createElement("strong");quoteName.textContent="↪ "+(m.replyTo.senderName||"Member");const quoteText=document.createElement("div");quoteText.textContent=m.replyTo.text|| (m.replyTo.mediaType==="image"?"📷 Photo":m.replyTo.mediaType==="audio"?"🎙 Voice message":"Message");quote.append(quoteName,quoteText);body.appendChild(quote)}const messageText=document.createElement("div");messageText.className="media-caption";messageText.textContent=m.text||"";/* WhatsApp chat bubbles do not repeat the sender name. */if(m.deletedForEveryone){const deleted=document.createElement("em");deleted.textContent="This message was deleted";deleted.style.cssText="color:#777;font-size:13px";body.appendChild(deleted)}else if(m.mediaType==="image"&&typeof m.mediaUrl==="string"&&m.mediaUrl.startsWith("https://res.cloudinary.com/")){const img=document.createElement("img");img.className="bubble-media-image";img.src=m.mediaUrl;img.alt="Shared picture";img.loading="lazy";img.addEventListener("click",()=>window.open(m.mediaUrl,"_blank","noopener"));body.appendChild(img)}else if(m.mediaType==="audio"&&typeof m.mediaUrl==="string"&&m.mediaUrl.startsWith("https://res.cloudinary.com/")){const player=document.createElement("div");player.className="gbd-voice-player";player.setAttribute("role","group");player.setAttribute("aria-label","Voice message");
 const audio=document.createElement("audio");audio.controls=false;audio.preload="metadata";audio.src=m.mediaUrl;audio.setAttribute("aria-label","Voice message audio");audio.style.cssText="display:none!important";
 const play=document.createElement("button");play.type="button";play.className="gbd-voice-play";play.textContent="▶";play.setAttribute("aria-label","Play voice message");
 const wave=document.createElement("button");wave.type="button";wave.className="gbd-voice-wave";wave.setAttribute("aria-label","Seek in voice message");
@@ -1592,7 +1666,22 @@ const updateVoiceProgress=()=>{const total=audio.duration||Number(m.durationSeco
 play.addEventListener("click",async()=>{try{if(audio.paused){document.querySelectorAll("#chatMessages audio").forEach(other=>{if(other!==audio){other.pause();const otherPlayer=other.closest(".gbd-voice-player");if(otherPlayer){const otherButton=otherPlayer.querySelector(".gbd-voice-play");if(otherButton){otherButton.textContent="▶";otherButton.setAttribute("aria-label","Play voice message")}}}});await audio.play();play.textContent="Ⅱ";play.setAttribute("aria-label","Pause voice message")}else{audio.pause();play.textContent="▶";play.setAttribute("aria-label","Play voice message")}}catch(error){notice("Voice message could not be played: "+(error.message||"Please try again."),"error")}});
 audio.addEventListener("timeupdate",updateVoiceProgress);audio.addEventListener("loadedmetadata",updateVoiceProgress);audio.addEventListener("ended",()=>{play.textContent="▶";play.setAttribute("aria-label","Play voice message");audio.currentTime=0;updateVoiceProgress()});audio.addEventListener("pause",()=>{if(audio.ended||audio.currentTime===0){play.textContent="▶";play.setAttribute("aria-label","Play voice message")}});
 wave.addEventListener("click",event=>{const total=audio.duration||Number(m.durationSeconds)||0;if(!total)return;const rect=wave.getBoundingClientRect();audio.currentTime=Math.max(0,Math.min(total,((event.clientX-rect.left)/rect.width)*total));updateVoiceProgress()});
-player.append(play,wave,duration);body.append(player,audio);}if(m.callEvent&&m.callStatus==="missed"){bubble.classList.add("call-event");const heading=document.createElement("div");heading.className="call-event-heading";const callIcon=document.createElement("span");callIcon.className="call-event-icon";callIcon.textContent=m.callType==="video"?"▣":"☎";const callLabel=document.createElement("strong");callLabel.textContent=m.callType==="video"?"Video call":"Voice call";heading.append(callIcon,callLabel);body.appendChild(heading);const callDetail=document.createElement("span");callDetail.className="call-event-detail";const incoming=m.callDirection==="callee";callDetail.textContent=incoming?"Missed "+(m.callType==="video"?"video":"voice")+" call":"No answer";body.appendChild(callDetail);if(incoming){const callBack=document.createElement("button");callBack.type="button";callBack.className="call-history-action";callBack.textContent="Tap to call back";callBack.addEventListener("click",()=>startLiveCall(m.callType==="video"?"video":"voice"));body.appendChild(callBack)}}else if(m.text&&!m.deletedForEveryone)body.append(messageText);if(m.edited&&!m.deletedForEveryone){const edited=document.createElement("small");edited.textContent=" · edited";edited.style.cssText="color:#8A8490;font-size:10px";body.appendChild(edited)}const time=document.createElement("small");time.textContent=m.createdAt?(m.createdAt.toDate?m.createdAt.toDate():new Date(m.createdAt)).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"";if(messageSelectionMode&&!m.deletedForEveryone){const selectLabel=document.createElement("label");selectLabel.className="message-select-control";const selectBox=document.createElement("input");selectBox.type="checkbox";selectBox.className="message-select-checkbox";selectBox.checked=selectedMessageIds.has(d.id);selectBox.setAttribute("aria-label","Select this message");selectBox.addEventListener("change",()=>{if(selectBox.checked)selectedMessageIds.add(d.id);else selectedMessageIds.delete(d.id);updateBulkMessageBar()});selectLabel.append(selectBox,document.createTextNode("Select"));time.appendChild(selectLabel)}bubble.append(body,time);if(!m.deletedForEveryone){const savedBy=Array.isArray(m.savedBy)?m.savedBy:[];const isSaved=savedBy.includes(me.uid);const saveButton=document.createElement("button");saveButton.type="button";saveButton.textContent=isSaved?"★":"☆";saveButton.className="message-action-icon action-save";saveButton.setAttribute("aria-label",isSaved?"Remove from saved messages":"Save message");saveButton.title=isSaved?"Remove from saved messages":"Save this message";saveButton.setAttribute("aria-pressed",String(isSaved));saveButton.style.cssText="margin-left:8px;border:0;background:transparent;color:"+(isSaved?"#D69E22":"#1685E8")+";font-size:11px;font-weight:700;cursor:pointer";saveButton.addEventListener("click",async()=>{saveButton.disabled=true;try{await updateDoc(doc(db,"conversations",id,"messages",d.id),{savedBy:isSaved?arrayRemove(me.uid):arrayUnion(me.uid)});saveButton.textContent=isSaved?"☆":"★";saveButton.title=isSaved?"Save this message":"Remove from saved messages";saveButton.setAttribute("aria-pressed",String(!isSaved));saveButton.style.color=isSaved?"#1685E8":"#D69E22";notice(isSaved?"Message removed from saved messages.":"Message saved for you.","success")}catch(e){notice("Could not update saved message: "+e.message,"error")}finally{saveButton.disabled=false}});time.appendChild(saveButton)}if(!m.deletedForEveryone&&m.text){const copyButton=document.createElement("button");copyButton.type="button";copyButton.textContent="▢";copyButton.className="message-action-icon action-copy";copyButton.setAttribute("aria-label","Copy message");copyButton.title="Copy message text";copyButton.style.cssText="margin-left:8px;border:0;background:transparent;color:#1685E8;font-size:11px;cursor:pointer";copyButton.addEventListener("click",async()=>{try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(m.text)}else{const temp=document.createElement("textarea");temp.value=m.text;temp.setAttribute("readonly","");temp.style.position="fixed";temp.style.opacity="0";document.body.appendChild(temp);temp.select();const ok=document.execCommand("copy");temp.remove();if(!ok)throw new Error("Copy is not available in this browser.")}copyButton.textContent="Copied";notice("Message copied.","success");setTimeout(()=>{copyButton.textContent="▢"},1400)}catch(e){notice("Could not copy this message: "+e.message,"error")}});time.appendChild(copyButton)}if(!m.deletedForEveryone){const replyButton=document.createElement("button");replyButton.type="button";replyButton.textContent="↩";replyButton.className="message-action-icon action-reply";replyButton.setAttribute("aria-label","Reply to message");replyButton.title="Reply to this message";replyButton.style.cssText="margin-left:8px;border:0;background:transparent;color:#1685E8;font-size:11px;cursor:pointer";replyButton.addEventListener("click",()=>setReplyTarget({id:d.id,senderId:m.senderId,senderName:m.senderName||"Member",text:m.text||"",mediaType:m.mediaType||null}));time.appendChild(replyButton)}/* Per-message quick-reaction emoji row removed: emojis are selected from the single composer picker. */if(!m.deletedForEveryone){const forward=document.createElement("button");forward.type="button";forward.textContent="➦";forward.className="message-action-icon action-forward";forward.setAttribute("aria-label","Forward message");forward.title="Forward this message to another conversation";forward.style.cssText="margin-left:8px;border:0;background:transparent;color:#1685E8;font-size:11px;cursor:pointer";forward.addEventListener("click",async()=>{const targets=conversations.filter(c=>c.id!==activeId);if(!targets.length){notice("Start another conversation before forwarding a message.","error");return}const choices=targets.map((c,i)=>(i+1)+". "+(c.conversationType==="member"?nameFor(c):(c.businessName||nameFor(c))));const answer=prompt("Forward to which conversation? Enter its number:\n"+choices.join("\n"));if(answer===null)return;const index=Number(answer)-1;if(!Number.isInteger(index)||index<0||index>=targets.length){notice("Please enter a valid conversation number.","error");return}const target=targets[index];const mediaUrl=typeof m.mediaUrl==="string"&&m.mediaUrl.startsWith("https://res.cloudinary.com/")?m.mediaUrl:"";const mediaType=["image","audio"].includes(m.mediaType)&&mediaUrl?m.mediaType:null;if(!m.text&&!mediaType){notice("This message cannot be forwarded.","error");return}forward.disabled=true;try{const forwardedText=m.text||"";const forwardedMessage=doc(collection(db,"conversations",target.id,"messages"));const recipient=(target.participants||[]).find(uid=>uid!==me.uid);const forwardBatch=writeBatch(db);forwardBatch.set(forwardedMessage,{senderId:me.uid,senderName:(me.displayName||me.email||"Member").slice(0,100),text:forwardedText,mediaUrl:mediaUrl||"",mediaType,forwarded:true,forwardedFrom:m.senderName||"Member",createdAt:serverTimestamp(),...(mediaType==="audio"&&m.durationSeconds?{durationSeconds:m.durationSeconds}:{})});const conversationUpdate={lastMessage:mediaType==="image"?"📷 Photo":mediaType==="audio"?"🎤 Voice message":forwardedText,lastMessageAt:serverTimestamp()};if(recipient)conversationUpdate["unreadCounts."+recipient]=increment(1);forwardBatch.update(doc(db,"conversations",target.id),conversationUpdate);await forwardBatch.commit();void notifyMessagePush(target.id,forwardedMessage.id);notice("Message forwarded successfully.","success")}catch(e){notice("Message could not be forwarded: "+e.message,"error")}finally{forward.disabled=false}});time.appendChild(forward)}if(m.senderId===me.uid&&!m.deletedForEveryone){if(m.text&&!m.mediaType){const edit=document.createElement("button");edit.type="button";edit.textContent="✎";edit.className="message-action-icon action-edit";edit.setAttribute("aria-label","Edit message");edit.title="Edit this message";edit.style.cssText="margin-left:8px;border:0;background:transparent;color:#1685E8;font-size:11px;cursor:pointer";edit.addEventListener("click",async()=>{const revised=prompt("Edit your message:",m.text||"");if(revised===null)return;const clean=revised.trim();if(!clean){notice("A message cannot be empty.","error");return}if(clean===(m.text||""))return;edit.disabled=true;try{await updateDoc(doc(db,"conversations",id,"messages",d.id),{text:clean,edited:true,editedAt:serverTimestamp()});if(activeId===id)await updateDoc(doc(db,"conversations",id),{lastMessage:clean,lastMessageAt:serverTimestamp()})}catch(e){notice("Message could not be edited: "+e.message,"error")}finally{edit.disabled=false}});time.appendChild(edit)}const del=document.createElement("button");del.type="button";del.textContent="⌫";del.className="message-action-icon action-delete";del.setAttribute("aria-label","Delete message");del.title="Delete this message for everyone";del.style.cssText="margin-left:8px;border:0;background:transparent;color:#667085;font-size:11px;cursor:pointer";del.addEventListener("click",async()=>{if(!confirm("Delete this message for everyone?"))return;del.disabled=true;try{await updateDoc(doc(db,"conversations",id,"messages",d.id),{text:"",mediaUrl:"",mediaType:null,deletedForEveryone:true,deletedBy:me.uid,deletedAt:serverTimestamp()})}catch(e){notice("Message could not be deleted: "+e.message,"error")}finally{del.disabled=false}});time.appendChild(del);const recipient=(activeData?.participants||[]).find(uid=>uid!==me.uid);const delivered=!!recipient&&(m.deliveredTo||[]).includes(recipient);const read=!!recipient&&(m.readBy||[]).includes(recipient);const ticks=document.createElement("span");ticks.textContent=read?"✓✓":delivered?"✓✓":"✓";ticks.title=read?"Read":delivered?"Delivered":"Sent";ticks.setAttribute("aria-label",ticks.title);ticks.style.cssText="display:inline-block;margin-left:5px;font-size:13px;font-weight:800;letter-spacing:-2px;white-space:nowrap;color:"+(read?"#38BDF8":"#9AA0A6");ticks.className="gbd-message-ticks "+(read?"is-read":delivered?"is-delivered":"is-sent");time.appendChild(ticks)}if(m.senderId!==me.uid&&m.text&&!m.deletedForEveryone){const translateButton=document.createElement("button");translateButton.type="button";translateButton.textContent="文";translateButton.className="message-action-icon action-translate";translateButton.setAttribute("aria-label","Translate message");translateButton.title="Open this message in Google Translate";translateButton.style.cssText="margin-left:8px;border:0;background:transparent;color:#1877F2;font-size:11px;font-weight:700;cursor:pointer";translateButton.addEventListener("click",()=>{const targetLanguage=$("chatTranslationLanguage")?.value||"en";const url="https://translate.google.com/?sl=auto&tl="+encodeURIComponent(targetLanguage)+"&text="+encodeURIComponent(m.text)+"&op=translate";const opened=window.open(url,"_blank","noopener,noreferrer");if(!opened)notice("Allow pop-ups for this site to open Google Translate.","error")});time.appendChild(translateButton)}/* Message actions are intentionally not rendered under each bubble. Use the single three-dot menu in the chat header. */host.appendChild(bubble);if(m.senderId!==me.uid){const messageRef=doc(db,"conversations",id,"messages",d.id);updateDoc(messageRef,{deliveredTo:arrayUnion(me.uid)}).then(()=>{if(document.visibilityState==="visible"&&activeId===id)return Promise.all([updateDoc(messageRef,{readBy:arrayUnion(me.uid)}),updateDoc(doc(db,"conversations",id),{["unreadCounts."+me.uid]:0})])}).catch(err=>console.warn("Could not update message receipt",err))}});syncMessageSelectionControls();updateBulkMessageBar();let jumpedToSavedMessage=false;if(pendingSavedMessageId){const target=host.querySelector(`[data-message-id="${CSS.escape(pendingSavedMessageId)}"]`);if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.style.outline="2px solid #1877F2";target.style.outlineOffset="3px";pendingSavedMessageId=null;jumpedToSavedMessage=true}}if(!jumpedToSavedMessage){if(initialChatRender||wasNearBottom)host.scrollTop=host.scrollHeight;else host.scrollTop=Math.max(0,oldScrollTop+(host.scrollHeight-oldScrollHeight))}initialChatRender=false;if(!snap.size){const p=document.createElement("div");p.className="empty";p.textContent="Start the conversation with a message.";host.appendChild(p)}},e=>notice("Could not load messages: "+e.message,"error"))}
+player.append(play,wave,duration);body.append(player,audio);}if(m.callEvent&&m.callStatus==="missed"){bubble.classList.add("call-event");const heading=document.createElement("div");heading.className="call-event-heading";const callIcon=document.createElement("span");callIcon.className="call-event-icon";callIcon.textContent=m.callType==="video"?"▣":"☎";const callLabel=document.createElement("strong");callLabel.textContent=m.callType==="video"?"Video call":"Voice call";heading.append(callIcon,callLabel);body.appendChild(heading);const callDetail=document.createElement("span");callDetail.className="call-event-detail";const incoming=m.callDirection==="callee";callDetail.textContent=incoming?"Missed "+(m.callType==="video"?"video":"voice")+" call":"No answer";body.appendChild(callDetail);if(incoming){const callBack=document.createElement("button");callBack.type="button";callBack.className="call-history-action";callBack.textContent="Tap to call back";callBack.addEventListener("click",()=>startLiveCall(m.callType==="video"?"video":"voice"));body.appendChild(callBack)}}else if(m.text&&!m.deletedForEveryone)body.append(messageText);if(m.edited&&!m.deletedForEveryone){const edited=document.createElement("small");edited.textContent=" · edited";edited.style.cssText="color:#8A8490;font-size:10px";body.appendChild(edited)}const time=document.createElement("small");time.textContent=m.createdAt?(m.createdAt.toDate?m.createdAt.toDate():new Date(m.createdAt)).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"";if(messageSelectionMode&&!m.deletedForEveryone){const selectLabel=document.createElement("label");selectLabel.className="message-select-control";const selectBox=document.createElement("input");selectBox.type="checkbox";selectBox.className="message-select-checkbox";selectBox.checked=selectedMessageIds.has(d.id);selectBox.setAttribute("aria-label","Select this message");selectBox.addEventListener("change",()=>{if(selectBox.checked)selectedMessageIds.add(d.id);else selectedMessageIds.delete(d.id);updateBulkMessageBar()});selectLabel.append(selectBox,document.createTextNode("Select"));time.appendChild(selectLabel)}bubble.append(body,time);if(!m.deletedForEveryone){const savedBy=Array.isArray(m.savedBy)?m.savedBy:[];const isSaved=savedBy.includes(me.uid);const saveButton=document.createElement("button");saveButton.type="button";saveButton.textContent=isSaved?"★":"☆";saveButton.className="message-action-icon action-save";saveButton.setAttribute("aria-label",isSaved?"Remove from saved messages":"Save message");saveButton.title=isSaved?"Remove from saved messages":"Save this message";saveButton.setAttribute("aria-pressed",String(isSaved));saveButton.style.cssText="margin-left:8px;border:0;background:transparent;color:"+(isSaved?"#D69E22":"#1685E8")+";font-size:11px;font-weight:700;cursor:pointer";saveButton.addEventListener("click",async()=>{saveButton.disabled=true;try{await updateDoc(doc(db,"conversations",id,"messages",d.id),{savedBy:isSaved?arrayRemove(me.uid):arrayUnion(me.uid)});saveButton.textContent=isSaved?"☆":"★";saveButton.title=isSaved?"Save this message":"Remove from saved messages";saveButton.setAttribute("aria-pressed",String(!isSaved));saveButton.style.color=isSaved?"#1685E8":"#D69E22";notice(isSaved?"Message removed from saved messages.":"Message saved for you.","success")}catch(e){notice("Could not update saved message: "+e.message,"error")}finally{saveButton.disabled=false}});time.appendChild(saveButton)}if(!m.deletedForEveryone&&m.text){const copyButton=document.createElement("button");copyButton.type="button";copyButton.textContent="▢";copyButton.className="message-action-icon action-copy";copyButton.setAttribute("aria-label","Copy message");copyButton.title="Copy message text";copyButton.style.cssText="margin-left:8px;border:0;background:transparent;color:#1685E8;font-size:11px;cursor:pointer";copyButton.addEventListener("click",async()=>{try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(m.text)}else{const temp=document.createElement("textarea");temp.value=m.text;temp.setAttribute("readonly","");temp.style.position="fixed";temp.style.opacity="0";document.body.appendChild(temp);temp.select();const ok=document.execCommand("copy");temp.remove();if(!ok)throw new Error("Copy is not available in this browser.")}copyButton.textContent="Copied";notice("Message copied.","success");setTimeout(()=>{copyButton.textContent="▢"},1400)}catch(e){notice("Could not copy this message: "+e.message,"error")}});time.appendChild(copyButton)}if(!m.deletedForEveryone){const replyButton=document.createElement("button");replyButton.type="button";replyButton.textContent="↩";replyButton.className="message-action-icon action-reply";replyButton.setAttribute("aria-label","Reply to message");replyButton.title="Reply to this message";replyButton.style.cssText="margin-left:8px;border:0;background:transparent;color:#1685E8;font-size:11px;cursor:pointer";replyButton.addEventListener("click",()=>setReplyTarget({id:d.id,senderId:m.senderId,senderName:m.senderName||"Member",text:m.text||"",mediaType:m.mediaType||null}));time.appendChild(replyButton)}/* Per-message quick-reaction emoji row removed: emojis are selected from the single composer picker. */if(!m.deletedForEveryone){const forward=document.createElement("button");forward.type="button";forward.textContent="➦";forward.className="message-action-icon action-forward";forward.setAttribute("aria-label","Forward message");forward.title="Forward this message to another conversation";forward.style.cssText="margin-left:8px;border:0;background:transparent;color:#1685E8;font-size:11px;cursor:pointer";forward.addEventListener("click",async()=>{const targets=conversations.filter(c=>c.id!==activeId);if(!targets.length){notice("Start another conversation before forwarding a message.","error");return}const choices=targets.map((c,i)=>(i+1)+". "+(c.conversationType==="member"?nameFor(c):(c.businessName||nameFor(c))));const answer=prompt("Forward to which conversation? Enter its number:\n"+choices.join("\n"));if(answer===null)return;const index=Number(answer)-1;if(!Number.isInteger(index)||index<0||index>=targets.length){notice("Please enter a valid conversation number.","error");return}const target=targets[index];const mediaUrl=typeof m.mediaUrl==="string"&&m.mediaUrl.startsWith("https://res.cloudinary.com/")?m.mediaUrl:"";const mediaType=["image","audio"].includes(m.mediaType)&&mediaUrl?m.mediaType:null;if(!m.text&&!mediaType){notice("This message cannot be forwarded.","error");return}forward.disabled=true;try{const forwardedText=m.text||"";const forwardedMessage=doc(collection(db,"conversations",target.id,"messages"));const recipient=(target.participants||[]).find(uid=>uid!==me.uid);const forwardBatch=writeBatch(db);forwardBatch.set(forwardedMessage,{senderId:me.uid,senderName:(me.displayName||me.email||"Member").slice(0,100),text:forwardedText,mediaUrl:mediaUrl||"",mediaType,forwarded:true,forwardedFrom:m.senderName||"Member",createdAt:serverTimestamp(),...(mediaType==="audio"&&m.durationSeconds?{durationSeconds:m.durationSeconds}:{})});const conversationUpdate={lastMessage:mediaType==="image"?"📷 Photo":mediaType==="audio"?"🎤 Voice message":forwardedText,lastMessageAt:serverTimestamp()};if(recipient)conversationUpdate["unreadCounts."+recipient]=increment(1);forwardBatch.update(doc(db,"conversations",target.id),conversationUpdate);await forwardBatch.commit();void notifyMessagePush(target.id,forwardedMessage.id);notice("Message forwarded successfully.","success")}catch(e){notice("Message could not be forwarded: "+e.message,"error")}finally{forward.disabled=false}});time.appendChild(forward)}if(m.senderId===me.uid&&!m.deletedForEveryone){if(m.text&&!m.mediaType){const edit=document.createElement("button");edit.type="button";edit.textContent="✎";edit.className="message-action-icon action-edit";edit.setAttribute("aria-label","Edit message");edit.title="Edit this message";edit.style.cssText="margin-left:8px;border:0;background:transparent;color:#1685E8;font-size:11px;cursor:pointer";edit.addEventListener("click",async()=>{const revised=prompt("Edit your message:",m.text||"");if(revised===null)return;const clean=revised.trim();if(!clean){notice("A message cannot be empty.","error");return}if(clean===(m.text||""))return;edit.disabled=true;try{await updateDoc(doc(db,"conversations",id,"messages",d.id),{text:clean,edited:true,editedAt:serverTimestamp()});if(activeId===id)await updateDoc(doc(db,"conversations",id),{lastMessage:clean,lastMessageAt:serverTimestamp()})}catch(e){notice("Message could not be edited: "+e.message,"error")}finally{edit.disabled=false}});time.appendChild(edit)}const del=document.createElement("button");del.type="button";del.textContent="⌫";del.className="message-action-icon action-delete";del.setAttribute("aria-label","Delete for everyone");del.title="Delete this message for everyone";del.style.cssText="margin-left:8px;border:0;background:transparent;color:#667085;font-size:11px;cursor:pointer";del.addEventListener("click",async()=>{if(!confirm("Delete this message for everyone?"))return;del.disabled=true;try{await updateDoc(doc(db,"conversations",id,"messages",d.id),{text:"",mediaUrl:"",mediaType:null,deletedForEveryone:true,deletedBy:me.uid,deletedAt:serverTimestamp()})}catch(e){notice("Message could not be deleted: "+e.message,"error")}finally{del.disabled=false}});time.appendChild(del);const recipient=(activeData?.participants||[]).find(uid=>uid!==me.uid);const delivered=!!recipient&&(m.deliveredTo||[]).includes(recipient);const read=!!recipient&&(m.readBy||[]).includes(recipient);const ticks=document.createElement("span");ticks.textContent=read?"✓✓":delivered?"✓✓":"✓";ticks.title=read?"Read":delivered?"Delivered":"Sent";ticks.setAttribute("aria-label",ticks.title);ticks.style.cssText="display:inline-block;margin-left:5px;font-size:13px;font-weight:800;letter-spacing:-2px;white-space:nowrap;color:"+(read?"#38BDF8":"#9AA0A6");ticks.className="gbd-message-ticks "+(read?"is-read":delivered?"is-delivered":"is-sent");time.appendChild(ticks)}if(!m.deletedForEveryone){
+ const hide=document.createElement("button");hide.type="button";hide.textContent="✕";hide.className="message-action-icon action-hide-for-me";hide.setAttribute("aria-label","Delete for me");hide.title="Delete this message only for you";hide.style.cssText="margin-left:8px;border:0;background:transparent;color:#9CA3AF;font-size:11px;cursor:pointer";
+ hide.addEventListener("click",async()=>{if(!confirm("Remove this message from your chat only? The other person will still see it."))return;hide.disabled=true;try{await updateDoc(doc(db,"conversations",id,"messages",d.id),{["hiddenFor."+me.uid]:true});notice("Message deleted for you.","success")}catch(e){notice("Could not delete this message for you: "+e.message,"error")}finally{hide.disabled=false}});
+ time.appendChild(hide);
+}
+if(m.senderId!==me.uid&&m.text&&!m.deletedForEveryone){const translateButton=document.createElement("button");translateButton.type="button";translateButton.textContent="文";translateButton.className="message-action-icon action-translate";translateButton.setAttribute("aria-label","Translate message");translateButton.title="Open this message in Google Translate";translateButton.style.cssText="margin-left:8px;border:0;background:transparent;color:#1877F2;font-size:11px;font-weight:700;cursor:pointer";translateButton.addEventListener("click",()=>{const targetLanguage=$("chatTranslationLanguage")?.value||"en";const url="https://translate.google.com/?sl=auto&tl="+encodeURIComponent(targetLanguage)+"&text="+encodeURIComponent(m.text)+"&op=translate";const opened=window.open(url,"_blank","noopener,noreferrer");if(!opened)notice("Allow pop-ups for this site to open Google Translate.","error")});time.appendChild(translateButton)}/* Message actions are intentionally not rendered under each bubble. Use the single three-dot menu in the chat header. */host.appendChild(bubble);if(m.senderId!==me.uid){
+ const messageRef=doc(db,"conversations",id,"messages",d.id);
+ const receiptUpdate={};
+ if(!(m.deliveredTo||[]).includes(me.uid))receiptUpdate.deliveredTo=arrayUnion(me.uid);
+ const shouldMarkRead=document.visibilityState==="visible"&&activeId===id&&!(m.readBy||[]).includes(me.uid);
+ if(shouldMarkRead)receiptUpdate.readBy=arrayUnion(me.uid);
+ const receiptWrites=[];
+ if(Object.keys(receiptUpdate).length)receiptWrites.push(updateDoc(messageRef,receiptUpdate));
+ if(shouldMarkRead)receiptWrites.push(updateDoc(doc(db,"conversations",id),{["unreadCounts."+me.uid]:0}));
+ if(receiptWrites.length)Promise.all(receiptWrites).catch(err=>console.warn("Could not update message receipt",err));
+}});syncMessageSelectionControls();updateBulkMessageBar();let jumpedToSavedMessage=false;if(pendingSavedMessageId){const target=host.querySelector(`[data-message-id="${CSS.escape(pendingSavedMessageId)}"]`);if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.style.outline="2px solid #1877F2";target.style.outlineOffset="3px";pendingSavedMessageId=null;jumpedToSavedMessage=true}}if(!jumpedToSavedMessage){if(initialChatRender||wasNearBottom)host.scrollTop=host.scrollHeight;else host.scrollTop=Math.max(0,oldScrollTop+(host.scrollHeight-oldScrollHeight))}initialChatRender=false;if(!snap.size){const p=document.createElement("div");p.className="empty";p.textContent="Start the conversation with a message.";host.appendChild(p)}},e=>notice("Could not load messages: "+e.message,"error"))}
 
 let typingWriteTimer=null;
 async function setMyTyping(isTyping,id=activeId){

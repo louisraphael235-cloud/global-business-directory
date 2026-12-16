@@ -30,7 +30,8 @@ const publicPages = new Set([
   "/safety.html",
   "/business-guide.html"
 ]);
-const isPublicPage = publicPages.has(currentPath) || isEntryPage;
+const isPublicInfoPage = publicPages.has(currentPath);
+const isPublicPage = isPublicInfoPage || isEntryPage;
 
 if (isPublicPage) {
   document.documentElement.classList.remove("gbd-auth-pending");
@@ -114,6 +115,11 @@ resetGBDIdleTimer();
 
 
 let globalCallAlertStop = null;
+function stopGlobalIncomingCallAlert() {
+  if (globalCallAlertStop) { globalCallAlertStop(); globalCallAlertStop = null; }
+  const host = document.getElementById("gbdGlobalIncomingCall");
+  if (host) { host.style.display = "none"; host.replaceChildren(); }
+}
 function startGlobalIncomingCallAlert(uid) {
   // Messages owns the full WebRTC call controls. On every other signed-in page,
   // this shared alert makes a ringing call visible without requiring a corner tap.
@@ -182,7 +188,7 @@ function startGlobalIncomingCallAlert(uid) {
     host.style.display = "block";
   };
 
-  if (globalCallAlertStop) { globalCallAlertStop(); globalCallAlertStop = null; }
+  stopGlobalIncomingCallAlert();
   globalCallAlertStop = onSnapshot(query(collection(db, "calls"), where("participants", "array-contains", uid)), snapshot => {
     const ringing = snapshot.docs
       .map(item => ({ id: item.id, ...item.data() }))
@@ -199,7 +205,7 @@ function startGlobalIncomingCallAlert(uid) {
 
 let authCheckVersion = 0;
 let activePresenceStop = null;
-if (!isPublicPage) onIdTokenChanged(auth, async user => {
+if (!isPublicInfoPage) onIdTokenChanged(auth, async user => {
   const checkVersion = ++authCheckVersion;
   if (user && hasExpiredGBDLock()) {
     clearGBDLockMarker();
@@ -210,6 +216,11 @@ if (!isPublicPage) onIdTokenChanged(auth, async user => {
   if (user) clearGBDLockMarker();
   if (!user) {
     if (activePresenceStop) { activePresenceStop(); activePresenceStop = null; }
+    stopGlobalIncomingCallAlert();
+    if (isEntryPage) {
+      document.documentElement.classList.remove("gbd-auth-pending");
+      return;
+    }
     showLogin();
     return;
   }
@@ -218,6 +229,8 @@ if (!isPublicPage) onIdTokenChanged(auth, async user => {
     const control = await getDoc(doc(db, "accountControls", user.uid));
     if (checkVersion !== authCheckVersion) return;
     if (control.exists() && ["disabled", "suspended", "removed"].includes(control.data().status)) {
+      if (activePresenceStop) { activePresenceStop(); activePresenceStop = null; }
+      stopGlobalIncomingCallAlert();
       await signOut(auth);
       showLogin("disabled");
       return;
@@ -238,6 +251,8 @@ if (!isPublicPage) onIdTokenChanged(auth, async user => {
   } catch (error) {
     if (checkVersion !== authCheckVersion) return;
     console.error("Could not verify account access:", error);
+    if (activePresenceStop) { activePresenceStop(); activePresenceStop = null; }
+    stopGlobalIncomingCallAlert();
     alert("We could not verify your account access. Please check your connection and sign in again.");
     await signOut(auth);
     showLogin("check");
