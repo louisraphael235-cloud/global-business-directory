@@ -431,3 +431,25 @@ Remaining risks and verification gaps:
 
 **Release blocker:** the current code performs an automatic offer/answer upgrade and does not ask the recipient to accept or decline. It does not meet the required consent-first voice-to-video behavior. Do not describe voice-to-video upgrade as fully functional until the protocol, rollback, rules, and two-device tests are implemented.
 
+## Finding 15 — call controls have incomplete device routing and participant-visible state
+
+### Observed behavior
+
+- The microphone control toggles the local audio track's `enabled` property and updates only the local button's title, CSS state, and `aria-pressed`. No mute/unmute signalling message or shared call-document field is written for the other participant to see.
+- The camera control similarly toggles the local video track and updates only the local button. No explicit camera-on/camera-off state is sent to the other participant, so the remote interface cannot reliably show the other member's control state.
+- The speaker control first attempts to play remote audio, then requires both `HTMLMediaElement.setSinkId()` and `navigator.mediaDevices.selectAudioOutput()` to choose a device. If either API is unavailable, the UI advises using the phone's own audio menu. This is an honest fallback, but the app cannot guarantee or programmatically switch speakerphone output on every Android browser/device.
+- The call overlay contains no in-call recording button or call-recording workflow. The `MediaRecorder` occurrence in this file belongs to the separate voice-message composer recorder, not recording a live call.
+- The camera and mute controls do operate on the current local live media track when one exists; they show local pressed/title state. The camera control is only shown for video calls. This local behavior is not proof of synchronized state or successful device routing.
+- Ending or declining writes a status update to the call document and then clears local media/UI. If the Firestore update fails, the UI still clears locally and shows an error (or a local-end notice); the remote participant's cleanup then depends on its listener, connectivity, and server rules. No two-device test was performed.
+
+### Required behavior before release
+
+- Add authenticated, participant-only call-state signalling for microphone muted/unmuted and camera enabled/disabled. Validate sender UID, call membership, call ID, and event ordering in Firestore rules or a trusted backend.
+- Show clear remote participant mute/camera indicators and keep them synchronized across reconnects and late-arriving events. Do not infer remote state solely from missing video frames or audio.
+- Keep the speaker control capability-aware: report whether output selection is supported, provide a clear system-audio fallback, and never show an active speaker state unless the browser confirms the selected output. Test the actual Android devices/browsers supported by GBD.
+- Decide whether live-call recording is a product feature. If offered, implement explicit consent from both participants, visible recording state, secure storage/access controls, retention/deletion policy, and applicable legal/privacy notices. Do not label voice-message recording as call recording.
+- Make end-call state transitions robust and idempotent. Both participants must release media and listeners after an authoritative ended/rejected state, including reconnect and offline recovery; surface when only local cleanup succeeded.
+- Add two-device tests for mute/unmute, camera on/off, speaker support and fallback, switching audio devices, remote hangup, network loss during hangup, and cleanup after app backgrounding.
+
+**Release blocker:** local mute/camera toggles exist, but remote participant-visible synchronization is absent; speaker routing is browser/device dependent; and in-call recording is not implemented. Do not describe these capabilities as universally working or synchronized until the required protocol and device tests pass.
+
