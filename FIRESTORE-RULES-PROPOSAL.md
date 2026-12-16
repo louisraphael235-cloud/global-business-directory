@@ -203,3 +203,32 @@ The review-branch account page verifies Firebase's current authentication state 
 
 **Release blocker:** client-side redirects and static checks do not establish that disabled accounts are denied by the live backend. Verify the exact deployed rules and account-control implementation before production release.
 
+## Finding 8 — administrator account controls rely on client-side identity checks and need verified rule enforcement
+
+The administrator Account Management page lists member/business accounts and writes `accountControls/{uid}` directly from the browser using `setDoc`. The page checks a hard-coded administrator UID before showing the controls and prevents the administrator from disabling their own account. These are useful interface safeguards, but the hard-coded UID check in JavaScript is not a security boundary. Anyone can inspect or call the Firestore API outside this page; the deployed Firestore rules must independently enforce administrator-only reads and writes.
+
+The support-inbox account-closure action also writes `accountControls/{uid}` directly from the browser, then updates the support report. If the first write succeeds and the second fails, the account may already be blocked while the report still appears unresolved. The general Account Management action does not write an audit-history record in its own handler, although it records `disabledBy` and timestamps in the control document. The support-inbox path attempts to log an activity entry after both writes.
+
+### Required rule and workflow safeguards (not verified against production)
+
+- Require `isAdmin()` in Firestore rules for every read/list/create/update/delete operation on `accountControls`. Do not rely on the administrator page's JavaScript check.
+- Restrict each control document to a valid target UID and a strict schema: allowed status values only, bounded reason text, server timestamps, and an authenticated administrator UID for `disabledBy`. A normal member must never create, modify, or read another member's control record.
+- Ensure every protected collection and subcollection checks the target account's active status. Cover queries, direct document reads, writes, nested messages/calls, and any callable/HTTP services; a page redirect is insufficient.
+- Decide and test whether disabling an account also revokes existing sessions/tokens. If Firestore/RTDB rules are the enforcement point, prove that existing sessions immediately lose access. If trusted token revocation or Auth disablement is required, implement it server-side and preserve shared data.
+- Make account disable/restore and closure-request processing atomic or safely idempotent. A partial failure must be detectable and safely retryable; the report must not falsely imply completion.
+- Record every disable/restore action in an append-only administrator audit trail, including target UID, prior status, new status, reason, actor UID, and server timestamp. Prevent clients from editing or deleting historical audit entries.
+- Keep the self-protection check in the UI, and also deny an administrator from disabling the designated primary administrator in Firestore rules or trusted backend logic.
+- Avoid presenting business listing rows as separate accounts when several listings belong to one owner; the action must clearly identify that it affects the owner account and all of that owner's listings.
+
+### Required tests before release
+
+- A non-admin cannot list, read, create, update, or delete any `accountControls` document, including their own.
+- A non-admin cannot disable another user by calling Firestore directly or changing browser code.
+- An administrator can disable and restore an ordinary member, but cannot disable the designated primary administrator.
+- A disabled member is denied protected reads and writes immediately from an already-open session and from a second device.
+- A failed report update after a successful account block is recoverable and does not produce a misleading “completed” state.
+- Every successful disable/restore operation produces exactly one immutable audit entry; failed operations do not claim success.
+- Shared content and business listings remain intact and are not deleted by a status change.
+
+**Release blocker:** the repository contains client-side admin checks and direct account-control writes, but the exact deployed Firestore rules and enforcement behavior have not been verified. Do not assume the administrator UI protects the underlying data. Do not deploy account-management changes until the live rules and emulator tests prove the restrictions above.
+
