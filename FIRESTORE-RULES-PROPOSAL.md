@@ -393,3 +393,18 @@ Remaining risks and verification gaps:
 
 **Release blocker:** the repository contains the client registration, push triggers, and service-worker display handlers, but the external Worker implementation and end-to-end recipient delivery have not been verified. Do not claim reliable closed-app message/call notifications or safe shared-device subscription handling until the Worker audit and real-device tests pass.
 
+### Additional call-ordering and foreground privacy findings
+
+- The outgoing-call flow creates the Firestore call document, then starts `sendIncomingCallPush()` immediately. It only afterwards acquires local media, creates the peer connection, creates/sets the SDP offer, and writes the offer to Firestore. A push can therefore reach the callee before the offer is available or before caller media/connection setup succeeds. If setup later fails, the client attempts to mark the call ended, but there is no verified Worker cancellation/retraction mechanism for a push already queued or delivered.
+- The foreground unread-message notification uses `conversation.lastMessage` as its notification body when the page is hidden. That can reveal private message text on a lock screen or shared display. This is separate from the Worker-based push path and should also be privacy-safe.
+- The service worker uses `requireInteraction` for incoming-call notifications and uses a call-specific tag, but it does not itself query Firestore to confirm that the call is still ringing when the notification is displayed or tapped. Any stale-call suppression must therefore be implemented by the trusted Worker and/or the opened Messages page.
+- The service worker's notification click handler opens/focuses the Messages page, but it does not itself validate that the signed-in user is still the call recipient or that the call remains active. The Messages page and backend rules must enforce that before exposing call details or allowing acceptance.
+- The shared auth guard stops its in-page incoming-call Firestore listener on sign-out and account-control failure, but this is not equivalent to removing a browser push subscription or clearing the Worker's UID-to-subscription association.
+
+### Required call and lock-screen privacy safeguards
+
+- Reorder outgoing call setup so the call offer and required call state are durably written before asking the Worker to notify the callee. If setup fails or the caller cancels, mark the call ended and ensure the Worker suppresses any queued notification for that call ID.
+- Require the Worker to verify call membership and current `ringing` state immediately before delivery; use short TTLs and idempotent call event IDs. On notification click, re-check authenticated recipient and current call state before showing an accept action.
+- Make lock-screen message notifications generic by default (for example, “You have a new message”) rather than displaying `lastMessage` or private message content. If preview text is ever offered, it must be an explicit privacy preference with a safe default and consistent behavior across foreground and background delivery.
+- Add integration tests that deliberately delay media acquisition/SDP creation, cancel the call before push delivery, answer before a delayed push arrives, sign out before tapping an old notification, and inspect notification content while the device is locked.
+
