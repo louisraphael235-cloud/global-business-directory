@@ -937,9 +937,7 @@ async function setupPeerConnection(callData){
   else if(state==="disconnected")setCallState("Connection interrupted…");
  };
  if(localCallStream)localCallStream.getTracks().forEach(track=>peerConnection.addTrack(track,localCallStream));
- for(const candidate of queuedIceCandidates.splice(0)){
-  try{await peerConnection.addIceCandidate(new RTCIceCandidate(candidate))}catch(e){console.warn("Queued ICE candidate rejected",e)}
- }
+ await flushQueuedIceCandidates();
 }
 async function getCallVideoStream(facing="user",includeAudio=false){
  const facingMode={ideal:facing};
