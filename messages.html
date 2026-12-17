@@ -918,7 +918,7 @@ async function setupPeerConnection(callData){
  peerConnection.ontrack=e=>{
   e.streams[0]?.getTracks().forEach(track=>remoteCallStream.addTrack(track));
   if(!e.streams.length)remoteCallStream.addTrack(e.track);
-  remoteVideo.muted=false;remoteVideo.volume=1;remoteVideo.play().catch(error=>console.warn("Remote call audio playback needs a user gesture",error));callOverlay.classList.add("video-call-connected");stopDirectoryRingtone();setCallState("Connected");
+  remoteVideo.muted=false;remoteVideo.volume=1;remoteVideo.play().catch(error=>{console.warn("Remote call audio playback needs a user gesture",error);notice("The call connected, but this phone needs a tap on the call screen to start audio playback.","info")});
  };
  peerConnection.onicecandidate=e=>{if(e.candidate)addIceSignal(e.candidate).catch(err=>console.warn("ICE signal failed",err))};
  peerConnection.onconnectionstatechange=()=>{
