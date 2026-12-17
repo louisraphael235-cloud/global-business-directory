@@ -2102,4 +2102,53 @@ body[data-theme="light"] #conversationList .conversation .inbox-contact-identity
 body[data-theme="dark"] #conversationList .conversation .inbox-contact-identity>strong{color:#fff!important}
 </style>
 
+
+<style id="gbd-approved-clean-dm-layout-v1">
+/* Approved clean DM view: keep only the contact identity, calls, messages and composer. */
+#chatHead{display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:9px!important}
+#chatHead .chat-peer-presence,
+#chatHead .chat-peer-identity .chat-peer-presence{display:block!important;color:#42e58c!important;font-size:12px!important;font-weight:700!important}
+#chatHead .chat-peer-identity{display:flex!important;flex:1 1 auto!important;min-width:0!important;max-width:none!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:3px!important}
+#chatHead .chat-peer-identity #chatPeerProfile{display:block!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#chatHead .gbd-chat-menu-wrap,
+#chatHead .gbd-chat-menu-trigger,
+#chatHead .gbd-chat-menu-panel,
+#chatHistorySearch,
+#chatTranslationBar,
+#bulkMessageBar,
+#scrollLatestButton,
+#wallpaperPanel,
+#chatProfilePanel,
+#chatSettingsPanel,
+#chatPeerDetails,
+#chatPeerProfilePanel{display:none!important}
+#chatHead .chat-call-actions{display:flex!important;align-items:center!important;gap:8px!important;flex:0 0 auto!important}
+#chatHead .chat-call-button{display:inline-flex!important;align-items:center!important;justify-content:center!important}
+#chatMessages .bubble{max-width:min(92%,620px)!important}
+#chatMessages .bubble-media-image{
+ display:block!important;
+ width:min(420px,100%)!important;
+ max-width:100%!important;
+ height:auto!important;
+ max-height:min(65vh,560px)!important;
+ object-fit:contain!important;
+ border-radius:14px!important;
+ margin-top:7px!important;
+}
+@media(max-width:680px){
+ #chatHead{min-height:62px!important;padding:8px 10px!important;gap:8px!important}
+ #chatHead .chat-peer-identity{max-width:none!important}
+ #chatHead .chat-peer-identity #chatPeerProfile{font-size:15px!important}
+ #chatHead .chat-call-actions{gap:6px!important}
+ #chatHead .chat-call-button{width:40px!important;height:40px!important;min-width:40px!important}
+ #chatMessages .bubble{max-width:94%!important}
+ #chatMessages .bubble-media-image{
+  width:100%!important;
+  max-width:min(100%,480px)!important;
+  max-height:65vh!important;
+  object-fit:contain!important;
+ }
+}
+</style>
+
 </body></html>
