@@ -1736,6 +1736,15 @@ function updateComposerState(){
  button.disabled=!activeId||messageSending||!field.value.trim();
  field.style.height="auto";field.style.height=Math.min(field.scrollHeight,120)+"px";
 }
+function clearComposerAfterSuccessfulSend(){
+ const field=$("messageText");
+ if(field)field.value="";
+ clearActiveChatDraft();
+ updateMessageCharacterCount();
+ updateDraftClearButton();
+ updateComposerState();
+ clearReply();
+}
 const enterModeKey="gbd-enter-mode-"+(me?.uid||"guest");let enterMode="send";
 try{enterMode=localStorage.getItem(enterModeKey)==="newline"?"newline":"send"}catch(e){}
 function updateEnterModeButton(){const b=$("enterModeButton");b.textContent=enterMode==="send"?"Enter: Send":"Enter: New line";b.title=enterMode==="send"?"Enter sends; Shift+Enter adds a new line":"Enter adds a new line; Ctrl+Enter sends";b.setAttribute("aria-label",b.title)}
@@ -1748,7 +1757,7 @@ messageTextField.addEventListener("keydown",event=>{
  }
 });
 messageTextField.addEventListener("input",updateComposerState);
-messageTextField.addEventListener("input",()=>{if(!activeId)return;setMyTyping(true);if(typingTimer)clearTimeout(typingTimer);typingTimer=setTimeout(()=>{typingTimer=null;setMyTyping(false)},1600)});$("composer").addEventListener("submit",async e=>{e.preventDefault();if(messageSending)return;const text=$("messageText").value.trim();if(!text||!activeId||!activeData)return;stopMyTyping();messageSending=true;const btn=$("sendButton");btn.disabled=true;btn.textContent="Sending…";try{const sentMessage=await persistOutgoingMessage({text,...(replyTarget?{replyTo:{...replyTarget}}:{})},text);void notifyMessagePush(activeId,sentMessage.id);$("messageText").value="";clearActiveChatDraft();renderInbox();clearReply();updateMessageCharacterCount();updateComposerState()}catch(err){notice("Message could not be sent: "+err.message,"error")}finally{messageSending=false;btn.textContent="➤";updateComposerState()}});
+messageTextField.addEventListener("input",()=>{if(!activeId)return;setMyTyping(true);if(typingTimer)clearTimeout(typingTimer);typingTimer=setTimeout(()=>{typingTimer=null;setMyTyping(false)},1600)});$("composer").addEventListener("submit",async e=>{e.preventDefault();if(messageSending)return;const text=$("messageText").value.trim();if(!text||!activeId||!activeData)return;stopMyTyping();messageSending=true;const btn=$("sendButton");btn.disabled=true;btn.textContent="Sending…";try{const sentMessage=await persistOutgoingMessage({text,...(replyTarget?{replyTo:{...replyTarget}}:{})},text);void notifyMessagePush(activeId,sentMessage.id);clearComposerAfterSuccessfulSend();renderInbox()}catch(err){notice("Message could not be sent: "+err.message,"error")}finally{messageSending=false;btn.textContent="➤";updateComposerState()}});
 
 const photoInput=$("messagePhotoInput"),photoButton=$("attachPhotoButton"),voiceButton=$("recordVoiceButton");
 function setMediaControls(enabled){photoButton.disabled=!enabled;voiceButton.disabled=!enabled}
@@ -1802,7 +1811,7 @@ async function sendMediaMessage(file,kind,durationSeconds=0){
  const caption=$("messageText").value.trim(); const preview=kind==="image"?"📷 Photo":"🎙 Voice message";
  const sentMessage=await persistOutgoingMessage({text:caption,mediaType:kind,mediaUrl:url,...(kind==="audio"?{durationSeconds}:{}),...(replyTarget?{replyTo:{...replyTarget}}:{})},preview);
  void notifyMessagePush(activeId,sentMessage.id);
- $("messageText").value="";clearActiveChatDraft();updateMessageCharacterCount();
+ clearComposerAfterSuccessfulSend();
 }
 photoButton.addEventListener("click",()=>photoInput.click());
 let pendingPhotoFile=null,pendingPhotoUrl=null,photoPreviewPanel=null;
