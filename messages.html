@@ -1699,7 +1699,8 @@ async function persistOutgoingMessage(messageData,previewText){
  try{
   await updateDoc(doc(db,"conversations",conversationId),conversationUpdate);
  }catch(metadataError){
-  console.warn("Message was saved, but conversation preview/unread metadata could not be updated:",metadataError);
+  console.error("Message was saved, but conversation preview/unread metadata could not be updated:",metadataError);
+  notice("Your message was saved, but the conversation preview or unread count could not be updated. Please refresh Messages. Details: "+(metadataError?.message||"Permission or network error."),"error");
  }
  return messageRef;
 }
