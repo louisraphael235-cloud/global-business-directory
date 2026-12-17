@@ -2151,4 +2151,28 @@ body[data-theme="dark"] #conversationList .conversation .inbox-contact-identity>
 }
 </style>
 
+
+<style id="gbd-fullscreen-dm-focus-v2">
+/* In an opened phone DM, remove all site navigation and inbox extras.
+   The conversation header, message history and composer remain visible. */
+@media(max-width:680px){
+  body:has(#messaging.chat-open){padding-bottom:0!important;overflow:hidden!important}
+  body:has(#messaging.chat-open)>header,
+  body:has(#messaging.chat-open)>.gbd-mobile-nav,
+  body:has(#messaging.chat-open) main>.heading,
+  body:has(#messaging.chat-open) main>#notice{display:none!important}
+  body:has(#messaging.chat-open) main{width:100%!important;margin:0!important;padding:0!important}
+  #messaging.chat-open{height:100dvh!important;height:100vh!important;min-height:0!important;max-height:100dvh!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+  #messaging.chat-open .chat{height:100%;min-height:0}
+  #messaging.chat-open .chat-head{flex:0 0 auto}
+  #messaging.chat-open .chat-messages{min-height:0;overscroll-behavior:contain}
+  #messaging.chat-open #composer{flex:0 0 auto;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))!important}
+}
+/* Keep the DM contact name crisp and visible in both theme modes. */
+#chatHead #chatPeerProfile,
+#chatHead .chat-peer-name{color:#fff!important;font-weight:800!important;opacity:1!important;text-shadow:none!important}
+body[data-theme="dark"] #chatHead #chatPeerProfile,
+body[data-theme="light"] #chatHead #chatPeerProfile{color:#fff!important}
+</style>
+
 </body></html>
