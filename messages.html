@@ -1681,19 +1681,26 @@ async function startForBusiness(id){const snap=await getDoc(doc(db,"businesses",
 async function startForMember(id){if(!id||id===me.uid)throw new Error("You cannot message your own profile.");const targetSnap=await getDoc(doc(db,"publicProfiles",id));if(!targetSnap.exists())throw new Error("This member profile is not available.");const target=targetSnap.data();const meSnap=await getDoc(doc(db,"users",me.uid));const customerName=meSnap.data()?.displayName||me.displayName||"Member";const ownerName=target.displayName||"Member";const participants=[me.uid,id].sort();const ref=doc(db,"conversations","member_"+participants.join("_"));const data={conversationType:"member",businessId:"",businessName:ownerName,customerId:me.uid,customerName,ownerId:id,ownerName,participants,lastMessage:"",createdAt:serverTimestamp(),lastMessageAt:serverTimestamp()};const result=await runTransaction(db,async transaction=>{const existing=await transaction.get(ref);if(existing.exists())return existing.data();transaction.set(ref,data);return data});return{id:ref.id,...result}}
 async function persistOutgoingMessage(messageData,previewText){
  if(!activeId||!activeData||!me)throw new Error("Open a conversation first.");
- const messageRef=doc(collection(db,"conversations",activeId,"messages"));
- const recipient=(activeData.participants||[]).find(uid=>uid!==me.uid);
- const conversationUpdate={lastMessage:previewText,lastMessageAt:serverTimestamp()};
- if(recipient)conversationUpdate["unreadCounts."+recipient]=increment(1);
- const batch=writeBatch(db);
- batch.set(messageRef,{
+ const conversationId=activeId;
+ const conversationData=activeData;
+ const messageRef=doc(collection(db,"conversations",conversationId,"messages"));
+ const savedMessage={
   ...messageData,
   senderId:me.uid,
   senderName:(me.displayName||me.email||"Member").slice(0,100),
   createdAt:serverTimestamp()
- });
- batch.update(doc(db,"conversations",activeId),conversationUpdate);
- await batch.commit();
+ };
+ // Save the actual message independently first. A denied inbox-preview or
+ // unread-counter update must never roll back a successfully saved message.
+ await setDoc(messageRef,savedMessage);
+ const recipient=(conversationData.participants||[]).find(uid=>uid!==me.uid);
+ const conversationUpdate={lastMessage:previewText,lastMessageAt:serverTimestamp()};
+ if(recipient)conversationUpdate["unreadCounts."+recipient]=increment(1);
+ try{
+  await updateDoc(doc(db,"conversations",conversationId),conversationUpdate);
+ }catch(metadataError){
+  console.warn("Message was saved, but conversation preview/unread metadata could not be updated:",metadataError);
+ }
  return messageRef;
 }
 const params=new URLSearchParams(location.search),idFromParam=params.get("businessId"),memberIdFromParam=params.get("userId");
