@@ -399,7 +399,7 @@ body[data-theme="dark"] .gbd-emoji-panel{background:#1B1D28;border-color:#454252
 #chatHead #recordVoiceButton{background:#eef5ff!important;color:#1877F2!important}
 #chatHead #attachPhotoButton{font-size:22px}
 #chatHead #emojiPickerToggle{font-size:21px}
-#composer #attachPhotoButton,#composer #emojiPickerToggle,#composer #recordVoiceButton{display:none!important}
+
 @media(max-width:680px){
  #chatHead{gap:5px!important;padding:9px 7px!important}
  #chatHead .chat-call-actions{gap:2px!important}
@@ -1600,9 +1600,11 @@ if(callActions){
  const composer=$("composer"),field=$("message-compose-field")||composer.querySelector(".message-compose-field"),send=$("sendButton");
  const photo=$("attachPhotoButton"),emoji=$("emojiPickerToggle"),voice=$("recordVoiceButton");
  [photo,emoji,voice].forEach(button=>button?.classList.remove("chat-header-media-button"));
- if(emoji&&field)composer.insertBefore(emoji,field);
- if(photo&&send)composer.insertBefore(photo,send);
- if(voice)composer.appendChild(voice);
+ /* Place the picture and emoji controls before the typing field. */
+  if(photo&&field)composer.insertBefore(photo,field);
+  if(emoji&&field)composer.insertBefore(emoji,field);
+ if(voice&&send)composer.insertBefore(voice,send);
+ /* Voice note stays beside Send, not in the chat header. */
  const enterMode=$("enterModeButton");if(enterMode)enterMode.hidden=true;
  callActions.style.cssText+=";display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;order:9;flex-wrap:nowrap";
 }
@@ -2132,7 +2134,7 @@ body[data-theme="dark"] #conversationList .conversation .inbox-contact-identity>
  body:has(#messaging.chat-open) #chatHead{flex:0 0 auto!important}
  body:has(#messaging.chat-open) #chatMessages{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important}
  body:has(#messaging.chat-open) #composer{flex:0 0 auto!important;display:flex!important;gap:0!important;padding:9px 12px calc(9px + env(safe-area-inset-bottom,0px))!important}
- body:has(#messaging.chat-open) #composer>:not(.message-compose-field){display:none!important}
+ body:has(#messaging.chat-open) #composer #enterModeButton{display:none!important}
  body:has(#messaging.chat-open) #composer .message-compose-field{display:block!important;flex:1 1 100%!important;width:100%!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important}
  body:has(#messaging.chat-open) #composer textarea{display:block!important;width:100%!important;min-height:44px!important;max-height:110px!important;padding:12px 16px!important;border:1px solid #514766!important;border-radius:24px!important;background:#292630!important;color:#fff!important;font-size:16px!important;line-height:20px!important;resize:none!important;outline:none!important}
  body:has(#messaging.chat-open) #composer textarea::placeholder{color:#B9AFBF!important;opacity:1}
