@@ -1814,16 +1814,18 @@ messageTextField.addEventListener("input",()=>{if(!activeId)return;setMyTyping(t
  if(conversation){conversation.lastMessage=text;conversation.latestMessagePreview=text;conversation.latestMessageActivity=Date.now();renderInbox()}
  btn.disabled=true;btn.textContent="Sending…";
  const originalText=text;
+ const replyData=replyTarget?{...replyTarget}:null;
  try{
   // Clear the composer immediately; the pending bubble remains visible while Firestore confirms the save.
   $("messageText").value="";clearActiveChatDraft();clearReply();updateMessageCharacterCount();updateComposerState();
-  const sentMessage=await persistOutgoingMessage({text,...(replyTarget?{replyTo:{...replyTarget}}:{})},text);
+  const sentMessage=await persistOutgoingMessage({text,...(replyData?{replyTo:replyData}:{})},text);
   pendingStatus.textContent="Sent";
   void notifyMessagePush(activeId,sentMessage.id);
   setTimeout(()=>pending.remove(),1200);
  }catch(err){
   pending.remove();
   if(activeId&&$("messageText").value.trim()===""){$("messageText").value=originalText;updateMessageCharacterCount();updateComposerState();saveActiveChatDraft()}
+  if(replyData)setReplyTarget(replyData);
   if(conversation){conversation.lastMessage=originalPreview||"";conversation.latestMessagePreview=originalPreview||"";renderInbox()}
   notice("Message could not be sent. Your text has been restored; please try again. "+err.message,"error");
  }finally{
