@@ -247,7 +247,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   }
 
   async function saveUserProfile(user, displayName, extra = {}) {
-    const name = displayName || user.displayName || "";
+    const name = displayName || user.displayName || userSnap.data()?.displayName || "";
     const userRef = doc(db, "users", user.uid);
     const userSnap = await getDoc(userRef);
     await setDoc(userRef, {
