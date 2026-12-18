@@ -1090,9 +1090,9 @@ function watchCallDocument(callId){
  stopCallDoc=onSnapshot(doc(db,"calls",callId),snap=>{
   if(!snap.exists()){clearCallUi();return}
   const data=snap.data();
-  if(["rejected","ended"].includes(data.status)){
+  if(["rejected","ended","cancelled","failed"].includes(data.status)){
    stopDirectoryRingtone();
-   setCallState(data.status==="rejected"?"Call declined":"Call ended");
+   setCallState(data.status==="rejected"?"Call declined":data.status==="cancelled"?"Call cancelled":data.status==="failed"?"Call setup failed":"Call ended");
    setTimeout(()=>{if(activeCallId===callId)clearCallUi()},900);
   }else if(data.status==="accepted"&&activeCallRole==="caller"){stopDirectoryRingtone();startCallTimer();}
  },e=>setCallState("Call status error: "+e.message));
@@ -1130,8 +1130,8 @@ async function startLiveCall(type){
   const guardedCallCreatePromise=createCallPromise.then(async ref=>{
    if(callCreateTimedOut){
     try{
-     await updateDoc(doc(db,"calls",ref.id),{status:"ended",updatedAt:serverTimestamp()});
-     console.warn("A call document created after the 20-second timeout was immediately closed.",ref.id);
+     await updateDoc(doc(db,"calls",ref.id),{status:"cancelled",updatedAt:serverTimestamp()});
+     console.warn("A call document created after the 20-second timeout was immediately cancelled.",ref.id);
     }catch(cleanupError){
      console.error("A late-created call could not be closed; check the calls rules.",ref.id,cleanupError);
     }
@@ -1168,7 +1168,7 @@ async function startLiveCall(type){
  }catch(e){
   if(callCreateTimeout)clearTimeout(callCreateTimeout);
   console.error("GBD call start failed",e?.code||"",e);
-  if(activeCallId)updateDoc(doc(db,"calls",activeCallId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
+  if(activeCallId)updateDoc(doc(db,"calls",activeCallId),{status:"failed",updatedAt:serverTimestamp()}).catch(()=>{});
   stopDirectoryRingtone();
   stopCallTimer();
   stopCallResources();
@@ -1235,7 +1235,7 @@ async function acceptLiveCall(){
   startCallTimer();callButtons("active");
  }catch(e){
   notice("Could not accept the call: "+e.message,"error");
-  updateDoc(doc(db,"calls",callId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
+  updateDoc(doc(db,"calls",callId),{status:"failed",updatedAt:serverTimestamp()}).catch(()=>{});
   clearCallUi();
  }finally{callBusy=false}
 }
@@ -1248,7 +1248,7 @@ async function rejectLiveCall(){
 async function endLiveCall(){
  if(!activeCallId){clearCallUi();return}
  const id=activeCallId;
- try{await updateDoc(doc(db,"calls",id),{status:"ended",updatedAt:serverTimestamp()})}catch(e){notice("Call ended locally; status could not sync: "+e.message,"error")}
+ try{const callSnap=await getDoc(doc(db,"calls",id));const callData=callSnap.exists()?callSnap.data():{};const nextStatus=callData.status==="ringing"?"cancelled":"ended";await updateDoc(doc(db,"calls",id),{status:nextStatus,updatedAt:serverTimestamp()})}catch(e){notice("Call ended locally; status could not sync: "+e.message,"error")}
  clearCallUi();
 }
 $("gbdMinimizeCall").addEventListener("click",()=>{if(!activeCallId)return;const minimized=callOverlay.classList.toggle("minimized");$("gbdMinimizeCall").textContent=minimized?"□":"⌄";$("gbdMinimizeCall").setAttribute("aria-label",minimized?"Return to full call":"Minimize call");$("gbdMinimizeCall").title=minimized?"Return to full call":"Return to chat while keeping call active";document.documentElement.classList.toggle("gbd-call-open",!minimized);document.body.classList.toggle("gbd-call-open",!minimized)});
@@ -1495,7 +1495,7 @@ function watchIncomingCalls(){
     if(activeCallId===id)stopDirectoryRingtone();
    }
    if(isCallee&&change.type==="added"&&data.status==="ringing")pendingIncomingCallIds.add(id);
-   if(isCallee&&data.status==="accepted"||isCallee&&data.status==="rejected")pendingIncomingCallIds.delete(id);
+   if(isCallee&&["accepted","rejected","cancelled","ended","failed"].includes(data.status))pendingIncomingCallIds.delete(id);
    if(data.status!=="ringing"||!isCallee||activeCallId||callBusy)return;
    activeCallId=id;activeCallType=data.callType;activeCallRole="callee";activeCallParticipants=data.participants||[];incomingCallData=data;
    callTitle.textContent="Incoming "+(data.callType==="video"?"video":"voice")+" call";
