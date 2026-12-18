@@ -1,0 +1,46 @@
+name: Firestore rules emulator tests
+
+on:
+  push:
+    branches:
+      - test/firestore-emulator-production-rules
+    paths:
+      - "emulator-tests/**"
+      - ".github/workflows/firestore-emulator-tests.yml"
+  pull_request:
+    paths:
+      - "emulator-tests/**"
+      - ".github/workflows/firestore-emulator-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firestore-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: emulator-tests/package.json
+
+      - name: Install test dependencies
+        working-directory: emulator-tests
+        run: npm install --no-audit --no-fund
+
+      - name: Run Firestore emulator rules tests
+        working-directory: emulator-tests
+        run: npm run test:rules
