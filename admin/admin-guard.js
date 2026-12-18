@@ -3,12 +3,12 @@ import { getAuth, onAuthStateChanged, signOut, setPersistence, browserLocalPersi
 
 const ADMIN_UID = "XWHEYBX7B0TMLIAC2UPhghngLZH3";
 const firebaseConfig = {
-  apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
-  authDomain: "global-business-director-7b2ee.firebaseapp.com",
-  projectId: "global-business-director-7b2ee",
-  storageBucket: "global-business-director-7b2ee.firebasestorage.app",
-  messagingSenderId: "733831199717",
-  appId: "1:733831199717:web:c63e396c42e1983373cd0c"
+  apiKey: "AIzaSyByLeV_Z8h7mkmi_831PvFsTrUM8fYKLZY",
+  authDomain: "gbd-test-environment.firebaseapp.com",
+  projectId: "gbd-test-environment",
+  storageBucket: "gbd-test-environment.firebasestorage.app",
+  messagingSenderId: "733001924241",
+  appId: "1:733001924241:web:7b5c7b7d23a21c2faf0930"
 };
 
 const path = location.pathname;
