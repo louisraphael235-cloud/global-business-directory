@@ -906,11 +906,22 @@ async function addIceSignal(candidate){
   payload:candidate.toJSON(),createdAt:serverTimestamp()
  });
 }
-async function setupPeerConnection(callData){
- const turnResponse=await fetch("https://gbdvoicevideo.metered.live/api/v1/turn/credentials?apiKey=5a92af8dacb49d31916ba09d7195f87556d5");
- if(!turnResponse.ok)throw new Error("Could not load the Metered TURN configuration (HTTP "+turnResponse.status+").");
- const iceServers=await turnResponse.json();
- if(!Array.isArray(iceServers)||!iceServers.length)throw new Error("Metered returned an empty TURN configuration.");
+async function fetchCallIceServers(){
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),10000);
+ try{
+  const turnResponse=await fetch("https://gbdvoicevideo.metered.live/api/v1/turn/credentials?apiKey=5a92af8dacb49d31916ba09d7195f87556d5",{signal:controller.signal,cache:"no-store"});
+  if(!turnResponse.ok)throw new Error("Could not load the call relay configuration (HTTP "+turnResponse.status+").");
+  const iceServers=await turnResponse.json();
+  if(!Array.isArray(iceServers)||!iceServers.length)throw new Error("The call relay service returned no connection servers.");
+  return iceServers;
+ }catch(error){
+  if(error.name==="AbortError")throw new Error("The call relay service took too long to respond. Please try again.");
+  throw error;
+ }finally{clearTimeout(timeout)}
+}
+async function setupPeerConnection(callData,iceServers){
+ if(!Array.isArray(iceServers)||!iceServers.length)throw new Error("Call connection servers are unavailable.");
  peerConnection=new RTCPeerConnection({iceServers});
  remoteCallStream=new MediaStream();
  remoteVideo.srcObject=remoteCallStream;
@@ -1155,8 +1166,9 @@ async function startLiveCall(type){
    notice("Call started, but the recipient's push alert could not be delivered: "+(pushError?.message||"Unknown notification error")+". They may still see the call while Messages is open.","error");
   });
   setCallState("Ringing…");
-  await acquireCallMedia(type);
-  await setupPeerConnection({callType:type});
+  // Request microphone/camera and relay configuration together to reduce call setup delay.
+  const [,iceServers]=await Promise.all([acquireCallMedia(type),fetchCallIceServers()]);
+  await setupPeerConnection({callType:type},iceServers);
   watchCallDocument(ref.id);watchCallSignals(ref.id,"caller");
   const offer=await peerConnection.createOffer();
   await peerConnection.setLocalDescription(offer);
@@ -1164,7 +1176,8 @@ async function startLiveCall(type){
    senderId:me.uid,recipientId:peer,kind:"offer",
    payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()
   });
-  await pushPromise;
+  // Push alerts are supplemental; never hold the live call setup open waiting for them.
+  void pushPromise;
  }catch(e){
   if(callCreateTimeout)clearTimeout(callCreateTimeout);
   console.error("GBD call start failed",e?.code||"",e);
@@ -1217,8 +1230,9 @@ async function acceptLiveCall(){
  const data=incomingCallData,callId=activeCallId;
  try{
   activeCallType=data.callType;activeCallRole="callee";activeCallParticipants=data.participants||[];
-  await acquireCallMedia(data.callType);
-  await setupPeerConnection(data);
+  // Prepare local media and relay configuration in parallel so the recipient connects faster.
+  const [,iceServers]=await Promise.all([acquireCallMedia(data.callType),fetchCallIceServers()]);
+  await setupPeerConnection(data,iceServers);
   // The caller publishes the ringing document before media and TURN setup.
   // Wait for the offer instead of failing if the recipient answers quickly.
   const offerData=await waitForCallOffer(callId,25000);
@@ -1799,16 +1813,19 @@ messageTextField.addEventListener("input",()=>{if(!activeId)return;setMyTyping(t
  const conversation=conversations.find(item=>item.id===activeId);
  if(conversation){conversation.lastMessage=text;conversation.latestMessagePreview=text;conversation.latestMessageActivity=Date.now();renderInbox()}
  btn.disabled=true;btn.textContent="Sending…";
+ const originalText=text;
  try{
+  // Clear the composer immediately; the pending bubble remains visible while Firestore confirms the save.
+  $("messageText").value="";clearActiveChatDraft();clearReply();updateMessageCharacterCount();updateComposerState();
   const sentMessage=await persistOutgoingMessage({text,...(replyTarget?{replyTo:{...replyTarget}}:{})},text);
   pendingStatus.textContent="Sent";
   void notifyMessagePush(activeId,sentMessage.id);
-  $("messageText").value="";clearActiveChatDraft();clearReply();updateMessageCharacterCount();updateComposerState();
   setTimeout(()=>pending.remove(),1200);
  }catch(err){
   pending.remove();
+  if(activeId&&$("messageText").value.trim()===""){$("messageText").value=originalText;updateMessageCharacterCount();updateComposerState();saveActiveChatDraft()}
   if(conversation){conversation.lastMessage=originalPreview||"";conversation.latestMessagePreview=originalPreview||"";renderInbox()}
-  notice("Message could not be sent. Your text is still here; please try again. "+err.message,"error");
+  notice("Message could not be sent. Your text has been restored; please try again. "+err.message,"error");
  }finally{
   messageSending=false;btn.textContent="➤";updateComposerState();
  }
