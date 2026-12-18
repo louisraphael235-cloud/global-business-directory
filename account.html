@@ -425,8 +425,11 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
           await signOut(auth);
           return;
         }
+        // Existing Firebase sessions must receive the same profile repair as
+        // explicit email/Google sign-ins before the member enters the app.
+        await saveUserProfile(current, current.displayName || "");
         if (entryIntent === "signin") location.replace("/home.html");
-        else showMessage("You are already signed in. Choose Sign in to continue, or return to the public welcome page.", "success");
+        else showMessage("You are already signed in. Your profile is ready. Choose Sign in to continue, or return to the public welcome page.", "success");
       }
     } catch (error) {
       console.error("Could not check the existing sign-in session:", error);
