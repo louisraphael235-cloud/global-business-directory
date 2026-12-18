@@ -722,6 +722,22 @@ import{getAuth,onAuthStateChanged,setPersistence,browserLocalPersistence}from"ht
 import{getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,onSnapshot,addDoc,orderBy,serverTimestamp,getDocs,arrayUnion,arrayRemove,increment,writeBatch,runTransaction}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";import{watchPresence,applyOnlineDot,startPresence,checkMemberOnline}from"/presence.js";
 const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
 const app=getApps().length ? getApp() : initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
+
+/* Register call taps immediately. The handler uses the hoisted startLiveCall()
+   declaration and reads the current conversation state when the user taps. */
+document.addEventListener("click",event=>{
+ const target=event.target;
+ const button=target instanceof Element ? target.closest("#voiceCallButton,#videoCallButton") : null;
+ if(!button)return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ const kind=button.id==="videoCallButton"?"video":"voice";
+ if(!activeId||!activeData||!me){
+  notice("Open a conversation with another member before starting a call.","error");
+  return;
+ }
+ void startLiveCall(kind);
+},true);
 try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Local sign-in persistence unavailable; using Firebase default.",error)}
 const GBD_CALL_WORKER = "https://gbd-call-notifications.louisraphael235.workers.dev";
 let callPushReady = false;
@@ -1224,19 +1240,7 @@ async function startLiveCall(type){
  }finally{callBusy=false}
 }
 
-/* Delegated call-button handling survives chat-header re-renders and late setup errors. */
-document.addEventListener("click",event=>{
- const button=event.target.closest("#voiceCallButton,#videoCallButton");
- if(!button)return;
- event.preventDefault();
- event.stopImmediatePropagation();
- const kind=button.id==="videoCallButton"?"video":"voice";
- if(!activeId||!activeData||!me){
-  notice("Open a conversation with another member before starting a call.","error");
-  return;
- }
- startLiveCall(kind);
-},true);
+/* Call-button listener is registered near the top of this module so it is not delayed by later setup. */
 
 function waitForCallOffer(callId,timeoutMs=25000){
  return new Promise((resolve,reject)=>{
