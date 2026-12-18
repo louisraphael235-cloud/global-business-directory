@@ -703,7 +703,7 @@ html.gbd-call-open,body.gbd-call-open{width:100%!important;height:100%!important
 <script type="module">import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,onSnapshot,addDoc,orderBy,serverTimestamp,getDocs,arrayUnion,arrayRemove,increment,writeBatch,runTransaction}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";import{watchPresence,applyOnlineDot,startPresence}from"/presence.js";
-const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
+const config={apiKey:"AIzaSyByLeV_Z8h7mkmi_831PvFsTrUM8fYKLZY",authDomain:"gbd-test-environment.firebaseapp.com",projectId:"gbd-test-environment",storageBucket:"gbd-test-environment.firebasestorage.app",messagingSenderId:"733001924241",appId:"1:733001924241:web:7b5c7b7d23a21c2faf0930"};
 const app=getApps().length ? getApp() : initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Local sign-in persistence unavailable; using Firebase default.",error)}
 const GBD_CALL_WORKER = "https://gbd-call-notifications.louisraphael235.workers.dev";
