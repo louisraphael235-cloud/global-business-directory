@@ -1678,17 +1678,23 @@ async function persistOutgoingMessage(messageData,previewText){
  if(!activeId||!activeData||!me)throw new Error("Open a conversation first.");
  const messageRef=doc(collection(db,"conversations",activeId,"messages"));
  const recipient=(activeData.participants||[]).find(uid=>uid!==me.uid);
- const conversationUpdate={lastMessage:previewText,lastMessageAt:serverTimestamp()};
- if(recipient)conversationUpdate["unreadCounts."+recipient]=increment(1);
- const batch=writeBatch(db);
- batch.set(messageRef,{
+ const message={
   ...messageData,
   senderId:me.uid,
   senderName:(me.displayName||me.email||"Member").slice(0,100),
   createdAt:serverTimestamp()
- });
- batch.update(doc(db,"conversations",activeId),conversationUpdate);
- await batch.commit();
+ };
+ // Save the message independently so a rejected inbox-preview/unread update
+ // cannot roll back the actual message.
+ await setDoc(messageRef,message);
+ const conversationUpdate={lastMessage:previewText,lastMessageAt:serverTimestamp()};
+ if(recipient)conversationUpdate["unreadCounts."+recipient]=increment(1);
+ try{
+  await updateDoc(doc(db,"conversations",activeId),conversationUpdate);
+ }catch(error){
+  console.warn("Message was saved, but the conversation preview/unread count could not be updated.",error);
+  notice("Message sent. The inbox preview may take time to update.","error");
+ }
  return messageRef;
 }
 const params=new URLSearchParams(location.search),idFromParam=params.get("businessId"),memberIdFromParam=params.get("userId");
