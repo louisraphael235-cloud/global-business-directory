@@ -1,5 +1,5 @@
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getDatabase, ref, onValue, push, set, remove, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+import { getDatabase, ref, get, onValue, push, set, remove, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 
 const config = {
   apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
@@ -37,6 +37,13 @@ export function applyOnlineDot(avatar, online) {
   }
   dot.classList.toggle("is-online", !!online);
   dot.setAttribute("aria-label", online ? "Online" : "Offline");
+}
+
+export async function checkMemberOnline(uid) {
+  if (!uid) return false;
+  const snapshot = await get(ref(realtime, "presence/" + uid + "/connections"));
+  const connections = snapshot.val();
+  return !!connections && typeof connections === "object" && Object.keys(connections).length > 0;
 }
 
 export function watchPresence(callback) {
