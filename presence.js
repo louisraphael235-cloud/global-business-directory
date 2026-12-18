@@ -4,7 +4,7 @@ import { getDatabase, ref, onValue, push, set, remove, onDisconnect, serverTimes
 const config = {
   apiKey: "AIzaSyByLeV_Z8h7mkmi_831PvFsTrUM8fYKLZY",
   authDomain: "gbd-test-environment.firebaseapp.com",
-  databaseURL: "https://gbd-test-environment-default-rtdb.firebaseio.com",
+  databaseURL: "https://gbd-test-environment-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "gbd-test-environment",
   storageBucket: "gbd-test-environment.firebasestorage.app",
   messagingSenderId: "733001924241",
