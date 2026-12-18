@@ -2118,4 +2118,30 @@ body[data-theme="light"] #conversationList .conversation .inbox-contact-identity
 body[data-theme="dark"] #conversationList .conversation .inbox-contact-identity>strong{color:#fff!important}
 </style>
 
+
+<style id="gbd-approved-clean-mobile-chat-input">
+@media(max-width:680px){
+ body:has(#messaging.chat-open){padding-bottom:0!important;overflow:hidden!important}
+ body:has(#messaging.chat-open)>header,
+ body:has(#messaging.chat-open)>.gbd-mobile-nav,
+ body:has(#messaging.chat-open) .heading,
+ body:has(#messaging.chat-open) #notice{display:none!important}
+ body:has(#messaging.chat-open) main{width:100%!important;max-width:100%!important;height:100dvh!important;min-height:0!important;margin:0!important;padding:0!important}
+ body:has(#messaging.chat-open) #messaging.chat-open{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;margin:0!important;border:0!important;border-radius:0!important}
+ body:has(#messaging.chat-open) #messaging.chat-open .chat{display:flex!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important}
+ body:has(#messaging.chat-open) #chatHead{flex:0 0 auto!important}
+ body:has(#messaging.chat-open) #chatMessages{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important}
+ body:has(#messaging.chat-open) #composer{flex:0 0 auto!important;display:flex!important;gap:0!important;padding:9px 12px calc(9px + env(safe-area-inset-bottom,0px))!important}
+ body:has(#messaging.chat-open) #composer>:not(.message-compose-field){display:none!important}
+ body:has(#messaging.chat-open) #composer .message-compose-field{display:block!important;flex:1 1 100%!important;width:100%!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important}
+ body:has(#messaging.chat-open) #composer textarea{display:block!important;width:100%!important;min-height:44px!important;max-height:110px!important;padding:12px 16px!important;border:1px solid #514766!important;border-radius:24px!important;background:#292630!important;color:#fff!important;font-size:16px!important;line-height:20px!important;resize:none!important;outline:none!important}
+ body:has(#messaging.chat-open) #composer textarea::placeholder{color:#B9AFBF!important;opacity:1}
+ body:has(#messaging.chat-open) #messageCharacterCount,
+ body:has(#messaging.chat-open) #draftSaveStatus{display:none!important}
+}
+</style>
+<script id="gbd-approved-clean-mobile-chat-input-script">
+(()=>{const field=document.getElementById("messageText");if(field){field.placeholder="Type a message...";field.setAttribute("enterkeyhint","send");field.setAttribute("aria-label","Type a message");}})();
+</script>
+
 </body></html>
