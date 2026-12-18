@@ -2,9 +2,9 @@ name: GBD Site Checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "rebuild/gbd-clean-start"]
   push:
-    branches: [main, "overhaul/**"]
+    branches: [main, "overhaul/**", "rebuild/gbd-clean-start"]
   workflow_dispatch:
 
 permissions:
