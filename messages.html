@@ -1309,8 +1309,14 @@ async function startLiveCall(type){
   const guardedCallCreatePromise=createCallPromise.then(async ref=>{
    if(callCreateTimedOut||attempt!==callAttemptToken){
     try{
-     await updateDoc(doc(db,"calls",ref.id),{status:"ended",updatedAt:serverTimestamp()});
-     console.warn("A call document created after the 20-second timeout was immediately closed.",ref.id);
+     await runTransaction(db,async transaction=>{
+      const callRef=doc(db,"calls",ref.id);
+      const current=await transaction.get(callRef);
+      if(current.exists()&&current.data().status==="ringing"){
+       transaction.update(callRef,{status:"ended",endedAt:serverTimestamp(),updatedAt:serverTimestamp()});
+      }
+     });
+     console.warn("A call document created after cancellation or timeout was safely finalized when still ringing.",ref.id);
     }catch(cleanupError){
      console.error("A late-created call could not be closed; check the calls rules.",ref.id,cleanupError);
     }
@@ -1354,7 +1360,13 @@ async function startLiveCall(type){
   if(callCreateTimeout)clearTimeout(callCreateTimeout);
   if(attempt!==callAttemptToken)return;
   console.error("GBD call start failed",e?.code||"",e);
-  if(activeCallId)updateDoc(doc(db,"calls",activeCallId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
+  if(activeCallId)runTransaction(db,async transaction=>{
+   const callRef=doc(db,"calls",activeCallId);
+   const current=await transaction.get(callRef);
+   if(current.exists()&&current.data().status==="ringing"){
+    transaction.update(callRef,{status:"ended",endedAt:serverTimestamp(),updatedAt:serverTimestamp()});
+   }
+  }).catch(statusError=>console.warn("Could not safely finalize failed outgoing call:",statusError));
   stopDirectoryRingtone();
   stopCallTimer();
   stopCallResources();
