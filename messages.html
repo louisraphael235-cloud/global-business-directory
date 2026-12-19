@@ -1400,7 +1400,7 @@ async function acceptLiveCall(){
    senderId:me.uid,recipientId:data.callerId,kind:"answer",
    payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()
   });
-  await updateDoc(doc(db,"calls",callId),{status:"accepted",acceptedAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  await runTransaction(db,async transaction=>{const callRef=doc(db,"calls",callId);const current=await transaction.get(callRef);if(!current.exists()||current.data().status!=="ringing")throw new Error("This call is no longer ringing.");transaction.update(callRef,{status:"accepted",acceptedAt:serverTimestamp(),updatedAt:serverTimestamp()})});
   watchCallDocument(callId);watchCallSignals(callId,"callee");
   callTitle.textContent=callTitle.textContent||"Caller";
   startCallTimer();callButtons("active");
