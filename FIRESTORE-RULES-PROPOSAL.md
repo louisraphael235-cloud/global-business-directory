@@ -120,3 +120,158 @@ Use a matching `profileVisibility` map with values `public`, `private`, or `frie
 - Existing sign-in, messages, calls, business profiles, account controls, and all current rules regression tests continue to pass.
 
 **Release boundary:** this is a design addendum only. The deployed rules remain unchanged. The complete corrected rules must be assembled from the exact owner-supplied source, tested in the Firebase Emulator Suite, reviewed, and explicitly approved before publication.
+
+
+## Registration rules patch — concrete review candidate
+
+The following is the narrow rules-layer patch design to apply to the owner-supplied rules. It is intentionally kept as a patch specification alongside the original policy; it is not a replacement rules file and is not deployable by itself.
+
+### A. Add these validation helpers beside the existing authentication helpers
+
+```firestore
+function validRegistrationDetails(details) {
+  return details is map
+    && details.keys().hasOnly([
+      'dateOfBirth', 'primarySchool', 'secondarySchool', 'university',
+      'profession', 'professionalQualification', 'country', 'city',
+      'residentialAddress'
+    ])
+    && details.keys().hasAll([
+      'dateOfBirth', 'primarySchool', 'secondarySchool', 'university',
+      'profession', 'professionalQualification', 'country', 'city',
+      'residentialAddress'
+    ])
+    && details.dateOfBirth is string
+    && details.dateOfBirth.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+    && details.primarySchool is string && details.primarySchool.size() <= 150
+    && details.secondarySchool is string && details.secondarySchool.size() <= 150
+    && details.university is string && details.university.size() <= 150
+    && details.profession is string && details.profession.size() <= 120
+    && details.professionalQualification is string
+    && details.professionalQualification.size() <= 150
+    && details.country is string && details.country.size() <= 100
+    && details.city is string && details.city.size() <= 100
+    && details.residentialAddress is string
+    && details.residentialAddress.size() <= 300;
+}
+
+function validProfileVisibility(visibility) {
+  return visibility is map
+    && visibility.keys().hasOnly([
+      'dateOfBirth', 'primarySchool', 'secondarySchool', 'university',
+      'profession', 'professionalQualification', 'country', 'city',
+      'residentialAddress'
+    ])
+    && visibility.keys().hasAll([
+      'dateOfBirth', 'primarySchool', 'secondarySchool', 'university',
+      'profession', 'professionalQualification', 'country', 'city',
+      'residentialAddress'
+    ])
+    && visibility.dateOfBirth in ['public', 'private', 'friends']
+    && visibility.primarySchool in ['public', 'private', 'friends']
+    && visibility.secondarySchool in ['public', 'private', 'friends']
+    && visibility.university in ['public', 'private', 'friends']
+    && visibility.profession in ['public', 'private', 'friends']
+    && visibility.professionalQualification in ['public', 'private', 'friends']
+    && visibility.country in ['public', 'private', 'friends']
+    && visibility.city in ['public', 'private', 'friends']
+    && visibility.residentialAddress in ['public', 'private', 'friends'];
+}
+
+function validRegistrationState(data) {
+  return (!('registrationDetails' in data)
+      || validRegistrationDetails(data.registrationDetails))
+    && (!('profileVisibility' in data)
+      || validProfileVisibility(data.profileVisibility))
+    && (!('registrationCompleted' in data)
+      || data.registrationCompleted is bool);
+}
+```
+
+The date expression checks the ISO date shape, not calendar validity. The registration UI must additionally reject impossible dates and future birth dates. The full date remains private by default.
+
+### B. Amend only the users rule allowlists and validations
+
+In `allow create`, add these optional keys to its existing `hasOnly([...])` list:
+`registrationDetails`, `profileVisibility`, `registrationCompleted`.
+
+At the end of the existing create predicate, add:
+`&& validRegistrationState(request.resource.data)`.
+
+In `allow update`, add those same three keys to the existing affected-keys `hasOnly([...])` list. At the end of the existing update predicate, add:
+`&& validRegistrationState(request.resource.data)`.
+
+Keep every existing immutable-field check and the current blockedUsers/preferences validation unchanged. Do not allow clients to modify `uid`, `email`, `role`, or `createdAt`.
+
+The initial user document may omit the three new keys while the account is being created. The client must set `registrationCompleted: true` only in the final Step 2 save. Existing records with no completion field remain valid and are treated as legacy-complete by the client.
+
+### C. Friends-only access requires a server-enforced mutual-follow check
+
+Add this helper at the top level:
+
+```firestore
+function areMutualFollowers(userA, userB) {
+  return exists(/databases/$(database)/documents/follows/$(userA + '_user_' + userB))
+    && exists(/databases/$(database)/documents/follows/$(userB + '_user_' + userA));
+}
+```
+
+Add this collection match before the default-deny block:
+
+```firestore
+match /friendsProfiles/{userId} {
+  allow get: if isActiveUser()
+    && (isAdmin() || request.auth.uid == userId
+      || areMutualFollowers(request.auth.uid, userId));
+  allow list: if false;
+
+  allow create, update: if isOwner(userId)
+    && request.resource.data.keys().hasOnly([
+      'userId', 'primarySchool', 'secondarySchool', 'university',
+      'profession', 'professionalQualification', 'country', 'city',
+      'updatedAt'
+    ])
+    && request.resource.data.userId == userId
+    && request.resource.data.updatedAt == request.time
+    && getAfter(/databases/$(database)/documents/users/$(userId))
+      .data.profileVisibility is map
+    && (!('primarySchool' in request.resource.data)
+      || getAfter(/databases/$(database)/documents/users/$(userId))
+        .data.profileVisibility.primarySchool == 'friends')
+    && (!('secondarySchool' in request.resource.data)
+      || getAfter(/databases/$(database)/documents/users/$(userId))
+        .data.profileVisibility.secondarySchool == 'friends')
+    && (!('university' in request.resource.data)
+      || getAfter(/databases/$(database)/documents/users/$(userId))
+        .data.profileVisibility.university == 'friends')
+    && (!('profession' in request.resource.data)
+      || getAfter(/databases/$(database)/documents/users/$(userId))
+        .data.profileVisibility.profession == 'friends')
+    && (!('professionalQualification' in request.resource.data)
+      || getAfter(/databases/$(database)/documents/users/$(userId))
+        .data.profileVisibility.professionalQualification == 'friends')
+    && (!('country' in request.resource.data)
+      || getAfter(/databases/$(database)/documents/users/$(userId))
+        .data.profileVisibility.country == 'friends')
+    && (!('city' in request.resource.data)
+      || getAfter(/databases/$(database)/documents/users/$(userId))
+        .data.profileVisibility.city == 'friends');
+
+  allow delete: if isOwner(userId);
+}
+```
+
+The rules intentionally exclude full DOB and residential address from this shared friends projection. If the product later requires friends-only access to either, use a separately reviewed server-enforced design; do not expose them in a broadly readable document.
+
+### D. Public profile projection
+
+Do not add the registration source map or visibility map to `publicProfiles`. Extend its allowlist only with the explicitly public projection fields:
+`primarySchool`, `secondarySchool`, `university`, `profession`, `professionalQualification`, `country`, and `city`.
+
+For every projected field, require the corresponding value in the post-write private user document (use `getAfter(users/{userId})`) to have visibility exactly `public`. Do not add `dateOfBirth` or `residentialAddress` to the public profile allowlist. The client must remove a projected field in the same atomic batch when its visibility changes away from public.
+
+### E. Emulator gate before using this candidate
+
+This patch is not certified until compiled and tested in the Firebase Emulator Suite. In particular, test whether the exact nested map access, getAfter calls, mutual-follow lookups, and atomic multi-document projection writes compile and behave as intended under the deployed Firestore rules version. Enforce a bounded document size and test missing/empty optional school and qualification values. The client must not be allowed to store values in either projection unless the corresponding private visibility value agrees.
+
+**No production rules have been changed.** This patch is for review and emulator validation only. The full existing rules remain the source of truth; apply these additions to that exact source without removing any unrelated rule.
