@@ -2000,24 +2000,23 @@ messageTextField.addEventListener("input",()=>{if(!activeId)return;setMyTyping(t
  pending.textContent=text;
  const pendingStatus=document.createElement("small");pendingStatus.textContent="Sending…";pending.appendChild(pendingStatus);
  chatHost.appendChild(pending);chatHost.scrollTop=chatHost.scrollHeight;
- const originalPreview=activeData.lastMessage;
- const conversation=conversations.find(item=>item.id===activeId);
+ const targetConversationId=activeId,targetConversationData=activeData;
+ const originalPreview=targetConversationData.lastMessage;
+ const conversation=conversations.find(item=>item.id===targetConversationId);
  if(conversation){conversation.lastMessage=text;conversation.latestMessagePreview=text;conversation.latestMessageActivity=Date.now();renderInbox()}
  const originalText=text;
  const replyData=replyTarget?{...replyTarget}:null;
  try{
-  // Clear the composer immediately; the pending bubble remains visible while Firestore confirms the save.
+  // Keep the send bound to the conversation that was open when the user pressed Send.
   $("messageText").value="";clearActiveChatDraft();clearReply();updateMessageCharacterCount();updateComposerState();
-  const savePromise=persistOutgoingMessage({text,...(replyData?{replyTo:replyData}:{})},text);
-  updateComposerState();
-  const sentMessage=await savePromise;
+  const sentMessage=await persistOutgoingMessage({text,...(replyData?{replyTo:replyData}:{})},text,targetConversationId,targetConversationData);
   pendingStatus.textContent="Sent";
-  void notifyMessagePush(activeId,sentMessage.id);
+  void notifyMessagePush(targetConversationId,sentMessage.id);
   setTimeout(()=>pending.remove(),1200);
  }catch(err){
   pending.remove();
-  if(activeId&&$("messageText").value.trim()===""){$("messageText").value=originalText;updateMessageCharacterCount();updateComposerState();saveActiveChatDraft()}
-  if(replyData)setReplyTarget(replyData);
+  if(activeId===targetConversationId&&$("messageText").value.trim()===""){$("messageText").value=originalText;updateMessageCharacterCount();updateComposerState();saveActiveChatDraft()}
+  if(activeId===targetConversationId&&replyData)setReplyTarget(replyData);
   if(conversation&&conversation.latestMessagePreview===originalText){conversation.lastMessage=originalPreview||"";conversation.latestMessagePreview=originalPreview||"";renderInbox()}
   notice("Message could not be sent. Your text has been restored; please try again. "+err.message,"error");
  }finally{
