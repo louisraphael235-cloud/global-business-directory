@@ -1694,7 +1694,7 @@ async function recordCallEventInDM(data,id,kind,role,outcome="missed"){
    transaction.set(messageRef,{senderId:me.uid,senderName:(me.displayName||me.email||"Member").slice(0,100),text,callEvent:true,callAudienceUid:me.uid,callDirection:role,callPeerName:peerName,callType:kind,callStatus:outcome,callId:id,...(outcome==="completed"?{callDurationSeconds:durationSeconds}:{}),createdAt:eventTimestamp||serverTimestamp()});
    // A delayed call-status snapshot must not move the inbox behind a newer message.
    if(!eventMillis||eventMillis>=latestConversationMillis){
-    transaction.update(conversationRef,{lastMessage:"📞 "+(kind==="video"?"Video call":"Voice call"),lastMessageAt:eventTimestamp||serverTimestamp()});
+    transaction.update(conversationRef,{lastMessage:"📞 "+(kind==="video"?"Video call":"Voice call"),lastMessageAt:serverTimestamp()});
    }
   });
  }catch(error){console.warn("Call event could not be added to conversation history:",error)}
