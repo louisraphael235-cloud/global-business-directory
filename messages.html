@@ -1443,7 +1443,10 @@ $("gbdMuteCall").addEventListener("click",()=>{
 });
 $("gbdSpeakerCall").addEventListener("click",async()=>{
  try{
-  remoteVideo.muted=false;remoteVideo.volume=1;await remoteVideo.play();
+  // The call's remote audio stream is already attached to this element.
+  // Do not call play() here: a concurrent stream/source refresh can abort
+  // that request and produce a misleading browser error during routing.
+  remoteVideo.muted=false;remoteVideo.volume=1;
   if(typeof remoteVideo.setSinkId!=="function"){
    notice("Speaker switching is not supported by this phone's browser. Call audio is active; use your phone's call audio menu and choose Speaker.","info");return;
   }
@@ -1458,7 +1461,11 @@ $("gbdSpeakerCall").addEventListener("click",async()=>{
   if(!output?.deviceId)return;
   await remoteVideo.setSinkId(output.deviceId);updateSpeakerToggle(true);
   notice("Call audio routed to "+(output.label||"the selected output")+". Tap Speaker again to return to the default output.","success");
- }catch(error){notice("Could not change the call audio output: "+(error.message||"Check your phone's audio settings."),"error")}
+ }catch(error){
+  // Dismissing the picker or an interrupted media operation is not a call failure.
+  if(error?.name==="AbortError"||error?.name==="NotAllowedError")return;
+  notice("Could not change the call audio output: "+(error.message||"Check your phone's audio settings."),"error");
+ }
 });
 $("gbdCameraCall").addEventListener("click",()=>{
  const track=localCallStream?.getVideoTracks().find(item=>item.readyState==="live");
