@@ -1018,7 +1018,7 @@ async function addIceSignal(candidate,callId=activeCallId,participants=activeCal
   payload:candidate.toJSON(),createdAt:serverTimestamp()
  });
 }
-async async function drainQueuedIceCandidates(){
+async function drainQueuedIceCandidates(){
  const callId=activeCallId,connection=peerConnection;
  if(!connection?.remoteDescription)return;
  for(const candidate of queuedIceCandidates.splice(0)){
