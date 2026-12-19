@@ -93,7 +93,7 @@ Use a private `registrationDetails` map in `users/{userId}` with exactly these f
 - `city`
 - `residentialAddress`
 
-Use a matching `profileVisibility` map with values `public`, `private`, or `friends`. Default every field to `private`. Keep the full date of birth and residential address private unless the member deliberately changes visibility.
+Use a matching `profileVisibility` map with values `public`, `private`, or `friends`. Default every field to `private`. **Enforce `dateOfBirth` and `residentialAddress` as `private` in Firestore rules at all times**; the UI must not offer public or friends-only choices for those two fields.
 
 **Important access-control design:** do not put private or friends-only values in `publicProfiles`. A single `publicProfiles` document is readable by every active member under the current rules, so a `friends` label inside that document would not enforce friends-only access. Public fields can be projected to `publicProfiles`; friends-only fields must be stored separately in a dedicated `friendsProfiles/{userId}` document with a read rule that checks a mutual-follow relationship; private fields remain only in `users/{userId}`. The existing `follows/{followId}` key format is `followerUid + '_user_' + targetUid`, so a mutual-follow check must verify both directions. Do not implement friends-only visibility by merely hiding fields in browser JavaScript.
 
@@ -101,7 +101,7 @@ Use a matching `profileVisibility` map with values `public`, `private`, or `frie
 
 1. Extend the `users/{userId}` create allowlist to include `registrationDetails`, `profileVisibility`, and `registrationCompleted`.
 2. Extend the update allowlist for those same fields, without relaxing immutable `uid`, `email`, `role`, or `createdAt` checks.
-3. Validate `registrationDetails` as a map with only the nine exact keys above; validate text fields as strings with bounded lengths and dateOfBirth as a date-shaped string. Validate `profileVisibility` as a map with only those same keys and values in `['public','private','friends']`. Validate `registrationCompleted == true`.
+3. Validate `registrationDetails` as a map with only the nine exact keys above; validate text fields as strings with bounded lengths and dateOfBirth as a date-shaped string. Validate `profileVisibility` as a map with only those same keys and values in `['public','private','friends']`, and additionally require `dateOfBirth == 'private'` and `residentialAddress == 'private'`. Validate `registrationCompleted == true`.
 4. Extend the existing preferences allowlist only for unrelated preference keys actually used by the settings page; do not place profile visibility in `preferences`.
 5. Keep `publicProfiles` restricted to the current safe public fields plus only explicitly public profile projections. Never add `dateOfBirth` or `residentialAddress` to its allowlist.
 6. Add `friendsProfiles/{userId}` rules for owner/admin writes and owner/admin/mutual-follow reads. Validate its fields against the same approved profile field list. A member must not be able to write a field that is not marked `friends` in their private `users/{userId}.profileVisibility`.
@@ -112,7 +112,7 @@ Use a matching `profileVisibility` map with values `public`, `private`, or `frie
 
 - A new email/password registration cannot enter Home until Step 2 is saved and `registrationCompleted` is true.
 - New Google and phone registrations are sent through the same completion flow; existing Google/phone members continue directly to Home.
-- Full DOB and residential address never appear in `publicProfiles` or `friendsProfiles` when private.
+- Full DOB and residential address are always marked `private` and never appear in `publicProfiles` or `friendsProfiles`.
 - Public fields appear only in `publicProfiles`; friends fields appear only in `friendsProfiles` and only mutual followers can read them; private fields remain readable only by the owner/admin.
 - Changing public/friends visibility to private removes the old projection atomically.
 - A user cannot write another user's profile, visibility map, or friends profile.
@@ -451,3 +451,8 @@ The `profileVisibility` map uses the same nine keys. Date of birth and residenti
 - New email, Google, and phone registrations must complete the two-step registration flow before entering Home.
 - Private source data and its public/friends projections must be updated atomically and checked using post-write state where required.
 - Existing business, feed, messaging, calls, reports, username, and admin rules must remain present and behaviorally unchanged.
+
+
+### Existing profile-writer compatibility note
+
+The current `member.html` functions `ensureMemberUsername()` and `syncPublicProfile()` merge profile data into `publicProfiles/{userId}`. `syncPublicProfile()` currently writes `userId`, `username`, `displayName`, `profilePhoto`, `coverPhoto`, `photos`, `bio`, and `updatedAt`. The registration implementation must preserve these existing public-profile capabilities while ensuring registration fields are projected only according to their visibility. Review the `publicProfiles` allowlist against these existing writes before changing it; do not solve projection cleanup by broadly allowing the private `registrationDetails` map. Because these writes use merge semantics, the visibility-save operation must explicitly remove stale projected keys when a field changes from public/friends to private.
