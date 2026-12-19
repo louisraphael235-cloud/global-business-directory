@@ -1951,6 +1951,7 @@ async function startForMember(id){if(!id||id===me.uid)throw new Error("You canno
 async function persistOutgoingMessage(messageData,previewText,targetConversationId=activeId,targetConversationData=activeData){
  if(!targetConversationId||!targetConversationData||!me)throw new Error("Open a conversation first.");
  const messageRef=doc(collection(db,"conversations",targetConversationId,"messages"));
+ const conversationRef=doc(db,"conversations",targetConversationId);
  const recipient=(targetConversationData.participants||[]).find(uid=>uid!==me.uid);
  const message={
   ...messageData,
@@ -1958,15 +1959,14 @@ async function persistOutgoingMessage(messageData,previewText,targetConversation
   senderName:(me.displayName||me.email||"Member").slice(0,100),
   createdAt:serverTimestamp()
  };
- await setDoc(messageRef,message);
  const conversationUpdate={lastMessage:previewText,lastMessageAt:serverTimestamp()};
  if(recipient)conversationUpdate["unreadCounts."+recipient]=increment(1);
- // Do not make the sender wait for inbox counters after the message itself is saved.
- // The message listener displays the saved message; preview/unread bookkeeping runs separately.
- void updateDoc(doc(db,"conversations",targetConversationId),conversationUpdate).catch(error=>{
-  console.warn("Message was saved, but the conversation preview/unread count could not be updated.",error);
-  notice("Message sent. The inbox preview may take a moment to refresh.","");
- });
+ // Save the message and inbox preview atomically. Either both writes succeed,
+ // or neither does, preventing orphaned messages and stale conversation previews.
+ const batch=writeBatch(db);
+ batch.set(messageRef,message);
+ batch.update(conversationRef,conversationUpdate);
+ await batch.commit();
  return messageRef;
 }
 const params=new URLSearchParams(location.search),idFromParam=params.get("businessId"),memberIdFromParam=params.get("userId"),conversationIdFromParam=params.get("conversation");
