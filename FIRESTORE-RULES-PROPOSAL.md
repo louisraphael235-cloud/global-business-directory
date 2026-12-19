@@ -624,3 +624,12 @@ The listener currently treats every `ended` call without `acceptedAt` as missed.
 - A genuinely unanswered call: transition to a distinct `missed` state only after the chosen timeout has elapsed.
 
 The call rules must authorize only the intended actor and legal transition for each state. The listener must ignore `cancelled` and `failed` for missed-call alerts/history. The event writer must be invoked only for `missed`, `rejected`, and accepted-then-`ended` outcomes. Add emulator tests for every transition and verify that cancellation never creates a missed-call message for either participant.
+
+
+### Candidate-file gate — repository verification
+
+Checked the review branch root and searched the connected repository for `validMissedCallEvent`. The root contains `FIRESTORE-RULES-PROPOSAL.md`, `firebase.emulator.json`, and `database.rules.json`, but no complete Firestore rules source file. The repository code search also returned no indexed match for the supplied Firestore helper.
+
+The emulator config points at `firestore.rules.candidate`, and the registration test explicitly fails when that file is absent. Therefore the candidate cannot safely be reconstructed from the repository. The full owner-supplied rules text is the source of truth; do not substitute `database.rules.json`, the small sample under `rebuild/`, or a partial reconstruction.
+
+**Release gate:** add the complete exact Firestore rules source as a version-controlled review-branch file first. Then derive `firestore.rules.candidate` from that full source, make the narrow call-event and lifecycle changes, and run the existing emulator suite. Until the complete source is present as a file, do not edit the call client to emit new states that the live rules may reject.
