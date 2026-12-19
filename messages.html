@@ -1421,7 +1421,7 @@ async function endLiveCall(){
  ++callAttemptToken;
  if(!id){clearCallUi();notice("Call setup cancelled.","info");return}
  const durationSeconds=callConnectedAt?Math.max(0,Math.floor((Date.now()-callConnectedAt)/1000)):0;
- try{await updateDoc(doc(db,"calls",id),{status:"ended",endedAt:serverTimestamp(),durationSeconds,updatedAt:serverTimestamp()})}catch(e){notice("Call ended locally; status could not sync: "+e.message,"error")}
+ try{await runTransaction(db,async transaction=>{const callRef=doc(db,"calls",id);const current=await transaction.get(callRef);if(!current.exists())return;const status=current.data().status;if(status==="ringing"||status==="accepted")transaction.update(callRef,{status:"ended",endedAt:serverTimestamp(),durationSeconds,updatedAt:serverTimestamp()})})}catch(e){notice("Call ended locally; status could not sync: "+e.message,"error")}
  clearCallUi();
 }
 $("gbdMinimizeCall").addEventListener("click",()=>{if(!activeCallId&&!callBusy)return;const minimized=callOverlay.classList.toggle("minimized");$("gbdMinimizeCall").textContent=minimized?"□":"⌄";$("gbdMinimizeCall").setAttribute("aria-label",minimized?"Return to full call":"Minimize call");$("gbdMinimizeCall").title=minimized?"Return to full call":"Return to chat while keeping call active";document.documentElement.classList.toggle("gbd-call-open",!minimized);document.body.classList.toggle("gbd-call-open",!minimized)});
