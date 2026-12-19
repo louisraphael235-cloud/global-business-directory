@@ -21,6 +21,11 @@ Validate the two-step registration flow and its Firestore privacy boundary befor
 | ID | Scenario | Expected |
 |---|---|---|
 | R-01 | New user creates own user document with all required registration fields, valid visibility map and registrationCompleted=true | Allow |
+| R-21 | New Auth account creates its private profile with registrationCompleted=false and no registration maps | Allow |
+| R-22 | Incomplete account changes registrationCompleted from false to true with both valid maps | Allow |
+| R-23 | Incomplete account marks registrationCompleted=true without both valid maps | Deny |
+| R-24 | Completed account attempts to reset registrationCompleted to false | Deny |
+| R-25 | Legacy user document with no registrationCompleted field remains readable and usable | Allow |
 | R-02 | User attempts to create another user's private document | Deny |
 | R-03 | Registration map contains an unexpected key | Deny |
 | R-04 | Date of birth is malformed or not a string | Deny |
@@ -54,7 +59,8 @@ Validate the two-step registration flow and its Firestore privacy boundary befor
 | A-07 | Existing Google/phone user signs in | Goes to Home as before |
 | A-08 | New user opens /home.html directly | Guard redirects to onboarding |
 | A-09 | User refreshes during onboarding | Remains in onboarding; no private draft persisted in browser storage |
-| A-10 | User signs out during onboarding | Private account is not treated as completed |
+| A-10 | User signs out during onboarding | Private account retains registrationCompleted=false and resumes onboarding on next sign-in |
+| A-13 | Existing legacy member signs in with no registrationCompleted field | Continues to Home without forced onboarding |
 | A-11 | Completed new user refreshes Home | Remains signed in and can enter Home |
 | A-12 | Disabled account attempts onboarding or Home | Denied by account-control check |
 
