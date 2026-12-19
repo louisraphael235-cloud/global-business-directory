@@ -2039,9 +2039,14 @@ messageTextField.addEventListener("keydown",event=>{
  }
 });
 messageTextField.addEventListener("input",updateComposerState);
-messageTextField.addEventListener("input",()=>{if(!activeId)return;setMyTyping(true);if(typingTimer)clearTimeout(typingTimer);typingTimer=setTimeout(()=>{typingTimer=null;setMyTyping(false)},1600)});$("composer").addEventListener("submit",async e=>{
+messageTextField.addEventListener("input",()=>{if(!activeId)return;setMyTyping(true);if(typingTimer)clearTimeout(typingTimer);typingTimer=setTimeout(()=>{typingTimer=null;setMyTyping(false)},1600)});
+let messageSendInProgress=false;
+$("composer").addEventListener("submit",async e=>{
  e.preventDefault();
+ if(messageSendInProgress)return;
  const text=$("messageText").value.trim();if(!text||!activeId||!activeData)return;
+ messageSendInProgress=true;
+ $("sendButton").disabled=true;
  stopMyTyping();
  const btn=$("sendButton"),chatHost=$("chatMessages");
  const pending=document.createElement("div");pending.className="bubble mine gbd-pending-message";
@@ -2068,6 +2073,7 @@ messageTextField.addEventListener("input",()=>{if(!activeId)return;setMyTyping(t
   if(conversation&&conversation.latestMessagePreview===originalText){conversation.lastMessage=originalPreview||"";conversation.latestMessagePreview=originalPreview||"";renderInbox()}
   notice("Message could not be sent. Your text has been restored; please try again. "+err.message,"error");
  }finally{
+  messageSendInProgress=false;
   updateComposerState();
  }
 });
