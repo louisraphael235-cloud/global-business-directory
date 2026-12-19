@@ -2067,14 +2067,15 @@ async function uploadChatMedia(file,kind){
  if(kind==="audio")return await uploadCloudinaryAudio(file);
  return await uploadCloudinaryFile(file,"global-business-directory/messages");
 }
-async function sendMediaMessage(file,kind,durationSeconds=0){
- if(!activeId||!activeData||!me)throw new Error("Open a conversation first.");
- const conversationId=activeId,conversationData=activeData,caption=$("messageText").value.trim(),replyData=replyTarget?{...replyTarget}:null;
+async function sendMediaMessage(file,kind,durationSeconds=0,target=null){
+ const conversationId=target?.id||activeId,conversationData=target?.data||activeData;
+ if(!conversationId||!conversationData||!me)throw new Error("Open a conversation first.");
+ const caption=target?.caption??(activeId===conversationId?$("messageText").value.trim():""),replyData=target?.replyData??(activeId===conversationId&&replyTarget?{...replyTarget}:null);
  const preview=kind==="image"?"📷 Photo":"🎙 Voice message";
  let optimistic=null,localAudioUrl=null;
  if(kind==="audio"){
   localAudioUrl=URL.createObjectURL(file);
-  optimistic=document.createElement("div");optimistic.className="bubble mine gbd-pending-message";
+  if(activeId===conversationId){optimistic=document.createElement("div");optimistic.className="bubble mine gbd-pending-message";
   const player=document.createElement("div");player.className="gbd-voice-player";
   const audioPreview=document.createElement("audio");audioPreview.controls=true;audioPreview.preload="metadata";audioPreview.src=localAudioUrl;audioPreview.style.cssText="display:block;width:min(260px,100%);height:40px";
   const status=document.createElement("small");status.textContent="Sending voice note…";
@@ -2082,6 +2083,7 @@ async function sendMediaMessage(file,kind,durationSeconds=0){
   const conversation=conversations.find(item=>item.id===conversationId);
   if(conversation){conversation.lastMessage=preview;conversation.latestMessagePreview=preview;conversation.latestMessageActivity=Date.now();renderInbox()}
   $("messageText").value="";clearActiveChatDraft();clearReply();updateMessageCharacterCount();updateComposerState();
+  }
  }
  try{
   const url=await uploadChatMedia(file,kind);
@@ -2101,18 +2103,19 @@ async function sendMediaMessage(file,kind,durationSeconds=0){
   throw error;
  }
 }
-photoButton.addEventListener("click",()=>photoInput.click());
-let pendingPhotoFile=null,pendingPhotoUrl=null,photoPreviewPanel=null;
+photoButton.addEventListener("click",()=>{photoSelectionTarget=captureMediaTarget();photoInput.click()});
+let pendingPhotoFile=null,pendingPhotoUrl=null,photoPreviewPanel=null,photoSelectionTarget=null,pendingPhotoTarget=null;
+function captureMediaTarget(){return activeId&&activeData?{id:activeId,data:activeData,caption:$("messageText").value.trim(),replyData:replyTarget?{...replyTarget}:null}:null}
 function clearPhotoPreview(){
  if(pendingPhotoUrl){URL.revokeObjectURL(pendingPhotoUrl);pendingPhotoUrl=null}
- pendingPhotoFile=null;photoPreviewPanel?.remove();photoPreviewPanel=null;photoInput.value="";
+ pendingPhotoFile=null;pendingPhotoTarget=null;photoPreviewPanel?.remove();photoPreviewPanel=null;photoInput.value="";
 }
-function showPhotoPreview(file){
+function showPhotoPreview(file,target){
  clearPhotoPreview();
  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){
   notice("Choose a JPG, PNG or WebP picture no larger than 5 MB.","error");return;
  }
- pendingPhotoFile=file;pendingPhotoUrl=URL.createObjectURL(file);
+ pendingPhotoFile=file;pendingPhotoTarget=target;pendingPhotoUrl=URL.createObjectURL(file);
  const panel=document.createElement("section");photoPreviewPanel=panel;panel.className="gbd-photo-preview";panel.setAttribute("aria-label","Picture preview before sending");
  const image=document.createElement("img");image.src=pendingPhotoUrl;image.alt="Preview of picture to send";
  const details=document.createElement("div");details.className="gbd-photo-preview-details";
@@ -2124,26 +2127,26 @@ function showPhotoPreview(file){
  const send=document.createElement("button");send.type="button";send.textContent="Send picture";send.className="gbd-photo-send";
  cancel.addEventListener("click",clearPhotoPreview);
  send.addEventListener("click",async()=>{
-  if(!pendingPhotoFile||!activeId)return;
-  const selected=pendingPhotoFile;send.disabled=true;cancel.disabled=true;send.textContent="Uploading…";photoButton.disabled=true;
-  try{await sendMediaMessage(selected,"image");clearPhotoPreview();notice("Picture sent.","success")}
+  if(!pendingPhotoFile||!pendingPhotoTarget)return;
+  const selected=pendingPhotoFile,target=pendingPhotoTarget;send.disabled=true;cancel.disabled=true;send.textContent="Uploading…";photoButton.disabled=true;
+  try{await sendMediaMessage(selected,"image",0,target);clearPhotoPreview();notice("Picture sent.","success")}
   catch(e){notice("Could not send picture: "+e.message,"error");send.disabled=false;cancel.disabled=false;send.textContent="Try again"}
   finally{photoButton.disabled=!activeId}
  });
  actions.append(cancel,send);panel.append(image,details,actions);
  $("composer").before(panel);
 }
-photoInput.addEventListener("change",()=>{const file=photoInput.files?.[0];if(file)showPhotoPreview(file)});
+photoInput.addEventListener("change",()=>{const file=photoInput.files?.[0];if(file)showPhotoPreview(file,photoSelectionTarget);photoSelectionTarget=null});
 
-let mediaRecorder=null,recordedChunks=[],recordingStarted=0,recordingStream=null,recordingClock=null,pendingVoiceFile=null,pendingVoiceUrl=null,pendingVoiceDuration=0,voicePreviewPanel=null;
+let mediaRecorder=null,recordedChunks=[],recordingStarted=0,recordingStream=null,recordingClock=null,pendingVoiceFile=null,pendingVoiceUrl=null,pendingVoiceDuration=0,pendingVoiceTarget=null,recordingTarget=null,voicePreviewPanel=null;
 function stopVoiceTracks(){if(recordingStream){recordingStream.getTracks().forEach(track=>track.stop());recordingStream=null}}
 function formatVoiceTime(seconds){const n=Math.max(0,Math.floor(seconds));return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0")}
 function clearVoicePreview(){
  if(pendingVoiceUrl){URL.revokeObjectURL(pendingVoiceUrl);pendingVoiceUrl=null}
- pendingVoiceFile=null;pendingVoiceDuration=0;voicePreviewPanel?.remove();voicePreviewPanel=null;
+ pendingVoiceFile=null;pendingVoiceDuration=0;pendingVoiceTarget=null;voicePreviewPanel?.remove();voicePreviewPanel=null;
 }
-function showVoicePreview(file,duration){
- clearVoicePreview();pendingVoiceFile=file;pendingVoiceDuration=duration;pendingVoiceUrl=URL.createObjectURL(file);
+function showVoicePreview(file,duration,target){
+ clearVoicePreview();pendingVoiceFile=file;pendingVoiceDuration=duration;pendingVoiceTarget=target;pendingVoiceUrl=URL.createObjectURL(file);
  const panel=document.createElement("section");voicePreviewPanel=panel;panel.className="gbd-voice-preview";panel.setAttribute("aria-label","Voice message playback preview");
  const heading=document.createElement("strong");heading.textContent="Listen before sending";
  const time=document.createElement("small");time.textContent="Recording · "+formatVoiceTime(duration);
@@ -2153,9 +2156,9 @@ function showVoicePreview(file,duration){
  const send=document.createElement("button");send.type="button";send.textContent="Send voice message";send.className="gbd-voice-send";
  discard.addEventListener("click",clearVoicePreview);
  send.addEventListener("click",async()=>{
-  if(!pendingVoiceFile||!activeId)return;
-  const selected=pendingVoiceFile,duration=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:pendingVoiceDuration;send.disabled=true;discard.disabled=true;send.textContent="Uploading…";voiceButton.disabled=true;
-  try{await sendMediaMessage(selected,"audio",duration);clearVoicePreview();notice("Voice message sent.","success")}
+  if(!pendingVoiceFile||!pendingVoiceTarget)return;
+  const selected=pendingVoiceFile,target=pendingVoiceTarget,duration=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:pendingVoiceDuration;send.disabled=true;discard.disabled=true;send.textContent="Uploading…";voiceButton.disabled=true;
+  try{await sendMediaMessage(selected,"audio",duration,target);clearVoicePreview();notice("Voice message sent.","success")}
   catch(e){notice("Could not send voice message: "+e.message,"error");send.disabled=false;discard.disabled=false;send.textContent="Try again"}
   finally{voiceButton.disabled=!activeId}
  });
@@ -2165,6 +2168,7 @@ voiceButton.addEventListener("click",async()=>{
  if(mediaRecorder&&mediaRecorder.state==="recording"){mediaRecorder.stop();voiceButton.disabled=true;voiceButton.textContent="Processing…";if(recordingClock){clearInterval(recordingClock);recordingClock=null}return}
  if(pendingVoiceFile){notice("Send or discard your voice preview before recording another.");return}
  if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"){notice("Voice recording is not supported by this browser. Try an updated Chrome browser.","error");return}
+ const target=captureMediaTarget();if(!target){notice("Open a conversation before recording a voice message.","error");return}recordingTarget=target;
  try{
   recordingStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,sampleRate:{ideal:48000},channelCount:{ideal:1}}});recordedChunks=[];
   const preferred=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(type=>MediaRecorder.isTypeSupported(type));
@@ -2178,10 +2182,11 @@ voiceButton.addEventListener("click",async()=>{
    const extension=blob.type.includes("mp4")?"m4a":"webm";const file=new File([blob],"voice-message."+extension,{type:blob.type});
    // Send as soon as recording stops; keep a retry preview only if upload/save fails.
    voiceButton.disabled=true;voiceButton.textContent="Sending…";notice("Sending your voice note…");
-   void sendMediaMessage(file,"audio",durationSeconds).then(()=>{
+   const target=recordingTarget;recordingTarget=null;
+   void sendMediaMessage(file,"audio",durationSeconds,target).then(()=>{
     notice("Voice note sent.","success");
    }).catch(error=>{
-    showVoicePreview(file,durationSeconds);
+    showVoicePreview(file,durationSeconds,target);
     notice("Voice note could not send yet. Your recording is ready to retry. "+error.message,"error");
    }).finally(()=>{
     voiceButton.disabled=false;voiceButton.textContent="🎙";
