@@ -1644,8 +1644,7 @@ async function recordCallEventInDM(data,id,kind,role,outcome="missed"){
   const audienceUid=role==="caller"?data.callerId:data.calleeId;
   if(audienceUid!==me.uid)return;
   const messageRef=doc(db,"conversations",conversationId,"messages","call-"+id+"-"+role);
-  const existing=await getDoc(messageRef);
-  if(existing.exists())return;
+  const conversationRef=doc(db,"conversations",conversationId);
   const peerName=role==="caller"?(data.calleeName||"the recipient"):(data.callerName||"the caller");
   const durationSeconds=Math.max(0,Number(data.durationSeconds)||0);
   const durationLabel=formatVoiceTime(durationSeconds);
@@ -1654,10 +1653,13 @@ async function recordCallEventInDM(data,id,kind,role,outcome="missed"){
    :outcome==="declined"
     ?(role==="caller"?"Your call to "+peerName+" was declined": "You declined "+peerName+"'s call")
     :(role==="caller"?"You called "+peerName+" — no answer":"Missed "+kind+" call from "+peerName);
-  const batch=writeBatch(db);
-  batch.set(messageRef,{senderId:me.uid,senderName:(me.displayName||me.email||"Member").slice(0,100),text,callEvent:true,callAudienceUid:me.uid,callDirection:role,callPeerName:peerName,callType:kind,callStatus:outcome,callId:id,...(outcome==="completed"?{callDurationSeconds:durationSeconds}:{}),createdAt:serverTimestamp()});
-  batch.update(doc(db,"conversations",conversationId),{lastMessage:"📞 "+text,lastMessageAt:serverTimestamp()});
-  await batch.commit();
+  await runTransaction(db,async transaction=>{
+   const existing=await transaction.get(messageRef);
+   const conversation=await transaction.get(conversationRef);
+   if(existing.exists()||!conversation.exists())return;
+   transaction.set(messageRef,{senderId:me.uid,senderName:(me.displayName||me.email||"Member").slice(0,100),text,callEvent:true,callAudienceUid:me.uid,callDirection:role,callPeerName:peerName,callType:kind,callStatus:outcome,callId:id,...(outcome==="completed"?{callDurationSeconds:durationSeconds}:{}),createdAt:serverTimestamp()});
+   transaction.update(conversationRef,{lastMessage:"📞 "+text,lastMessageAt:serverTimestamp()});
+  });
  }catch(error){console.warn("Call event could not be added to conversation history:",error)}
 }
 function showMissedCallAlert(data,id){
