@@ -69,6 +69,50 @@ test("a new member can create their own completed private registration record", 
   assert.equal(saved.data().registrationCompleted, true);
 });
 
+test("full date of birth cannot be made public or friends-only", async () => {
+  const db = env.authenticatedContext("new-member", {
+    email: registration.email
+  }).firestore();
+  for (const visibility of ["public", "friends"]) {
+    await assertFails(setDoc(doc(db, "users/new-member"), {
+      ...registration,
+      profileVisibility: {
+        ...registration.profileVisibility,
+        dateOfBirth: visibility
+      }
+    }));
+  }
+});
+
+test("residential address cannot be made public or friends-only", async () => {
+  const db = env.authenticatedContext("new-member", {
+    email: registration.email
+  }).firestore();
+  for (const visibility of ["public", "friends"]) {
+    await assertFails(setDoc(doc(db, "users/new-member"), {
+      ...registration,
+      profileVisibility: {
+        ...registration.profileVisibility,
+        residentialAddress: visibility
+      }
+    }));
+  }
+});
+
+test("friends-only projection cannot contain full date of birth or home address", async () => {
+  const db = env.authenticatedContext("new-member", {
+    email: registration.email
+  }).firestore();
+  await assertFails(setDoc(doc(db, "friendsProfiles/new-member"), {
+    userId: "new-member",
+    dateOfBirth: registration.registrationDetails.dateOfBirth
+  }));
+  await assertFails(setDoc(doc(db, "friendsProfiles/new-member"), {
+    userId: "new-member",
+    residentialAddress: registration.registrationDetails.residentialAddress
+  }));
+});
+
 test("a member cannot create another member's registration record", async () => {
   const db = env.authenticatedContext("new-member").firestore();
   await assertFails(setDoc(doc(db, "users/someone-else"), {
