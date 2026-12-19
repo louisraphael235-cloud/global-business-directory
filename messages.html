@@ -1364,14 +1364,15 @@ async function acceptLiveCall(){
 async function rejectLiveCall(){
  if(!activeCallId)return;
  const id=activeCallId;
- try{await updateDoc(doc(db,"calls",id),{status:"rejected",updatedAt:serverTimestamp()})}catch(e){notice("Could not decline call: "+e.message,"error")}
+ try{await updateDoc(doc(db,"calls",id),{status:"rejected",rejectedAt:serverTimestamp(),endedAt:serverTimestamp(),updatedAt:serverTimestamp()})}catch(e){notice("Could not decline call: "+e.message,"error")}
  clearCallUi();
 }
 async function endLiveCall(){
  const id=activeCallId;
  ++callAttemptToken;
  if(!id){clearCallUi();notice("Call setup cancelled.","info");return}
- try{await updateDoc(doc(db,"calls",id),{status:"ended",updatedAt:serverTimestamp()})}catch(e){notice("Call ended locally; status could not sync: "+e.message,"error")}
+ const durationSeconds=callConnectedAt?Math.max(0,Math.floor((Date.now()-callConnectedAt)/1000)):0;
+ try{await updateDoc(doc(db,"calls",id),{status:"ended",endedAt:serverTimestamp(),durationSeconds,updatedAt:serverTimestamp()})}catch(e){notice("Call ended locally; status could not sync: "+e.message,"error")}
  clearCallUi();
 }
 $("gbdMinimizeCall").addEventListener("click",()=>{if(!activeCallId&&!callBusy)return;const minimized=callOverlay.classList.toggle("minimized");$("gbdMinimizeCall").textContent=minimized?"□":"⌄";$("gbdMinimizeCall").setAttribute("aria-label",minimized?"Return to full call":"Minimize call");$("gbdMinimizeCall").title=minimized?"Return to full call":"Return to chat while keeping call active";document.documentElement.classList.toggle("gbd-call-open",!minimized);document.body.classList.toggle("gbd-call-open",!minimized)});
@@ -1584,7 +1585,7 @@ function setupPeerPresence(conversation){
 const pendingIncomingCallIds=new Set();
 async function recordCallEventInDM(data,id,kind,role,outcome="missed"){
  const conversationId=String(data.conversationId||"");
- if(!conversationId||!me?.uid||!["caller","callee"].includes(role)||!["missed","declined"].includes(outcome))return;
+ if(!conversationId||!me?.uid||!["caller","callee"].includes(role)||!["missed","declined","completed"].includes(outcome))return;
  try{
   const audienceUid=role==="caller"?data.callerId:data.calleeId;
   if(audienceUid!==me.uid)return;
@@ -1592,11 +1593,15 @@ async function recordCallEventInDM(data,id,kind,role,outcome="missed"){
   const existing=await getDoc(messageRef);
   if(existing.exists())return;
   const peerName=role==="caller"?(data.calleeName||"the recipient"):(data.callerName||"the caller");
-  const text=outcome==="declined"
-   ?(role==="caller"?"Your call to "+peerName+" was declined": "You declined "+peerName+"'s call")
-   :(role==="caller"?"You called "+peerName+" — no answer":"Missed "+kind+" call from "+peerName);
+  const durationSeconds=Math.max(0,Number(data.durationSeconds)||0);
+  const durationLabel=formatVoiceTime(durationSeconds);
+  const text=outcome==="completed"
+   ?((kind==="video"?"Video":"Voice")+" call · "+durationLabel)
+   :outcome==="declined"
+    ?(role==="caller"?"Your call to "+peerName+" was declined": "You declined "+peerName+"'s call")
+    :(role==="caller"?"You called "+peerName+" — no answer":"Missed "+kind+" call from "+peerName);
   const batch=writeBatch(db);
-  batch.set(messageRef,{senderId:me.uid,senderName:(me.displayName||me.email||"Member").slice(0,100),text,callEvent:true,callAudienceUid:me.uid,callDirection:role,callPeerName:peerName,callType:kind,callStatus:outcome,callId:id,createdAt:serverTimestamp()});
+  batch.set(messageRef,{senderId:me.uid,senderName:(me.displayName||me.email||"Member").slice(0,100),text,callEvent:true,callAudienceUid:me.uid,callDirection:role,callPeerName:peerName,callType:kind,callStatus:outcome,callId:id,...(outcome==="completed"?{callDurationSeconds:durationSeconds}:{}),createdAt:serverTimestamp()});
   batch.update(doc(db,"conversations",conversationId),{lastMessage:"📞 "+text,lastMessageAt:serverTimestamp()});
   await batch.commit();
  }catch(error){console.warn("Call event could not be added to conversation history:",error)}
@@ -1624,11 +1629,13 @@ function watchIncomingCalls(){
    if(!isCaller&&!isCallee)return;
    const wasMissed=data.status==="ended"&&!data.acceptedAt;
    const wasDeclined=data.status==="rejected";
-   if(wasMissed||wasDeclined){
+   const wasCompleted=data.status==="ended"&&!!data.acceptedAt;
+   if(wasMissed||wasDeclined||wasCompleted){
     const created=data.createdAt?.toMillis?.()||0;
     if(!created||Date.now()-created<30*24*60*60*1000){
      const kind=data.callType==="video"?"video":"voice";
-     void recordCallEventInDM(data,id,kind,isCaller?"caller":"callee",wasDeclined?"declined":"missed");
+     const outcome=wasCompleted?"completed":wasDeclined?"declined":"missed";
+     void recordCallEventInDM(data,id,kind,isCaller?"caller":"callee",outcome);
      if(isCallee&&wasMissed)showMissedCallAlert(data,id);
     }
     pendingIncomingCallIds.delete(id);
@@ -2375,4 +2382,24 @@ body[data-theme="dark"] #conversationList .conversation.has-unread .inbox-previe
 
 
 </style>
+
+<style id="gbd-visible-tap-feedback">
+/* Clear white press confirmation for calling and recording controls. */
+#chatHead #voiceCallButton:active,#chatHead #videoCallButton:active,
+#composer #recordVoiceButton:active,.gbd-voice-preview-actions button:active,
+#gbdCallOverlay .call-controls button:active,
+#gbdCallOverlay .call-minimize-button:active,
+#gbdCallOverlay .call-controls button.gbd-tap-confirmed,
+#chatHead #voiceCallButton.gbd-tap-confirmed,#chatHead #videoCallButton.gbd-tap-confirmed,
+#composer #recordVoiceButton.gbd-tap-confirmed,
+.gbd-voice-preview-actions button.gbd-tap-confirmed{
+ background:#fff!important;color:#21143D!important;border:2px solid #fff!important;
+ box-shadow:0 0 0 4px rgba(255,255,255,.22),0 3px 14px rgba(0,0,0,.28)!important;
+ transform:scale(.96);transition:transform .08s ease,background .08s ease;
+}
+#gbdCallOverlay .call-controls button.gbd-tap-confirmed:after{color:#21143D!important;text-shadow:none!important}
+</style>
+<script id="gbd-tap-feedback-script">
+(()=>{document.addEventListener("click",event=>{const target=event.target;const button=target instanceof Element?target.closest("#voiceCallButton,#videoCallButton,#recordVoiceButton,#gbdAcceptCall,#gbdRejectCall,#gbdEndCall,#gbdMuteCall,#gbdSpeakerCall,#gbdUpgradeVideoCall,#gbdCameraCall,#gbdSwapVideoViews,#gbdSwitchCameraCall,#gbdMinimizeCall,.gbd-voice-preview-actions button"):null;if(!button)return;button.classList.add("gbd-tap-confirmed");setTimeout(()=>button.classList.remove("gbd-tap-confirmed"),240)},true)})();
+</script>
 </body></html>
