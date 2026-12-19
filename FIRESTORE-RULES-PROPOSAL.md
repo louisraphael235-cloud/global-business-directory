@@ -587,3 +587,32 @@ Verified on review branch `feat/gbd-settings-complete-dec19`:
 - The review branch tree does not contain `firestore.rules.candidate` or a complete root-level `firestore.rules`; `rebuild/firestore.rules` is only a small, unrelated rules sample and is not a safe substitute.
 
 Therefore the emulator suite is currently blocked before tests can execute. Do not create a placeholder or point the emulator at `rebuild/firestore.rules`: that would create a false sense of security and would not test the real application rules. Restore the owner's complete current Firestore rules as a review-only candidate first, preserve every existing collection match, then run the emulator suite and add the call lifecycle tests. This is a repository/test-readiness finding only; it does not indicate that deployed Firebase rules are missing.
+
+
+## Owner-supplied rules audit — exact call-event mismatch
+
+The complete owner-supplied rules have now been compared with the current `messages.html` writer and call listener on this review branch.
+
+### Confirmed denials
+
+1. **Declined and completed event documents are denied.** The only event branch is `validMissedCallEvent()`, which requires `callStatus == 'missed'`. The client writes `missed`, `declined`, and `completed`.
+2. **Completed event documents are denied by the field allowlist.** The client adds `callDurationSeconds` for completed events; the rules' event `hasOnly(...)` excludes it.
+3. **Event timestamps are incompatible.** The client event writer uses the call's `endedAt`, `rejectedAt`, `updatedAt`, or `createdAt` timestamp as `createdAt`, falling back to a server timestamp only if none exists. The rules require `createdAt == request.time`. Historical call timestamps therefore fail that condition. Do not silently replace the event's original time with request.time if chronological call history is required; validate the timestamp against the referenced call's authoritative terminal timestamp instead, with a narrowly defined fallback.
+4. **Caller cancellation is misclassified.** The current call rules permit the caller to change `ringing` to `ended`; the client listener interprets any `ended` call without `acceptedAt` as missed. The call-creation cleanup path can also mark a ringing call `ended`. A distinct cancellation outcome and an explicit unanswered-call timeout are needed.
+
+### Required coordinated correction
+
+- Keep ordinary message validation unchanged and keep call events in a separate strict allowlist branch.
+- Permit only the three event outcomes actually emitted by the client, with exact per-outcome fields. Require `callDurationSeconds` only for completed events and validate its numeric bounds.
+- Bind each event to an existing call and its conversation participants; preserve the private audience rule so only the intended caller/callee copy can be written and read.
+- Validate `createdAt` against the correct call lifecycle timestamp, not an unrelated client-provided value. The event's audience and direction must agree with caller/callee identity.
+- Add a distinct caller-cancelled state. Only a call that remains unanswered through the defined timeout may produce a missed-call event. Setup failures and caller cancellations must not create missed-call entries.
+- Update client writer, listener, renderer, call transition rules, and emulator tests together.
+
+### Other rule/client compatibility items to test
+
+- The conversation `validUnreadCountsChange()` currently has two identical 0-to-1 branches for the signed-in user's own count; remove the duplicate only after confirming the actual client mutation patterns. Do not broaden unread-count permissions speculatively.
+- The registration schema documented above still needs its client transaction and all multi-document writes tested against the complete owner-supplied rules.
+- Existing call signaling, voice-to-video upgrade, receipts, deletion, forwarding, wallpaper, and conversation metadata permissions must be regression-tested.
+
+**Status:** source rules received and audited. This document is still a proposal, not an executable candidate. No Firebase rules were published and production remains unchanged. The next safe implementation step is to add the exact source as a review-only rules file, apply the narrow coordinated changes, restore the emulator test fixture, and run the suite before any release approval.
