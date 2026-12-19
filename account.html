@@ -189,6 +189,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   const backRegistrationStep = document.getElementById("backRegistrationStep");
   let registrationStep = 1;
   let onboardingUser = null;
+  let emailRegistrationUser = null;
   const togglePassword = document.getElementById("togglePassword");
   const forgotPassword = document.getElementById("forgotPassword");
   const forgotRow = document.getElementById("forgotRow");
@@ -495,12 +496,13 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       if (mode === "register") {
         const name = fullName.value.trim();
         if (!name) throw new Error("Please enter your full name.");
-        let registrationUser = onboardingUser;
+        let registrationUser = onboardingUser || emailRegistrationUser;
         if (!registrationUser) {
           if (password.value.length < 8) throw new Error("Create a password with at least 8 characters.");
           if (password.value !== confirmPassword.value) throw new Error("The two passwords do not match. Please check and try again.");
           const credential = await createUserWithEmailAndPassword(auth, email.value.trim(), password.value);
           registrationUser = credential.user;
+          emailRegistrationUser = registrationUser;
           await updateProfile(registrationUser, { displayName: name });
           // Persist an explicit pending marker before the new account can enter protected pages.
           await saveUserProfile(registrationUser, name, {
@@ -527,6 +529,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
           await enterApp();
         } else {
           await sendEmailVerification(registrationUser);
+          emailRegistrationUser = null;
           await signOut(auth);
           showMessage("Your account has been created. Check your email and verify your address before signing in.", "success");
           setMode("login");
