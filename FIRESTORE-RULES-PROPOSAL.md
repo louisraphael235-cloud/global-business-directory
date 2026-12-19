@@ -550,3 +550,28 @@ The current call listener can treat an ended, never-accepted call as missed. A q
 ### Tests required before release
 
 Test each of the three outcomes for both caller and callee, voice and video types, completed duration present/valid, duration absent on non-completed events, copied call timestamps, server-timestamp fallback, duplicate event prevention, wrong audience/direction/peer, spoofed sender, unknown call ID, wrong conversation/participants, invalid terminal state, and extra fields. Also verify the event plus conversation preview update remains atomic. No live rules should be published until the full original rules are preserved, the candidate compiles, and the emulator suite passes.
+
+
+## Verified call lifecycle — cancellation is currently indistinguishable from a missed call
+
+Inspection of the current `messages.html` call writer/listener confirms these call-document transitions:
+
+- Outgoing call creation: `status: 'ringing'`, with `conversationId`, `callerId`, `calleeId`, `callerName`, `calleeName`, `participants: [callerId, calleeId]`, `callType`, and `createdAt`.
+- Acceptance: only from `ringing` to `accepted`, adding `acceptedAt` and `updatedAt`.
+- Decline: only from `ringing` to `rejected`, adding `rejectedAt` and `updatedAt`.
+- End: from `ringing` or `accepted` to `ended`, adding `endedAt`, `durationSeconds`, and `updatedAt`.
+- The listener interprets `ended` without `acceptedAt` as `missed`, `rejected` as `declined`, and `ended` with `acceptedAt` as `completed`.
+
+### Required correction before release
+
+There is currently no distinct `cancelled` call state. A caller who ends a ringing call and a callee who never answers both produce `status: 'ended'` without `acceptedAt`; both are consequently recorded as missed for each participant. This is a real semantic bug, not merely a rules issue.
+
+A coordinated client + rules change is required:
+
+1. Introduce a distinct terminal `cancelled` state for caller cancellation while the call is still ringing, with a server timestamp field (for example `cancelledAt`).
+2. Ensure failed call setup and late-created call cleanup are not misreported as recipient-missed calls. They should use a separate safe terminal reason/state, or suppress history events for setup failures.
+3. Keep `rejected` for callee decline and `ended` after acceptance for completed calls. A genuinely unanswered call should only become `missed` after an explicit timeout/expiry transition, not merely because any participant ended it.
+4. Update the call listener, event writer, event renderer, and Firestore call-transition rules together. Add a distinct caller-only cancellation history event if desired; do not create a callee missed-call alert for cancellation.
+5. Add emulator tests for caller cancellation, callee decline, unanswered expiry, accepted-and-ended completion, failed setup, and late creation cleanup.
+
+Do not add `cancelled` to the event rules until the client writer actually emits that event, and do not deploy a rule that assumes the new state before the client and tests are updated.
