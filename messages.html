@@ -905,11 +905,27 @@ function addOwnerCheck(el,uid){if(!uid)return;const add=()=>{if(el.querySelector
    connections across restrictive mobile networks and NATs. */
 let activeCallId=null, activeCallType=null, activeCallRole=null, activeCallParticipants=[], peerConnection=null;
 let localCallStream=null, remoteCallStream=null, stopCallDoc=null, stopCallSignals=null, currentCameraFacing="environment";
-let queuedIceCandidates=[], processedSignals=new Set(), callBusy=false, incomingCallData=null;
+let queuedIceCandidates=[], processedSignals=new Set(), callBusy=false, incomingCallData=null, pendingVideoUpgradeSignal=null, pendingVideoTrack=null, pendingVideoSender=null, outgoingVideoUpgradePending=false, videoUpgradePrompt=null;
 const callOverlay=$("gbdCallOverlay"), callTitle=$("gbdCallTitle"), callState=$("gbdCallState");
 const remoteVideo=$("gbdRemoteVideo"), localVideo=$("gbdLocalVideo");
 
 const audioPlaceholder=$("gbdCallAudioPlaceholder");
+function closeVideoUpgradePrompt(){if(videoUpgradePrompt){videoUpgradePrompt.remove();videoUpgradePrompt=null}pendingVideoUpgradeSignal=null}
+function showVideoUpgradePrompt(signal){
+ closeVideoUpgradePrompt();pendingVideoUpgradeSignal=signal;
+ const prompt=document.createElement("section");videoUpgradePrompt=prompt;
+ prompt.setAttribute("role","dialog");prompt.setAttribute("aria-modal","true");prompt.setAttribute("aria-label","Video call request");
+ prompt.style.cssText="position:fixed;z-index:100000;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,380px);padding:22px;border-radius:18px;background:#fff;color:#21143D;box-shadow:0 18px 60px #0008;font:15px/1.5 Arial,sans-serif;text-align:center";
+ const title=document.createElement("h3");title.textContent="Video call request";title.style.cssText="margin:0 0 8px;font-size:20px";
+ const message=document.createElement("p");message.textContent="The other person wants to switch this voice call to video. Your voice call will continue unless you accept.";message.style.cssText="margin:0 0 18px;color:#514761";
+ const actions=document.createElement("div");actions.style.cssText="display:flex;gap:10px";
+ const decline=document.createElement("button");decline.type="button";decline.textContent="Decline";decline.style.cssText="flex:1;min-height:48px;border:1px solid #ddd;border-radius:10px;background:#f5f2f8;color:#21143D;font-weight:700";
+ const accept=document.createElement("button");accept.type="button";accept.textContent="Accept";accept.style.cssText="flex:1;min-height:48px;border:0;border-radius:10px;background:#49365F;color:#fff;font-weight:700";
+ decline.onclick=()=>declineVideoUpgrade(signal);accept.onclick=()=>acceptVideoUpgrade(signal);
+ actions.append(decline,accept);prompt.append(title,message,actions);document.body.append(prompt);accept.focus();
+}
+async function sendVideoUpgradeResponse(signal,kind,extra={}){await addDoc(collection(db,"calls",activeCallId,"signaling"),{senderId:me.uid,recipientId:signal.senderId,kind,...extra,createdAt:serverTimestamp()})}
+
 async function setCallAvatar(uid,fallbackName){
  if(!audioPlaceholder)return;
  audioPlaceholder.classList.add("has-caller-avatar");
@@ -988,7 +1004,7 @@ function stopCallResources(){
  if(peerConnection){peerConnection.ontrack=null;peerConnection.onicecandidate=null;peerConnection.close();peerConnection=null}
  if(localCallStream){localCallStream.getTracks().forEach(t=>t.stop());localCallStream=null}
  if(remoteCallStream){remoteCallStream.getTracks().forEach(t=>t.stop());remoteCallStream=null}
- remoteVideo.srcObject=null;remoteVideo.muted=false;localVideo.srcObject=null;
+ remoteVideo.srcObject=null;remoteVideo.muted=false;remoteVideo.onloadedmetadata=null;localVideo.srcObject=null;
  queuedIceCandidates=[];processedSignals.clear();callBusy=false;
 }
 function clearCallUi(){stopCallTimer();stopDirectoryRingtone();updateSpeakerToggle(false);callOverlay.classList.remove("video-call-connected","video-call-preview-ready","minimized");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
@@ -1029,7 +1045,7 @@ async function setupPeerConnection(callData,iceServers){
  peerConnection.onicecandidate=e=>{if(e.candidate)addIceSignal(e.candidate).catch(err=>console.warn("ICE signal failed",err))};
  peerConnection.onconnectionstatechange=()=>{
   const state=peerConnection?.connectionState;
-  if(state==="connected"){stopDirectoryRingtone();callOverlay.classList.add("video-call-connected");setCallState("Connected")}  else if(state==="connecting")setCallState("Connecting…");
+  if(state==="connected"){stopDirectoryRingtone();if(activeCallType==="voice")setCallState("Connected");else if(remoteVideo.videoWidth>0)callOverlay.classList.add("video-call-connected")}  else if(state==="connecting")setCallState("Connecting…");
   else if(state==="failed")setCallState("Connection failed. A TURN relay may be required.");
   else if(state==="disconnected")setCallState("Connection interrupted…");
  };
@@ -1082,7 +1098,7 @@ async function acquireCallMedia(type){
  }
 }
 async function switchLiveCallToVideo(){
- if(!activeCallId||activeCallType==="video"||!peerConnection||!localCallStream||callBusy)return;
+ if(!activeCallId||activeCallType==="video"||!peerConnection||!localCallStream||callBusy||outgoingVideoUpgradePending)return;
  const button=$("gbdUpgradeVideoCall");button.disabled=true;callBusy=true;
  try{
   setCallState("Opening camera…");
@@ -1090,21 +1106,51 @@ async function switchLiveCallToVideo(){
   const cameraTrack=cameraStream.getVideoTracks()[0];
   if(!cameraTrack)throw new Error("The camera did not provide a video track.");
   localCallStream.addTrack(cameraTrack);
-  peerConnection.addTrack(cameraTrack,localCallStream);
-  localVideo.srcObject=localCallStream;localVideo.style.display="block";localVideo.muted=true;localVideo.playsInline=true;
-  await localVideo.play().catch(()=>{});
+  pendingVideoSender=peerConnection.addTrack(cameraTrack,localCallStream);pendingVideoTrack=cameraTrack;
   currentCameraFacing="user";
   const offer=await peerConnection.createOffer();
   await peerConnection.setLocalDescription(offer);
   const recipient=activeCallParticipants.find(uid=>uid!==me.uid);
   await addDoc(collection(db,"calls",activeCallId,"signaling"),{senderId:me.uid,recipientId:recipient,kind:"upgrade-offer",payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()});
-  activeCallType="video";callOverlay.dataset.callType="video";callOverlay.classList.add("video-call-preview-ready");
-  await updateDoc(doc(db,"calls",activeCallId),{callType:"video",updatedAt:serverTimestamp()});
-  callButtons("active");setCallState("Waiting for video…");
+  outgoingVideoUpgradePending=true;
+  setCallState("Video request sent · waiting for acceptance");
  }catch(error){
-  notice("Could not switch to video: "+(error.message||"Camera unavailable"),"error");
+  if(pendingVideoSender){try{peerConnection.removeTrack(pendingVideoSender)}catch{}pendingVideoSender=null}
+  if(pendingVideoTrack){pendingVideoTrack.stop();localCallStream.removeTrack(pendingVideoTrack);pendingVideoTrack=null}
+  if(peerConnection?.signalingState==="have-local-offer"){try{await peerConnection.setLocalDescription({type:"rollback"})}catch(rollbackError){console.warn("Video offer rollback failed",rollbackError)}}
+  notice("Could not request video: "+(error.message||"Camera unavailable"),"error");
   setCallState("Voice call");
  }finally{button.disabled=false;callBusy=false}
+}
+async function acceptVideoUpgrade(signal){
+ if(!signal||!peerConnection||!activeCallId||callBusy)return;
+ closeVideoUpgradePrompt();callBusy=true;setCallState("Accepting video request…");
+ let track=null,sender=null;
+ try{
+  await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
+  const cameraStream=await getCallVideoStream("user",false);track=cameraStream.getVideoTracks()[0];
+  if(!track)throw new Error("Camera did not provide a video track.");
+  localCallStream.addTrack(track);sender=peerConnection.addTrack(track,localCallStream);
+  localVideo.srcObject=localCallStream;localVideo.style.display="block";localVideo.muted=true;localVideo.playsInline=true;
+  await localVideo.play().catch(()=>{});
+  const answer=await peerConnection.createAnswer();await peerConnection.setLocalDescription(answer);
+  await sendVideoUpgradeResponse(signal,"upgrade-answer",{payload:peerConnection.localDescription.toJSON()});
+  activeCallType="video";callOverlay.dataset.callType="video";callOverlay.classList.add("video-call-preview-ready");
+  await updateDoc(doc(db,"calls",activeCallId),{callType:"video",updatedAt:serverTimestamp()});
+  callButtons("active");setCallState("Video connecting…");
+ }catch(error){
+  if(sender){try{peerConnection.removeTrack(sender)}catch{}}
+  if(track){localCallStream.removeTrack(track);track.stop()}
+  if(peerConnection?.signalingState==="have-remote-offer"){try{await peerConnection.setRemoteDescription({type:"rollback"})}catch(rollbackError){console.warn("Video request rollback failed",rollbackError)}}
+  try{await sendVideoUpgradeResponse(signal,"upgrade-decline",{reason:"camera-unavailable"})}catch(sendError){console.warn("Could not send video decline",sendError)}
+  activeCallType="voice";callOverlay.dataset.callType="voice";setCallState("Voice call continues · camera unavailable");
+ }finally{callBusy=false}
+}
+async function declineVideoUpgrade(signal){
+ if(!signal||!activeCallId)return;
+ closeVideoUpgradePrompt();
+ try{await sendVideoUpgradeResponse(signal,"upgrade-decline")}catch(error){console.warn("Could not send video decline",error)}
+ setCallState("Video request declined · voice call continues");
 }
 async function switchLiveCallCamera(){
  if(activeCallType!=="video"||!localCallStream||!peerConnection)return;
@@ -1160,29 +1206,22 @@ function watchCallSignals(callId,role){
     if(signal.kind==="answer"&&role==="caller"&&peerConnection&&!peerConnection.currentRemoteDescription){
      await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
      setCallState("Connecting…");
-    }else if(signal.kind==="upgrade-offer"&&role==="callee"&&peerConnection){
-     if(activeCallType!=="video"){
-      setCallState("Switching to video…");
-      await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
-      const cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"user"}},audio:false});
-      const cameraTrack=cameraStream.getVideoTracks()[0];
-      if(!cameraTrack)throw new Error("Camera did not provide a video track.");
-      localCallStream.addTrack(cameraTrack);
-      peerConnection.addTrack(cameraTrack,localCallStream);
-      localVideo.srcObject=localCallStream;localVideo.style.display="block";localVideo.muted=true;localVideo.playsInline=true;
-      await localVideo.play().catch(()=>{});
-      activeCallType="video";callOverlay.dataset.callType="video";callOverlay.classList.add("video-call-preview-ready");
-      await updateDoc(doc(db,"calls",activeCallId),{callType:"video",updatedAt:serverTimestamp()});
-     }
-     const upgradeAnswer=await peerConnection.createAnswer();
-     await peerConnection.setLocalDescription(upgradeAnswer);
-     await addDoc(collection(db,"calls",activeCallId,"signaling"),{senderId:me.uid,recipientId:signal.senderId,kind:"upgrade-answer",payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()});
-     callButtons("active");setCallState("Video connected");
-    }else if(signal.kind==="upgrade-answer"&&role==="caller"&&peerConnection){
+    }else if(signal.kind==="upgrade-offer"&&role==="callee"&&peerConnection&&activeCallType==="voice"){
+     showVideoUpgradePrompt(signal);setCallState("Incoming video request");
+    }else if(signal.kind==="upgrade-answer"&&role==="caller"&&peerConnection&&outgoingVideoUpgradePending){
      await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
+     outgoingVideoUpgradePending=false;pendingVideoTrack=null;pendingVideoSender=null;
      activeCallType="video";callOverlay.dataset.callType="video";callOverlay.classList.add("video-call-preview-ready");
+     localVideo.srcObject=localCallStream;localVideo.style.display="block";localVideo.play().catch(()=>{});
      await updateDoc(doc(db,"calls",activeCallId),{callType:"video",updatedAt:serverTimestamp()});
-     callButtons("active");setCallState("Video connected");
+     callButtons("active");setCallState("Video connecting…");
+    }else if(signal.kind==="upgrade-decline"&&role==="caller"&&outgoingVideoUpgradePending){
+     if(peerConnection?.signalingState==="have-local-offer"){try{await peerConnection.setLocalDescription({type:"rollback"})}catch(rollbackError){console.warn("Video offer rollback failed",rollbackError)}}
+     if(pendingVideoSender){try{peerConnection.removeTrack(pendingVideoSender)}catch{}pendingVideoSender=null}
+     if(pendingVideoTrack){localCallStream.removeTrack(pendingVideoTrack);pendingVideoTrack.stop();pendingVideoTrack=null}
+     outgoingVideoUpgradePending=false;localVideo.srcObject=localCallStream;localVideo.style.display="none";
+     activeCallType="voice";callOverlay.dataset.callType="voice";callOverlay.classList.remove("video-call-preview-ready","video-call-connected");
+     callButtons("active");setCallState("Video request declined · voice call continues");
     }else if(signal.kind==="ice"&&signal.payload){
      if(peerConnection?.remoteDescription)await peerConnection.addIceCandidate(new RTCIceCandidate(signal.payload));
      else queuedIceCandidates.push(signal.payload);
