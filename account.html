@@ -612,7 +612,18 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
           return;
         }
         const profileSnapshot = await getDoc(doc(db, "users", current.uid));
-        if (isOnboardingPending(profileSnapshot)) {
+        const isGoogleAccount = current.providerData?.some(provider => provider.providerId === "google.com");
+        const isPhoneAccount = Boolean(current.phoneNumber);
+        if (!profileSnapshot.exists() && (isGoogleAccount || isPhoneAccount)) {
+          // Recover if authentication succeeded but the first pending-profile write failed.
+          await saveUserProfile(current, current.displayName || "", {
+            ...(isGoogleAccount ? { authMethod: "google" } : {}),
+            ...(isPhoneAccount ? { authMethod: "phone", phoneNumber: current.phoneNumber } : {}),
+            registrationCompleted: false
+          });
+          startFederatedRegistration(current);
+          showMessage("Finish your GBD registration to continue.", "success");
+        } else if (isOnboardingPending(profileSnapshot)) {
           startFederatedRegistration(current);
           showMessage("Finish your GBD registration to continue.", "success");
         } else if (entryIntent === "signin") {
