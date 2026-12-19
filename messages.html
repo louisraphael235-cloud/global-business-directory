@@ -1271,25 +1271,12 @@ async function startLiveCall(type){
  const peer=(activeData.participants||[]).find(uid=>uid!==me.uid);
  if(!peer){notice("This conversation does not have another participant.","error");return}
  callBusy=true;
- notice("Checking whether the person is online…");
- let peerOnline=false;
- try{peerOnline=await checkMemberOnline(peer);if(attempt!==callAttemptToken)return}catch(presenceError){
-  if(attempt!==callAttemptToken)return;
-  callBusy=false;
-  notice("Could not confirm whether this person is online. Check your connection and try again.","error");
-  console.warn("Live call presence check failed",presenceError);
-  return;
- }
- if(attempt!==callAttemptToken)return;
- if(!peerOnline){
-  callBusy=false;
-  notice("Not connected — this person is offline. No call was placed.","info");
-  return;
- }
+ // Show an immediate response to the tap. Presence is not a prerequisite:
+ // the recipient may be reachable even when their presence record is stale.
  activeCallId=null;activeCallType=type;activeCallRole="caller";
  activeCallParticipants=[me.uid,peer];incomingCallData=null;
  callTitle.textContent=(type==="video"?"Video":"Voice")+" call";
- setCallState("Starting call…");
+ setCallState(type==="video"?"Preparing camera and microphone…":"Preparing microphone…");
  callButtons("pending");callUi(true);
  $("gbdEndCall").disabled=false;
  playDirectoryTone(type,true);
@@ -2104,6 +2091,10 @@ async function sendMediaMessage(file,kind,durationSeconds=0){
  }catch(error){
   if(optimistic)optimistic.remove();
   if(localAudioUrl)URL.revokeObjectURL(localAudioUrl);
+  if(kind==="audio"&&conversationId===activeId){
+   if(caption&&!$("messageText").value.trim()){$("messageText").value=caption;updateMessageCharacterCount();updateComposerState();saveActiveChatDraft()}
+   if(replyData&&!replyTarget)setReplyTarget(replyData);
+  }
   throw error;
  }
 }
@@ -2182,7 +2173,16 @@ voiceButton.addEventListener("click",async()=>{
    if(!blob.size){notice("No audio was recorded. Please try again.","error");return}
    if(blob.size>8*1024*1024){notice("This recording is larger than 8 MB. Please record a shorter message.","error");return}
    const extension=blob.type.includes("mp4")?"m4a":"webm";const file=new File([blob],"voice-message."+extension,{type:blob.type});
-   showVoicePreview(file,durationSeconds);notice("Listen to your recording before sending.");
+   // Send as soon as recording stops; keep a retry preview only if upload/save fails.
+   voiceButton.disabled=true;voiceButton.textContent="Sending…";notice("Sending your voice note…");
+   void sendMediaMessage(file,"audio",durationSeconds).then(()=>{
+    notice("Voice note sent.","success");
+   }).catch(error=>{
+    showVoicePreview(file,durationSeconds);
+    notice("Voice note could not send yet. Your recording is ready to retry. "+error.message,"error");
+   }).finally(()=>{
+    voiceButton.disabled=false;voiceButton.textContent="🎙";
+   });
   };
   mediaRecorder.start(1000);voiceButton.classList.add("recording");voiceButton.textContent="■ 00:00";
   recordingClock=setInterval(()=>{if(mediaRecorder?.state==="recording")voiceButton.textContent="■ "+formatVoiceTime((Date.now()-recordingStarted)/1000)},250);
