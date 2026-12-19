@@ -98,3 +98,72 @@ body[data-theme="dark"] header a,body[data-theme="dark"] header button{color:#F5
   .identity h1,.identity-copy h1{font-size:20px!important}
   .avatar,.avatar-wrap{width:92px!important;height:92px!important;flex-basis:92px!important}
 }
+
+
+/* Correct the personal-profile section layout. Keep every section in the
+   intended full-width/two-column structure instead of letting auto-placement
+   push profile content into an unintended side column. */
+#profile.profile-card{
+  display:grid!important;
+  grid-template-columns:minmax(0,0.9fr) minmax(0,1.35fr)!important;
+  grid-template-areas:
+    "cover cover"
+    "identity identity"
+    "completeness completeness"
+    "tabs tabs"
+    "composer composer"
+    "posts posts"
+    "about business"
+    "photos business"!important;
+  align-items:start;
+  width:100%;
+}
+#profile.profile-card>.cover{grid-area:cover;min-width:0}
+#profile.profile-card>.identity{grid-area:identity;min-width:0}
+#profile-completeness{grid-area:completeness;min-width:0}
+#profile.profile-card>.profile-tabs{grid-area:tabs;min-width:0}
+#profile.profile-card>.social-composer{grid-area:composer;min-width:0}
+#my-public-posts{grid-area:posts;min-width:0}
+#about-section{grid-area:about;min-width:0}
+#my-business{grid-area:business;min-width:0}
+#photos-section{grid-area:photos;min-width:0}
+#profile.profile-card>.section,
+#profile.profile-card>.profile-completeness,
+#profile.profile-card>.social-composer,
+#profile.profile-card>.profile-tabs{width:100%;max-width:100%}
+#profile.profile-card>*{min-width:0}
+#my-public-posts .member-posts-list,
+#businessListings,
+#businessPhotoManager{min-width:0;width:100%}
+#my-business .business-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#my-business .business-fields>.wide{grid-column:1/-1}
+@media(max-width:760px){
+  #profile.profile-card{
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-areas:
+      "cover"
+      "identity"
+      "completeness"
+      "tabs"
+      "composer"
+      "posts"
+      "about"
+      "photos"
+      "business"!important;
+  }
+  #my-business .business-fields{grid-template-columns:minmax(0,1fr)}
+  #my-business .business-fields>.wide{grid-column:auto}
+  #profile.profile-card>.section{margin-top:12px}
+}
+@media(min-width:761px){
+  #profile.profile-card>.section{border:1px solid var(--gbd-profile-line);border-radius:12px;margin-top:14px}
+  #my-business{align-self:stretch}
+}
+.content-grid,
+.content-grid>*{min-width:0}
+.content-grid img,
+.content-grid video{max-width:100%;height:auto}
+@media(max-width:700px){
+  .content-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%;gap:12px}
+  .content-grid>*{width:100%;min-width:0}
+}
