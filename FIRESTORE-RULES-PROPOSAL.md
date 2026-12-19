@@ -513,3 +513,40 @@ The completed registration state must also be enforced as a single consistent st
 The friends projection must be validated against the matching `users/{userId}` source values as well as its visibility map. Merely checking that a field is marked `friends` is insufficient: require each projected value to equal the corresponding `getAfter(users/{userId}).data.registrationDetails.<field>` value. Apply the same value-equality and visibility check to every public projection field. For each atomic visibility update, the client must remove fields from a projection when their visibility changes away from that projection's audience.
 
 These corrections are required before assembling the full candidate. They do not change deployed rules.
+
+
+## Superseding correction — call-event rules must match all current outcomes
+
+This section supersedes the earlier **Finding 2** requirements that only authorize `callStatus == 'missed'`, require an 11-field document, and require `createdAt == request.time`. Those earlier requirements are not compatible with the current `messages.html` writer and must not be copied into the final rules unchanged.
+
+### Verified client write shape
+
+The current `recordCallEventInDM(data, id, kind, role, outcome)` writer creates the deterministic message ID `call-<callId>-<role>` and writes these required fields:
+
+- `senderId`, `senderName`, `text`, `callEvent`, `callAudienceUid`, `callDirection`, `callPeerName`, `callType`, `callStatus`, `callId`, `createdAt`.
+- It writes `callDurationSeconds` only when `callStatus == 'completed'`.
+- `callStatus` is one of `missed`, `declined`, or `completed`.
+- `callDirection` is `caller` or `callee`; `callType` is `voice` or `video`.
+- `callAudienceUid` and `senderId` are both the signed-in account UID. The audience UID is the caller ID for caller-direction events and the callee ID for callee-direction events.
+- The event timestamp is selected from `endedAt || rejectedAt || updatedAt || createdAt` on the call snapshot, falling back to a server timestamp if none is present. Therefore, a rule requiring `createdAt == request.time` unconditionally will reject legitimate events whose timestamp is copied from the call record.
+
+### Required dedicated validation
+
+Keep the normal message allowlist unchanged and add a separate, narrowly-scoped call-event create alternative. It must:
+
+1. Require an authenticated conversation participant and an existing parent conversation with exactly two participants.
+2. Allow exactly the 12 base fields listed above, plus `callDurationSeconds` only for completed events. Reject all other keys.
+3. Require `callEvent == true`, `senderId == request.auth.uid`, `callAudienceUid == request.auth.uid`, valid direction/type/status enums, bounded strings, and a non-empty `callId`.
+4. Bind the call ID to the parent conversation and verify caller/callee identities and the two-member participants list against the parent conversation. Verify the direction and peer name against the corresponding caller/callee fields in the call document; never trust client-supplied peer names by themselves.
+5. Require `callDurationSeconds` to be a non-negative integer within a defensible upper bound for completed events. Require it to be absent for missed and declined events.
+6. Validate `createdAt` against the selected timestamp in the referenced call document (`endedAt`, then `rejectedAt`, then `updatedAt`, then `createdAt`), or against `request.time` only when the writer falls back to `serverTimestamp()`. Do not simply require request.time for every event.
+7. Match each event outcome to a legitimate terminal call state using the actual call lifecycle schema. Inspect the current call creation/update code before writing this condition; do not assume every declined or missed call has the same status transition.
+8. Preserve the deterministic event ID and audience isolation. The renderer filters call events to the account named by `callAudienceUid`.
+
+### Outstanding semantic issue
+
+The current call listener can treat an ended, never-accepted call as missed. A quick caller cancellation may therefore look like a missed call to the callee. Rules should not pretend to distinguish timeout from cancellation until the call lifecycle records those outcomes explicitly. Add a distinct outcome/state in the call writer and rules together if this distinction is to be fixed.
+
+### Tests required before release
+
+Test each of the three outcomes for both caller and callee, voice and video types, completed duration present/valid, duration absent on non-completed events, copied call timestamps, server-timestamp fallback, duplicate event prevention, wrong audience/direction/peer, spoofed sender, unknown call ID, wrong conversation/participants, invalid terminal state, and extra fields. Also verify the event plus conversation preview update remains atomic. No live rules should be published until the full original rules are preserved, the candidate compiles, and the emulator suite passes.
