@@ -1698,7 +1698,7 @@ function watchIncomingCalls(){
    }
    if(isCallee&&change.type==="added"&&data.status==="ringing")pendingIncomingCallIds.add(id);
    if(isCallee&&data.status==="accepted"||isCallee&&data.status==="rejected")pendingIncomingCallIds.delete(id);
-   if(data.status!=="ringing"||!isCallee||activeCallId||callBusy)return;
+   if(change.type!=="added"||data.status!=="ringing"||!isCallee||activeCallId||callBusy)return;
    activeCallId=id;activeCallType=data.callType;activeCallRole="callee";activeCallParticipants=data.participants||[];incomingCallData=data;
    callTitle.textContent="Incoming "+(data.callType==="video"?"video":"voice")+" call";
    setCallAvatar(data.callerId,"Caller");
