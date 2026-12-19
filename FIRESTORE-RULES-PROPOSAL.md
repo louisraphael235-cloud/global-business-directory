@@ -76,3 +76,47 @@ The current review-branch `recordMissedCallInDM()` writes the event message and 
 ## Release boundary
 
 The complete rules text has been received, but no corrected full rules file has yet been published or wired into Firebase deployment configuration. The next implementation step is to create the complete corrected rules file and emulator tests on the isolated review branch, compile and run those tests, review the diff, and request explicit approval before any live Firebase rules publication.
+
+## Registration profile fields — proposed private-first schema
+
+The current `users/{userId}` create allowlist accepts only the base account fields, and its update allowlist does not include registration details. The `publicProfiles/{userId}` allowlist also rejects education, profession, location, and visibility fields. The registration UI must not be changed independently of these rules.
+
+Use a private `registrationDetails` map in `users/{userId}` with exactly these fields:
+
+- `dateOfBirth` (ISO date string, YYYY-MM-DD)
+- `primarySchool`
+- `secondarySchool`
+- `university`
+- `profession`
+- `professionalQualification`
+- `country`
+- `city`
+- `residentialAddress`
+
+Use a matching `profileVisibility` map with values `public`, `private`, or `friends`. Default every field to `private`. Keep the full date of birth and residential address private unless the member deliberately changes visibility.
+
+**Important access-control design:** do not put private or friends-only values in `publicProfiles`. A single `publicProfiles` document is readable by every active member under the current rules, so a `friends` label inside that document would not enforce friends-only access. Public fields can be projected to `publicProfiles`; friends-only fields must be stored separately in a dedicated `friendsProfiles/{userId}` document with a read rule that checks a mutual-follow relationship; private fields remain only in `users/{userId}`. The existing `follows/{followId}` key format is `followerUid + '_user_' + targetUid`, so a mutual-follow check must verify both directions. Do not implement friends-only visibility by merely hiding fields in browser JavaScript.
+
+### Required rules changes (review only)
+
+1. Extend the `users/{userId}` create allowlist to include `registrationDetails`, `profileVisibility`, and `registrationCompleted`.
+2. Extend the update allowlist for those same fields, without relaxing immutable `uid`, `email`, `role`, or `createdAt` checks.
+3. Validate `registrationDetails` as a map with only the nine exact keys above; validate text fields as strings with bounded lengths and dateOfBirth as a date-shaped string. Validate `profileVisibility` as a map with only those same keys and values in `['public','private','friends']`. Validate `registrationCompleted == true`.
+4. Extend the existing preferences allowlist only for unrelated preference keys actually used by the settings page; do not place profile visibility in `preferences`.
+5. Keep `publicProfiles` restricted to the current safe public fields plus only explicitly public profile projections. Never add `dateOfBirth` or `residentialAddress` to its allowlist.
+6. Add `friendsProfiles/{userId}` rules for owner/admin writes and owner/admin/mutual-follow reads. Validate its fields against the same approved profile field list. A member must not be able to write a field that is not marked `friends` in their private `users/{userId}.profileVisibility`.
+7. On every visibility change, update the public and friends projections atomically with the private source record, so a field cannot remain exposed in an old projection after being made private.
+8. Do not block existing accounts. The onboarding gate must apply only when `registrationCompleted` is absent/false; preserve existing users and their existing public profile data.
+
+### Registration release tests
+
+- A new email/password registration cannot enter Home until Step 2 is saved and `registrationCompleted` is true.
+- New Google and phone registrations are sent through the same completion flow; existing Google/phone members continue directly to Home.
+- Full DOB and residential address never appear in `publicProfiles` or `friendsProfiles` when private.
+- Public fields appear only in `publicProfiles`; friends fields appear only in `friendsProfiles` and only mutual followers can read them; private fields remain readable only by the owner/admin.
+- Changing public/friends visibility to private removes the old projection atomically.
+- A user cannot write another user's profile, visibility map, or friends profile.
+- Invalid field names, visibility values, oversized strings, malformed dates, and extra fields are denied.
+- Existing sign-in, messages, calls, business profiles, account controls, and all current rules regression tests continue to pass.
+
+**Release boundary:** this is a design addendum only. The deployed rules remain unchanged. The complete corrected rules must be assembled from the exact owner-supplied source, tested in the Firebase Emulator Suite, reviewed, and explicitly approved before publication.
