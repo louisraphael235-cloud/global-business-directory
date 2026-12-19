@@ -275,3 +275,81 @@ For every projected field, require the corresponding value in the post-write pri
 This patch is not certified until compiled and tested in the Firebase Emulator Suite. In particular, test whether the exact nested map access, getAfter calls, mutual-follow lookups, and atomic multi-document projection writes compile and behave as intended under the deployed Firestore rules version. Enforce a bounded document size and test missing/empty optional school and qualification values. The client must not be allowed to store values in either projection unless the corresponding private visibility value agrees.
 
 **No production rules have been changed.** This patch is for review and emulator validation only. The full existing rules remain the source of truth; apply these additions to that exact source without removing any unrelated rule.
+
+
+## Registration rules implementation patch — based on the exact rules pasted on 2026-12-19
+
+The complete current rules text has now been supplied again. This patch is specifically for its existing `users/{userId}` and `publicProfiles/{userId}` blocks. All unrelated match blocks must remain byte-for-byte unchanged in the full candidate.
+
+### Validation helpers to add inside the database match
+
+```firestore
+function validRegistrationDetails(details) {
+  return details is map
+    && details.keys().hasOnly([
+      'dateOfBirth', 'primarySchool', 'secondarySchool', 'university',
+      'profession', 'professionalQualification', 'country', 'city',
+      'residentialAddress'
+    ])
+    && details.keys().hasAll([
+      'dateOfBirth', 'primarySchool', 'secondarySchool', 'university',
+      'profession', 'professionalQualification', 'country', 'city',
+      'residentialAddress'
+    ])
+    && details.dateOfBirth is string
+    && details.dateOfBirth.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+    && details.primarySchool is string && details.primarySchool.size() <= 160
+    && details.secondarySchool is string && details.secondarySchool.size() <= 160
+    && details.university is string && details.university.size() <= 160
+    && details.profession is string && details.profession.size() <= 120
+    && details.professionalQualification is string
+    && details.professionalQualification.size() <= 160
+    && details.country is string && details.country.size() <= 100
+    && details.city is string && details.city.size() <= 100
+    && details.residentialAddress is string
+    && details.residentialAddress.size() <= 300;
+}
+
+function validProfileVisibility(visibility) {
+  return visibility is map
+    && visibility.keys().hasOnly([
+      'dateOfBirth', 'primarySchool', 'secondarySchool', 'university',
+      'profession', 'professionalQualification', 'country', 'city',
+      'residentialAddress'
+    ])
+    && visibility.keys().hasAll([
+      'dateOfBirth', 'primarySchool', 'secondarySchool', 'university',
+      'profession', 'professionalQualification', 'country', 'city',
+      'residentialAddress'
+    ])
+    && visibility.dateOfBirth in ['private']
+    && visibility.residentialAddress in ['private']
+    && visibility.primarySchool in ['public', 'private', 'friends']
+    && visibility.secondarySchool in ['public', 'private', 'friends']
+    && visibility.university in ['public', 'private', 'friends']
+    && visibility.profession in ['public', 'private', 'friends']
+    && visibility.professionalQualification in ['public', 'private', 'friends']
+    && visibility.country in ['public', 'private', 'friends']
+    && visibility.city in ['public', 'private', 'friends'];
+}
+```
+
+**Privacy decision:** full birth date and residential address are private-only; the UI should explain this and may offer a separate age-only public setting later. The remaining seven fields support public/private/friends. This prevents accidental publication of a precise home address or full birth date.
+
+### Narrow users rule changes
+
+- Add `registrationDetails`, `profileVisibility`, and `registrationCompleted` to the existing users create allowlist.
+- Require both validation helpers and `registrationCompleted == true` on completed email registration.
+- Add those three fields to the existing update affectedKeys allowlist, retaining all existing immutable uid/email/role/createdAt checks and the existing timestamp check.
+- For updates, validate the complete resulting maps and require `registrationCompleted == true`.
+- Existing users are not forced through onboarding: no existing document is rewritten and no rule requires a field on reads.
+
+### Friends-only projection rule
+
+Do not put friends-only values in `publicProfiles`. Add a separate `friendsProfiles/{userId}` document containing only the fields currently marked friends. Read access must require an active user and mutual follows, using the exact IDs `request.auth.uid + '_user_' + userId` and `userId + '_user_' + request.auth.uid`, and verify both documents' followerId, targetId, and targetType values. Owner/admin may read; only the owner may create/update; deny deletes. The write allowlist must exclude dateOfBirth and residentialAddress.
+
+The user document remains the authoritative private source. The client must update the private source and the public/friends projections in a single Firestore batch. Because Firestore rules cannot prove that a separate projection is always synchronized when only one document is written, emulator tests must explicitly verify the intended batched write path and reject direct attempts to put private fields in either projection.
+
+### Important implementation boundary
+
+This is a review patch specification, not yet a compiled full rules file. The repository's existing `rebuild/firestore.rules` is a separate smaller ruleset and is not the supplied production rules. Do not wire it to `firebase.json`, deploy it, or replace the production rules with it. The complete candidate must be generated from the exact full source text, then compiled and tested with the Firebase Emulator Suite before approval.
