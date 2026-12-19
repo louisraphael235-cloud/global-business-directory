@@ -1018,11 +1018,13 @@ async function addIceSignal(candidate,callId=activeCallId,participants=activeCal
   payload:candidate.toJSON(),createdAt:serverTimestamp()
  });
 }
-async function drainQueuedIceCandidates(){
- if(!peerConnection?.remoteDescription)return;
+async async function drainQueuedIceCandidates(){
+ const callId=activeCallId,connection=peerConnection;
+ if(!connection?.remoteDescription)return;
  for(const candidate of queuedIceCandidates.splice(0)){
-  try{await peerConnection.addIceCandidate(new RTCIceCandidate(candidate))}
-  catch(error){console.warn("Queued video ICE candidate rejected",error)}
+  if(activeCallId!==callId||peerConnection!==connection)return;
+  try{await connection.addIceCandidate(new RTCIceCandidate(candidate))}
+  catch(error){if(activeCallId===callId&&peerConnection===connection)console.warn("Queued video ICE candidate rejected",error)}
  }
 }
 async function fetchCallIceServers(){
@@ -1071,9 +1073,11 @@ async function setupPeerConnection(callData,iceServers){
   else if(state==="failed")setCallState("Connection failed. A TURN relay may be required.");
   else if(state==="disconnected")setCallState("Connection interrupted…");
  };
- if(localCallStream)localCallStream.getTracks().forEach(track=>peerConnection.addTrack(track,localCallStream));
+ if(localCallStream)localCallStream.getTracks().forEach(track=>connection.addTrack(track,localCallStream));
  for(const candidate of queuedIceCandidates.splice(0)){
-  try{await peerConnection.addIceCandidate(new RTCIceCandidate(candidate))}catch(e){console.warn("Queued ICE candidate rejected",e)}
+  if(activeCallId!==peerCallId||peerConnection!==connection)return;
+  try{await connection.addIceCandidate(new RTCIceCandidate(candidate))}
+  catch(e){if(activeCallId===peerCallId&&peerConnection===connection)console.warn("Queued ICE candidate rejected",e)}
  }
 }
 async function getCallVideoStream(facing="user",includeAudio=false){
@@ -1230,20 +1234,28 @@ function watchCallSignals(callId,role){
    if(signal.senderId===me.uid)continue;
    try{
     if(signal.kind==="answer"&&role==="caller"&&peerConnection&&!peerConnection.currentRemoteDescription){
-     await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
+     const signalPeer=peerConnection;
+     await signalPeer.setRemoteDescription(new RTCSessionDescription(signal.payload));
+     if(activeCallId!==callId||peerConnection!==signalPeer)continue;
      setCallState("Connecting…");
     }else if(signal.kind==="upgrade-offer"&&role==="callee"&&peerConnection&&activeCallType==="voice"){
      showVideoUpgradePrompt(signal);setCallState("Incoming video request");
     }else if(signal.kind==="upgrade-answer"&&role==="caller"&&peerConnection&&outgoingVideoUpgradePending){
-     await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
+     const signalPeer=peerConnection;
+     await signalPeer.setRemoteDescription(new RTCSessionDescription(signal.payload));
+     if(activeCallId!==callId||peerConnection!==signalPeer)continue;
      await drainQueuedIceCandidates();
+     if(activeCallId!==callId||peerConnection!==signalPeer)continue;
      outgoingVideoUpgradePending=false;pendingVideoTrack=null;pendingVideoSender=null;
      activeCallType="video";callOverlay.dataset.callType="video";callOverlay.classList.add("video-call-preview-ready");
      localVideo.srcObject=localCallStream;localVideo.style.display="block";localVideo.play().catch(()=>{});
-     await updateDoc(doc(db,"calls",activeCallId),{callType:"video",updatedAt:serverTimestamp()});
+     await updateDoc(doc(db,"calls",callId),{callType:"video",updatedAt:serverTimestamp()});
+     if(activeCallId!==callId||peerConnection!==signalPeer)continue;
      callButtons("active");setCallState("Video connecting…");
     }else if(signal.kind==="upgrade-decline"&&role==="caller"&&outgoingVideoUpgradePending){
-     if(peerConnection?.signalingState==="have-local-offer"){try{await peerConnection.setLocalDescription({type:"rollback"})}catch(rollbackError){console.warn("Video offer rollback failed",rollbackError)}}
+     const signalPeer=peerConnection;
+     if(signalPeer?.signalingState==="have-local-offer"){try{await signalPeer.setLocalDescription({type:"rollback"})}catch(rollbackError){console.warn("Video offer rollback failed",rollbackError)}}
+     if(activeCallId!==callId||peerConnection!==signalPeer)continue;
      if(pendingVideoSender){try{peerConnection.removeTrack(pendingVideoSender)}catch{}pendingVideoSender=null}
      if(pendingVideoTrack){localCallStream.removeTrack(pendingVideoTrack);pendingVideoTrack.stop();pendingVideoTrack=null}
      outgoingVideoUpgradePending=false;queuedIceCandidates=[];localVideo.srcObject=localCallStream;localVideo.style.display="none";
