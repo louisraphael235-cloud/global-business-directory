@@ -6,7 +6,7 @@ import {
   assertSucceeds,
   assertFails
 } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, deleteField, serverTimestamp } from "firebase/firestore";
 
 const projectId = "gbd-registration-emulator";
 const rulesPath = new URL("../firestore.rules.candidate", import.meta.url);
@@ -202,3 +202,49 @@ test("a member cannot alter immutable account identity fields", async () => {
     email: "changed@example.test"
   }));
 });
+
+const legacyPrivateKeys = [
+  "address", "residentialAddress", "dateOfBirth", "age", "school",
+  "primarySchool", "secondarySchool", "university", "profession",
+  "professionalQualification", "city", "country"
+];
+
+async function seedLegacyPublicProfile() {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "publicProfiles/new-member"), {
+      userId: "new-member", username: "testmember", displayName: "Test Member",
+      address: "Old address", residentialAddress: "Old home",
+      dateOfBirth: "1995-06-15", age: 30, school: "Old school",
+      primarySchool: "Old primary", secondarySchool: "Old secondary",
+      university: "Old university", profession: "Old profession",
+      professionalQualification: "Old qualification", city: "Old city", country: "Old country"
+    });
+  });
+}
+
+test("the owner can remove every legacy private field from their public profile", async () => {
+  await seedLegacyPublicProfile();
+  const db = env.authenticatedContext("new-member").firestore();
+  const removals = Object.fromEntries(legacyPrivateKeys.map(key => [key, deleteField()]));
+  await assertSucceeds(updateDoc(doc(db, "publicProfiles/new-member"), removals));
+  const saved = await assertSucceeds(getDoc(doc(db, "publicProfiles/new-member")));
+  for (const key of legacyPrivateKeys) assert.equal(Object.hasOwn(saved.data(), key), false, key + " should be removed");
+});
+
+test("an owner cannot write legacy private fields back to their public profile", async () => {
+  await seedLegacyPublicProfile();
+  const db = env.authenticatedContext("new-member").firestore();
+  const removals = Object.fromEntries(legacyPrivateKeys.map(key => [key, deleteField()]));
+  await assertSucceeds(updateDoc(doc(db, "publicProfiles/new-member"), removals));
+  for (const key of legacyPrivateKeys) {
+    await assertFails(updateDoc(doc(db, "publicProfiles/new-member"), { [key]: "must remain private" }));
+  }
+});
+
+test("another member cannot remove private fields from someone else's public profile", async () => {
+  await seedLegacyPublicProfile();
+  const db = env.authenticatedContext("different-member").firestore();
+  const removals = Object.fromEntries(legacyPrivateKeys.map(key => [key, deleteField()]));
+  await assertFails(updateDoc(doc(db, "publicProfiles/new-member"), removals));
+});
+
