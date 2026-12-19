@@ -603,3 +603,24 @@ The complete owner-supplied rules have now been compared with the current `messa
 - Existing call signaling, voice-to-video upgrade, receipts, deletion, forwarding, wallpaper, and conversation metadata permissions must be regression-tested.
 
 **Status:** source rules received and audited. This document is still a proposal, not an executable candidate. No Firebase rules were published and production remains unchanged. The next safe implementation step is to add the exact source as a review-only rules file, apply the narrow coordinated changes, restore the emulator test fixture, and run the suite before any release approval.
+
+
+### Call cancellation write-site inventory
+
+A fresh scan of the review-branch `messages.html` found five places that currently turn an unanswered/ringing call into `ended`:
+
+- Late call-document creation cleanup after the 20-second create timeout.
+- Cleanup when call creation completes after the user has already cancelled the attempt.
+- Outgoing-call setup failure cleanup.
+- Incoming-call acceptance setup failure cleanup.
+- The normal End Call action, which handles both `ringing` and `accepted`.
+
+The listener currently treats every `ended` call without `acceptedAt` as missed. Therefore, the correction must distinguish intent at all five write sites rather than only changing the End Call button:
+
+- Caller stops an outgoing ringing call: `cancelled`.
+- Local setup failure or late-create cleanup: a non-missed terminal state (use `cancelled` only if the call document was created and the caller initiated cancellation; otherwise use a dedicated `failed` state if the product needs failure history).
+- Accepted call ended by either participant: `ended` with `acceptedAt` and duration.
+- Callee explicitly declines: retain `rejected`.
+- A genuinely unanswered call: transition to a distinct `missed` state only after the chosen timeout has elapsed.
+
+The call rules must authorize only the intended actor and legal transition for each state. The listener must ignore `cancelled` and `failed` for missed-call alerts/history. The event writer must be invoked only for `missed`, `rejected`, and accepted-then-`ended` outcomes. Add emulator tests for every transition and verify that cancellation never creates a missed-call message for either participant.
