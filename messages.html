@@ -1043,11 +1043,13 @@ async function setupPeerConnection(callData,iceServers){
  if(!Array.isArray(iceServers)||!iceServers.length)throw new Error("Call connection servers are unavailable.");
  const peerCallId=activeCallId;
  const peerParticipants=[...(activeCallParticipants||[])];
- peerConnection=new RTCPeerConnection({iceServers});
+ const connection=new RTCPeerConnection({iceServers});
+ peerConnection=connection;
  remoteCallStream=new MediaStream();
  remoteVideo.srcObject=remoteCallStream;
  remoteVideo.muted=false;remoteVideo.volume=1;
- peerConnection.ontrack=e=>{
+ connection.ontrack=e=>{
+  if(activeCallId!==peerCallId||peerConnection!==connection)return;
   const incomingStream=e.streams&&e.streams[0];
   if(incomingStream){remoteCallStream=incomingStream;remoteVideo.srcObject=incomingStream}
   else{
@@ -1061,9 +1063,10 @@ async function setupPeerConnection(callData,iceServers){
   remoteVideo.play().catch(error=>console.warn("Remote media playback needs a user gesture",error));
   stopDirectoryRingtone();if(e.track.kind==="audio")setCallState("Connected");
  };
- peerConnection.onicecandidate=e=>{if(e.candidate)addIceSignal(e.candidate,peerCallId,peerParticipants).catch(err=>console.warn("ICE signal failed",err))};
- peerConnection.onconnectionstatechange=()=>{
-  const state=peerConnection?.connectionState;
+ connection.onicecandidate=e=>{if(e.candidate&&activeCallId===peerCallId&&peerConnection===connection)addIceSignal(e.candidate,peerCallId,peerParticipants).catch(err=>console.warn("ICE signal failed",err))};
+ connection.onconnectionstatechange=()=>{
+  if(activeCallId!==peerCallId||peerConnection!==connection)return;
+  const state=connection.connectionState;
   if(state==="connected"){stopDirectoryRingtone();if(activeCallType==="voice")setCallState("Connected");else if(remoteVideo.videoWidth>0)callOverlay.classList.add("video-call-connected")}  else if(state==="connecting")setCallState("Connecting…");
   else if(state==="failed")setCallState("Connection failed. A TURN relay may be required.");
   else if(state==="disconnected")setCallState("Connection interrupted…");
