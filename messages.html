@@ -1256,6 +1256,7 @@ function watchCallSignals(callId,role){
 function watchCallDocument(callId){
  if(stopCallDoc)stopCallDoc();
  stopCallDoc=onSnapshot(doc(db,"calls",callId),snap=>{
+  if(activeCallId!==callId)return;
   if(!snap.exists()){clearCallUi();return}
   const data=snap.data();
   if(["rejected","ended"].includes(data.status)){
@@ -1263,7 +1264,7 @@ function watchCallDocument(callId){
    setCallState(data.status==="rejected"?"Call declined":"Call ended");
    setTimeout(()=>{if(activeCallId===callId)clearCallUi()},900);
   }else if(data.status==="accepted"&&activeCallRole==="caller"){stopDirectoryRingtone();startCallTimer();}
- },e=>setCallState("Call status error: "+e.message));
+ },e=>{if(activeCallId===callId)setCallState("Call status error: "+e.message)});
 }
 async function startLiveCall(type){
  if(callBusy||!activeId||!activeData||!me)return;
