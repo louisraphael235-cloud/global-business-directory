@@ -462,3 +462,39 @@ The current `member.html` functions `ensureMemberUsername()` and `syncPublicProf
 The review-branch writers in `account.html` and `member.html` now use Firestore `deleteField()` transforms to remove legacy sensitive keys from `publicProfiles/{userId}` during account/profile synchronisation. This is a deletion, not permission to publish those values.
 
 Before relying on that cleanup, the final `publicProfiles` update rule must explicitly permit removal of only these legacy keys: `address`, `residentialAddress`, `dateOfBirth`, `age`, `school`, `primarySchool`, `secondarySchool`, `university`, `profession`, `professionalQualification`, `city`, and `country`. Validate the changed-key set and the resulting document so that none of those keys can be newly added or changed to a non-null value. Do not add these keys to a broad general update allowlist. Add emulator tests proving (a) each legacy key can be deleted by its owner, (b) the owner cannot write any of those keys back, and (c) another member cannot perform the cleanup. Until the complete production rules are available in the review branch and these tests pass, treat the client-side cleanup as attempted but not runtime-verified.
+
+
+## Critical correction — privacy validation supersedes earlier draft helper
+
+The earlier draft of `validProfileVisibility` above permits public/friends values for dateOfBirth and residentialAddress. **Do not copy that earlier helper.** Use this corrected helper in the final candidate:
+
+```firestore
+function validProfileVisibility(visibility) {
+  return visibility is map
+    && visibility.keys().hasOnly([
+      'dateOfBirth', 'primarySchool', 'secondarySchool', 'university',
+      'profession', 'professionalQualification', 'country', 'city',
+      'residentialAddress'
+    ])
+    && visibility.keys().hasAll([
+      'dateOfBirth', 'primarySchool', 'secondarySchool', 'university',
+      'profession', 'professionalQualification', 'country', 'city',
+      'residentialAddress'
+    ])
+    && visibility.dateOfBirth == 'private'
+    && visibility.residentialAddress == 'private'
+    && visibility.primarySchool in ['public', 'private', 'friends']
+    && visibility.secondarySchool in ['public', 'private', 'friends']
+    && visibility.university in ['public', 'private', 'friends']
+    && visibility.profession in ['public', 'private', 'friends']
+    && visibility.professionalQualification in ['public', 'private', 'friends']
+    && visibility.country in ['public', 'private', 'friends']
+    && visibility.city in ['public', 'private', 'friends'];
+}
+```
+
+The completed registration state must also be enforced as a single consistent state: if `registrationCompleted` is true, both `registrationDetails` and `profileVisibility` must exist and pass their validators. Do not permit a client to mark registration complete while omitting either map. Initial account creation may omit all three fields so the authentication account can be established before the onboarding form is submitted. Existing legacy accounts with no `registrationCompleted` field remain usable and must not be forced through onboarding.
+
+The friends projection must be validated against the matching `users/{userId}` source values as well as its visibility map. Merely checking that a field is marked `friends` is insufficient: require each projected value to equal the corresponding `getAfter(users/{userId}).data.registrationDetails.<field>` value. Apply the same value-equality and visibility check to every public projection field. For each atomic visibility update, the client must remove fields from a projection when their visibility changes away from that projection's audience.
+
+These corrections are required before assembling the full candidate. They do not change deployed rules.
