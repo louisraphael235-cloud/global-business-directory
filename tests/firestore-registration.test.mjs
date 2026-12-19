@@ -92,48 +92,38 @@ test("incomplete account can complete onboarding exactly once", async () => {
     email: registration.email
   }).firestore();
   await assertSucceeds(setDoc(doc(db, "users/new-member"), {
-    uid: "new-member",
-    email: registration.email,
-    displayName: "Test Member",
-    role: "customer",
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+    uid: "new-member", email: registration.email, displayName: "Test Member",
+    role: "customer", createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
     registrationCompleted: false
   }));
-  await assertSucceeds(updateDoc(doc(db, "users/new-member"), {
-    registrationCompleted: true,
-    ,
-    profileVisibility: registration.profileVisibility,
-    updatedAt: serverTimestamp()
-  }));
+  const completed = { ...registration, updatedAt: serverTimestamp() };
+  delete completed.uid;
+  delete completed.email;
+  delete completed.displayName;
+  delete completed.role;
+  delete completed.createdAt;
+  await assertSucceeds(updateDoc(doc(db, "users/new-member"), completed));
   await assertFails(updateDoc(doc(db, "users/new-member"), {
-    registrationCompleted: false,
-    updatedAt: serverTimestamp()
+    registrationCompleted: false, updatedAt: serverTimestamp()
   }));
 });
 
-test("registration cannot be marked complete without both detail and visibility maps", async () => {
+test("registration cannot be marked complete without all private fields", async () => {
   const db = env.authenticatedContext("new-member", {
     email: registration.email
   }).firestore();
   const base = {
-    uid: "new-member",
-    email: registration.email,
-    displayName: "Test Member",
-    role: "customer",
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+    uid: "new-member", email: registration.email, displayName: "Test Member",
+    role: "customer", createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
     registrationCompleted: true
   };
   await assertFails(setDoc(doc(db, "users/new-member"), base));
   await assertFails(setDoc(doc(db, "users/new-member"), {
-    ...base,
-    
+    ...base, dateOfBirth: registration.dateOfBirth
   }));
-  await assertFails(setDoc(doc(db, "users/new-member"), {
-    ...base,
-    profileVisibility: registration.profileVisibility
-  }));
+  const missingVisibility = { ...registration };
+  delete missingVisibility.profileVisibility;
+  await assertFails(setDoc(doc(db, "users/new-member"), missingVisibility));
 });
 
 test("full date of birth cannot be made public or friends-only", async () => {
@@ -212,17 +202,17 @@ test("malformed birth date is rejected", async () => {
     email: registration.email
   }).firestore();
   await assertFails(setDoc(doc(db, "users/new-member"), {
-    ...registration,
-      }));
+    ...registration, dateOfBirth: "15/06/1995"
+  }));
 });
 
-test("registration maps reject unexpected fields", async () => {
+test("registration rejects unexpected top-level fields", async () => {
   const db = env.authenticatedContext("new-member", {
     email: registration.email
   }).firestore();
   await assertFails(setDoc(doc(db, "users/new-member"), {
-    ...registration,
-      }));
+    ...registration, unexpectedRegistrationField: "must not be accepted"
+  }));
 });
 
 test("registration text fields enforce their maximum lengths", async () => {
@@ -230,8 +220,8 @@ test("registration text fields enforce their maximum lengths", async () => {
     email: registration.email
   }).firestore();
   await assertFails(setDoc(doc(db, "users/new-member"), {
-    ...registration,
-      }));
+    ...registration, primarySchool: "P".repeat(161)
+  }));
 });
 
 test("unsupported profile visibility values are rejected", async () => {
