@@ -93,3 +93,20 @@ Run after the candidate and dependencies are ready:
 npm install
 npm run test:registration
 ```
+
+
+## Transactional client-write compatibility tests
+
+These cases cover the current `account.html` transaction contract in addition to the field-validation matrix above:
+
+| ID | Scenario | Expected |
+|---|---|---|
+| T-01 | New registration creates pending `users/{uid}`, safe `publicProfiles/{uid}`, and owned `usernames/{handle}` in one transaction | Allow atomically |
+| T-02 | Step 2 changes pending user to completed and writes both registration maps while preserving the same username | Allow atomically |
+| T-03 | Username is already reserved by another UID | Candidate handle skipped; never overwrite the other owner's reservation |
+| T-04 | No candidate username is available | Transaction fails; no partial user/public profile write |
+| T-05 | Public profile contains only the safe fields written by the client; legacy sensitive fields are removed where present | Allow cleanup; deny new sensitive values |
+| T-06 | A failure in any one of the three document writes | No partial transaction commit |
+| T-07 | Existing public profile already has a username | Reuse it; do not create a second username reservation |
+| T-08 | New registration's public profile contains no DOB, residential address, school, profession, city, or country values | Allow |
+
