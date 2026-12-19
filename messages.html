@@ -1038,9 +1038,18 @@ async function setupPeerConnection(callData,iceServers){
  remoteVideo.srcObject=remoteCallStream;
  remoteVideo.muted=false;remoteVideo.volume=1;
  peerConnection.ontrack=e=>{
-  e.streams[0]?.getTracks().forEach(track=>remoteCallStream.addTrack(track));
-  if(!e.streams.length)remoteCallStream.addTrack(e.track);
-  remoteVideo.muted=false;remoteVideo.volume=1;remoteVideo.play().catch(error=>console.warn("Remote call audio playback needs a user gesture",error));callOverlay.classList.add("video-call-connected");stopDirectoryRingtone();setCallState("Connected");
+  const incomingStream=e.streams&&e.streams[0];
+  if(incomingStream){remoteCallStream=incomingStream;remoteVideo.srcObject=incomingStream}
+  else{
+   if(!remoteCallStream)remoteCallStream=new MediaStream();
+   if(!remoteCallStream.getTracks().some(track=>track.id===e.track.id))remoteCallStream.addTrack(e.track);
+   remoteVideo.srcObject=remoteCallStream;
+  }
+  remoteVideo.autoplay=true;remoteVideo.playsInline=true;remoteVideo.muted=false;remoteVideo.volume=1;
+  const showRemoteVideo=()=>{if(activeCallType==="video"&&remoteVideo.videoWidth>0){callOverlay.classList.add("video-call-connected");setCallState("Video connected")}};
+  if(e.track.kind==="video"){e.track.onunmute=showRemoteVideo;if(e.track.readyState==="live")showRemoteVideo();remoteVideo.onloadedmetadata=()=>{showRemoteVideo();remoteVideo.play().catch(error=>console.warn("Remote video playback needs a tap",error))}}
+  remoteVideo.play().catch(error=>console.warn("Remote media playback needs a user gesture",error));
+  stopDirectoryRingtone();if(e.track.kind==="audio")setCallState("Connected");
  };
  peerConnection.onicecandidate=e=>{if(e.candidate)addIceSignal(e.candidate).catch(err=>console.warn("ICE signal failed",err))};
  peerConnection.onconnectionstatechange=()=>{
