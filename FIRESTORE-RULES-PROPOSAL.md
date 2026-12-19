@@ -575,3 +575,15 @@ A coordinated client + rules change is required:
 5. Add emulator tests for caller cancellation, callee decline, unanswered expiry, accepted-and-ended completion, failed setup, and late creation cleanup.
 
 Do not add `cancelled` to the event rules until the client writer actually emits that event, and do not deploy a rule that assumes the new state before the client and tests are updated.
+
+
+## Emulator readiness check — candidate rules file is missing
+
+Verified on review branch `feat/gbd-settings-complete-dec19`:
+
+- `firebase.emulator.json` configures Firestore rules as `firestore.rules.candidate`.
+- `package.json` runs `firebase emulators:exec --config firebase.emulator.json --only firestore "node --test tests/firestore-registration.test.mjs"`.
+- `tests/firestore-registration.test.mjs` reads `../firestore.rules.candidate` and intentionally throws a clear error if that file is absent.
+- The review branch tree does not contain `firestore.rules.candidate` or a complete root-level `firestore.rules`; `rebuild/firestore.rules` is only a small, unrelated rules sample and is not a safe substitute.
+
+Therefore the emulator suite is currently blocked before tests can execute. Do not create a placeholder or point the emulator at `rebuild/firestore.rules`: that would create a false sense of security and would not test the real application rules. Restore the owner's complete current Firestore rules as a review-only candidate first, preserve every existing collection match, then run the emulator suite and add the call lifecycle tests. This is a repository/test-readiness finding only; it does not indicate that deployed Firebase rules are missing.
