@@ -118,8 +118,8 @@ async function refreshNotifications(){
     if(!d.lastMessage||unreadCount<=0)continue;
     const isMember=d.conversationType==="member";
     const other=d.customerId===activeUser.uid?(d.ownerName||"Member"):(d.customerName||"Customer");
-    const name=isMember?other:(d.businessName||other);
-    entries.push(makeEntry("message:"+c.id+":"+(d.lastMessageAt?.toMillis?.()||"latest"),"message","Message from "+name,d.lastMessage,d.lastMessageAt,"messages.html"));
+    const name=isMember?other:(d.businessName||other),peerUid=isMember?(d.participants||[]).find(uid=>uid!==activeUser.uid)||"":"";
+    entries.push(makeEntry("message:"+c.id+":"+(d.lastMessageAt?.toMillis?.()||"latest"),"message","Message from "+name,d.lastMessage,d.lastMessageAt,"messages.html",peerUid));
    }
    const authoredPosts=postDocs.slice(0,25);
    const commentGroups=authoredPosts.map(p=>({post:p,comments:commentDocsByPost[p.id]||[]}));
