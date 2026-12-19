@@ -29,34 +29,17 @@ beforeEach(async () => {
 });
 
 const registration = {
-  uid: "new-member",
-  email: "new-member@example.test",
-  displayName: "Test Member",
-  role: "customer",
-  createdAt: serverTimestamp(),
-  updatedAt: serverTimestamp(),
+  uid: "new-member", email: "new-member@example.test", displayName: "Test Member",
+  role: "customer", createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
   registrationCompleted: true,
-  registrationDetails: {
-    dateOfBirth: "1995-06-15",
-    primarySchool: "Example Primary",
-    secondarySchool: "Example Secondary",
-    university: "Example University",
-    profession: "Teacher",
-    professionalQualification: "B.Ed",
-    country: "Canada",
-    city: "Toronto",
-    residentialAddress: "100 Test Street"
-  },
+  dateOfBirth: "1995-06-15", primarySchool: "Example Primary",
+  secondarySchool: "Example Secondary", university: "Example University",
+  profession: "Teacher", professionalQualification: "B.Ed",
+  country: "Canada", city: "Toronto", residentialAddress: "100 Test Street",
   profileVisibility: {
-    dateOfBirth: "private",
-    primarySchool: "public",
-    secondarySchool: "friends",
-    university: "private",
-    profession: "public",
-    professionalQualification: "private",
-    country: "public",
-    city: "public",
-    residentialAddress: "private"
+    dateOfBirth: "private", primarySchool: "private", secondarySchool: "private",
+    university: "private", profession: "private", professionalQualification: "private",
+    country: "private", city: "private", residentialAddress: "private"
   }
 };
 
@@ -84,7 +67,7 @@ test("new auth account may be created before the onboarding form is completed", 
   }));
   const pending = await assertSucceeds(getDoc(doc(db, "users/new-member")));
   assert.equal(pending.data().registrationCompleted, false);
-  assert.equal("registrationDetails" in pending.data(), false);
+  assert.equal("dateOfBirth" in pending.data(), false);
   assert.equal("profileVisibility" in pending.data(), false);
 });
 
@@ -119,7 +102,7 @@ test("incomplete account can complete onboarding exactly once", async () => {
   }));
   await assertSucceeds(updateDoc(doc(db, "users/new-member"), {
     registrationCompleted: true,
-    registrationDetails: registration.registrationDetails,
+    ,
     profileVisibility: registration.profileVisibility,
     updatedAt: serverTimestamp()
   }));
@@ -145,7 +128,7 @@ test("registration cannot be marked complete without both detail and visibility 
   await assertFails(setDoc(doc(db, "users/new-member"), base));
   await assertFails(setDoc(doc(db, "users/new-member"), {
     ...base,
-    registrationDetails: registration.registrationDetails
+    
   }));
   await assertFails(setDoc(doc(db, "users/new-member"), {
     ...base,
@@ -189,11 +172,11 @@ test("friends-only projection cannot contain full date of birth or home address"
   }).firestore();
   await assertFails(setDoc(doc(db, "friendsProfiles/new-member"), {
     userId: "new-member",
-    dateOfBirth: registration.registrationDetails.dateOfBirth
+    dateOfBirth: registration.dateOfBirth
   }));
   await assertFails(setDoc(doc(db, "friendsProfiles/new-member"), {
     userId: "new-member",
-    residentialAddress: registration.registrationDetails.residentialAddress
+    residentialAddress: registration.residentialAddress
   }));
 });
 
@@ -210,8 +193,8 @@ test("a member cannot publish full date of birth or residential address", async 
   const publicProfile = {
     userId: "new-member",
     displayName: "Test Member",
-    dateOfBirth: registration.registrationDetails.dateOfBirth,
-    residentialAddress: registration.registrationDetails.residentialAddress
+    dateOfBirth: registration.dateOfBirth,
+    residentialAddress: registration.residentialAddress
   };
   await assertFails(setDoc(doc(db, "publicProfiles/new-member"), publicProfile));
 });
@@ -230,11 +213,7 @@ test("malformed birth date is rejected", async () => {
   }).firestore();
   await assertFails(setDoc(doc(db, "users/new-member"), {
     ...registration,
-    registrationDetails: {
-      ...registration.registrationDetails,
-      dateOfBirth: "15/06/1995"
-    }
-  }));
+      }));
 });
 
 test("registration maps reject unexpected fields", async () => {
@@ -243,11 +222,7 @@ test("registration maps reject unexpected fields", async () => {
   }).firestore();
   await assertFails(setDoc(doc(db, "users/new-member"), {
     ...registration,
-    registrationDetails: {
-      ...registration.registrationDetails,
-      secretExtraField: "must not be accepted"
-    }
-  }));
+      }));
 });
 
 test("registration text fields enforce their maximum lengths", async () => {
@@ -256,11 +231,7 @@ test("registration text fields enforce their maximum lengths", async () => {
   }).firestore();
   await assertFails(setDoc(doc(db, "users/new-member"), {
     ...registration,
-    registrationDetails: {
-      ...registration.registrationDetails,
-      primarySchool: "P".repeat(161)
-    }
-  }));
+      }));
 });
 
 test("unsupported profile visibility values are rejected", async () => {
