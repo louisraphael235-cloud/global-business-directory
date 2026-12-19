@@ -1157,6 +1157,7 @@ async function acceptVideoUpgrade(signal){
   await updateDoc(doc(db,"calls",activeCallId),{callType:"video",updatedAt:serverTimestamp()});
   callButtons("active");setCallState("Video connecting…");
  }catch(error){
+  queuedIceCandidates=[];
   if(sender){try{peerConnection.removeTrack(sender)}catch{}}
   if(track){localCallStream.removeTrack(track);track.stop()}
   if(peerConnection?.signalingState==="have-remote-offer"){try{await peerConnection.setRemoteDescription({type:"rollback"})}catch(rollbackError){console.warn("Video request rollback failed",rollbackError)}}
@@ -1166,7 +1167,7 @@ async function acceptVideoUpgrade(signal){
 }
 async function declineVideoUpgrade(signal){
  if(!signal||!activeCallId)return;
- closeVideoUpgradePrompt();
+ closeVideoUpgradePrompt();queuedIceCandidates=[];
  try{await sendVideoUpgradeResponse(signal,"upgrade-decline")}catch(error){console.warn("Could not send video decline",error)}
  setCallState("Video request declined · voice call continues");
 }
@@ -1238,7 +1239,7 @@ function watchCallSignals(callId,role){
      if(peerConnection?.signalingState==="have-local-offer"){try{await peerConnection.setLocalDescription({type:"rollback"})}catch(rollbackError){console.warn("Video offer rollback failed",rollbackError)}}
      if(pendingVideoSender){try{peerConnection.removeTrack(pendingVideoSender)}catch{}pendingVideoSender=null}
      if(pendingVideoTrack){localCallStream.removeTrack(pendingVideoTrack);pendingVideoTrack.stop();pendingVideoTrack=null}
-     outgoingVideoUpgradePending=false;localVideo.srcObject=localCallStream;localVideo.style.display="none";
+     outgoingVideoUpgradePending=false;queuedIceCandidates=[];localVideo.srcObject=localCallStream;localVideo.style.display="none";
      activeCallType="voice";callOverlay.dataset.callType="voice";callOverlay.classList.remove("video-call-preview-ready","video-call-connected");
      callButtons("active");setCallState("Video request declined · voice call continues");
     }else if(signal.kind==="ice"&&signal.payload){
