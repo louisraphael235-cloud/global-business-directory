@@ -7,6 +7,33 @@
   <script type="module" src="/auth-guard.js"></script>
   <link rel="stylesheet" href="/social.css?v=1">
 <link rel="stylesheet" href="/verified-badge.css?v=1">
+
+<style id="gbd-approved-profile-purple-style">
+:root{--p:#35105F;--g:#6A35A0;--iv:#FFFFFF;--b:#E5DCEF;--m:#62576C}
+body{background:#fff!important;color:#241331!important;font-size:15px;line-height:1.55}
+header{background:#35105F!important;color:#fff!important}
+header a{color:#fff!important}
+.card{background:#fff!important;color:#241331!important;border-color:#E5DCEF!important}
+.avatar{width:116px;height:116px;min-width:116px;border-radius:50%!important;overflow:hidden;border:4px solid #fff;box-shadow:0 0 0 2px #35105F}
+.avatar img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%!important}
+.info h1{color:#35105F;font-size:25px;font-weight:700;line-height:1.25}
+.muted{color:#62576C}
+.btn,.btn.gold{background:#35105F!important;color:#fff!important;border:1px solid #35105F!important}
+.stats{border-color:#E5DCEF}
+.member-post{background:#fff!important;color:#241331!important;border-color:#E5DCEF!important}
+.member-post time,.member-post-empty{color:#62576C}
+.member-post-images img{border-radius:12px}
+.gbd-mobile-nav{background:#35105F!important;border-color:#35105F!important}
+.gbd-mobile-nav a,.gbd-mobile-nav a[aria-current=page]{color:#fff!important}
+body[data-theme="dark"]{background:#09070E!important;color:#F8F5FC!important}
+body[data-theme="dark"] header,.gbd-mobile-nav{background:#1D0B32!important;color:#fff!important}
+body[data-theme="dark"] .card,body[data-theme="dark"] .member-post{background:#17121F!important;color:#F8F5FC!important;border-color:#382A46!important}
+body[data-theme="dark"] .info h1,body[data-theme="dark"] .stats,body[data-theme="dark"] .stat{color:#F8F5FC!important}
+body[data-theme="dark"] .muted,body[data-theme="dark"] .member-post time{color:#D1C5DC!important}
+body[data-theme="dark"] .avatar{border-color:#17121F;box-shadow:0 0 0 2px #7442A0}
+body[data-theme="dark"] .btn,body[data-theme="dark"] .btn.gold{background:#54247E!important;color:#fff!important;border-color:#7442A0!important}
+</style>
+
 </head><body><header><strong>🌐 Global Business Directory</strong><nav><a href="home.html">Home</a><a href="members.html">Discover Members</a><a href="member.html">My Profile</a><a href="messages.html">Messages</a></nav></header><main><div id="notice" class="notice">Loading member profile…</div><section id="profile" class="card" hidden><div id="cover" class="cover"></div><div class="identity"><div class="top"><div id="avatar" class="avatar">M</div><div class="info"><h1 id="name">Member</h1><div id="username" class="muted"></div><div id="location" class="muted"></div></div></div><div class="actions"><button id="follow" class="btn gold" hidden>Follow</button><a id="message" class="btn" href="messages.html" hidden>Message</a><button id="shareProfile" class="btn" type="button" hidden>Share profile</button></div><div class="stats"><button class="stat" id="followers"><strong id="followersN">0</strong><br>Followers</button><button class="stat" id="following"><strong id="followingN">0</strong><br>Following</button><span class="stat"><strong id="likesN">0</strong><br>Likes received</span></div></div><div class="section" id="member-posts"><strong>Recent posts</strong><div id="postsList" class="member-posts-list"><p class="muted">Loading posts…</p></div></div><div class="section"><strong>About</strong><p id="bio" class="muted">No bio added yet.</p></div></section></main>
 <script type="module">
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
