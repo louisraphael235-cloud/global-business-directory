@@ -2089,7 +2089,7 @@ async function sendMediaMessage(file,kind,durationSeconds=0){
   if(optimistic)optimistic.remove();
   if(localAudioUrl)URL.revokeObjectURL(localAudioUrl);
   void notifyMessagePush(conversationId,sentMessage.id);
-  if(kind!=="audio"){$("messageText").value="";clearActiveChatDraft();updateMessageCharacterCount()}
+  if(kind!=="audio"&&activeId===conversationId){$("messageText").value="";clearActiveChatDraft();updateMessageCharacterCount();updateComposerState()}
   return sentMessage;
  }catch(error){
   if(optimistic)optimistic.remove();
