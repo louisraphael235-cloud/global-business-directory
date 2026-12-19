@@ -387,3 +387,30 @@ The current review-branch account flow has been inspected directly:
 - `FIRESTORE-RULES-PROPOSAL.md`: maintain the exact rule patch and test matrix.
 
 No registration UI or authentication code has been changed in this step. The inspected source confirms the account creation paths and guard points, so the implementation can now be made without guessing at existing behavior.
+
+
+## Exact source received and implementation checkpoint — 2026-12-19
+
+The owner has pasted the complete current Firestore rules into the conversation. The exact source includes account controls, businesses, users, public profiles, usernames, reviews, favorites, support reports, posts/comments/reposts, community posts/reports, follows, conversations/messages, reports, calls/signaling, directory categories, site announcements, admin activity, and default deny.
+
+**Do not deploy or change the live rules from this document.** The next implementation artifact must be a full `firestore.rules.candidate` made by preserving the pasted source and applying only the registration changes below. The current repository has no complete production rules file to use as a source, so the candidate must be transcribed from the supplied source rather than copied from `rebuild/firestore.rules`.
+
+### Exact registration data contract
+
+Private `users/{uid}` fields:
+
+- `registrationCompleted: true`
+- `registrationDetails`: exactly `dateOfBirth`, `primarySchool`, `secondarySchool`, `university`, `profession`, `professionalQualification`, `country`, `city`, `residentialAddress`.
+- `profileVisibility`: same nine keys. DOB and residential address must always be `private`; other seven values are `public`, `private`, or `friends`.
+
+Public `publicProfiles/{uid}` may contain only the seven non-sensitive registration fields when their corresponding private visibility is `public`. Full DOB and residential address must never be present.
+
+Friends-only `friendsProfiles/{uid}` may contain only the seven non-sensitive fields when their corresponding private visibility is `friends`. Access must be owner/admin or an active user with a verified mutual user-follow relationship. It must never contain DOB or residential address.
+
+### Important compatibility constraint
+
+Do not require registration fields on existing user documents. Existing users retain access. New registrations must be explicitly marked complete before the app guard allows Home. Initial Auth account creation and the completed onboarding save must be distinguished so email verification and Google/phone sign-in can finish without bypassing onboarding.
+
+### Test gate
+
+The existing 12-test suite currently targets `firestore.rules.candidate`, which is not yet present. Do not report those tests as passed until the candidate exists and `npm run test:registration` completes successfully. Expand tests for legacy-account compatibility, public/friends projection consistency, mutual-follow authorization, and existing non-registration paths before production approval.
