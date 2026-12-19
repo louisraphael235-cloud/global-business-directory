@@ -625,8 +625,15 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
           await signOut(auth);
           return;
         }
-        if (entryIntent === "signin") location.replace("/home.html");
-        else showMessage("You are already signed in. Choose Sign in to continue, or return to the public welcome page.", "success");
+        const profileSnapshot = await getDoc(doc(db, "users", current.uid));
+        if (isOnboardingPending(profileSnapshot)) {
+          startFederatedRegistration(current);
+          showMessage("Finish your GBD registration to continue.", "success");
+        } else if (entryIntent === "signin") {
+          location.replace("/home.html");
+        } else {
+          showMessage("You are already signed in. Choose Sign in to continue, or return to the public welcome page.", "success");
+        }
       }
     } catch (error) {
       console.error("Could not check the existing sign-in session:", error);
