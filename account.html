@@ -207,6 +207,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     nameField.hidden = !registering;
     birthDateField.hidden = !registering;
     nextRegistrationStep.hidden = !registering;
+    submitButton.hidden = registering;
     registrationStepOne.hidden = false;
     registrationStepTwo.hidden = true;
     registrationStep = 1;
@@ -236,6 +237,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     if (password.value.length < 8) { showMessage("Create a password with at least 8 characters.", "error"); password.focus(); return; }
     if (password.value !== confirmPassword.value) { showMessage("The two passwords do not match.", "error"); confirmPassword.focus(); return; }
     registrationStep = 2;
+    submitButton.hidden = false;
     registrationStepOne.hidden = true;
     registrationStepTwo.hidden = false;
     email.required = false; password.required = false; confirmPassword.required = false;
@@ -245,6 +247,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   });
   backRegistrationStep.addEventListener("click", () => {
     registrationStep = 1;
+    submitButton.hidden = mode === "register";
     registrationStepOne.hidden = false;
     registrationStepTwo.hidden = true;
     email.required = true; password.required = true; confirmPassword.required = true;
