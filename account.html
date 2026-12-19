@@ -234,6 +234,8 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     const birth = new Date(dateOfBirth.value + "T00:00:00");
     const today = new Date(); today.setHours(0,0,0,0);
     if (Number.isNaN(birth.getTime()) || birth >= today) { showMessage("Please enter a valid date of birth in the past.", "error"); dateOfBirth.focus(); return; }
+    const minimumBirthDate = new Date(today.getFullYear() - 13, today.getMonth(), today.getDate());
+    if (birth > minimumBirthDate) { showMessage("You must be at least 13 years old to create a GBD account.", "error"); dateOfBirth.focus(); return; }
     if (password.value.length < 8) { showMessage("Create a password with at least 8 characters.", "error"); password.focus(); return; }
     if (password.value !== confirmPassword.value) { showMessage("The two passwords do not match.", "error"); confirmPassword.focus(); return; }
     registrationStep = 2;
