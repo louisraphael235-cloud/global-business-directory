@@ -493,7 +493,7 @@ function validProfileVisibility(visibility) {
 }
 ```
 
-The completed registration state must also be enforced as a single consistent state: if `registrationCompleted` is true, both `registrationDetails` and `profileVisibility` must exist and pass their validators. Do not permit a client to mark registration complete while omitting either map. Initial account creation may omit all three fields so the authentication account can be established before the onboarding form is submitted. Existing legacy accounts with no `registrationCompleted` field remain usable and must not be forced through onboarding.
+The completed registration state must also be enforced as a single consistent state: if `registrationCompleted` is true, both `registrationDetails` and `profileVisibility` must exist and pass their validators. Do not permit a client to mark registration complete while omitting either map. Initial account creation must set `registrationCompleted: false` and omit both maps; the completed Step 2 save must set it to `true` and include both valid maps. Existing legacy accounts with no `registrationCompleted` field remain usable and must not be forced through onboarding.
 
 The friends projection must be validated against the matching `users/{userId}` source values as well as its visibility map. Merely checking that a field is marked `friends` is insufficient: require each projected value to equal the corresponding `getAfter(users/{userId}).data.registrationDetails.<field>` value. Apply the same value-equality and visibility check to every public projection field. For each atomic visibility update, the client must remove fields from a projection when their visibility changes away from that projection's audience.
 
