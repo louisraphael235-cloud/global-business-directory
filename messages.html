@@ -620,10 +620,11 @@ body[data-theme="dark"] .gbd-emoji-panel{background:#1B1D28;border-color:#454252
 }
 #gbdCallOverlay .call-minimize-button[hidden]{display:none!important}
 #gbdCallOverlay .call-controls{
- display:flex!important;flex:0 0 auto!important;position:relative!important;
+ display:flex!important;flex:0 0 auto!important;position:absolute!important;
+ left:0!important;right:0!important;bottom:calc(7% + env(safe-area-inset-bottom,0px))!important;
  z-index:20!important;width:100%!important;max-width:100%!important;
  flex-wrap:wrap!important;justify-content:center!important;align-items:center!important;
- gap:10px!important;margin:12px auto 8px!important
+ gap:10px!important;margin:0 auto!important
 }
 #gbdCallOverlay .call-controls button:not([hidden]){
  display:grid!important;visibility:visible!important;place-items:center!important;
