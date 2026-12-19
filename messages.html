@@ -1777,7 +1777,7 @@ async function refreshLatestConversationActivity(items){
  const results=await Promise.all(items.map(async conversation=>{
   const sourceStamp=timestampMillis(conversation.lastMessageAt??conversation.updatedAt??conversation.createdAt);
   const cached=latestActivityCache.get(conversation.id);
-  if(cached&&cached.sourceStamp===sourceStamp)return [conversation.id,cached];
+  if(cached&&cached.sourceStamp===sourceStamp&&Date.now()-cached.checkedAt<15000)return [conversation.id,cached];
   try{
    const messages=await getDocs(collection(db,"conversations",conversation.id,"messages"));
    let latest=0,preview="";
@@ -1794,7 +1794,7 @@ async function refreshLatestConversationActivity(items){
      else preview=ownPrefix+(message.callEvent?"Call":"Attachment");
     }
    });
-   const activity={sourceStamp,time:latest,preview};
+   const activity={sourceStamp,time:latest,preview,checkedAt:Date.now()};
    latestActivityCache.set(conversation.id,activity);
    return [conversation.id,activity];
   }catch(error){
