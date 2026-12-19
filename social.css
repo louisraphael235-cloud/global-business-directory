@@ -79,3 +79,40 @@ body:not([data-theme="dark"]) .gold-btn,body:not([data-theme="dark"]) .btn,body:
 body[data-theme="dark"] .gold-btn,body[data-theme="dark"] .btn,body[data-theme="dark"] .btn.gold,body[data-theme="dark"] .action.gold,body[data-theme="dark"] .submit{background:#54247E!important;color:#fff!important;border-color:#7442A0!important}
 body[data-theme="dark"] .panel,body[data-theme="dark"] .card,body[data-theme="dark"] .profile-card,body[data-theme="dark"] .section,body[data-theme="dark"] .settings-card{background:#17121F!important;color:#F8F5FC!important;border-color:#382A46!important}
 body:not([data-theme="dark"]) .panel,body:not([data-theme="dark"]) .card,body:not([data-theme="dark"]) .profile-card,body:not([data-theme="dark"]) .section,body:not([data-theme="dark"]) .settings-card{background:#fff!important;color:#241331!important;border-color:#E5DCEF!important}
+
+
+/* Theme-aware monochrome mobile navigation: icons and labels follow the saved site theme. */
+@media(max-width:680px){
+  body:not([data-theme="dark"]) .gbd-mobile-nav{
+    background:#FFFFFF!important;
+    color:#000000!important;
+    border-top:1px solid #DADDE1!important;
+  }
+  body:not([data-theme="dark"]) .gbd-mobile-nav a,
+  body:not([data-theme="dark"]) .gbd-mobile-nav a *,
+  body:not([data-theme="dark"]) .gbd-mobile-nav a[aria-current="page"],
+  body:not([data-theme="dark"]) .gbd-mobile-nav a[aria-current="page"] *{
+    color:#000000!important;
+    fill:currentColor!important;
+    stroke:currentColor!important;
+  }
+  body:not([data-theme="dark"]) .gbd-mobile-nav a:focus-visible{
+    outline:2px solid #000000!important;
+  }
+  body[data-theme="dark"] .gbd-mobile-nav{
+    background:#09070E!important;
+    color:#FFFFFF!important;
+    border-top:1px solid #382A46!important;
+  }
+  body[data-theme="dark"] .gbd-mobile-nav a,
+  body[data-theme="dark"] .gbd-mobile-nav a *,
+  body[data-theme="dark"] .gbd-mobile-nav a[aria-current="page"],
+  body[data-theme="dark"] .gbd-mobile-nav a[aria-current="page"] *{
+    color:#FFFFFF!important;
+    fill:currentColor!important;
+    stroke:currentColor!important;
+  }
+  body[data-theme="dark"] .gbd-mobile-nav a:focus-visible{
+    outline:2px solid #FFFFFF!important;
+  }
+}
