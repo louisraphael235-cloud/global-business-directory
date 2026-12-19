@@ -76,7 +76,7 @@ async function profileName(uid,fallback="A member"){
  const task=getDoc(doc(db,"publicProfiles",uid)).then(s=>s.exists()?(s.data().displayName||s.data().name||fallback):fallback).catch(()=>fallback);
  profileNames.set(uid,task);const name=await task;profileNames.set(uid,name);return name;
 }
-function makeEntry(id,kind,title,detail,time,href){return{id,kind,title,detail,time,href}}
+function makeEntry(id,kind,title,detail,time,href,profileUid=""){return{id,kind,title,detail,time,href,profileUid}}
 function renderNotifications(entries){
  const term=search.value.trim().toLowerCase(),kind=filter.value;
  const visible=entries.filter(e=>(kind==="all"||e.kind===kind)&&(!term||[e.title,e.detail,e.kind].join(" ").toLowerCase().includes(term)));
@@ -89,7 +89,7 @@ function renderNotifications(entries){
   const row=document.createElement("article");row.className="item"+(readIds.has(e.id)?" is-read":" is-unread");row.style.cssText="display:flex;align-items:flex-start;gap:12px;padding:14px;border-bottom:1px solid #E9E1D5;background:"+(readIds.has(e.id)?"#fff":"#F3F0F8");
   const symbol=document.createElement("div");symbol.className="symbol";symbol.textContent=e.kind==="follow"?"＋":e.kind==="message"?"✉":e.kind==="like"?"♥":"💬";
   const body=document.createElement("div");body.style.cssText="min-width:0;flex:1";
-  const title=document.createElement("strong");title.textContent=e.title;
+  const title=e.profileUid?document.createElement("a"):document.createElement("strong");title.textContent=e.title;if(e.profileUid){title.href="public-member.html?id="+encodeURIComponent(e.profileUid);title.style.cssText="font-weight:700;color:inherit;text-decoration:none"}
   const detail=document.createElement("p");detail.textContent=e.detail||"";
   const small=document.createElement("small");small.textContent=timeText(e.time)||"Recent activity";
   body.append(title,detail,small);
@@ -110,7 +110,7 @@ async function refreshNotifications(){
    for(const f of followDocs){
     const d=f.data();if(!d.followerId||d.followerId===activeUser.uid)continue;
     const name=await profileName(d.followerId);
-    entries.push(makeEntry("follow:"+f.id,"follow",name+" followed you","You have a new member follower.",d.createdAt,"public-member.html?id="+encodeURIComponent(d.followerId)));
+    entries.push(makeEntry("follow:"+f.id,"follow",name+" followed you","You have a new member follower.",d.createdAt,"public-member.html?id="+encodeURIComponent(d.followerId),d.followerId));
    }
    for(const c of conversationDocs){
     const d=c.data(),unreadCount=Number(d.unreadCounts?.[activeUser.uid]||0);
@@ -126,17 +126,17 @@ async function refreshNotifications(){
    for(const p of authoredPosts){
     const d=p.data(),postHref=d.authorType==="business"&&d.businessId?"business.html?id="+encodeURIComponent(d.businessId):"home.html?post="+encodeURIComponent(p.id);
     const likes=Array.isArray(d.likes)?d.likes.filter(uid=>uid&&uid!==activeUser.uid).slice(0,15):[];
-    for(const uid of likes){const name=await profileName(uid);entries.push(makeEntry("like:"+p.id+":"+uid,"like",name+" liked your post","Someone liked your update.",d.createdAt,postHref))}
+    for(const uid of likes){const name=await profileName(uid);entries.push(makeEntry("like:"+p.id+":"+uid,"like",name+" liked your post","Someone liked your update.",d.createdAt,postHref,uid))}
    }
    for(const business of businessDocs){
     const followers=businessFollowDocs[business.id]||[];
-    for(const f of followers){const d=f.data();if(!d.followerId||d.followerId===activeUser.uid)continue;const name=await profileName(d.followerId);entries.push(makeEntry("business-follow:"+f.id,"follow",name+" followed "+(business.data().businessName||"your business"),"Your business has a new follower.",d.createdAt,"business.html?id="+encodeURIComponent(business.id)))}
+    for(const f of followers){const d=f.data();if(!d.followerId||d.followerId===activeUser.uid)continue;const name=await profileName(d.followerId);entries.push(makeEntry("business-follow:"+f.id,"follow",name+" followed "+(business.data().businessName||"your business"),"Your business has a new follower.",d.createdAt,"business.html?id="+encodeURIComponent(business.id),d.followerId))}
    }
    for(const group of commentGroups){
     const p=group.post,d=p.data(),postHref=d.authorType==="business"&&d.businessId?"business.html?id="+encodeURIComponent(d.businessId):"home.html?post="+encodeURIComponent(p.id);
     for(const comment of (Array.isArray(group.comments)?group.comments:[])){
      const item=comment.data();if(!item.authorId||item.authorId===activeUser.uid)continue;
-     entries.push(makeEntry("comment:"+p.id+":"+comment.id,"comment",(item.authorName||"A member")+" commented on your post",item.text||"They left a comment on your update.",item.createdAt,postHref));
+     entries.push(makeEntry("comment:"+p.id+":"+comment.id,"comment",(item.authorName||"A member")+" commented on your post",item.text||"They left a comment on your update.",item.createdAt,postHref,item.authorId));
     }
    }
    entries.sort((a,b)=>(b.time?.toMillis?.()||0)-(a.time?.toMillis?.()||0));
