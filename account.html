@@ -188,6 +188,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   const nextRegistrationStep = document.getElementById("nextRegistrationStep");
   const backRegistrationStep = document.getElementById("backRegistrationStep");
   let registrationStep = 1;
+  let onboardingUser = null;
   const togglePassword = document.getElementById("togglePassword");
   const forgotPassword = document.getElementById("forgotPassword");
   const forgotRow = document.getElementById("forgotRow");
@@ -227,6 +228,40 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     registerTab.setAttribute("aria-selected", String(registering));
     message.style.display = "none";
   }
+  function startFederatedRegistration(user) {
+    onboardingUser = user;
+    setMode("register");
+    fullName.value = user.displayName || "";
+    email.value = user.email || "";
+    email.readOnly = true;
+    email.previousElementSibling.hidden = true;
+    email.hidden = true;
+    passwordLabel.hidden = true;
+    password.closest(".password-wrap").hidden = true;
+    confirmPasswordField.hidden = true;
+    newPasswordHint.hidden = true;
+    phonePanel.hidden = true;
+    phoneChoice.hidden = true;
+    googleButton.hidden = true;
+    loginTab.hidden = true;
+    registerTab.hidden = true;
+    showMessage("Complete your GBD profile to finish creating your account.", "success");
+  }
+
+  function registrationDetailsFromForm() {
+    return {
+      dateOfBirth: dateOfBirth.value,
+      primarySchool: document.getElementById("primarySchool").value.trim(),
+      secondarySchool: document.getElementById("secondarySchool").value.trim(),
+      university: document.getElementById("university").value.trim(),
+      profession: document.getElementById("profession").value.trim(),
+      professionalQualification: document.getElementById("professionalQualification").value.trim(),
+      country: document.getElementById("country").value.trim(),
+      city: document.getElementById("city").value.trim(),
+      residentialAddress: document.getElementById("residentialAddress").value.trim()
+    };
+  }
+
   nextRegistrationStep.addEventListener("click", () => {
     if (!fullName.value.trim()) { showMessage("Please enter your full name.", "error"); fullName.focus(); return; }
     if (!email.value.trim() || !email.checkValidity()) { showMessage("Please enter a valid email address.", "error"); email.focus(); return; }
@@ -236,8 +271,8 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     if (Number.isNaN(birth.getTime()) || birth >= today) { showMessage("Please enter a valid date of birth in the past.", "error"); dateOfBirth.focus(); return; }
     const minimumBirthDate = new Date(today.getFullYear() - 13, today.getMonth(), today.getDate());
     if (birth > minimumBirthDate) { showMessage("You must be at least 13 years old to create a GBD account.", "error"); dateOfBirth.focus(); return; }
-    if (password.value.length < 8) { showMessage("Create a password with at least 8 characters.", "error"); password.focus(); return; }
-    if (password.value !== confirmPassword.value) { showMessage("The two passwords do not match.", "error"); confirmPassword.focus(); return; }
+    if (!onboardingUser && password.value.length < 8) { showMessage("Create a password with at least 8 characters.", "error"); password.focus(); return; }
+    if (!onboardingUser && password.value !== confirmPassword.value) { showMessage("The two passwords do not match.", "error"); confirmPassword.focus(); return; }
     registrationStep = 2;
     submitButton.hidden = false;
     registrationStepOne.hidden = true;
@@ -429,13 +464,22 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     verifyPhoneCode.disabled = true;
     try {
       const result = await phoneConfirmation.confirm(code);
-      const name = phoneName.value.trim();
-      if (!result.user.displayName && name) await updateProfile(result.user, { displayName: name });
-      await saveUserProfile(result.user, name, {
-        phoneNumber: result.user.phoneNumber || "",
-        authMethod: "phone"
-      });
-      await enterApp();
+      const existingProfile = await getDoc(doc(db, "users", result.user.uid));
+      const name = phoneName.value.trim() || result.user.displayName || "";
+      if (!existingProfile.exists()) {
+        if (name && !result.user.displayName) await updateProfile(result.user, { displayName: name });
+        await saveUserProfile(result.user, name, {
+          phoneNumber: result.user.phoneNumber || "",
+          authMethod: "phone"
+        });
+        startFederatedRegistration(result.user);
+      } else {
+        await saveUserProfile(result.user, name, {
+          phoneNumber: result.user.phoneNumber || "",
+          authMethod: "phone"
+        });
+        await enterApp();
+      }
     } catch (error) {
       const errors = {
         "auth/invalid-verification-code": "That code is incorrect. Check the SMS and try again.",
@@ -459,36 +503,37 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       if (mode === "register") {
         const name = fullName.value.trim();
         if (!name) throw new Error("Please enter your full name.");
-        if (password.value.length < 8) throw new Error("Create a password with at least 8 characters.");
-        if (password.value !== confirmPassword.value) throw new Error("The two passwords do not match. Please check and try again.");
-        const credential = await createUserWithEmailAndPassword(auth, email.value.trim(), password.value);
-        await updateProfile(credential.user, { displayName: name });
-        const registrationDetails = {
-          dateOfBirth: dateOfBirth.value,
-          primarySchool: document.getElementById("primarySchool").value.trim(),
-          secondarySchool: document.getElementById("secondarySchool").value.trim(),
-          university: document.getElementById("university").value.trim(),
-          profession: document.getElementById("profession").value.trim(),
-          professionalQualification: document.getElementById("professionalQualification").value.trim(),
-          country: document.getElementById("country").value.trim(),
-          city: document.getElementById("city").value.trim(),
-          residentialAddress: document.getElementById("residentialAddress").value.trim()
-        };
+        let registrationUser = onboardingUser;
+        if (!registrationUser) {
+          if (password.value.length < 8) throw new Error("Create a password with at least 8 characters.");
+          if (password.value !== confirmPassword.value) throw new Error("The two passwords do not match. Please check and try again.");
+          const credential = await createUserWithEmailAndPassword(auth, email.value.trim(), password.value);
+          registrationUser = credential.user;
+          await updateProfile(registrationUser, { displayName: name });
+        } else if (registrationUser.displayName !== name) {
+          await updateProfile(registrationUser, { displayName: name });
+        }
+        const registrationDetails = registrationDetailsFromForm();
         if (!registrationDetails.country || !registrationDetails.city) {
           throw new Error("Please enter your country and city to continue.");
         }
         const profileVisibility = Object.fromEntries(
           Object.keys(registrationDetails).map(key => [key, "private"])
         );
-        await saveUserProfile(credential.user, name, {
+        await saveUserProfile(registrationUser, name, {
           registrationDetails,
           profileVisibility,
           registrationCompleted: true
         });
-        await sendEmailVerification(credential.user);
-        await signOut(auth);
-        showMessage("Your account has been created. Check your email and verify your address before signing in.", "success");
-        setMode("login");
+        if (onboardingUser) {
+          onboardingUser = null;
+          await enterApp();
+        } else {
+          await sendEmailVerification(registrationUser);
+          await signOut(auth);
+          showMessage("Your account has been created. Check your email and verify your address before signing in.", "success");
+          setMode("login");
+        }
       } else {
         const credential = await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
         if (!credential.user.emailVerified) {
@@ -523,8 +568,14 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     googleButton.textContent = "Connecting to Google...";
     try {
       const credential = await signInWithPopup(auth, provider);
-      await saveUserProfile(credential.user);
-      await enterApp();
+      const existingProfile = await getDoc(doc(db, "users", credential.user.uid));
+      if (!existingProfile.exists()) {
+        await saveUserProfile(credential.user);
+        startFederatedRegistration(credential.user);
+      } else {
+        await saveUserProfile(credential.user);
+        await enterApp();
+      }
     } catch (error) {
       const messages = {
         "auth/popup-closed-by-user": "The Google sign-in window was closed before completion.",
