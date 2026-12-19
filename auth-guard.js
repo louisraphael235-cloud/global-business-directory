@@ -238,7 +238,9 @@ if (!isPublicPage) onIdTokenChanged(auth, async user => {
   } catch (error) {
     if (checkVersion !== authCheckVersion) return;
     console.error("Could not verify account access:", error);
-    alert("We could not verify your account access. Please check your connection and sign in again.");
+    const errorCode = error?.code ? " [" + error.code + "]" : "";
+    const errorMessage = error?.message || "No additional Firebase error message was provided.";
+    alert("GBD account verification failed" + errorCode + ": " + errorMessage + "\n\nYour account status could not be checked, so GBD will ask you to sign in again. If this continues, send this full error to support.");
     await signOut(auth);
     showLogin("check");
   }
