@@ -10,25 +10,12 @@ The complete Firestore rules text was supplied in chat. It includes account cont
 
 ## Finding 1 — mark-unread is denied
 
-The current `validUnreadCountsChange()` accepts:
-- an increment of exactly one for the other participant; or
-- a change to the signed-in user's own unread count where the new value is zero.
+The supplied `validUnreadCountsChange()` already accepts:
+- an increment of exactly one for the other participant;
+- a change to the signed-in user's own count to zero; and
+- the signed-in user's own 0-to-1 transition.
 
-It does not allow the current participant to mark their own count from zero to one.
-
-Add this as a third OR branch inside the existing helper, preserving both current branches and all surrounding participant/map/key checks:
-
-```firestore
-|| (
-  request.resource.data.get('unreadCounts', {}).diff(
-    resource.data.get('unreadCounts', {})
-  ).affectedKeys().hasOnly([request.auth.uid])
-  && resource.data.get('unreadCounts', {}).get(request.auth.uid, 0) == 0
-  && request.resource.data.get('unreadCounts', {}).get(request.auth.uid, 0) == 1
-)
-```
-
-This permits only the signed-in participant's own 0-to-1 transition. It does not permit arbitrary positive values or changes to the other participant's count. The existing clear-to-zero branch remains unchanged.
+The 0-to-1 branch is already present in the owner-supplied source. **Do not add another branch.** Keep the helper unchanged unless emulator tests using the actual client reveal a different unread-count mutation that needs authorization.
 
 ## Finding 2 — missed-call history is denied by the normal message allowlist
 
@@ -611,7 +598,7 @@ The complete owner-supplied rules have now been compared with the current `messa
 
 ### Other rule/client compatibility items to test
 
-- The conversation `validUnreadCountsChange()` currently has two identical 0-to-1 branches for the signed-in user's own count; remove the duplicate only after confirming the actual client mutation patterns. Do not broaden unread-count permissions speculatively.
+- The conversation `validUnreadCountsChange()` already contains the signed-in user's own 0-to-1 transition. No unread-count rules change is currently justified; verify the client mutation patterns with tests instead.
 - The registration schema documented above still needs its client transaction and all multi-document writes tested against the complete owner-supplied rules.
 - Existing call signaling, voice-to-video upgrade, receipts, deletion, forwarding, wallpaper, and conversation metadata permissions must be regression-tested.
 
