@@ -82,6 +82,6 @@ Keep the existing author ownership check and text validation. The website does n
 
 - This patch does not modify authentication, account controls, business permissions, messages, calls, or any other collection.
 - The supplied production rules have no `savedBy` permission for posts; chat-message saving permission is separate and does not cover posts.
-- The current post UI has a Save action, but a Saved Posts destination/list was not found in the inspected `home.html` source. That UI work remains separate; allowing the secure write alone does not create a Saved Posts screen.
+- PR #185 now adds a Saved Posts destination/list in `home.html`, querying posts where `savedBy` contains the signed-in member UID. This UI is prepared on the review branch and is not live. It depends on the secure `savedBy` update permission described above.
 - The supplied post schema requires `area` and `location` strings. Confirm the website's exact mapping of Address to those fields before changing location rules or data.
 - No live Firebase rules have been changed or published. This document is for review and test planning only.
