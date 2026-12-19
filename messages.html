@@ -1765,9 +1765,13 @@ document.addEventListener("click",()=>document.querySelectorAll(".action-menu-wr
 // Recover the true latest activity from message records when an older conversation
 // preview timestamp is stale. This only affects inbox ordering and never rewrites data.
 let latestActivityRefreshToken=0;
+const latestActivityCache=new Map();
 async function refreshLatestConversationActivity(items){
  const token=++latestActivityRefreshToken;
  const results=await Promise.all(items.map(async conversation=>{
+  const sourceStamp=timestampMillis(conversation.lastMessageAt??conversation.updatedAt??conversation.createdAt);
+  const cached=latestActivityCache.get(conversation.id);
+  if(cached&&cached.sourceStamp===sourceStamp)return [conversation.id,cached];
   try{
    const messages=await getDocs(collection(db,"conversations",conversation.id,"messages"));
    let latest=0,preview="";
@@ -1784,10 +1788,12 @@ async function refreshLatestConversationActivity(items){
      else preview=ownPrefix+(message.callEvent?"Call":"Attachment");
     }
    });
-   return [conversation.id,{time:latest,preview}];
+   const activity={sourceStamp,time:latest,preview};
+   latestActivityCache.set(conversation.id,activity);
+   return [conversation.id,activity];
   }catch(error){
    console.warn("Could not refresh latest conversation activity:",conversation.id,error);
-   return [conversation.id,{time:0,preview:""}];
+   return [conversation.id,{sourceStamp,time:0,preview:""}];
   }
  }));
  if(token!==latestActivityRefreshToken)return;
