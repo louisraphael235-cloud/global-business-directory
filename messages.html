@@ -1661,7 +1661,7 @@ async function recordCallEventInDM(data,id,kind,role,outcome="missed"){
 }
 function showMissedCallAlert(data,id){
  const kind=data.callType==="video"?"video":"voice";
- void recordMissedCallInDM(data,id,kind,"callee");
+ void recordCallEventInDM(data,id,kind,"callee","missed");
  let seen=false;
  try{seen=localStorage.getItem("gbd-missed-call-"+id)==="1"}catch{}
  if(seen)return;
