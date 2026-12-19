@@ -75,3 +75,15 @@ Validate the two-step registration flow and its Firestore privacy boundary befor
 - The existing repository file rebuild/firestore.rules is a separate minimal ruleset. It is not the complete live rules pasted by the owner and must not replace them.
 - Do not add a Firestore rules deploy target to firebase.json as part of this test-plan step.
 - Existing account, business, post, messaging, call, signaling, and admin rules must be regression-tested unchanged in the complete candidate.
+
+
+## Emulator harness
+
+The review branch now has a dedicated `firebase.emulator.json`, an isolated npm test command, and a Node test harness. It points only to `firestore.rules.candidate`; it does not alter `firebase.json`, the deployed project, Hosting, or live rules. The candidate file must be created from the complete owner-supplied production rules before the suite can run. The tests intentionally fail fast with a clear message while that candidate is absent.
+
+Run after the candidate and dependencies are ready:
+
+```bash
+npm install
+npm run test:registration
+```
