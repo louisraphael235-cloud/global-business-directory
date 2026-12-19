@@ -203,7 +203,7 @@ In `allow update`, add those same three keys to the existing affected-keys `hasO
 
 Keep every existing immutable-field check and the current blockedUsers/preferences validation unchanged. Do not allow clients to modify `uid`, `email`, `role`, or `createdAt`.
 
-The initial user document may omit the three new keys while the account is being created. The client must set `registrationCompleted: true` only in the final Step 2 save. Existing records with no completion field remain valid and are treated as legacy-complete by the client.
+For a newly created Auth account, the initial private user document must include `registrationCompleted: false`. This is the explicit onboarding-pending marker; it is permitted only with neither registration map present. The final Step 2 save changes it to `true` and must include both valid maps. Do not allow `true` without both maps, and do not allow a completed record to be reset to `false`. Existing legacy documents that have no `registrationCompleted` field remain valid and are treated as legacy-complete; never infer that a missing field means onboarding is pending.
 
 ### C. Friends-only access requires a server-enforced mutual-follow check
 
@@ -409,7 +409,7 @@ Friends-only `friendsProfiles/{uid}` may contain only the seven non-sensitive fi
 
 ### Important compatibility constraint
 
-Do not require registration fields on existing user documents. Existing users retain access. New registrations must be explicitly marked complete before the app guard allows Home. Initial Auth account creation and the completed onboarding save must be distinguished so email verification and Google/phone sign-in can finish without bypassing onboarding.
+Do not require registration fields on existing user documents. Existing users retain access. New registrations must be explicitly marked complete before the app guard allows Home. Initial Auth account creation must persist `registrationCompleted: false`; the completed onboarding save changes it to `true`. This explicit marker lets the app guard distinguish new incomplete accounts from legacy accounts whose field is absent, while email verification and Google/phone sign-in can resume onboarding safely.
 
 ### Test gate
 
