@@ -1009,11 +1009,11 @@ function stopCallResources(){
  queuedIceCandidates=[];processedSignals.clear();callBusy=false;
 }
 function clearCallUi(){stopCallTimer();stopDirectoryRingtone();updateSpeakerToggle(false);callOverlay.classList.remove("video-call-connected","video-call-preview-ready","minimized");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
-async function addIceSignal(candidate){
- if(!activeCallId||!me)return;
- const recipient=(activeCallParticipants||[]).find(uid=>uid!==me.uid);
+async function addIceSignal(candidate,callId=activeCallId,participants=activeCallParticipants){
+ if(!callId||!me)return;
+ const recipient=(participants||[]).find(uid=>uid!==me.uid);
  if(!recipient)return;
- await addDoc(collection(db,"calls",activeCallId,"signaling"),{
+ await addDoc(collection(db,"calls",callId,"signaling"),{
   senderId:me.uid,recipientId:recipient,kind:"ice",
   payload:candidate.toJSON(),createdAt:serverTimestamp()
  });
@@ -1041,6 +1041,8 @@ async function fetchCallIceServers(){
 }
 async function setupPeerConnection(callData,iceServers){
  if(!Array.isArray(iceServers)||!iceServers.length)throw new Error("Call connection servers are unavailable.");
+ const peerCallId=activeCallId;
+ const peerParticipants=[...(activeCallParticipants||[])];
  peerConnection=new RTCPeerConnection({iceServers});
  remoteCallStream=new MediaStream();
  remoteVideo.srcObject=remoteCallStream;
@@ -1059,7 +1061,7 @@ async function setupPeerConnection(callData,iceServers){
   remoteVideo.play().catch(error=>console.warn("Remote media playback needs a user gesture",error));
   stopDirectoryRingtone();if(e.track.kind==="audio")setCallState("Connected");
  };
- peerConnection.onicecandidate=e=>{if(e.candidate)addIceSignal(e.candidate).catch(err=>console.warn("ICE signal failed",err))};
+ peerConnection.onicecandidate=e=>{if(e.candidate)addIceSignal(e.candidate,peerCallId,peerParticipants).catch(err=>console.warn("ICE signal failed",err))};
  peerConnection.onconnectionstatechange=()=>{
   const state=peerConnection?.connectionState;
   if(state==="connected"){stopDirectoryRingtone();if(activeCallType==="voice")setCallState("Connected");else if(remoteVideo.videoWidth>0)callOverlay.classList.add("video-call-connected")}  else if(state==="connecting")setCallState("Connecting…");
@@ -1216,7 +1218,9 @@ async function switchLiveCallCamera(){
 function watchCallSignals(callId,role){
  if(stopCallSignals)stopCallSignals();
  stopCallSignals=onSnapshot(collection(db,"calls",callId,"signaling"),async snap=>{
+  if(activeCallId!==callId)return;
   for(const change of snap.docChanges()){
+   if(activeCallId!==callId)return;
    if(change.type!=="added"||processedSignals.has(change.doc.id))continue;
    processedSignals.add(change.doc.id);
    const signal=change.doc.data();
@@ -1251,7 +1255,7 @@ function watchCallSignals(callId,role){
     }
    }catch(e){console.warn("Could not process call signal",e)}
   }
- },e=>{setCallState("Call signalling error: "+e.message)});
+ },e=>{if(activeCallId===callId)setCallState("Call signalling error: "+e.message)});
 }
 function watchCallDocument(callId){
  if(stopCallDoc)stopCallDoc();
