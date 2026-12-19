@@ -239,6 +239,15 @@ if (!isPublicPage) onIdTokenChanged(auth, async user => {
   }
 
   try {
+    // Pending registration is the single source of truth for protected-page access.
+    // Legacy accounts without this field remain compatible.
+    const privateProfile = await getDoc(doc(db, "users", user.uid));
+    if (checkVersion !== authCheckVersion) return;
+    if (privateProfile.exists() && privateProfile.data().registrationCompleted === false) {
+      window.location.replace("/account.html?completeRegistration=1");
+      return;
+    }
+
     const control = await getDoc(doc(db, "accountControls", user.uid));
     if (checkVersion !== authCheckVersion) return;
     if (control.exists() && ["disabled", "suspended", "removed"].includes(control.data().status)) {
