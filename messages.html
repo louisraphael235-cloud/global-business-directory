@@ -719,7 +719,7 @@ html.gbd-call-open,body.gbd-call-open{width:100%!important;height:100%!important
 <div class="saved-messages-overlay" id="savedMessagesOverlay" role="dialog" aria-modal="true" aria-labelledby="savedMessagesTitle"><div class="saved-messages-dialog"><button type="button" id="closeSavedMessages" class="saved-messages-close" aria-label="Close saved messages">×</button><h2 id="savedMessagesTitle">Saved messages</h2><p id="savedMessagesStatus" style="color:#65676B;font-size:13px">Loading your saved messages…</p><div id="savedMessagesList"></div></div></div>
 <script type="module">import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import{getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,onSnapshot,addDoc,orderBy,serverTimestamp,getDocs,arrayUnion,arrayRemove,increment,writeBatch,runTransaction}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";import{watchPresence,applyOnlineDot,startPresence,checkMemberOnline}from"/presence.js";
+import{getFirestore,doc,getDoc,getDocFromServer,setDoc,updateDoc,collection,query,where,onSnapshot,addDoc,orderBy,serverTimestamp,getDocs,arrayUnion,arrayRemove,increment,writeBatch,runTransaction}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";import{watchPresence,applyOnlineDot,startPresence,checkMemberOnline}from"/presence.js";
 const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
 const app=getApps().length ? getApp() : initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 
@@ -1170,7 +1170,13 @@ async function startLiveCall(type){
  let callCreateTimeout=null;
  try{
   if(!auth.currentUser||auth.currentUser.uid!==me.uid)throw new Error("Your signed-in Firebase account does not match the active member account. Sign out and sign in again.");
-  const conversationSnap=await getDoc(doc(db,"conversations",activeId));
+  let conversationSnap;
+  try{
+   conversationSnap=await getDocFromServer(doc(db,"conversations",activeId));
+  }catch(serverReadError){
+   const code=serverReadError?.code||"unknown";
+   throw new Error("Firestore server check failed ["+code+"]: "+(serverReadError?.message||"No server response")+". Check the phone connection and Firebase access; no call was created.");
+  }
   if(!conversationSnap.exists())throw new Error("The active conversation document was not found in Firestore. Reopen this chat and try again.");
   const serverParticipants=conversationSnap.data()?.participants;
   if(!Array.isArray(serverParticipants)||!serverParticipants.includes(me.uid)||!serverParticipants.includes(peer)){
@@ -1199,7 +1205,7 @@ async function startLiveCall(type){
    guardedCallCreatePromise,
    new Promise((_,reject)=>{callCreateTimeout=setTimeout(()=>{
     callCreateTimedOut=true;
-    reject(new Error("The conversation check passed, but Firestore did not confirm creating the call document within 20 seconds. Check the calls rule or Firebase connection."));
+    reject(new Error("Firestore did not acknowledge the call write within 20 seconds. The write is still pending, so no call is treated as started. Check the phone connection and Firestore network status; this timeout alone does not prove a rules rejection."));
    },20000)})
   ]);
   if(callCreateTimeout)clearTimeout(callCreateTimeout);
