@@ -79,3 +79,27 @@ body:not([data-theme="dark"]) .gold-btn,body:not([data-theme="dark"]) .btn,body:
 body[data-theme="dark"] .gold-btn,body[data-theme="dark"] .btn,body[data-theme="dark"] .btn.gold,body[data-theme="dark"] .action.gold,body[data-theme="dark"] .submit{background:#54247E!important;color:#fff!important;border-color:#7442A0!important}
 body[data-theme="dark"] .panel,body[data-theme="dark"] .card,body[data-theme="dark"] .profile-card,body[data-theme="dark"] .section,body[data-theme="dark"] .settings-card{background:#17121F!important;color:#F8F5FC!important;border-color:#382A46!important}
 body:not([data-theme="dark"]) .panel,body:not([data-theme="dark"]) .card,body:not([data-theme="dark"]) .profile-card,body:not([data-theme="dark"]) .section,body:not([data-theme="dark"]) .settings-card{background:#fff!important;color:#241331!important;border-color:#E5DCEF!important}
+
+
+/* GBD FINAL DESIGN SYSTEM — settings-controlled purple and true black themes */
+:root{--gbd-brand:#35105F;--gbd-brand-dark:#24083F;--gbd-accent:#6A35A0;--gbd-page:#FFFFFF;--gbd-card:#FFFFFF;--gbd-text:#241331;--gbd-muted:#62576C;--gbd-line:#E5DCEF}
+body{font-family:Arial,Helvetica,sans-serif;font-weight:500;line-height:1.55}
+body :where(h1,h2,h3,h4,strong,b,label,button,.btn,.action,.gold-btn,.submit,nav a,.gbd-mobile-nav a){font-weight:750}
+body :where(p,li,small,.desc,.hint,.sub,.meta){font-weight:500;line-height:1.6}
+body:not([data-theme="dark"]){background:#fff!important;color:#241331!important}
+body:not([data-theme="dark"]) :where(main,section,article,aside,form,.panel,.card,.profile-card,.section,.side,.messaging,.inbox,.chat,.composer,.conversation-list,.conversation,.chat-messages,.post,.post-card,.business-card,.member-card,.directory-card,.settings-card){background:#fff!important;color:#241331!important;border-color:#E5DCEF!important}
+body:not([data-theme="dark"]) :where(header,.topbar,.gbd-mobile-nav){background:#35105F!important;color:#fff!important;border-color:#35105F!important}
+body:not([data-theme="dark"]) :where(header a,.topbar a,.gbd-mobile-nav a){color:#fff!important}
+body:not([data-theme="dark"]) :where(button,.btn,.gold-btn,.btn.gold,.action.gold,.button,.nav-button,.submit){background:#35105F!important;color:#fff!important;border:1px solid #35105F!important;font-weight:800!important}
+body:not([data-theme="dark"]) :where(input,textarea,select){background:#fff!important;color:#241331!important;border-color:#CFC2DE!important}
+body:not([data-theme="dark"]) :where(.muted,.hint,.desc,.sub,.meta,.post-date,small){color:#62576C!important}
+body[data-theme="dark"]{background:#000!important;color:#fff!important;color-scheme:dark!important}
+body[data-theme="dark"] :where(main,section,article,aside,form,footer,.panel,.card,.profile-card,.section,.side,.messaging,.inbox,.chat,.chat-head,.composer,.conversation-list,.conversation,.chat-messages,.post,.post-card,.business-card,.member-card,.directory-card,.settings-card,.notice,.empty,.row,.item,.modal,.dialog,.dropdown,.menu,.content,.container,.wrap,.offering-card,.review-card,.listing,.followed-section){background:#101010!important;color:#fff!important;border-color:#353535!important}
+body[data-theme="dark"] :where(header,.topbar,.gbd-mobile-nav,.inbox-head){background:#000!important;color:#fff!important;border-color:#353535!important}
+body[data-theme="dark"] :where(h1,h2,h3,h4,p,li,strong,b,label,span,div,small,.muted,.hint,.desc,.sub,.meta,.post-date){color:#fff}
+body[data-theme="dark"] :where(.muted,.hint,.desc,.sub,.meta,.post-date,small){color:#E0E0E0!important}
+body[data-theme="dark"] :where(button,.btn,.gold-btn,.btn.gold,.action,.action.gold,.button,.nav-button,.submit){background:#000!important;color:#fff!important;border:1px solid #666!important;font-weight:800!important}
+body[data-theme="dark"] :where(input,textarea,select){background:#181818!important;color:#fff!important;border:1px solid #666!important}
+body[data-theme="dark"] a{color:#fff!important}
+body :where(button,a,input,textarea,select):focus-visible{outline:3px solid #9B6BE0!important;outline-offset:3px}
+body :where(button,.btn,.action,.gold-btn,.submit){min-height:42px}
