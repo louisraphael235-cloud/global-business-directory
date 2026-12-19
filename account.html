@@ -264,7 +264,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
 
   nextRegistrationStep.addEventListener("click", () => {
     if (!fullName.value.trim()) { showMessage("Please enter your full name.", "error"); fullName.focus(); return; }
-    if (!email.value.trim() || !email.checkValidity()) { showMessage("Please enter a valid email address.", "error"); email.focus(); return; }
+    if (!onboardingUser && (!email.value.trim() || !email.checkValidity())) { showMessage("Please enter a valid email address.", "error"); email.focus(); return; }
     if (!dateOfBirth.value) { showMessage("Please enter your date of birth.", "error"); dateOfBirth.focus(); return; }
     const birth = new Date(dateOfBirth.value + "T00:00:00");
     const today = new Date(); today.setHours(0,0,0,0);
