@@ -2103,7 +2103,7 @@ async function sendMediaMessage(file,kind,durationSeconds=0,target=null){
   throw error;
  }
 }
-photoButton.addEventListener("click",()=>{photoSelectionTarget=captureMediaTarget();photoInput.click()});
+photoButton.addEventListener("click",()=>{const target=captureMediaTarget();if(!target){photoSelectionTarget=null;notice("Open a conversation before choosing a picture.","error");return}photoSelectionTarget=target;photoInput.click()});
 let pendingPhotoFile=null,pendingPhotoUrl=null,photoPreviewPanel=null,photoSelectionTarget=null,pendingPhotoTarget=null;
 function captureMediaTarget(){return activeId&&activeData?{id:activeId,data:activeData,caption:$("messageText").value.trim(),replyData:replyTarget?{...replyTarget}:null}:null}
 function clearPhotoPreview(){
