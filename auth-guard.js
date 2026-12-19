@@ -16,6 +16,30 @@ const firebaseConfig = {
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+/* GBD mobile navigation follows the saved light/dark theme on every signed-in page. */
+(function applyGBDMobileNavigationTheme(){
+  const styleId="gbd-mobile-navigation-theme";
+  if(document.getElementById(styleId)) return;
+  const style=document.createElement("style");
+  style.id=styleId;
+  style.textContent=`
+    @media(max-width:680px){
+      body:not([data-theme="dark"]) .gbd-mobile-nav{background:#FFFFFF!important;color:#000000!important;border-top:1px solid #DADDE1!important}
+      body:not([data-theme="dark"]) .gbd-mobile-nav a,
+      body:not([data-theme="dark"]) .gbd-mobile-nav a *,
+      body:not([data-theme="dark"]) .gbd-mobile-nav a[aria-current="page"],
+      body:not([data-theme="dark"]) .gbd-mobile-nav a[aria-current="page"] *{color:#000000!important;fill:currentColor!important;stroke:currentColor!important}
+      body:not([data-theme="dark"]) .gbd-mobile-nav a:focus-visible{outline:2px solid #000000!important}
+      body[data-theme="dark"] .gbd-mobile-nav{background:#09070E!important;color:#FFFFFF!important;border-top:1px solid #382A46!important}
+      body[data-theme="dark"] .gbd-mobile-nav a,
+      body[data-theme="dark"] .gbd-mobile-nav a *,
+      body[data-theme="dark"] .gbd-mobile-nav a[aria-current="page"],
+      body[data-theme="dark"] .gbd-mobile-nav a[aria-current="page"] *{color:#FFFFFF!important;fill:currentColor!important;stroke:currentColor!important}
+      body[data-theme="dark"] .gbd-mobile-nav a:focus-visible{outline:2px solid #FFFFFF!important}
+    }`;
+  document.head.appendChild(style);
+})();
+
 const currentPath = window.location.pathname;
 const isEntryPage = currentPath === "/" || currentPath === "/index.html";
 
