@@ -72,3 +72,10 @@ body[data-theme="dark"] :where(input,textarea,select){background:#21192B!importa
 body[data-theme="dark"] :where(.gold-btn,.btn,.btn.gold,.action.gold,.button,.nav-button,.submit){background:#54247E!important;color:#FFFFFF!important;border-color:#7442A0!important}
 body[data-theme="dark"] :where(a,.profile-tabs a.active){color:#E2C9FF}
 body[data-theme="dark"] .gbd-mobile-nav a[aria-current="page"]{color:#E2C9FF!important}
+
+
+/* Higher-specificity brand controls stay visible beneath page theme overrides. */
+body:not([data-theme="dark"]) .gold-btn,body:not([data-theme="dark"]) .btn,body:not([data-theme="dark"]) .btn.gold,body:not([data-theme="dark"]) .action.gold,body:not([data-theme="dark"]) .submit{background:#35105F!important;color:#fff!important;border-color:#35105F!important}
+body[data-theme="dark"] .gold-btn,body[data-theme="dark"] .btn,body[data-theme="dark"] .btn.gold,body[data-theme="dark"] .action.gold,body[data-theme="dark"] .submit{background:#54247E!important;color:#fff!important;border-color:#7442A0!important}
+body[data-theme="dark"] .panel,body[data-theme="dark"] .card,body[data-theme="dark"] .profile-card,body[data-theme="dark"] .section,body[data-theme="dark"] .settings-card{background:#17121F!important;color:#F8F5FC!important;border-color:#382A46!important}
+body:not([data-theme="dark"]) .panel,body:not([data-theme="dark"]) .card,body:not([data-theme="dark"]) .profile-card,body:not([data-theme="dark"]) .section,body:not([data-theme="dark"]) .settings-card{background:#fff!important;color:#241331!important;border-color:#E5DCEF!important}
