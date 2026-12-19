@@ -1,0 +1,77 @@
+# GBD registration and profile-privacy emulator test plan
+
+Status: review-only test specification. No live Firebase rules or production data are changed.
+
+## Scope
+
+Validate the two-step registration flow and its Firestore privacy boundary before wiring it into the live app. Use the Firebase Emulator Suite with a disposable test project and synthetic users only.
+
+## Required fixtures
+
+- Admin user matching the configured admin UID.
+- New email/password user.
+- New Google-authenticated user.
+- New phone-authenticated user.
+- Existing legacy user with no registration fields.
+- Two ordinary users who mutually follow each other.
+- Two ordinary users where only one follows the other.
+
+## Rules and data tests
+
+| ID | Scenario | Expected |
+|---|---|---|
+| R-01 | New user creates own user document with all required registration fields, valid visibility map and registrationCompleted=true | Allow |
+| R-02 | User attempts to create another user's private document | Deny |
+| R-03 | Registration map contains an unexpected key | Deny |
+| R-04 | Date of birth is malformed or not a string | Deny |
+| R-05 | Full DOB visibility is set to public or friends | Deny |
+| R-06 | Residential address visibility is set to public or friends | Deny |
+| R-07 | Country/city/school/profession visibility uses public/private/friends | Allow |
+| R-08 | Visibility contains an unsupported value | Deny |
+| R-09 | User attempts to change uid, email, role or createdAt | Deny |
+| R-10 | User writes full DOB or residential address into publicProfiles | Deny |
+| R-11 | User writes DOB or residential address into friendsProfiles | Deny |
+| R-12 | Unauthenticated visitor reads users/{uid} | Deny |
+| R-13 | Active member reads publicProfiles | Allow, but only public projection fields exist |
+| R-14 | Non-mutual follower reads friendsProfiles | Deny |
+| R-15 | Mutual followers read friendsProfiles | Allow, only friends-marked fields exist |
+| R-16 | User reads own private user document | Allow |
+| R-17 | Existing legacy account reads and uses its existing profile without registration fields | Allow |
+| R-18 | Existing legacy account is not forced to complete new registration | Allow |
+| R-19 | Unapproved/inactive account accesses private profile | Deny |
+| R-20 | Non-admin attempts to write another user's friends projection | Deny |
+
+## Authentication and navigation tests
+
+| ID | Scenario | Expected |
+|---|---|---|
+| A-01 | New email registration completes both steps | Account record created with registrationCompleted=true |
+| A-02 | New email registration leaves Step 2 incomplete | Cannot enter Home; no completed profile is written |
+| A-03 | Email verification is still required before normal sign-in | Remains enforced |
+| A-04 | New Google user signs in | Routed to onboarding before Home |
+| A-05 | New phone user verifies SMS | Routed to onboarding before Home |
+| A-06 | Existing email user signs in | Goes to Home as before |
+| A-07 | Existing Google/phone user signs in | Goes to Home as before |
+| A-08 | New user opens /home.html directly | Guard redirects to onboarding |
+| A-09 | User refreshes during onboarding | Remains in onboarding; no private draft persisted in browser storage |
+| A-10 | User signs out during onboarding | Private account is not treated as completed |
+| A-11 | Completed new user refreshes Home | Remains signed in and can enter Home |
+| A-12 | Disabled account attempts onboarding or Home | Denied by account-control check |
+
+## Projection and visibility tests
+
+1. Public projection contains only fields whose visibility is public.
+2. Friends projection contains only fields whose visibility is friends.
+3. Private fields remain only in users/{uid}.
+4. Changing visibility from public to private removes the old public projection value in the same batch.
+5. Changing visibility from friends to private removes the old friends projection value in the same batch.
+6. A failed batch leaves projections unchanged; no partial exposure is accepted.
+7. Full DOB and residential address never appear in public/friends projection, even if a malicious client submits them.
+
+## Implementation constraints
+
+- Do not use production credentials or real personal data in emulator tests.
+- Keep the currently deployed Firestore rules untouched until the complete candidate compiles and all relevant tests pass.
+- The existing repository file rebuild/firestore.rules is a separate minimal ruleset. It is not the complete live rules pasted by the owner and must not replace them.
+- Do not add a Firestore rules deploy target to firebase.json as part of this test-plan step.
+- Existing account, business, post, messaging, call, signaling, and admin rules must be regression-tested unchanged in the complete candidate.
