@@ -1413,7 +1413,7 @@ async function acceptLiveCall(){
 async function rejectLiveCall(){
  if(!activeCallId)return;
  const id=activeCallId;
- try{await updateDoc(doc(db,"calls",id),{status:"rejected",rejectedAt:serverTimestamp(),endedAt:serverTimestamp(),updatedAt:serverTimestamp()})}catch(e){notice("Could not decline call: "+e.message,"error")}
+ try{await runTransaction(db,async transaction=>{const callRef=doc(db,"calls",id);const current=await transaction.get(callRef);if(!current.exists()||current.data().status!=="ringing")throw new Error("This call is no longer ringing.");transaction.update(callRef,{status:"rejected",rejectedAt:serverTimestamp(),endedAt:serverTimestamp(),updatedAt:serverTimestamp()})})}catch(e){notice("Could not decline call: "+e.message,"error")}
  clearCallUi();
 }
 async function endLiveCall(){
