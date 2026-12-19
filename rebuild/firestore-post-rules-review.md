@@ -71,6 +71,7 @@ to:
 The current website edit handler writes `text`, `edited: true`, and `editedAt: serverTimestamp()`. Add these checks to that owner-edit alternative:
 
 ```js
+&& request.resource.data.diff(resource.data).affectedKeys().hasAll(['text', 'edited', 'editedAt'])
 && request.resource.data.edited == true
 && request.resource.data.editedAt == request.time
 ```
