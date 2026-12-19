@@ -79,6 +79,52 @@ test("new auth account may be created before the onboarding form is completed", 
     displayName: "Test Member",
     role: "customer",
     createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    registrationCompleted: false
+  }));
+  const pending = await assertSucceeds(getDoc(doc(db, "users/new-member")));
+  assert.equal(pending.data().registrationCompleted, false);
+  assert.equal("registrationDetails" in pending.data(), false);
+  assert.equal("profileVisibility" in pending.data(), false);
+});
+
+test("legacy member record without onboarding marker remains valid", async () => {
+  const db = env.authenticatedContext("legacy-member", {
+    email: "legacy@example.test"
+  }).firestore();
+  await assertSucceeds(setDoc(doc(db, "users/legacy-member"), {
+    uid: "legacy-member",
+    email: "legacy@example.test",
+    displayName: "Legacy Member",
+    role: "customer",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  }));
+  const saved = await assertSucceeds(getDoc(doc(db, "users/legacy-member")));
+  assert.equal("registrationCompleted" in saved.data(), false);
+});
+
+test("incomplete account can complete onboarding exactly once", async () => {
+  const db = env.authenticatedContext("new-member", {
+    email: registration.email
+  }).firestore();
+  await assertSucceeds(setDoc(doc(db, "users/new-member"), {
+    uid: "new-member",
+    email: registration.email,
+    displayName: "Test Member",
+    role: "customer",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    registrationCompleted: false
+  }));
+  await assertSucceeds(updateDoc(doc(db, "users/new-member"), {
+    registrationCompleted: true,
+    registrationDetails: registration.registrationDetails,
+    profileVisibility: registration.profileVisibility,
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(db, "users/new-member"), {
+    registrationCompleted: false,
     updatedAt: serverTimestamp()
   }));
 });
