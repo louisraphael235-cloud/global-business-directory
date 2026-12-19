@@ -108,6 +108,21 @@ Use a matching `profileVisibility` map with values `public`, `private`, or `frie
 7. On every visibility change, update the public and friends projections atomically with the private source record, so a field cannot remain exposed in an old projection after being made private.
 8. Do not block existing accounts. The onboarding gate must apply only when `registrationCompleted` is absent/false; preserve existing users and their existing public profile data.
 
+
+### Client write contract — verified against `account.html`
+
+The registration client now calls `saveUserProfile()` using one Firestore transaction. Rules and emulator tests must authorise this exact multi-document write; authorising only `users/{uid}` is insufficient.
+
+For a new account, the transaction creates/updates:
+
+1. `users/{uid}`: base account fields plus `authMethod`, `registrationCompleted: false` for the pending save, or `registrationCompleted: true` with both complete registration maps for Step 2. The detail map contains all nine schema keys; optional text inputs are saved as empty strings. Country and city are required by the client.
+2. `publicProfiles/{uid}`: `userId`, `username`, `displayName`, `profilePhoto`, `coverPhoto`, `bio`, and `updatedAt`. The client also issues delete transforms for legacy sensitive top-level fields (including DOB, address, education, profession, city, and country); these are cleanup operations, not public profile fields. Rules must allow safe deletion of any such legacy keys without allowing those values to be newly written or retained.
+3. `usernames/{username}`: `userId`, `username`, and `createdAt` when no username already exists. Existing usernames are reused; no reservation document is created again.
+
+The username reservation, private profile write, and public profile cleanup must commit or fail together. The username document must be bound to the authenticated owner and the matching handle. Do not weaken uniqueness or allow a member to reserve another member's handle.
+
+All registration visibility values currently default to `private`; therefore the current Step 2 client does not publish education, profession, country, or city into either public or friends projections. Any future visibility editor must add its projection writes and corresponding tests before exposing those choices.
+
 ### Registration release tests
 
 - A new email/password registration cannot enter Home until Step 2 is saved and `registrationCompleted` is true.
