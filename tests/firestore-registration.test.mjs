@@ -203,6 +203,66 @@ test("a member cannot alter immutable account identity fields", async () => {
   }));
 });
 
+
+async function seedFriendsProfileAccess({ mutual = false } = {}) {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, "users/profile-owner"), {
+      uid: "profile-owner",
+      profileVisibility: {
+        dateOfBirth: "private",
+        primarySchool: "friends",
+        secondarySchool: "private",
+        university: "public",
+        profession: "friends",
+        professionalQualification: "private",
+        country: "friends",
+        city: "public",
+        residentialAddress: "private"
+      }
+    });
+    await setDoc(doc(db, "friendsProfiles/profile-owner"), {
+      userId: "profile-owner",
+      primarySchool: "Friends Primary",
+      profession: "Teacher",
+      country: "Canada"
+    });
+    await setDoc(doc(db, "follows/viewer_user_profile-owner"), {
+      followerId: "viewer", targetId: "profile-owner", targetType: "user"
+    });
+    if (mutual) {
+      await setDoc(doc(db, "follows/profile-owner_user_viewer"), {
+        followerId: "profile-owner", targetId: "viewer", targetType: "user"
+      });
+    }
+  });
+}
+
+test("a member can read their own friends-only profile projection", async () => {
+  await seedFriendsProfileAccess();
+  const db = env.authenticatedContext("profile-owner").firestore();
+  await assertSucceeds(getDoc(doc(db, "friendsProfiles/profile-owner")));
+});
+
+test("a mutual follower can read a friends-only profile projection", async () => {
+  await seedFriendsProfileAccess({ mutual: true });
+  const db = env.authenticatedContext("viewer").firestore();
+  const result = await assertSucceeds(getDoc(doc(db, "friendsProfiles/profile-owner")));
+  assert.equal(result.data().primarySchool, "Friends Primary");
+});
+
+test("a one-way follower cannot read a friends-only profile projection", async () => {
+  await seedFriendsProfileAccess();
+  const db = env.authenticatedContext("viewer").firestore();
+  await assertFails(getDoc(doc(db, "friendsProfiles/profile-owner")));
+});
+
+test("an unrelated member cannot read a friends-only profile projection", async () => {
+  await seedFriendsProfileAccess();
+  const db = env.authenticatedContext("stranger").firestore();
+  await assertFails(getDoc(doc(db, "friendsProfiles/profile-owner")));
+});
+
 const legacyPrivateKeys = [
   "address", "residentialAddress", "dateOfBirth", "age", "school",
   "primarySchool", "secondarySchool", "university", "profession",
