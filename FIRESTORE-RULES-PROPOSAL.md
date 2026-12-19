@@ -353,3 +353,37 @@ The user document remains the authoritative private source. The client must upda
 ### Important implementation boundary
 
 This is a review patch specification, not yet a compiled full rules file. The repository's existing `rebuild/firestore.rules` is a separate smaller ruleset and is not the supplied production rules. Do not wire it to `firebase.json`, deploy it, or replace the production rules with it. The complete candidate must be generated from the exact full source text, then compiled and tested with the Firebase Emulator Suite before approval.
+
+
+## Registration UI integration map — source inspection
+
+The current review-branch account flow has been inspected directly:
+
+- `account.html` contains the email/password registration form, Google sign-in, and SMS phone sign-in.
+- `saveUserProfile()` creates/merges `users/{uid}` and reserves a username plus a `publicProfiles/{uid}` document.
+- Email registration currently creates the Firebase Auth user, saves the basic profile, sends email verification, then signs out.
+- Google and phone sign-in currently save a basic profile and proceed directly to the app.
+- `auth-guard.js` checks account-control status and starts presence, but currently does not check a registration-completion flag before allowing the user into Home.
+- `firebase.json` currently configures Realtime Database rules and Hosting only; it does not point to a Firestore rules file.
+
+### Required coordinated UI behavior
+
+1. Keep sign-in behavior and existing-member access unchanged.
+2. For a brand-new email registration, collect Step 1 (full name, email, password, confirmation, date of birth), then Step 2 (primary school, secondary school, university/college, profession, professional qualification, country, city, residential address). Require both steps before creating the final member profile and entering GBD.
+3. Preserve the existing email verification requirement. Store a pending registration draft only in page memory until successful account creation; do not place date of birth or home address in localStorage/sessionStorage.
+4. Google and phone sign-in: if the Auth account is new and the private user record does not have `registrationCompleted == true`, route to the same onboarding flow before Home. Existing accounts with no registration fields remain usable and are not forced to complete the new form.
+5. Add a separate authenticated onboarding page or equivalent state in `account.html`. Do not treat the mere presence of a Firebase Auth session as proof that onboarding is complete.
+6. In `auth-guard.js`, after checking accountControls and before starting presence or redirecting to Home, read the user's private account document. Gate only accounts explicitly marked as needing registration; preserve legacy accounts. A newly created account must not bypass the gate by manually opening `/home.html`.
+7. Save private registration details and default visibility choices in `users/{uid}`. Update the public profile only with fields explicitly marked public. Keep friends-only values in the separate protected projection. Never publish full date of birth or residential address.
+8. Add a Settings section that edits visibility and updates the corresponding projections in one batch. The UI must show each field's current visibility and explain that full birth date and residential address stay private.
+9. Add automated tests for email, Google-new-user, phone-new-user, existing-user login, refresh during onboarding, direct Home URL access, and projection privacy.
+
+### Current code files to change after rules candidate passes emulator tests
+
+- `account.html`: two-step registration and new-user routing for email, Google, and phone.
+- `auth-guard.js`: registration-completion gate with a legacy-account exception.
+- `settings.html`: visibility controls and safe projection updates.
+- `member.html` / `public-member.html`: render only fields actually present in the authorized public/friends projection.
+- `FIRESTORE-RULES-PROPOSAL.md`: maintain the exact rule patch and test matrix.
+
+No registration UI or authentication code has been changed in this step. The inspected source confirms the account creation paths and guard points, so the implementation can now be made without guessing at existing behavior.
