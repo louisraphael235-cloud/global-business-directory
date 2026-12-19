@@ -6,7 +6,7 @@ import {
   assertSucceeds,
   assertFails
 } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 
 const projectId = "gbd-registration-emulator";
 const rulesPath = new URL("../firestore.rules.candidate", import.meta.url);
@@ -33,8 +33,8 @@ const registration = {
   email: "new-member@example.test",
   displayName: "Test Member",
   role: "customer",
-  createdAt: new Date(),
-  updatedAt: new Date(),
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
   registrationCompleted: true,
   registrationDetails: {
     dateOfBirth: "1995-06-15",
