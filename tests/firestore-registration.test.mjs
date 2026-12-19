@@ -139,3 +139,66 @@ test("unauthenticated visitors cannot read a member's private registration recor
   const db = env.unauthenticatedContext().firestore();
   await assertFails(getDoc(doc(db, "users/new-member")));
 });
+
+test("malformed birth date is rejected", async () => {
+  const db = env.authenticatedContext("new-member", {
+    email: registration.email
+  }).firestore();
+  await assertFails(setDoc(doc(db, "users/new-member"), {
+    ...registration,
+    registrationDetails: {
+      ...registration.registrationDetails,
+      dateOfBirth: "15/06/1995"
+    }
+  }));
+});
+
+test("registration maps reject unexpected fields", async () => {
+  const db = env.authenticatedContext("new-member", {
+    email: registration.email
+  }).firestore();
+  await assertFails(setDoc(doc(db, "users/new-member"), {
+    ...registration,
+    registrationDetails: {
+      ...registration.registrationDetails,
+      secretExtraField: "must not be accepted"
+    }
+  }));
+});
+
+test("registration text fields enforce their maximum lengths", async () => {
+  const db = env.authenticatedContext("new-member", {
+    email: registration.email
+  }).firestore();
+  await assertFails(setDoc(doc(db, "users/new-member"), {
+    ...registration,
+    registrationDetails: {
+      ...registration.registrationDetails,
+      primarySchool: "P".repeat(161)
+    }
+  }));
+});
+
+test("unsupported profile visibility values are rejected", async () => {
+  const db = env.authenticatedContext("new-member", {
+    email: registration.email
+  }).firestore();
+  await assertFails(setDoc(doc(db, "users/new-member"), {
+    ...registration,
+    profileVisibility: {
+      ...registration.profileVisibility,
+      profession: "everyone"
+    }
+  }));
+});
+
+test("a member cannot alter immutable account identity fields", async () => {
+  const db = env.authenticatedContext("new-member", {
+    email: registration.email
+  }).firestore();
+  await assertSucceeds(setDoc(doc(db, "users/new-member"), registration));
+  await assertFails(setDoc(doc(db, "users/new-member"), {
+    ...registration,
+    email: "changed@example.test"
+  }));
+});
