@@ -228,6 +228,10 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     registerTab.setAttribute("aria-selected", String(registering));
     message.style.display = "none";
   }
+  function isOnboardingPending(profileSnapshot) {
+    return profileSnapshot.exists() && profileSnapshot.data().registrationCompleted === false;
+  }
+
   function startFederatedRegistration(user) {
     onboardingUser = user;
     setMode("register");
@@ -479,7 +483,11 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
           phoneNumber: result.user.phoneNumber || "",
           authMethod: "phone"
         });
-        await enterApp();
+        if (isOnboardingPending(existingProfile)) {
+          startFederatedRegistration(result.user);
+        } else {
+          await enterApp();
+        }
       }
     } catch (error) {
       const errors = {
@@ -548,10 +556,15 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
           showMessage("Please verify your email before signing in. We have sent you another verification email.", "error");
           return;
         }
-        // Repair missing user/public profile records for older accounts on sign-in.
-        // saveUserProfile uses merge writes and preserves an existing username.
+        // Resume onboarding only for accounts explicitly marked pending.
+        // A missing marker means a legacy account and must remain usable.
+        const existingProfile = await getDoc(doc(db, "users", credential.user.uid));
         await saveUserProfile(credential.user, credential.user.displayName || "");
-        await enterApp();
+        if (isOnboardingPending(existingProfile)) {
+          startFederatedRegistration(credential.user);
+        } else {
+          await enterApp();
+        }
       }
     } catch (error) {
       const messages = {
@@ -583,7 +596,11 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
         startFederatedRegistration(credential.user);
       } else {
         await saveUserProfile(credential.user);
-        await enterApp();
+        if (isOnboardingPending(existingProfile)) {
+          startFederatedRegistration(credential.user);
+        } else {
+          await enterApp();
+        }
       }
     } catch (error) {
       const messages = {
