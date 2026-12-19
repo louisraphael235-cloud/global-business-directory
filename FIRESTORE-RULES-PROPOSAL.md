@@ -414,3 +414,40 @@ Do not require registration fields on existing user documents. Existing users re
 ### Test gate
 
 The existing 12-test suite currently targets `firestore.rules.candidate`, which is not yet present. Do not report those tests as passed until the candidate exists and `npm run test:registration` completes successfully. Expand tests for legacy-account compatibility, public/friends projection consistency, mutual-follow authorization, and existing non-registration paths before production approval.
+
+
+## Exact source received — 2026-12-19
+
+The complete current Firestore ruleset was supplied directly in the conversation on 2026-12-19. It is the authoritative baseline for the registration candidate. Do not substitute the shorter `rebuild/firestore.rules` file.
+
+### Required registration fields
+
+The private `users/{uid}` document will contain a `registrationDetails` map with exactly these keys:
+
+- `dateOfBirth` — YYYY-MM-DD
+- `primarySchool`
+- `secondarySchool`
+- `university`
+- `profession`
+- `professionalQualification`
+- `country`
+- `city`
+- `residentialAddress`
+
+The `profileVisibility` map uses the same nine keys. Date of birth and residential address are permanently private. The other seven fields may be `public`, `private`, or `friends`.
+
+### Safe implementation order
+
+1. Preserve the supplied ruleset verbatim as the baseline.
+2. Add validation helpers and extend only the private-user create/update rules.
+3. Add public and friends-only profile projection rules without exposing date of birth, residential address, or the private maps.
+4. Run the registration emulator test suite and resolve every failure.
+5. Update the registration UI and auth gate only after the rules candidate passes tests.
+6. Keep all changes on the review branch. No production Firebase deployment without explicit approval.
+
+### Compatibility requirements
+
+- Existing accounts without `registrationCompleted` remain able to sign in and use GBD.
+- New email, Google, and phone registrations must complete the two-step registration flow before entering Home.
+- Private source data and its public/friends projections must be updated atomically and checked using post-write state where required.
+- Existing business, feed, messaging, calls, reports, username, and admin rules must remain present and behaviorally unchanged.
