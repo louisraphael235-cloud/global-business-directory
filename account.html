@@ -470,7 +470,8 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
         if (name && !result.user.displayName) await updateProfile(result.user, { displayName: name });
         await saveUserProfile(result.user, name, {
           phoneNumber: result.user.phoneNumber || "",
-          authMethod: "phone"
+          authMethod: "phone",
+          registrationCompleted: false
         });
         startFederatedRegistration(result.user);
       } else {
@@ -510,6 +511,11 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
           const credential = await createUserWithEmailAndPassword(auth, email.value.trim(), password.value);
           registrationUser = credential.user;
           await updateProfile(registrationUser, { displayName: name });
+          // Persist an explicit pending marker before the new account can enter protected pages.
+          await saveUserProfile(registrationUser, name, {
+            authMethod: "email",
+            registrationCompleted: false
+          });
         } else if (registrationUser.displayName !== name) {
           await updateProfile(registrationUser, { displayName: name });
         }
@@ -570,7 +576,10 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       const credential = await signInWithPopup(auth, provider);
       const existingProfile = await getDoc(doc(db, "users", credential.user.uid));
       if (!existingProfile.exists()) {
-        await saveUserProfile(credential.user);
+        await saveUserProfile(credential.user, credential.user.displayName || "", {
+          authMethod: "google",
+          registrationCompleted: false
+        });
         startFederatedRegistration(credential.user);
       } else {
         await saveUserProfile(credential.user);
