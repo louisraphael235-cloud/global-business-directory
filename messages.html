@@ -1973,12 +1973,16 @@ async function persistOutgoingMessage(messageData,previewText,targetConversation
  };
  const conversationUpdate={lastMessage:previewText,lastMessageAt:serverTimestamp()};
  if(recipient)conversationUpdate["unreadCounts."+recipient]=increment(1);
- // Save the message and inbox preview atomically. Either both writes succeed,
- // or neither does, preventing orphaned messages and stale conversation previews.
- const batch=writeBatch(db);
- batch.set(messageRef,message);
- batch.update(conversationRef,conversationUpdate);
- await batch.commit();
+ // Save the message first so a denied inbox-preview/unread update cannot
+ // roll back the actual message. This protects message history from unrelated
+ // conversation-document permission or validation failures.
+ await setDoc(messageRef,message);
+ try{
+  await updateDoc(conversationRef,conversationUpdate);
+ }catch(previewError){
+  console.warn("Message was saved, but the conversation preview could not be updated:",previewError);
+  notice("Your message was saved. The inbox preview or unread count could not be refreshed: "+(previewError.message||"Please refresh Messages."),"error");
+ }
  return messageRef;
 }
 const params=new URLSearchParams(location.search),idFromParam=params.get("businessId"),memberIdFromParam=params.get("userId"),conversationIdFromParam=params.get("conversation");
