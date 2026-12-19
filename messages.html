@@ -907,11 +907,11 @@ function callButtons(mode){
  $("gbdCameraCall").hidden=mode!=="active"||activeCallType!=="video";
  $("gbdSwitchCameraCall").hidden=mode!=="active"||activeCallType!=="video";
   $("gbdSwapVideoViews").hidden=mode!=="active"||activeCallType!=="video"||!callOverlay.classList.contains("video-call-connected");
- $("gbdEndCall").hidden=mode!=="active";
+ $("gbdEndCall").hidden=mode!=="active"&&mode!=="pending";
  updateCallToggle($("gbdMuteCall"),true,"Mute microphone","Unmute microphone");
  updateCallToggle($("gbdCameraCall"),true,"Turn camera off","Turn camera on");
 }
-let callTimerInterval=null,callConnectedAt=0,speakerOutputActive=false;
+let callTimerInterval=null,callConnectedAt=0,speakerOutputActive=false,callAttemptToken=0;
 function stopCallTimer(){if(callTimerInterval){clearInterval(callTimerInterval);callTimerInterval=null}callConnectedAt=0}
 function startCallTimer(){
  if(callTimerInterval)return;
@@ -1143,17 +1143,20 @@ function watchCallDocument(callId){
 }
 async function startLiveCall(type){
  if(callBusy||!activeId||!activeData||!me)return;
+ const attempt=++callAttemptToken;
  const peer=(activeData.participants||[]).find(uid=>uid!==me.uid);
  if(!peer){notice("This conversation does not have another participant.","error");return}
  callBusy=true;
  notice("Checking whether the person is online…");
  let peerOnline=false;
- try{peerOnline=await checkMemberOnline(peer)}catch(presenceError){
+ try{peerOnline=await checkMemberOnline(peer);if(attempt!==callAttemptToken)return}catch(presenceError){
+  if(attempt!==callAttemptToken)return;
   callBusy=false;
   notice("Could not confirm whether this person is online. Check your connection and try again.","error");
   console.warn("Live call presence check failed",presenceError);
   return;
  }
+ if(attempt!==callAttemptToken)return;
  if(!peerOnline){
   callBusy=false;
   notice("Not connected — this person is offline. No call was placed.","info");
@@ -1162,9 +1165,9 @@ async function startLiveCall(type){
  activeCallId=null;activeCallType=type;activeCallRole="caller";
  activeCallParticipants=[me.uid,peer];incomingCallData=null;
  callTitle.textContent=(type==="video"?"Video":"Voice")+" call";
- setCallState("Checking conversation access…");
- callButtons("active");callUi(true);
- $("gbdEndCall").disabled=true;
+ setCallState("Starting call…");
+ callButtons("pending");callUi(true);
+ $("gbdEndCall").disabled=false;
  playDirectoryTone(type,true);
  setCallAvatar(peer,"Contact");
  let callCreateTimeout=null;
@@ -1173,6 +1176,7 @@ async function startLiveCall(type){
   let conversationSnap;
   try{
    conversationSnap=await getDocFromServer(doc(db,"conversations",activeId));
+   if(attempt!==callAttemptToken)return;
   }catch(serverReadError){
    const code=serverReadError?.code||"unknown";
    throw new Error("Firestore server check failed ["+code+"]: "+(serverReadError?.message||"No server response")+". Check the phone connection and Firebase access; no call was created.");
@@ -1191,7 +1195,7 @@ async function startLiveCall(type){
    createdAt:serverTimestamp()
   });
   const guardedCallCreatePromise=createCallPromise.then(async ref=>{
-   if(callCreateTimedOut){
+   if(callCreateTimedOut||attempt!==callAttemptToken){
     try{
      await updateDoc(doc(db,"calls",ref.id),{status:"ended",updatedAt:serverTimestamp()});
      console.warn("A call document created after the 20-second timeout was immediately closed.",ref.id);
@@ -1209,6 +1213,7 @@ async function startLiveCall(type){
    },20000)})
   ]);
   if(callCreateTimeout)clearTimeout(callCreateTimeout);
+  if(attempt!==callAttemptToken){updateDoc(doc(db,"calls",ref.id),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});return;}
   activeCallId=ref.id;
   $("gbdEndCall").disabled=false;
   const pushPromise=sendIncomingCallPush(peer,type,ref.id).then(pushResult=>{
@@ -1217,10 +1222,13 @@ async function startLiveCall(type){
    console.warn("Incoming call push could not be sent",pushError);
    notice("Call started, but the recipient's push alert could not be delivered: "+(pushError?.message||"Unknown notification error")+". They may still see the call while Messages is open.","error");
   });
-  setCallState("Ringing…");
+  setCallState("Preparing microphone and camera…");
   // Request microphone/camera and relay configuration together to reduce call setup delay.
   const [,iceServers]=await Promise.all([acquireCallMedia(type),fetchCallIceServers()]);
+  if(attempt!==callAttemptToken)return;
   await setupPeerConnection({callType:type},iceServers);
+  if(attempt!==callAttemptToken)return;
+  callButtons("active");setCallState("Calling…");
   watchCallDocument(ref.id);watchCallSignals(ref.id,"caller");
   const offer=await peerConnection.createOffer();
   await peerConnection.setLocalDescription(offer);
@@ -1232,18 +1240,16 @@ async function startLiveCall(type){
   void pushPromise;
  }catch(e){
   if(callCreateTimeout)clearTimeout(callCreateTimeout);
+  if(attempt!==callAttemptToken)return;
   console.error("GBD call start failed",e?.code||"",e);
   if(activeCallId)updateDoc(doc(db,"calls",activeCallId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
   stopDirectoryRingtone();
   stopCallTimer();
   stopCallResources();
-  callOverlay.classList.remove("video-call-connected","video-call-preview-ready");
-  $("gbdEndCall").disabled=false;
-  callButtons("active");
   const detail=(e?.code?" ["+e.code+"] ":"")+(e.message||"Please check your connection and permissions.");
-  setCallState("Could not start: "+detail);
+  clearCallUi();
   notice("Call could not start: "+detail,"error");
- }finally{callBusy=false}
+ }finally{if(attempt===callAttemptToken)callBusy=false}
 }
 
 /* Call-button listener is registered near the top of this module so it is not delayed by later setup. */
@@ -1300,12 +1306,13 @@ async function rejectLiveCall(){
  clearCallUi();
 }
 async function endLiveCall(){
- if(!activeCallId){clearCallUi();return}
  const id=activeCallId;
+ ++callAttemptToken;
+ if(!id){clearCallUi();notice("Call setup cancelled.","info");return}
  try{await updateDoc(doc(db,"calls",id),{status:"ended",updatedAt:serverTimestamp()})}catch(e){notice("Call ended locally; status could not sync: "+e.message,"error")}
  clearCallUi();
 }
-$("gbdMinimizeCall").addEventListener("click",()=>{if(!activeCallId)return;const minimized=callOverlay.classList.toggle("minimized");$("gbdMinimizeCall").textContent=minimized?"□":"⌄";$("gbdMinimizeCall").setAttribute("aria-label",minimized?"Return to full call":"Minimize call");$("gbdMinimizeCall").title=minimized?"Return to full call":"Return to chat while keeping call active";document.documentElement.classList.toggle("gbd-call-open",!minimized);document.body.classList.toggle("gbd-call-open",!minimized)});
+$("gbdMinimizeCall").addEventListener("click",()=>{if(!activeCallId&&!callBusy)return;const minimized=callOverlay.classList.toggle("minimized");$("gbdMinimizeCall").textContent=minimized?"□":"⌄";$("gbdMinimizeCall").setAttribute("aria-label",minimized?"Return to full call":"Minimize call");$("gbdMinimizeCall").title=minimized?"Return to full call":"Return to chat while keeping call active";document.documentElement.classList.toggle("gbd-call-open",!minimized);document.body.classList.toggle("gbd-call-open",!minimized)});
 $("gbdAcceptCall").addEventListener("click",acceptLiveCall);
 $("gbdRejectCall").addEventListener("click",rejectLiveCall);
 $("gbdEndCall").addEventListener("click",endLiveCall);
