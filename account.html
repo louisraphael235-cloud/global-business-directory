@@ -107,7 +107,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
   import { getAuth, setPersistence, browserLocalPersistence, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendEmailVerification, updateProfile, signOut, sendPasswordResetEmail, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-  import { getFirestore, doc, getDoc, setDoc, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, setDoc, serverTimestamp, runTransaction, deleteField } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
@@ -267,7 +267,30 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     const username = await runTransaction(db, async transaction => {
       const publicSnap = await transaction.get(publicRef);
       const existing = publicSnap.exists() ? publicSnap.data() : {};
-      if (existing.username) return existing.username;
+      if (existing.username) {
+        transaction.set(publicRef, {
+          userId: user.uid,
+          username: existing.username,
+          displayName: name || existing.displayName || "Member",
+          profilePhoto: existing.profilePhoto || "",
+          coverPhoto: existing.coverPhoto || "",
+          bio: existing.bio || "",
+          address: deleteField(),
+          residentialAddress: deleteField(),
+          dateOfBirth: deleteField(),
+          age: deleteField(),
+          school: deleteField(),
+          primarySchool: deleteField(),
+          secondarySchool: deleteField(),
+          university: deleteField(),
+          profession: deleteField(),
+          professionalQualification: deleteField(),
+          city: deleteField(),
+          country: deleteField(),
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        return existing.username;
+      }
 
       const base = usernameBase(name || existing.displayName || user.email?.split("@")[0] || "member");
       const candidates = [base, ...Array.from({ length: 30 }, (_, i) => base.slice(0, 11) + String(i + 1).padStart(2, "0"))];
@@ -288,6 +311,18 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
         profilePhoto: existing.profilePhoto || "",
         coverPhoto: existing.coverPhoto || "",
         bio: existing.bio || "",
+        address: deleteField(),
+        residentialAddress: deleteField(),
+        dateOfBirth: deleteField(),
+        age: deleteField(),
+        school: deleteField(),
+        primarySchool: deleteField(),
+        secondarySchool: deleteField(),
+        university: deleteField(),
+        profession: deleteField(),
+        professionalQualification: deleteField(),
+        city: deleteField(),
+        country: deleteField(),
         updatedAt: serverTimestamp()
       }, { merge: true });
       return available;
