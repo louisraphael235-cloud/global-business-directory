@@ -1,5 +1,6 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const ADMIN_UID = "XWHEYBX7B0TMLIAC2UPhghngLZH3";
 const firebaseConfig = {
@@ -16,6 +17,7 @@ if (path !== "/admin/login.html") {
   document.documentElement.classList.add("gbd-admin-pending");
   const app = getApps().find(item => item.name === "GBD_ADMIN") || initializeApp(firebaseConfig, "GBD_ADMIN");
   const auth = getAuth(app);
+  const db = getFirestore(app);
 
   const login = (notice = "") => {
     const returnTo = location.pathname + location.search + location.hash;
@@ -64,6 +66,17 @@ if (path !== "/admin/login.html") {
     if (!user) { login(); return; }
     if (user.uid !== ADMIN_UID) {
       try { await signOut(auth); } finally { login("unauthorized"); }
+      return;
+    }
+    try {
+      const privateProfile = await getDoc(doc(db, "users", user.uid));
+      if (privateProfile.exists() && privateProfile.data().registrationCompleted === false) {
+        location.replace("/account.html?completeRegistration=1");
+        return;
+      }
+    } catch (error) {
+      console.error("Could not verify administrator registration status:", error);
+      try { await signOut(auth); } finally { login("check"); }
       return;
     }
     addSessionControls();
