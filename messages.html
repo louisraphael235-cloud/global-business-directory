@@ -1492,15 +1492,12 @@ $("gbdUpgradeVideoCall").addEventListener("click",()=>{
 });
 
 let messageSoundPrefs={voice:"melody",video:"melody",message:"digital",volume:65},ringTimer=null,ringContext=null,seenMessageSnapshot=false;
-try{const cached=JSON.parse(localStorage.getItem("gbd-sounds")||"null");if(cached){messageSoundPrefs={...messageSoundPrefs,...cached};if(cached.voice==="classic")messageSoundPrefs.voice="melody";if(cached.video==="soft")messageSoundPrefs.video="melody"}}catch{}
+try{const cached=JSON.parse(localStorage.getItem("gbd-sounds")||"null");if(cached)messageSoundPrefs={...messageSoundPrefs,...cached}}catch{}
 function stopDirectoryRingtone(){if(ringTimer){clearInterval(ringTimer);ringTimer=null}try{ringContext?.close()}catch{}ringContext=null}
 function playDirectoryTone(kind,repeat=false){
  stopDirectoryRingtone();
- /* Voice and video calls always share one distinctive GBD call tone.
-    Per-sound preferences are intentionally left for the later Settings phase. */
- const isCall=kind==="voice"||kind==="video";
- const choice=isCall?"gbdCall":(messageSoundPrefs[kind]||"silent");
- const volume=isCall?65:Number(messageSoundPrefs.volume??65);
+ const choice=messageSoundPrefs[kind]||"silent";
+ const volume=Number(messageSoundPrefs.volume??65);
  if(choice==="silent"||volume<=0)return;
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ringContext=new AC();const ctx=ringContext;
  const patterns={gbdCall:[[659,0],[784,170],[988,410],[784,760]],melody:[[523,0],[659,320],[784,640],[988,960],[784,1320],[659,1640]],classic:[[660,0],[880,260],[660,560],[880,820]],soft:[[523,0],[659,260],[784,520]],digital:[[880,0],[1175,150],[988,300],[1320,470]],chime:[[784,0],[1046,300],[1318,600]],urgent:[[880,0],[880,180],[660,420],[880,600],[880,780]],marimba:[[523,0],[659,180],[784,360],[1046,540]],bell:[[1046,0],[1318,360],[1568,720]],pulse:[[440,0],[660,160],[440,320],[660,480],[440,640]],radar:[[440,0],[554,180],[659,360],[784,540],[988,720]],festive:[[659,0],[784,180],[988,360],[784,540],[1046,720]],piano:[[523,0],[659,240],[784,480],[659,720]],alert:[[988,0],[988,140],[1318,330],[988,470],[1568,660]]},seq=patterns[choice]||patterns.melody;
@@ -1508,7 +1505,7 @@ function playDirectoryTone(kind,repeat=false){
  void ctx.resume().catch(error=>console.warn("Call ringtone audio could not start",error));
  play();if(repeat)ringTimer=setInterval(()=>{if(ringContext===ctx)play()},3000);else setTimeout(()=>{if(ringContext===ctx)stopDirectoryRingtone()},2200);
 }
-async function loadDirectorySoundPrefs(){try{const p=await getDoc(doc(db,"users",me.uid));const prefs=p.exists()?p.data().preferences?.sounds:null;if(prefs){messageSoundPrefs={...messageSoundPrefs,...prefs};if(prefs.voice==="classic")messageSoundPrefs.voice="melody";if(prefs.video==="soft")messageSoundPrefs.video="melody";localStorage.setItem("gbd-sounds",JSON.stringify(messageSoundPrefs))}}catch(e){console.warn("Sound preferences unavailable",e)}}
+async function loadDirectorySoundPrefs(){try{const p=await getDoc(doc(db,"users",me.uid));const prefs=p.exists()?p.data().preferences?.sounds:null;if(prefs){messageSoundPrefs={...messageSoundPrefs,...prefs};localStorage.setItem("gbd-sounds",JSON.stringify(messageSoundPrefs))}}catch(e){console.warn("Sound preferences unavailable",e)}}
 
 let inboxSnapshotReady=false,previousUnreadCounts=new Map();
 function updateNotificationPermissionUI(){
