@@ -1406,7 +1406,7 @@ async function acceptLiveCall(){
   startCallTimer();callButtons("active");
  }catch(e){
   notice("Could not accept the call: "+e.message,"error");
-  updateDoc(doc(db,"calls",callId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
+  try{await runTransaction(db,async transaction=>{const callRef=doc(db,"calls",callId);const current=await transaction.get(callRef);if(current.exists()&&current.data().status==="ringing")transaction.update(callRef,{status:"ended",endedAt:serverTimestamp(),updatedAt:serverTimestamp()})})}catch(statusError){console.warn("Could not safely finalize failed call setup:",statusError)}
   clearCallUi();
  }finally{callBusy=false}
 }
