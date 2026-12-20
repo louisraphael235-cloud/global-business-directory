@@ -2,7 +2,7 @@ import fs from "node:fs";
 import test, { before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp, arrayUnion, arrayRemove } from "firebase/firestore";
 
 const projectId = "gbd-core-access-emulator";
 const rulesPath = new URL("../firestore.rules.candidate", import.meta.url);
@@ -479,4 +479,56 @@ test("an offer must use the canonical offer signaling document ID", async () => 
     senderId: "caller-a", recipientId: "callee-b", kind: "offer",
     payload: { type: "offer", sdp: "duplicate" }, createdAt: serverTimestamp()
   }));
+});
+
+
+async function seedSavePostContext() {
+  await seedUser("post-owner");
+  await seedUser("saver-a");
+  await seedUser("saver-b");
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "posts/post-to-save"), {
+      authorId: "post-owner", authorName: "Post Owner", authorPhoto: "",
+      text: "A post that members can save.", city: "", country: "",
+      area: "", location: "", images: [], likes: [], createdAt: new Date()
+    });
+  });
+}
+
+test("a member can save a post to their account and read the saved state", async () => {
+  await seedSavePostContext();
+  const db = env.authenticatedContext("saver-a").firestore();
+  const postRef = doc(db, "posts/post-to-save");
+  await assertSucceeds(updateDoc(postRef, { savedBy: arrayUnion("saver-a") }));
+  const saved = await assertSucceeds(getDoc(postRef));
+  assert.deepEqual(saved.data().savedBy, ["saver-a"]);
+});
+
+test("two members can save the same post independently without overwriting each other", async () => {
+  await seedSavePostContext();
+  const a = env.authenticatedContext("saver-a").firestore();
+  const b = env.authenticatedContext("saver-b").firestore();
+  await assertSucceeds(updateDoc(doc(a, "posts/post-to-save"), { savedBy: arrayUnion("saver-a") }));
+  await assertSucceeds(updateDoc(doc(b, "posts/post-to-save"), { savedBy: arrayUnion("saver-b") }));
+  const result = await assertSucceeds(getDoc(doc(a, "posts/post-to-save")));
+  assert.deepEqual(new Set(result.data().savedBy), new Set(["saver-a", "saver-b"]));
+});
+
+test("a member cannot save a post on behalf of another account", async () => {
+  await seedSavePostContext();
+  const db = env.authenticatedContext("saver-a").firestore();
+  await assertFails(updateDoc(doc(db, "posts/post-to-save"), { savedBy: arrayUnion("saver-b") }));
+});
+
+test("a member can remove only their own saved-post entry", async () => {
+  await seedSavePostContext();
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "posts/post-to-save"), {
+      savedBy: ["saver-a", "saver-b"]
+    });
+  });
+  const a = env.authenticatedContext("saver-a").firestore();
+  await assertSucceeds(updateDoc(doc(a, "posts/post-to-save"), { savedBy: arrayRemove("saver-a") }));
+  const result = await assertSucceeds(getDoc(doc(a, "posts/post-to-save")));
+  assert.deepEqual(result.data().savedBy, ["saver-b"]);
 });
