@@ -95,3 +95,33 @@ test("another member cannot read private registration details", async () => {
   const stranger = env.authenticatedContext("stranger").firestore();
   await assertFails(getDoc(doc(stranger, "users/owner")));
 });
+
+
+test("completed registration requires all nine private detail fields", async () => {
+  const db = await createMember();
+  const incomplete = { ...details };
+  delete incomplete.residentialAddress;
+  await assertFails(updateDoc(doc(db, "users/member-a"), {
+    registrationDetails: incomplete, profileVisibility: visibility,
+    registrationCompleted: true, updatedAt: serverTimestamp()
+  }));
+});
+
+test("completed registration cannot omit the detail and visibility maps", async () => {
+  const db = await createMember();
+  await assertFails(updateDoc(doc(db, "users/member-a"), {
+    registrationCompleted: true, updatedAt: serverTimestamp()
+  }));
+});
+
+test("completed registration rejects null detail or visibility maps", async () => {
+  const db = await createMember();
+  await assertFails(updateDoc(doc(db, "users/member-a"), {
+    registrationDetails: null, profileVisibility: visibility,
+    registrationCompleted: true, updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(db, "users/member-a"), {
+    registrationDetails: details, profileVisibility: null,
+    registrationCompleted: true, updatedAt: serverTimestamp()
+  }));
+});

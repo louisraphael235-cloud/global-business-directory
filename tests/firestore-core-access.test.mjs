@@ -2,7 +2,7 @@ import fs from "node:fs";
 import test, { before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp, arrayUnion, arrayRemove } from "firebase/firestore";
 
 const projectId = "gbd-core-access-emulator";
 const rulesPath = new URL("../firestore.rules.candidate", import.meta.url);
@@ -24,6 +24,44 @@ async function seedUser(uid, extra = {}) {
     });
   });
 }
+
+async function seedCommunitySavePost() {
+  await seedUser("community-author");
+  await seedUser("community-saver-a");
+  await seedUser("community-saver-b");
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "communityPosts/community-post-to-save"), {
+      userId: "community-author", authorName: "Community Author", authorPhoto: "",
+      text: "A community post to save.", imageUrl: "", status: "published",
+      createdAt: new Date(), updatedAt: new Date()
+    });
+  });
+}
+
+test("a member can save a community post for their account", async () => {
+  await seedCommunitySavePost();
+  const db = env.authenticatedContext("community-saver-a").firestore();
+  await assertSucceeds(updateDoc(doc(db, "communityPosts/community-post-to-save"), { savedBy: arrayUnion("community-saver-a") }));
+  const saved = await assertSucceeds(getDoc(doc(db, "communityPosts/community-post-to-save")));
+  assert.deepEqual(saved.data().savedBy, ["community-saver-a"]);
+});
+
+test("a member cannot add another account to a community post savedBy list", async () => {
+  await seedCommunitySavePost();
+  const db = env.authenticatedContext("community-saver-a").firestore();
+  await assertFails(updateDoc(doc(db, "communityPosts/community-post-to-save"), { savedBy: arrayUnion("community-saver-b") }));
+});
+
+test("a member can remove only their own community post savedBy entry", async () => {
+  await seedCommunitySavePost();
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "communityPosts/community-post-to-save"), { savedBy: ["community-saver-a", "community-saver-b"] });
+  });
+  const db = env.authenticatedContext("community-saver-a").firestore();
+  await assertSucceeds(updateDoc(doc(db, "communityPosts/community-post-to-save"), { savedBy: arrayRemove("community-saver-a") }));
+  const saved = await assertSucceeds(getDoc(doc(db, "communityPosts/community-post-to-save")));
+  assert.deepEqual(saved.data().savedBy, ["community-saver-b"]);
+});
 
 test("a signed-in member can read their own private user document", async () => {
   await seedUser("member-a");
@@ -183,6 +221,38 @@ test("a forwarded attachment from an untrusted host is rejected", async () => {
   await assertFails(createForwardedMedia({
     mediaType: "image",
     mediaUrl: "https://example.com/not-a-cloudinary-upload.jpg"
+  }));
+});
+
+test("both participants can save and read a permanent regular message", async () => {
+  await seedMessageContext();
+  const sender = env.authenticatedContext("caller-a").firestore();
+  const recipient = env.authenticatedContext("callee-b").firestore();
+  const messageRef = doc(sender, "conversations/conversation-a/messages/permanent-message");
+  await assertSucceeds(setDoc(messageRef, {
+    senderId: "caller-a", senderName: "Caller A",
+    text: "This message must remain available after reopening the chat.",
+    createdAt: serverTimestamp()
+  }));
+  const senderRead = await assertSucceeds(getDoc(messageRef));
+  const recipientRead = await assertSucceeds(getDoc(doc(recipient, "conversations/conversation-a/messages/permanent-message")));
+  assert.equal(senderRead.data().text, "This message must remain available after reopening the chat.");
+  assert.equal(recipientRead.data().text, senderRead.data().text);
+});
+
+test("a nonparticipant cannot read a conversation message", async () => {
+  await seedMessageContext();
+  await seedUser("outsider-c");
+  const outsider = env.authenticatedContext("outsider-c").firestore();
+  await assertFails(getDoc(doc(outsider, "conversations/conversation-a/messages/message-a")));
+});
+
+test("a participant cannot save a message pretending to be the other participant", async () => {
+  await seedMessageContext();
+  const sender = env.authenticatedContext("caller-a").firestore();
+  await assertFails(setDoc(doc(sender, "conversations/conversation-a/messages/spoofed-message"), {
+    senderId: "callee-b", senderName: "Callee B",
+    text: "Spoofed sender", createdAt: serverTimestamp()
   }));
 });
 
@@ -447,4 +517,56 @@ test("an offer must use the canonical offer signaling document ID", async () => 
     senderId: "caller-a", recipientId: "callee-b", kind: "offer",
     payload: { type: "offer", sdp: "duplicate" }, createdAt: serverTimestamp()
   }));
+});
+
+
+async function seedSavePostContext() {
+  await seedUser("post-owner");
+  await seedUser("saver-a");
+  await seedUser("saver-b");
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "posts/post-to-save"), {
+      authorId: "post-owner", authorName: "Post Owner", authorPhoto: "",
+      text: "A post that members can save.", city: "", country: "",
+      area: "", location: "", images: [], likes: [], createdAt: new Date()
+    });
+  });
+}
+
+test("a member can save a post to their account and read the saved state", async () => {
+  await seedSavePostContext();
+  const db = env.authenticatedContext("saver-a").firestore();
+  const postRef = doc(db, "posts/post-to-save");
+  await assertSucceeds(updateDoc(postRef, { savedBy: arrayUnion("saver-a") }));
+  const saved = await assertSucceeds(getDoc(postRef));
+  assert.deepEqual(saved.data().savedBy, ["saver-a"]);
+});
+
+test("two members can save the same post independently without overwriting each other", async () => {
+  await seedSavePostContext();
+  const a = env.authenticatedContext("saver-a").firestore();
+  const b = env.authenticatedContext("saver-b").firestore();
+  await assertSucceeds(updateDoc(doc(a, "posts/post-to-save"), { savedBy: arrayUnion("saver-a") }));
+  await assertSucceeds(updateDoc(doc(b, "posts/post-to-save"), { savedBy: arrayUnion("saver-b") }));
+  const result = await assertSucceeds(getDoc(doc(a, "posts/post-to-save")));
+  assert.deepEqual(new Set(result.data().savedBy), new Set(["saver-a", "saver-b"]));
+});
+
+test("a member cannot save a post on behalf of another account", async () => {
+  await seedSavePostContext();
+  const db = env.authenticatedContext("saver-a").firestore();
+  await assertFails(updateDoc(doc(db, "posts/post-to-save"), { savedBy: arrayUnion("saver-b") }));
+});
+
+test("a member can remove only their own saved-post entry", async () => {
+  await seedSavePostContext();
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "posts/post-to-save"), {
+      savedBy: ["saver-a", "saver-b"]
+    });
+  });
+  const a = env.authenticatedContext("saver-a").firestore();
+  await assertSucceeds(updateDoc(doc(a, "posts/post-to-save"), { savedBy: arrayRemove("saver-a") }));
+  const result = await assertSucceeds(getDoc(doc(a, "posts/post-to-save")));
+  assert.deepEqual(result.data().savedBy, ["saver-b"]);
 });
