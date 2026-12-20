@@ -959,6 +959,10 @@ async function notifyIncomingCall(data,id){
  try{
   if("serviceWorker" in navigator){
    const registration=await navigator.serviceWorker.ready;
+   // Do not surface a stale notification if the call was answered, ended, or replaced while waiting.
+   if(activeCallId!==id||activeCallRole!=="callee")return;
+   const latest=await getDoc(doc(db,"calls",id));
+   if(activeCallId!==id||activeCallRole!=="callee"||!latest.exists()||latest.data()?.status!=="ringing")return;
    await registration.showNotification("Incoming "+kind+" call",{body:"Someone is calling you on Global Business Directory.",tag:"gbd-call-"+id,renotify:true,requireInteraction:true,data:{url:"/messages.html",callId:id}});
   }else new Notification("Incoming "+kind+" call",{body:"Someone is calling you on Global Business Directory."});
  }catch(e){console.warn("Incoming call notification unavailable",e)}
