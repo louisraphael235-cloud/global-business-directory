@@ -186,6 +186,38 @@ test("a forwarded attachment from an untrusted host is rejected", async () => {
   }));
 });
 
+test("both participants can save and read a permanent regular message", async () => {
+  await seedMessageContext();
+  const sender = env.authenticatedContext("caller-a").firestore();
+  const recipient = env.authenticatedContext("callee-b").firestore();
+  const messageRef = doc(sender, "conversations/conversation-a/messages/permanent-message");
+  await assertSucceeds(setDoc(messageRef, {
+    senderId: "caller-a", senderName: "Caller A",
+    text: "This message must remain available after reopening the chat.",
+    createdAt: serverTimestamp()
+  }));
+  const senderRead = await assertSucceeds(getDoc(messageRef));
+  const recipientRead = await assertSucceeds(getDoc(doc(recipient, "conversations/conversation-a/messages/permanent-message")));
+  assert.equal(senderRead.data().text, "This message must remain available after reopening the chat.");
+  assert.equal(recipientRead.data().text, senderRead.data().text);
+});
+
+test("a nonparticipant cannot read a conversation message", async () => {
+  await seedMessageContext();
+  await seedUser("outsider-c");
+  const outsider = env.authenticatedContext("outsider-c").firestore();
+  await assertFails(getDoc(doc(outsider, "conversations/conversation-a/messages/message-a")));
+});
+
+test("a participant cannot save a message pretending to be the other participant", async () => {
+  await seedMessageContext();
+  const sender = env.authenticatedContext("caller-a").firestore();
+  await assertFails(setDoc(doc(sender, "conversations/conversation-a/messages/spoofed-message"), {
+    senderId: "callee-b", senderName: "Callee B",
+    text: "Spoofed sender", createdAt: serverTimestamp()
+  }));
+});
+
 async function seedCallContext({ status, accepted = false, callType = "voice", participants = ["caller-a", "callee-b"] }) {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
