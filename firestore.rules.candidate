@@ -102,7 +102,7 @@ service cloud.firestore {
         && (!('preferences' in request.resource.data)
           || (request.resource.data.preferences is map
             && request.resource.data.preferences.keys().hasOnly([
-              'profileVisible','businessAlerts','messageAlerts','newsAlerts','theme','messageTextColor','showOnlineStatus'
+              'profileVisible','businessAlerts','messageAlerts','newsAlerts','theme','messageTextColor','showOnlineStatus','sounds'
             ])
             && (!('profileVisible' in request.resource.data.preferences) || request.resource.data.preferences.profileVisible is bool)
             && (!('showOnlineStatus' in request.resource.data.preferences) || request.resource.data.preferences.showOnlineStatus is bool)
@@ -111,7 +111,14 @@ service cloud.firestore {
             && (!('newsAlerts' in request.resource.data.preferences) || request.resource.data.preferences.newsAlerts is bool)
             && (!('theme' in request.resource.data.preferences) || request.resource.data.preferences.theme in ['purple-black','white','purple-white','light','dark','system'])
             && (!('messageTextColor' in request.resource.data.preferences)
-              || request.resource.data.preferences.messageTextColor in ['#FFFFFF','#111111','#8B5CF6','#F97316'])));
+              || request.resource.data.preferences.messageTextColor in ['#FFFFFF','#111111','#8B5CF6','#F97316'])
+            && (!('sounds' in request.resource.data.preferences)
+              || (request.resource.data.preferences.sounds is map
+                && request.resource.data.preferences.sounds.keys().hasOnly(['voice','video','message','volume'])
+                && (!('voice' in request.resource.data.preferences.sounds) || request.resource.data.preferences.sounds.voice in ['classic','soft','digital','chime','urgent','marimba','bell','pulse','radar','festive','piano','alert','silent'])
+                && (!('video' in request.resource.data.preferences.sounds) || request.resource.data.preferences.sounds.video in ['classic','soft','digital','chime','urgent','marimba','bell','pulse','radar','festive','piano','alert','silent'])
+                && (!('message' in request.resource.data.preferences.sounds) || request.resource.data.preferences.sounds.message in ['classic','soft','digital','chime','urgent','marimba','bell','pulse','radar','festive','piano','alert','silent'])
+                && (!('volume' in request.resource.data.preferences.sounds) || (request.resource.data.preferences.sounds.volume is number && request.resource.data.preferences.sounds.volume >= 0 && request.resource.data.preferences.sounds.volume <= 100)))))
       allow delete: if false;
     }
 
