@@ -2062,6 +2062,13 @@ async function persistOutgoingMessage(messageData,previewText,targetConversation
  // roll back the actual message. This protects message history from unrelated
  // conversation-document permission or validation failures.
  await setDoc(messageRef,message);
+ // Confirm the message exists on the Firestore server before showing "Sent".
+ // This catches offline/local-cache-only writes and makes the UI's success
+ // indicator mean that the durable document is readable from the backend.
+ const confirmedMessage=await getDocFromServer(messageRef);
+ if(!confirmedMessage.exists()||confirmedMessage.data().senderId!==me.uid){
+  throw new Error("The message could not be confirmed on the server. Your text has not been marked as sent.");
+ }
  // A new message invalidates any cached inbox preview, even if the separate
  // conversation preview/unread update is rejected by Firestore rules.
  latestActivityCache.delete(targetConversationId);
