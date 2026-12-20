@@ -1016,7 +1016,7 @@ function stopCallResources(){
  remoteVideo.srcObject=null;remoteVideo.muted=false;remoteVideo.onloadedmetadata=null;localVideo.srcObject=null;
  queuedIceCandidates=[];processedSignals.clear();callBusy=false;
 }
-function clearCallUi(){stopCallTimer();stopDirectoryRingtone();updateSpeakerToggle(false);callOverlay.classList.remove("video-call-connected","video-call-preview-ready","minimized");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
+function clearCallUi(){++callAttemptToken;stopCallTimer();stopDirectoryRingtone();updateSpeakerToggle(false);callOverlay.classList.remove("video-call-connected","video-call-preview-ready","minimized");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
 async function addIceSignal(candidate,callId=activeCallId,participants=activeCallParticipants){
  if(!callId||!me)return;
  const recipient=(participants||[]).find(uid=>uid!==me.uid);
@@ -1438,34 +1438,46 @@ async function acceptLiveCall(){
  if(!incomingCallData||callBusy)return;
  stopDirectoryRingtone();
  callBusy=true;
- const data=incomingCallData,callId=activeCallId;
+ const data=incomingCallData,callId=activeCallId,acceptAttempt=++callAttemptToken;
+ const isCurrentAccept=()=>callAttemptToken===acceptAttempt&&activeCallId===callId;
  try{
   activeCallType=data.callType;activeCallRole="callee";activeCallParticipants=data.participants||[];
   // Prepare local media and relay configuration in parallel so the recipient connects faster.
   const [,iceServers]=await Promise.all([acquireCallMedia(data.callType),fetchCallIceServers()]);
+  if(!isCurrentAccept())return;
   await setupPeerConnection(data,iceServers);
+  if(!isCurrentAccept())return;
   // Start receiving ICE immediately; candidates arriving before the offer is ready are queued.
   watchCallSignals(callId,"callee");
   // The caller publishes the ringing document before media and TURN setup.
   // Wait for the offer instead of failing if the recipient answers quickly.
   const offerData=await waitForCallOffer(callId,data.callerId,25000);
-  await peerConnection.setRemoteDescription(new RTCSessionDescription(offerData.payload));
+  if(!isCurrentAccept()||!peerConnection)return;
+  const connection=peerConnection;
+  await connection.setRemoteDescription(new RTCSessionDescription(offerData.payload));
+  if(!isCurrentAccept()||peerConnection!==connection)return;
   await drainQueuedIceCandidates();
-  const answer=await peerConnection.createAnswer();
-  await peerConnection.setLocalDescription(answer);
+  if(!isCurrentAccept()||peerConnection!==connection)return;
+  const answer=await connection.createAnswer();
+  if(!isCurrentAccept()||peerConnection!==connection)return;
+  await connection.setLocalDescription(answer);
+  if(!isCurrentAccept()||peerConnection!==connection)return;
   await setDoc(doc(db,"calls",callId,"signaling","answer"),{
    senderId:me.uid,recipientId:data.callerId,kind:"answer",
-   payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()
+   payload:connection.localDescription.toJSON(),createdAt:serverTimestamp()
   });
+  if(!isCurrentAccept()||peerConnection!==connection)return;
   await runTransaction(db,async transaction=>{const callRef=doc(db,"calls",callId);const current=await transaction.get(callRef);if(!current.exists()||current.data().status!=="ringing")throw new Error("This call is no longer ringing.");transaction.update(callRef,{status:"accepted",acceptedAt:serverTimestamp(),updatedAt:serverTimestamp()})});
+  if(!isCurrentAccept()||peerConnection!==connection)return;
   watchCallDocument(callId);
   callTitle.textContent=callTitle.textContent||"Caller";
   callButtons("active");
  }catch(e){
+  if(!isCurrentAccept())return;
   notice("Could not accept the call: "+e.message,"error");
   try{await runTransaction(db,async transaction=>{const callRef=doc(db,"calls",callId);const current=await transaction.get(callRef);if(current.exists()&&current.data().status==="ringing")transaction.update(callRef,{status:"ended",endedAt:serverTimestamp(),updatedAt:serverTimestamp()})})}catch(statusError){console.warn("Could not safely finalize failed call setup:",statusError)}
-  clearCallUi();
- }finally{callBusy=false}
+  if(isCurrentAccept())clearCallUi();
+ }finally{if(isCurrentAccept())callBusy=false}
 }
 async function rejectLiveCall(){
  if(!activeCallId)return;
