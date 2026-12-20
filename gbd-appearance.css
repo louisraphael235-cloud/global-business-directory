@@ -35,3 +35,17 @@ body[data-theme="purple-black"] .gbd-mobile-nav a,body[data-theme="white"] .gbd-
 body[data-theme="purple-black"] .gbd-mobile-nav a[aria-current="page"],body[data-theme="white"] .gbd-mobile-nav a[aria-current="page"],body[data-theme="purple-white"] .gbd-mobile-nav a[aria-current="page"]{color:var(--gbd-accent)!important}
 body[data-theme="purple-black"] .gbd-post-menu,body[data-theme="white"] .gbd-post-menu,body[data-theme="purple-white"] .gbd-post-menu{background:var(--gbd-surface)!important;color:var(--gbd-text)!important;border-color:var(--gbd-border)!important}
 body[data-theme="purple-black"] .gbd-post-menu button,body[data-theme="white"] .gbd-post-menu button,body[data-theme="purple-white"] .gbd-post-menu button{color:var(--gbd-text)!important}
+
+/* Accessible control states shared by all three GBD themes. */
+body[data-theme="purple-black"] :where(input,textarea,select)::placeholder{color:#B8AEC7!important;opacity:1}
+body[data-theme="white"] :where(input,textarea,select)::placeholder,
+body[data-theme="purple-white"] :where(input,textarea,select)::placeholder{color:#62536F!important;opacity:1}
+body[data-theme="purple-black"] :where(button:disabled,input:disabled,select:disabled,textarea:disabled){opacity:.62;cursor:not-allowed}
+body[data-theme="white"] :where(button:disabled,input:disabled,select:disabled,textarea:disabled),
+body[data-theme="purple-white"] :where(button:disabled,input:disabled,select:disabled,textarea:disabled){opacity:.65;cursor:not-allowed}
+body[data-theme="purple-black"] :where(select option){background:#171321;color:#F7F2FC}
+body[data-theme="white"] :where(select option),
+body[data-theme="purple-white"] :where(select option){background:#FFFFFF;color:#241331}
+body[data-theme="purple-black"] ::selection{background:#8A63B8;color:#FFFFFF}
+body[data-theme="white"] ::selection,
+body[data-theme="purple-white"] ::selection{background:#DCCDEB;color:#241331}
