@@ -1133,28 +1133,36 @@ async function acquireCallMedia(type){
 }
 async function switchLiveCallToVideo(){
  if(!activeCallId||activeCallType==="video"||!peerConnection||!localCallStream||callBusy||outgoingVideoUpgradePending)return;
+ const callId=activeCallId,connection=peerConnection,stream=localCallStream;
+ const isCurrent=()=>activeCallId===callId&&peerConnection===connection&&localCallStream===stream&&activeCallType==="voice";
  const button=$("gbdUpgradeVideoCall");button.disabled=true;callBusy=true;
+ let cameraStream=null,cameraTrack=null,sender=null;
  try{
   setCallState("Opening camera…");
-  const cameraStream=await getCallVideoStream("user",false);
-  const cameraTrack=cameraStream.getVideoTracks()[0];
+  cameraStream=await getCallVideoStream("user",false);
+  if(!isCurrent()){cameraStream.getTracks().forEach(track=>track.stop());return}
+  cameraTrack=cameraStream.getVideoTracks()[0];
   if(!cameraTrack)throw new Error("The camera did not provide a video track.");
-  localCallStream.addTrack(cameraTrack);
-  pendingVideoSender=peerConnection.addTrack(cameraTrack,localCallStream);pendingVideoTrack=cameraTrack;
+  stream.addTrack(cameraTrack);
+  sender=connection.addTrack(cameraTrack,stream);pendingVideoSender=sender;pendingVideoTrack=cameraTrack;
   currentCameraFacing="user";
-  const offer=await peerConnection.createOffer();
-  await peerConnection.setLocalDescription(offer);
+  const offer=await connection.createOffer();
+  if(!isCurrent())return;
+  await connection.setLocalDescription(offer);
+  if(!isCurrent())return;
   const recipient=activeCallParticipants.find(uid=>uid!==me.uid);
-  await addDoc(collection(db,"calls",activeCallId,"signaling"),{senderId:me.uid,recipientId:recipient,kind:"upgrade-offer",payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()});
+  if(!recipient)throw new Error("The other call participant could not be identified.");
+  await addDoc(collection(db,"calls",callId,"signaling"),{senderId:me.uid,recipientId:recipient,kind:"upgrade-offer",payload:connection.localDescription.toJSON(),createdAt:serverTimestamp()});
+  if(!isCurrent())return;
   outgoingVideoUpgradePending=true;
   setCallState("Video request sent · waiting for acceptance");
  }catch(error){
-  if(pendingVideoSender){try{peerConnection.removeTrack(pendingVideoSender)}catch{}pendingVideoSender=null}
-  if(pendingVideoTrack){pendingVideoTrack.stop();localCallStream.removeTrack(pendingVideoTrack);pendingVideoTrack=null}
-  if(peerConnection?.signalingState==="have-local-offer"){try{await peerConnection.setLocalDescription({type:"rollback"})}catch(rollbackError){console.warn("Video offer rollback failed",rollbackError)}}
-  notice("Could not request video: "+(error.message||"Camera unavailable"),"error");
-  setCallState("Voice call");
- }finally{button.disabled=false;callBusy=false}
+  if(!isCurrent())return;
+  if(sender){try{connection.removeTrack(sender)}catch{}if(pendingVideoSender===sender)pendingVideoSender=null}
+  if(cameraTrack){stream.removeTrack(cameraTrack);cameraTrack.stop();if(pendingVideoTrack===cameraTrack)pendingVideoTrack=null}
+  if(connection.signalingState==="have-local-offer"){try{await connection.setLocalDescription({type:"rollback"})}catch(rollbackError){console.warn("Video offer rollback failed",rollbackError)}}
+  if(isCurrent()){notice("Could not request video: "+(error.message||"Camera unavailable"),"error");setCallState("Voice call")}
+ }finally{if(isCurrent()){button.disabled=false;callBusy=false}}
 }
 async function acceptVideoUpgrade(signal){
  if(!signal||!peerConnection||!activeCallId||callBusy)return;
