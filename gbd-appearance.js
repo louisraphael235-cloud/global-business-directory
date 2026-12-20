@@ -8,12 +8,12 @@ try{apply(localStorage.getItem(KEY)||"purple-black")}catch{apply("purple-black")
 window.addEventListener("storage",e=>{if(e.key===KEY&&e.newValue)apply(e.newValue)});
 window.addEventListener("gbd:theme-change",e=>apply(e.detail?.theme));
 (async()=>{try{
- const [{getApp,getApps,initializeApp},{getAuth,onAuthStateChanged},{getFirestore,doc,getDoc}]=await Promise.all([
+ const [{getApp,getApps,initializeApp},{getAuth,onAuthStateChanged},{getFirestore,doc,onSnapshot}]=await Promise.all([
  import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
  import("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js"),
  import("https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js")]);
  const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
  const app=getApps().length?getApp():initializeApp(config),auth=getAuth(app),db=getFirestore(app);
- onAuthStateChanged(auth,async user=>{if(!user)return;try{const snap=await getDoc(doc(db,"users",user.uid));if(snap.exists()){const saved=snap.data()?.preferences?.theme;if(saved)apply(saved)}}catch(error){console.warn("GBD appearance preference could not be loaded:",error)}});
+ let stopPreferenceSync=null;onAuthStateChanged(auth,user=>{if(stopPreferenceSync){stopPreferenceSync();stopPreferenceSync=null}if(!user)return;stopPreferenceSync=onSnapshot(doc(db,"users",user.uid),snap=>{if(!snap.exists())return;const saved=snap.data()?.preferences?.theme;if(saved)apply(saved)},error=>console.warn("GBD appearance preference could not be synchronized:",error))});
  }catch(error){console.warn("GBD shared appearance loaded locally; account sync unavailable:",error)}})();
 })();
