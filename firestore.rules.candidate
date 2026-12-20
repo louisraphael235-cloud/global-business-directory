@@ -427,37 +427,76 @@ service cloud.firestore {
           let callData = get(callPath).data;
           let conversationPath = /databases/$(database)/documents/conversations/$(conversationId);
           let conversationData = get(conversationPath).data;
+          let eventStatus = request.resource.data.callStatus;
           return request.resource.data.keys().hasAll([
-            'senderId','senderName','text','createdAt','callEvent','callAudienceUid','callDirection','callPeerName','callType','callStatus','callId'
-          ])
-          && request.resource.data.keys().hasOnly([
-            'senderId','senderName','text','createdAt','callEvent','callAudienceUid','callDirection','callPeerName','callType','callStatus','callId'
-          ])
-          && request.resource.data.senderId == request.auth.uid
-          && request.resource.data.callAudienceUid == request.auth.uid
-          && request.resource.data.callEvent == true
-          && request.resource.data.callStatus == 'missed'
-          && request.resource.data.callDirection in ['caller','callee']
-          && request.resource.data.callType in ['voice','video']
-          && request.resource.data.senderName is string && request.resource.data.senderName.size() <= 100
-          && request.resource.data.callPeerName is string && request.resource.data.callPeerName.size() <= 100
-          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
-          && request.resource.data.callId is string && request.resource.data.callId.size() > 0
-          && request.resource.data.createdAt == request.time
-          && exists(callPath)
-          && callData.conversationId == conversationId
-          && callData.status == 'ended'
-          && !('acceptedAt' in callData)
-          && callData.participants is list && callData.participants.size() == 2
-          && conversationData.participants is list && conversationData.participants.size() == 2
-          && callData.callerId is string && callData.calleeId is string && callData.callerId != callData.calleeId
-          && callData.callerId in conversationData.participants && callData.calleeId in conversationData.participants
-          && callData.callerId in callData.participants && callData.calleeId in callData.participants
-          && ((request.resource.data.callDirection == 'caller' && request.auth.uid == callData.callerId
-              && request.resource.data.callPeerName == callData.calleeName)
-            || (request.resource.data.callDirection == 'callee' && request.auth.uid == callData.calleeId
-              && request.resource.data.callPeerName == callData.callerName));
+              'senderId', 'senderName', 'text', 'createdAt',
+              'callEvent', 'callAudienceUid', 'callDirection',
+              'callPeerName', 'callType', 'callStatus', 'callId'
+            ])
+            && request.resource.data.keys().hasOnly([
+              'senderId', 'senderName', 'text', 'createdAt',
+              'callEvent', 'callAudienceUid', 'callDirection',
+              'callPeerName', 'callType', 'callStatus', 'callId',
+              'callDurationSeconds'
+            ])
+            && request.resource.data.senderId == request.auth.uid
+            && request.resource.data.callAudienceUid == request.auth.uid
+            && request.resource.data.callEvent == true
+            && eventStatus in ['missed', 'declined', 'completed']
+            && request.resource.data.callDirection in ['caller', 'callee']
+            && request.resource.data.callType in ['voice', 'video']
+            && request.resource.data.senderName is string
+            && request.resource.data.senderName.size() <= 100
+            && request.resource.data.callPeerName is string
+            && request.resource.data.callPeerName.size() <= 100
+            && request.resource.data.text is string
+            && request.resource.data.text.size() > 0
+            && request.resource.data.text.size() <= 2000
+            && request.resource.data.callId is string
+            && request.resource.data.callId.size() > 0
+            && request.resource.data.createdAt == request.time
+            && (
+              (eventStatus == 'missed'
+                && callData.status == 'ended'
+                && !('acceptedAt' in callData)
+                && !('callDurationSeconds' in request.resource.data))
+              || (eventStatus == 'declined'
+                && callData.status == 'rejected'
+                && !('callDurationSeconds' in request.resource.data))
+              || (eventStatus == 'completed'
+                && callData.status == 'ended'
+                && 'acceptedAt' in callData
+                && request.resource.data.callDurationSeconds is number
+                && request.resource.data.callDurationSeconds >= 0
+                && request.resource.data.callDurationSeconds <= 86400)
+            )
+            && exists(callPath)
+            && callData.conversationId == conversationId
+            && callData.participants is list
+            && callData.participants.size() == 2
+            && conversationData.participants is list
+            && conversationData.participants.size() == 2
+            && callData.callerId is string
+            && callData.calleeId is string
+            && callData.callerId != callData.calleeId
+            && callData.callerId in conversationData.participants
+            && callData.calleeId in conversationData.participants
+            && callData.callerId in callData.participants
+            && callData.calleeId in callData.participants
+            && (
+              (
+                request.resource.data.callDirection == 'caller'
+                && request.auth.uid == callData.callerId
+                && request.resource.data.callPeerName == callData.calleeName
+              )
+              || (
+                request.resource.data.callDirection == 'callee'
+                && request.auth.uid == callData.calleeId
+                && request.resource.data.callPeerName == callData.callerName
+              )
+            );
         }
+
         function validSavedByChange() {
           let oldList = resource.data.get('savedBy',[]);
           let newList = request.resource.data.get('savedBy',[]);
