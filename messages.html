@@ -1170,29 +1170,44 @@ async function switchLiveCallToVideo(){
 }
 async function acceptVideoUpgrade(signal){
  if(!signal||!peerConnection||!activeCallId||callBusy)return;
+ const callId=activeCallId,connection=peerConnection,stream=localCallStream,attempt=callAttemptToken;
+ const isCurrent=()=>callAttemptToken===attempt&&activeCallId===callId&&peerConnection===connection&&localCallStream===stream;
  closeVideoUpgradePrompt();callBusy=true;setCallState("Accepting video request…");
- let track=null,sender=null;
+ let cameraStream=null,track=null,sender=null;
  try{
-  await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.payload));
+  await connection.setRemoteDescription(new RTCSessionDescription(signal.payload));
+  if(!isCurrent())return;
   await drainQueuedIceCandidates();
-  const cameraStream=await getCallVideoStream("user",false);track=cameraStream.getVideoTracks()[0];
+  if(!isCurrent())return;
+  cameraStream=await getCallVideoStream("user",false);
+  if(!isCurrent()){cameraStream.getTracks().forEach(item=>item.stop());return}
+  track=cameraStream.getVideoTracks()[0];
   if(!track)throw new Error("Camera did not provide a video track.");
-  localCallStream.addTrack(track);sender=peerConnection.addTrack(track,localCallStream);
-  localVideo.srcObject=localCallStream;localVideo.style.display="block";localVideo.muted=true;localVideo.playsInline=true;
+  stream.addTrack(track);sender=connection.addTrack(track,stream);
+  localVideo.srcObject=stream;localVideo.style.display="block";localVideo.muted=true;localVideo.playsInline=true;
   await localVideo.play().catch(()=>{});
-  const answer=await peerConnection.createAnswer();await peerConnection.setLocalDescription(answer);
-  await sendVideoUpgradeResponse(signal,"upgrade-answer",{payload:peerConnection.localDescription.toJSON()});
+  if(!isCurrent())return;
+  const answer=await connection.createAnswer();
+  if(!isCurrent())return;
+  await connection.setLocalDescription(answer);
+  if(!isCurrent())return;
+  await sendVideoUpgradeResponse(signal,"upgrade-answer",{payload:connection.localDescription.toJSON()});
+  if(!isCurrent())return;
   activeCallType="video";callOverlay.dataset.callType="video";callOverlay.classList.add("video-call-preview-ready");
-  await updateDoc(doc(db,"calls",activeCallId),{callType:"video",updatedAt:serverTimestamp()});
+  await updateDoc(doc(db,"calls",callId),{callType:"video",updatedAt:serverTimestamp()});
+  if(!isCurrent())return;
   callButtons("active");setCallState("Video connecting…");
  }catch(error){
+  if(!isCurrent())return;
   queuedIceCandidates=[];
-  if(sender){try{peerConnection.removeTrack(sender)}catch{}}
-  if(track){localCallStream.removeTrack(track);track.stop()}
-  if(peerConnection?.signalingState==="have-remote-offer"){try{await peerConnection.setRemoteDescription({type:"rollback"})}catch(rollbackError){console.warn("Video request rollback failed",rollbackError)}}
+  if(sender){try{connection.removeTrack(sender)}catch{}}
+  if(track){stream.removeTrack(track);track.stop()}
+  if(connection.signalingState==="have-remote-offer"){try{await connection.setRemoteDescription({type:"rollback"})}catch(rollbackError){console.warn("Video request rollback failed",rollbackError)}}
+  if(!isCurrent())return;
   try{await sendVideoUpgradeResponse(signal,"upgrade-decline",{reason:"camera-unavailable"})}catch(sendError){console.warn("Could not send video decline",sendError)}
+  if(!isCurrent())return;
   activeCallType="voice";callOverlay.dataset.callType="voice";setCallState("Voice call continues · camera unavailable");
- }finally{callBusy=false}
+ }finally{if(isCurrent())callBusy=false}
 }
 async function declineVideoUpgrade(signal){
  if(!signal||!activeCallId)return;
