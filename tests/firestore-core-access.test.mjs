@@ -2,7 +2,7 @@ import fs from "node:fs";
 import test, { before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 
 const projectId = "gbd-core-access-emulator";
 const rulesPath = new URL("../firestore.rules.candidate", import.meta.url);
@@ -167,5 +167,60 @@ test("caller cannot save a completed-call event without an accepted call", async
 test("caller cannot save a completed-call event with an excessive duration", async () => {
   await assertFails(createCallHistoryEvent({
     status: "ended", accepted: true, eventStatus: "completed", duration: 86401
+  }));
+});
+
+
+async function updateCallAs(uid, patch) {
+  const db = env.authenticatedContext(uid).firestore();
+  return updateDoc(doc(db, "calls/call-a"), {
+    ...patch, updatedAt: serverTimestamp()
+  });
+}
+
+test("callee can accept a ringing call", async () => {
+  await seedCallContext({ status: "ringing" });
+  await assertSucceeds(updateCallAs("callee-b", {
+    status: "accepted", acceptedAt: serverTimestamp()
+  }));
+});
+
+test("caller cannot accept a ringing call on behalf of the callee", async () => {
+  await seedCallContext({ status: "ringing" });
+  await assertFails(updateCallAs("caller-a", {
+    status: "accepted", acceptedAt: serverTimestamp()
+  }));
+});
+
+test("callee can decline a ringing call", async () => {
+  await seedCallContext({ status: "ringing" });
+  await assertSucceeds(updateCallAs("callee-b", {
+    status: "rejected", rejectedAt: serverTimestamp()
+  }));
+});
+
+test("caller can end a ringing call and save missed-call state", async () => {
+  await seedCallContext({ status: "ringing" });
+  await assertSucceeds(updateCallAs("caller-a", {
+    status: "ended", endedAt: serverTimestamp(), durationSeconds: 0
+  }));
+});
+
+test("either participant can end an accepted call with bounded duration", async () => {
+  await seedCallContext({ status: "accepted", accepted: true });
+  await assertSucceeds(updateCallAs("caller-a", {
+    status: "ended", endedAt: serverTimestamp(), durationSeconds: 42
+  }));
+});
+
+test("an accepted voice call can be upgraded to video", async () => {
+  await seedCallContext({ status: "accepted", accepted: true });
+  await assertSucceeds(updateCallAs("callee-b", { callType: "video" }));
+});
+
+test("a participant cannot set an excessive call duration", async () => {
+  await seedCallContext({ status: "accepted", accepted: true });
+  await assertFails(updateCallAs("caller-a", {
+    status: "ended", endedAt: serverTimestamp(), durationSeconds: 86401
   }));
 });
