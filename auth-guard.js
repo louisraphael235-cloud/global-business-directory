@@ -1,7 +1,7 @@
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, onIdTokenChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, query, where, onSnapshot, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-import { startPresence } from "/presence.js";
+// Presence is optional: load it only after account access has been verified.
 
 const firebaseConfig = {
   apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
@@ -16,6 +16,30 @@ const firebaseConfig = {
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+/* GBD mobile navigation follows the saved light/dark theme on every signed-in page. */
+(function applyGBDMobileNavigationTheme(){
+  const styleId="gbd-mobile-navigation-theme";
+  if(document.getElementById(styleId)) return;
+  const style=document.createElement("style");
+  style.id=styleId;
+  style.textContent=`
+    @media(max-width:680px){
+      body:not([data-theme="dark"]) .gbd-mobile-nav{background:#FFFFFF!important;color:#000000!important;border-top:1px solid #DADDE1!important}
+      body:not([data-theme="dark"]) .gbd-mobile-nav a,
+      body:not([data-theme="dark"]) .gbd-mobile-nav a *,
+      body:not([data-theme="dark"]) .gbd-mobile-nav a[aria-current="page"],
+      body:not([data-theme="dark"]) .gbd-mobile-nav a[aria-current="page"] *{color:#000000!important;fill:currentColor!important;stroke:currentColor!important}
+      body:not([data-theme="dark"]) .gbd-mobile-nav a:focus-visible{outline:2px solid #000000!important}
+      body[data-theme="dark"] .gbd-mobile-nav{background:#09070E!important;color:#FFFFFF!important;border-top:1px solid #382A46!important}
+      body[data-theme="dark"] .gbd-mobile-nav a,
+      body[data-theme="dark"] .gbd-mobile-nav a *,
+      body[data-theme="dark"] .gbd-mobile-nav a[aria-current="page"],
+      body[data-theme="dark"] .gbd-mobile-nav a[aria-current="page"] *{color:#FFFFFF!important;fill:currentColor!important;stroke:currentColor!important}
+      body[data-theme="dark"] .gbd-mobile-nav a:focus-visible{outline:2px solid #FFFFFF!important}
+    }`;
+  document.head.appendChild(style);
+})();
+
 const currentPath = window.location.pathname;
 const isEntryPage = currentPath === "/" || currentPath === "/index.html";
 
@@ -215,8 +239,20 @@ if (!isPublicPage) onIdTokenChanged(auth, async user => {
   }
 
   try {
-    const control = await getDoc(doc(db, "accountControls", user.uid));
+    // Pending registration is the single source of truth for protected-page access.
+    // Legacy accounts without this field remain compatible.
+    const withAccountCheckTimeout = (promise, label) => new Promise((resolve, reject) => { const timer = setTimeout(() => reject(new Error(label + " timed out after 15 seconds. Check your connection and try again.")), 15000); Promise.resolve(promise).then(value => { clearTimeout(timer); resolve(value); }, error => { clearTimeout(timer); reject(error); }); });
+    const withAccountCheckRetry = async (read, label) => { let lastError; for (let attempt = 0; attempt < 3; attempt++) { try { return await withAccountCheckTimeout(read(), label); } catch (error) { lastError = error; const code = String(error?.code || ""); const retryable = ["unavailable", "deadline-exceeded", "aborted", "resource-exhausted", "internal", "unknown"].some(part => code.includes(part)) || !navigator.onLine; if (!retryable || attempt === 2) throw error; await new Promise(resolve => setTimeout(resolve, 700 * Math.pow(2, attempt))); } } throw lastError; };
+    // Retry temporary Firestore/network failures without weakening the access checks.
+    const [privateProfile, control] = await Promise.all([
+      withAccountCheckRetry(() => getDoc(doc(db, "users", user.uid)), "Private profile verification"),
+      withAccountCheckRetry(() => getDoc(doc(db, "accountControls", user.uid)), "Account status verification")
+    ]);
     if (checkVersion !== authCheckVersion) return;
+    if (privateProfile.exists() && privateProfile.data().registrationCompleted === false) {
+      window.location.replace("/account.html?completeRegistration=1");
+      return;
+    }
     if (control.exists() && ["disabled", "suspended", "removed"].includes(control.data().status)) {
       await signOut(auth);
       showLogin("disabled");
@@ -226,7 +262,11 @@ if (!isPublicPage) onIdTokenChanged(auth, async user => {
     if (checkVersion !== authCheckVersion) return;
 
     if (activePresenceStop) activePresenceStop();
-    activePresenceStop = startPresence(db, user.uid);
+    import("/presence.js").then(module => {
+      if (checkVersion !== authCheckVersion) return;
+      if (activePresenceStop) activePresenceStop();
+      activePresenceStop = module.startPresence(db, user.uid);
+    }).catch(error => console.warn("Optional online presence could not start; protected page access will continue:", error));
     startGlobalIncomingCallAlert(user.uid);
 
     if (isEntryPage) {
@@ -240,8 +280,33 @@ if (!isPublicPage) onIdTokenChanged(auth, async user => {
     console.error("Could not verify account access:", error);
     const errorCode = error?.code ? " [" + error.code + "]" : "";
     const errorMessage = error?.message || "No additional Firebase error message was provided.";
-    alert("GBD account verification failed" + errorCode + ": " + errorMessage + "\n\nYour account status could not be checked, so GBD will ask you to sign in again. If this continues, send this full error to support.");
-    await signOut(auth);
-    showLogin("check");
+    // Fail closed without signing the member out for a temporary network or Firestore error.
+    // Keep protected content hidden and provide a clear retry action.
+    let panel = document.getElementById("gbd-auth-check-error");
+    if (!panel) {
+      panel = document.createElement("section");
+      panel.id = "gbd-auth-check-error";
+      panel.setAttribute("role", "alert");
+      panel.setAttribute("aria-live", "assertive");
+      panel.style.cssText = "position:fixed;z-index:2147483647;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;background:#FFF9EF;color:#21143D;font:16px/1.5 Arial,sans-serif";
+      const card = document.createElement("div");
+      card.style.cssText = "width:min(100%,480px);padding:24px;background:#fff;border:1px solid #E9E1D5;border-radius:16px;box-shadow:0 12px 36px #21143D22";
+      const heading = document.createElement("h1");
+      heading.textContent = "We could not verify your account";
+      heading.style.cssText = "font-size:22px;margin:0 0 10px";
+      const detail = document.createElement("p");
+      detail.id = "gbd-auth-check-error-detail";
+      detail.style.cssText = "overflow-wrap:anywhere;margin:0 0 18px";
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.textContent = "Retry account check";
+      retry.style.cssText = "min-height:46px;padding:10px 18px;border:0;border-radius:9px;background:#49365F;color:#fff;font-weight:700;font-size:15px";
+      retry.addEventListener("click", () => window.location.reload());
+      card.append(heading, detail, retry);
+      panel.appendChild(card);
+      document.body.appendChild(panel);
+    }
+    const detail = document.getElementById("gbd-auth-check-error-detail");
+    if (detail) detail.textContent = errorCode + ": " + errorMessage + " Your private pages remain locked until account verification succeeds. Check your connection and retry; if the problem continues, share this error with support.";
   }
 });

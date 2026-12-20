@@ -1,0 +1,36 @@
+name: GBD Firestore Candidate Check
+
+on:
+  pull_request:
+    branches: ["rebuild/gbd-clean-start"]
+    paths:
+      - "firestore.rules.candidate"
+      - "firebase.emulator.json"
+      - "package.json"
+      - "tests/firestore-core-access.test.mjs"
+      - "tests/firestore-profile-details.test.mjs"
+      - ".github/workflows/firestore-candidate-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile-candidate-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out review branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Set up Java for Firestore Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install test dependencies
+        run: npm install --no-audit --no-fund
+      - name: Compile candidate rules and run focused access tests
+        run: npm run test:all

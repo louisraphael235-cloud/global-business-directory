@@ -53,6 +53,7 @@ body:not([data-theme="dark"]) footer{background:#1C1E21!important;color:#fff!imp
   <script type="module" src="/auth-guard.js"></script>
   <link rel="stylesheet" href="/social.css?v=1">
 <link rel="stylesheet" href="/verified-badge.css?v=1">
+  <link rel="stylesheet" href="/gbd-appearance.css?v=1">
 </head><body><header><strong>🌐 Global Business Directory</strong><nav><a href="home.html">Home</a><a href="member.html">My Profile</a><a href="messages.html">Messages</a><a href="notifications.html">Notifications</a></nav></header>
 <main><h1>Notifications Centre</h1><p class="muted">See new followers, messages, likes and comments on your posts and business updates.</p><div id="notice" class="notice">Checking your activity…</div><div class="tools" id="notificationTools" hidden><input id="notificationSearch" type="search" placeholder="Search notifications…" aria-label="Search notifications"><select id="notificationFilter" aria-label="Filter notifications"><option value="all">All activity</option><option value="follow">New followers</option><option value="message">Messages</option><option value="like">Likes</option><option value="comment">Comments</option></select><button class="button" id="markAllRead" type="button">Mark all as read</button><button class="button" id="refreshNotifications" type="button">Refresh</button></div><section id="items" class="panel"><div class="empty">Loading activity…</div></section></main>
 <script type="module">
@@ -119,7 +120,7 @@ async function refreshNotifications(){
     const isMember=d.conversationType==="member";
     const other=d.customerId===activeUser.uid?(d.ownerName||"Member"):(d.customerName||"Customer");
     const name=isMember?other:(d.businessName||other),peerUid=isMember?(d.participants||[]).find(uid=>uid!==activeUser.uid)||"":"";
-    entries.push(makeEntry("message:"+c.id+":"+(d.lastMessageAt?.toMillis?.()||"latest"),"message","Message from "+name,d.lastMessage,d.lastMessageAt,"messages.html",peerUid));
+    entries.push(makeEntry("message:"+c.id+":"+(d.lastMessageAt?.toMillis?.()||"latest"),"message","Message from "+name,d.lastMessage,d.lastMessageAt,"messages.html?conversation="+encodeURIComponent(c.id),peerUid));
    }
    const authoredPosts=postDocs.slice(0,25);
    const commentGroups=authoredPosts.map(p=>({post:p,comments:commentDocsByPost[p.id]||[]}));
@@ -146,9 +147,10 @@ async function refreshNotifications(){
  refreshing=false;
 }
 function stopNotificationWatchers(){stopWatchers.forEach(stop=>{try{stop()}catch{}});stopWatchers=[];commentWatcherIds=new Set();commentDocsByPost={};businessFollowDocs={};}
-onAuthStateChanged(auth,user=>{
+onAuthStateChanged(auth,async user=>{
  stopNotificationWatchers();
  if(!user){location.replace("account.html");return}
+ const registration=await getDoc(doc(db,"users",user.uid));if(registration.exists()&&registration.data().registrationCompleted===false){location.replace("/account.html?completeRegistration=1");return}
  activeUser=user;document.body.dataset.authenticated="true";
  try{readIds=new Set(JSON.parse(localStorage.getItem(readKey(user.uid))||"[]"))}catch{readIds=new Set()}
  tools.hidden=false;host.innerHTML='<div class="empty">Loading your notifications…</div>';
@@ -207,4 +209,5 @@ body:not([data-theme="dark"]) .notice.error{background:#FCE8E6!important;color:#
 body:not([data-theme="dark"]) .muted,body:not([data-theme="dark"]) .item small{color:#70677B!important}
 @media(max-width:680px){.gbd-mobile-nav{background:#fff!important;border-top:1px solid #E9E1D5!important}.gbd-mobile-nav a{color:#70677B!important}.gbd-mobile-nav a[aria-current="page"]{color:#49365F!important}.gbd-mobile-nav a:focus-visible{outline-color:#D8AE55!important}}
 </style>
-<script type="module" src="/nav-badges.js?v=1"></script></body></html>
+<script type="module" src="/nav-badges.js?v=1"></script>  <script src="/gbd-appearance.js?v=1" defer></script>
+</body></html>

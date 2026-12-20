@@ -601,6 +601,7 @@ footer a:hover{color:#F2C94C!important}
 body.gbd-splash-active{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.gbd-splash-mark,.gbd-splash-loader i{animation:none}#gbd-opening-splash{transition:none}}
 </style>
+  <link rel="stylesheet" href="/gbd-appearance.css?v=1">
 </head>
 
 <body>
@@ -663,7 +664,7 @@ body.gbd-splash-active{overflow:hidden}
         <div class="account-entry-copy">
           <div class="eyebrow">Your global community starts here</div>
           <h3>Welcome to Global Business Directory</h3>
-          <p>Sign in to your account or register once to create your personal profile and connect your business.</p>
+          <p>Create one personal account and use GBD normally. A business profile is optional and can be added later using the same account.</p>
         </div>
         <div class="account-entry-actions">
           <a class="account-signin" href="account.html?intent=signin">Sign In</a>
@@ -1322,5 +1323,6 @@ body[data-theme="light"] :where(.muted,.hint,.desc,.sub,.meta,.post-date,small){
 <script id="gbd-opening-splash-script">
 (()=>{const splash=document.getElementById("gbd-opening-splash");if(!splash)return;document.body.classList.add("gbd-splash-active");const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;const duration=reduced?700:1900;window.setTimeout(()=>{splash.classList.add("gbd-splash-hide");document.body.classList.remove("gbd-splash-active");window.setTimeout(()=>splash.remove(),500)},duration)})();
 </script>
+  <script src="/gbd-appearance.js?v=1" defer></script>
 </body>
 </html>

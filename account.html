@@ -66,21 +66,41 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
 .primary:hover:not(:disabled),.primary:active:not(:disabled){background:#21143D!important}
 .google{border-color:#21143D!important;color:#21143D!important;background:#fff!important}
 </style>
-<style id="gbd-login-entry-splash-style">#gbd-entry-splash{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:#21143D;color:#fff;text-align:center;padding:24px}#gbd-entry-splash.visible{display:flex}#gbd-entry-splash .entry-logo{width:88px;height:88px;border:2px solid #D8AE55;border-radius:24px;display:grid;place-items:center;background:linear-gradient(145deg,#38245A,#160D2B);box-shadow:0 12px 34px #0005}#gbd-entry-splash .entry-logo svg{width:72px;height:72px}#gbd-entry-splash strong{font-size:19px}#gbd-entry-splash small{color:#e8def5;font-size:13px}#gbd-entry-splash .entry-spinner{width:30px;height:30px;border:3px solid #ffffff45;border-top-color:#D8AE55;border-radius:50%;animation:gbd-entry-spin .8s linear infinite}@keyframes gbd-entry-spin{to{transform:rotate(360deg)}}</style></head>
+<style id="gbd-login-entry-splash-style">#gbd-entry-splash{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:#21143D;color:#fff;text-align:center;padding:24px}#gbd-entry-splash.visible{display:flex}#gbd-entry-splash .entry-logo{width:88px;height:88px;border:2px solid #D8AE55;border-radius:24px;display:grid;place-items:center;background:linear-gradient(145deg,#38245A,#160D2B);box-shadow:0 12px 34px #0005}#gbd-entry-splash .entry-logo svg{width:72px;height:72px}#gbd-entry-splash strong{font-size:19px}#gbd-entry-splash small{color:#e8def5;font-size:13px}#gbd-entry-splash .entry-spinner{width:30px;height:30px;border:3px solid #ffffff45;border-top-color:#D8AE55;border-radius:50%;animation:gbd-entry-spin .8s linear infinite}@keyframes gbd-entry-spin{to{transform:rotate(360deg)}}</style>  <link rel="stylesheet" href="/gbd-appearance.css?v=1">
+</head>
 <body><div id="gbd-entry-splash" role="status" aria-live="polite"><span class="entry-logo" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#D8AE55" stroke-width="2.8"/><path d="M7 32h50M13 20h38M13 44h38M32 6c-8 7-12 16-12 26s4 19 12 26M32 6c8 7 12 16 12 26s-4 19-12 26" fill="none" stroke="#E8D4A4" stroke-width="1.4"/><path d="M43 22a14 14 0 1 0 2 17H34v-7h17v4A21 21 0 1 1 47 18" fill="#FFF9EF" stroke="#D8AE55" stroke-width="1.2"/></svg></span><strong>Global Business Directory</strong><small>Connecting you around the world…</small><span class="entry-spinner" aria-hidden="true"></span></div>
 <header><a class="brand" href="index.html"><span class="logo" aria-label="Global Business Directory logo"><svg viewBox="0 0 64 64" role="img" aria-label="Global Business Directory" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gbdGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE8A3"/><stop offset="1" stop-color="#D8AE55"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="url(#gbdGold)" stroke-width="2.8"/><path d="M6.8 32h50.4M12.5 19.5h39M12.5 44.5h39" fill="none" stroke="#E8D4A4" stroke-width="1.25" opacity=".72"/><path d="M32 6c-8 7-12 16-12 26s4 19 12 26M32 6c8 7 12 16 12 26s-4 19-12 26" fill="none" stroke="#E8D4A4" stroke-width="1.35" opacity=".8"/><path d="M43.5 22.5a14 14 0 1 0 1.2 17.2H33.5v-7h18v4.1A21 21 0 1 1 47 18.5" fill="#FFF9EF" stroke="#D8AE55" stroke-width="1.2" stroke-linejoin="round"/><circle cx="48.5" cy="15.5" r="3.2" fill="#FFE8A3"/><circle cx="54" cy="25" r="2.1" fill="#FFE8A3"/><path d="M48.5 15.5 54 25" stroke="#FFE8A3" stroke-width="1.4"/></svg></span><span><strong>Global Business Directory</strong><small>Find What Matters. Connect Without Borders.</small></span></a><a href="index.html">← Back to home</a></header>
 <main>
   <section class="card">
     <h1 id="heading">Welcome back</h1>
-    <p class="intro">Use one account for your personal profile and your business presence. Create an account or sign in to continue.</p>
+    <p class="intro">Start with one personal account and use GBD normally. A business profile is optional: you can create one later from this same account without a second login.</p>
     <div class="tabs" role="tablist" aria-label="Account options">
       <button type="button" id="loginTab" class="active" aria-selected="true">Sign in</button>
       <button type="button" id="registerTab" aria-selected="false">Create account</button>
     </div>
-    <form id="accountForm">
+    <form id="accountForm" novalidate>
+      <div id="registrationStepOne">
       <div id="nameField" hidden><label for="fullName">Full name</label><input id="fullName" autocomplete="name" maxlength="100"></div>
+      <div id="birthDateField" hidden><label for="dateOfBirth">Date of birth</label><input id="dateOfBirth" type="date" autocomplete="bday" ><p class="phone-note">Your full date of birth is private and will not appear on your public profile.</p></div>
       <label for="email">Email address</label><input id="email" type="email" autocomplete="email" required>
-      <label for="password" id="passwordLabel">Password</label><div class="password-wrap"><input id="password" type="password" autocomplete="current-password" minlength="8" required><button class="toggle-password" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false">Show</button></div><div id="newPasswordHint" class="hint" hidden>Choose a new password just for Global Business Directory. It does not need to match your email or Gmail password.</div><div id="confirmPasswordField" hidden><label for="confirmPassword">Confirm your new password</label><div class="password-wrap"><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8"><button class="toggle-password" id="toggleConfirmPassword" type="button" aria-label="Show confirmation password" aria-pressed="false">Show</button></div></div><div class="forgot-row" id="forgotRow"><button class="text-button" id="forgotPassword" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:5px" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Forgot password?</button></div>
+      <label for="password" id="passwordLabel">Password</label><div class="password-wrap"><input id="password" type="password" autocomplete="current-password" minlength="8" required><button class="toggle-password" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false">Show</button></div><div id="newPasswordHint" class="hint" hidden>Choose a new password just for Global Business Directory. It does not need to match your email or Gmail password.</div><div id="confirmPasswordField" hidden><label for="confirmPassword">Confirm your new password</label><div class="password-wrap"><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8"><button class="toggle-password" id="toggleConfirmPassword" type="button" aria-label="Show confirmation password" aria-pressed="false">Show</button></div></div>
+      <button class="primary" id="nextRegistrationStep" type="button" hidden>Next</button>
+      </div>
+      <section id="registrationStepTwo" hidden>
+        <h2 style="font-size:20px;margin:8px 0">Step 2 of 2 — About you</h2>
+        <p class="phone-note">Add your education, profession and location. These details start private; you can change eligible field visibility later in Settings.</p>
+        <label for="primarySchool">Primary school</label><input id="primarySchool" maxlength="160" autocomplete="off">
+        <label for="secondarySchool">Secondary school</label><input id="secondarySchool" maxlength="160" autocomplete="off">
+        <label for="university">University / college</label><input id="university" maxlength="160" autocomplete="off">
+        <label for="profession">Profession</label><input id="profession" maxlength="120" autocomplete="organization-title">
+        <label for="professionalQualification">Professional qualification</label><input id="professionalQualification" maxlength="160" autocomplete="off">
+        <label for="country">Country</label><input id="country" maxlength="100" autocomplete="country-name" required>
+        <label for="city">City</label><input id="city" maxlength="100" autocomplete="address-level2" required>
+        <label for="residentialAddress">Residential address</label><input id="residentialAddress" maxlength="300" autocomplete="street-address">
+        <p class="phone-note">Your residential address is always private. It is not shared on your public or friends profile.</p>
+        <button class="text-button" id="backRegistrationStep" type="button">← Back to Step 1</button>
+      </section>
+      <div class="forgot-row" id="forgotRow"><button class="text-button" id="forgotPassword" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:5px" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Forgot password?</button></div>
       <button class="primary" id="submitButton" type="submit">Sign in</button>
     </form>
     <button class="phone-choice" id="phoneChoice" type="button">Use mobile phone number instead</button>
@@ -105,9 +125,10 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
 </main>
 <footer>© 2026 Global Business Directory<br><a href="help.html">Help Centre</a> · <a href="contact.html">Contact</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="cookies.html">Cookies</a></footer>
 <script type="module">
+const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=new Date();dobInput.max=String(today.getFullYear()).padStart(4,"0")+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");}
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
   import { getAuth, setPersistence, browserLocalPersistence, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendEmailVerification, updateProfile, signOut, sendPasswordResetEmail, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-  import { getFirestore, doc, getDoc, setDoc, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, setDoc, serverTimestamp, runTransaction, deleteField } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
@@ -162,6 +183,15 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   const loginTab = document.getElementById("loginTab");
   const registerTab = document.getElementById("registerTab");
   const googleButton = document.getElementById("googleButton");
+  const birthDateField = document.getElementById("birthDateField");
+  const dateOfBirth = document.getElementById("dateOfBirth");
+  const registrationStepOne = document.getElementById("registrationStepOne");
+  const registrationStepTwo = document.getElementById("registrationStepTwo");
+  const nextRegistrationStep = document.getElementById("nextRegistrationStep");
+  const backRegistrationStep = document.getElementById("backRegistrationStep");
+  let registrationStep = 1;
+  let onboardingUser = null;
+  let emailRegistrationUser = null;
   const togglePassword = document.getElementById("togglePassword");
   const forgotPassword = document.getElementById("forgotPassword");
   const forgotRow = document.getElementById("forgotRow");
@@ -179,6 +209,13 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     mode = nextMode;
     const registering = mode === "register";
     nameField.hidden = !registering;
+    birthDateField.hidden = !registering;
+    nextRegistrationStep.hidden = !registering;
+    submitButton.hidden = registering;
+    registrationStepOne.hidden = false;
+    registrationStepTwo.hidden = true;
+    registrationStep = 1;
+    dateOfBirth.required = registering;
     forgotRow.hidden = registering;
     fullName.required = registering;
     confirmPasswordField.hidden = !registering;
@@ -194,6 +231,74 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     registerTab.setAttribute("aria-selected", String(registering));
     message.style.display = "none";
   }
+  function isOnboardingPending(profileSnapshot) {
+    return profileSnapshot.exists() && profileSnapshot.data().registrationCompleted === false;
+  }
+
+  function startFederatedRegistration(user) {
+    onboardingUser = user;
+    setMode("register");
+    fullName.value = user.displayName || "";
+    email.value = user.email || "";
+    email.readOnly = true;
+    email.previousElementSibling.hidden = true;
+    email.hidden = true;
+    passwordLabel.hidden = true;
+    password.closest(".password-wrap").hidden = true;
+    confirmPasswordField.hidden = true;
+    newPasswordHint.hidden = true;
+    phonePanel.hidden = true;
+    phoneChoice.hidden = true;
+    googleButton.hidden = true;
+    loginTab.hidden = true;
+    registerTab.hidden = true;
+    showMessage("Complete your GBD profile to finish creating your account.", "success");
+  }
+
+  function registrationDetailsFromForm() {
+    return {
+      dateOfBirth: dateOfBirth.value,
+      primarySchool: document.getElementById("primarySchool").value.trim(),
+      secondarySchool: document.getElementById("secondarySchool").value.trim(),
+      university: document.getElementById("university").value.trim(),
+      profession: document.getElementById("profession").value.trim(),
+      professionalQualification: document.getElementById("professionalQualification").value.trim(),
+      country: document.getElementById("country").value.trim(),
+      city: document.getElementById("city").value.trim(),
+      residentialAddress: document.getElementById("residentialAddress").value.trim()
+    };
+  }
+
+  nextRegistrationStep.addEventListener("click", () => {
+    if (!fullName.value.trim()) { showMessage("Please enter your full name.", "error"); fullName.focus(); return; }
+    if (!onboardingUser && (!email.value.trim() || !email.checkValidity())) { showMessage("Please enter a valid email address.", "error"); email.focus(); return; }
+    if (!dateOfBirth.value) { showMessage("Please enter your date of birth.", "error"); dateOfBirth.focus(); return; }
+    const birth = new Date(dateOfBirth.value + "T00:00:00");
+    const today = new Date(); today.setHours(0,0,0,0);
+    if (Number.isNaN(birth.getTime()) || birth >= today) { showMessage("Please enter a valid date of birth in the past.", "error"); dateOfBirth.focus(); return; }
+    const minimumBirthDate = new Date(today.getFullYear() - 13, today.getMonth(), today.getDate());
+    if (birth > minimumBirthDate) { showMessage("You must be at least 13 years old to create a GBD account.", "error"); dateOfBirth.focus(); return; }
+    if (!onboardingUser && password.value.length < 8) { showMessage("Create a password with at least 8 characters.", "error"); password.focus(); return; }
+    if (!onboardingUser && password.value !== confirmPassword.value) { showMessage("The two passwords do not match.", "error"); confirmPassword.focus(); return; }
+    registrationStep = 2;
+    submitButton.hidden = false;
+    registrationStepOne.hidden = true;
+    registrationStepTwo.hidden = false;
+    email.required = false; password.required = false; confirmPassword.required = false;
+    submitButton.textContent = "Create account";
+    message.style.display = "none";
+    registrationStepTwo.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  backRegistrationStep.addEventListener("click", () => {
+    registrationStep = 1;
+    submitButton.hidden = mode === "register";
+    registrationStepOne.hidden = false;
+    registrationStepTwo.hidden = true;
+    email.required = true; password.required = true; confirmPassword.required = true;
+    message.style.display = "none";
+    registrationStepOne.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+
   togglePassword.addEventListener("click", () => {
     const showing = password.type === "text";
     password.type = showing ? "password" : "text";
@@ -249,50 +354,60 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
   async function saveUserProfile(user, displayName, extra = {}) {
     const name = displayName || user.displayName || "";
     const userRef = doc(db, "users", user.uid);
-    const userSnap = await getDoc(userRef);
-    await setDoc(userRef, {
-      uid: user.uid,
-      email: user.email || "",
-      displayName: name,
-      ...extra,
-      ...(!userSnap.exists() ? {
-        role: "customer",
-        createdAt: serverTimestamp()
-      } : {}),
-      updatedAt: serverTimestamp()
-    }, { merge: true });
-
-    // Reserve a unique, searchable handle atomically for email, Google and phone accounts.
     const publicRef = doc(db, "publicProfiles", user.uid);
-    const username = await runTransaction(db, async transaction => {
+
+    // Keep the private profile, public handle and username reservation in one
+    // transaction so a partial registration cannot be marked complete.
+    return await runTransaction(db, async transaction => {
+      const userSnap = await transaction.get(userRef);
       const publicSnap = await transaction.get(publicRef);
       const existing = publicSnap.exists() ? publicSnap.data() : {};
-      if (existing.username) return existing.username;
+      let username = existing.username || "";
 
-      const base = usernameBase(name || existing.displayName || user.email?.split("@")[0] || "member");
-      const candidates = [base, ...Array.from({ length: 30 }, (_, i) => base.slice(0, 11) + String(i + 1).padStart(2, "0"))];
-      const refs = candidates.map(handle => doc(db, "usernames", handle));
-      const snaps = [];
-      for (const ref of refs) snaps.push(await transaction.get(ref));
-      const available = candidates.find((handle, index) => !snaps[index].exists());
-      if (!available) throw new Error("We could not create a unique username right now. Please try again.");
-      transaction.set(refs[candidates.indexOf(available)], {
-        userId: user.uid,
-        username: available,
-        createdAt: serverTimestamp()
-      });
+      if (!username) {
+        const base = usernameBase(name || existing.displayName || user.email?.split("@")[0] || "member");
+        const candidates = [base, ...Array.from({ length: 30 }, (_, i) => base.slice(0, 11) + String(i + 1).padStart(2, "0"))];
+        const refs = candidates.map(handle => doc(db, "usernames", handle));
+        const snaps = [];
+        for (const ref of refs) snaps.push(await transaction.get(ref));
+        const availableIndex = snaps.findIndex(snap => !snap.exists());
+        if (availableIndex < 0) throw new Error("We could not create a unique username right now. Please try again.");
+        username = candidates[availableIndex];
+        transaction.set(refs[availableIndex], {
+          userId: user.uid,
+          username,
+          createdAt: serverTimestamp()
+        });
+      }
+
+      transaction.set(userRef, {
+        uid: user.uid,
+        email: user.email || "",
+        displayName: name,
+        ...extra,
+        ...(!userSnap.exists() ? {
+          role: "customer",
+          createdAt: serverTimestamp()
+        } : {}),
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
       transaction.set(publicRef, {
         userId: user.uid,
-        username: available,
+        username,
         displayName: name || existing.displayName || "Member",
         profilePhoto: existing.profilePhoto || "",
         coverPhoto: existing.coverPhoto || "",
         bio: existing.bio || "",
+        address: deleteField(),
+        residentialAddress: deleteField(),
+        dateOfBirth: deleteField(),
+        school: deleteField(),
         updatedAt: serverTimestamp()
       }, { merge: true });
-      return available;
+
+      return username;
     });
-    return username;
   }
 
   sendPhoneCode.addEventListener("click", async () => {
@@ -331,13 +446,27 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     verifyPhoneCode.disabled = true;
     try {
       const result = await phoneConfirmation.confirm(code);
-      const name = phoneName.value.trim();
-      if (!result.user.displayName && name) await updateProfile(result.user, { displayName: name });
-      await saveUserProfile(result.user, name, {
-        phoneNumber: result.user.phoneNumber || "",
-        authMethod: "phone"
-      });
-      await enterApp();
+      const existingProfile = await getDoc(doc(db, "users", result.user.uid));
+      const name = phoneName.value.trim() || result.user.displayName || "";
+      if (!existingProfile.exists()) {
+        if (name && !result.user.displayName) await updateProfile(result.user, { displayName: name });
+        await saveUserProfile(result.user, name, {
+          phoneNumber: result.user.phoneNumber || "",
+          authMethod: "phone",
+          registrationCompleted: false
+        });
+        startFederatedRegistration(result.user);
+      } else {
+        await saveUserProfile(result.user, name, {
+          phoneNumber: result.user.phoneNumber || "",
+          authMethod: "phone"
+        });
+        if (isOnboardingPending(existingProfile)) {
+          startFederatedRegistration(result.user);
+        } else {
+          await enterApp();
+        }
+      }
     } catch (error) {
       const errors = {
         "auth/invalid-verification-code": "That code is incorrect. Check the SMS and try again.",
@@ -354,18 +483,51 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     submitButton.disabled = true;
     submitButton.textContent = mode === "register" ? "Creating account..." : "Signing in...";
     try {
+      if (mode === "register" && registrationStep === 1) {
+        nextRegistrationStep.click();
+        return;
+      }
       if (mode === "register") {
         const name = fullName.value.trim();
         if (!name) throw new Error("Please enter your full name.");
-        if (password.value.length < 8) throw new Error("Create a password with at least 8 characters.");
-        if (password.value !== confirmPassword.value) throw new Error("The two passwords do not match. Please check and try again.");
-        const credential = await createUserWithEmailAndPassword(auth, email.value.trim(), password.value);
-        await updateProfile(credential.user, { displayName: name });
-        await saveUserProfile(credential.user, name);
-        await sendEmailVerification(credential.user);
-        await signOut(auth);
-        showMessage("Your account has been created. Check your email and verify your address before signing in.", "success");
-        setMode("login");
+        let registrationUser = onboardingUser || emailRegistrationUser;
+        if (!registrationUser) {
+          if (password.value.length < 8) throw new Error("Create a password with at least 8 characters.");
+          if (password.value !== confirmPassword.value) throw new Error("The two passwords do not match. Please check and try again.");
+          const credential = await createUserWithEmailAndPassword(auth, email.value.trim(), password.value);
+          registrationUser = credential.user;
+          emailRegistrationUser = registrationUser;
+          await updateProfile(registrationUser, { displayName: name });
+          // Persist an explicit pending marker before the new account can enter protected pages.
+          await saveUserProfile(registrationUser, name, {
+            authMethod: "email",
+            registrationCompleted: false
+          });
+        } else if (registrationUser.displayName !== name) {
+          await updateProfile(registrationUser, { displayName: name });
+        }
+        const registrationDetails = registrationDetailsFromForm();
+        if (!registrationDetails.country || !registrationDetails.city) {
+          throw new Error("Please enter your country and city to continue.");
+        }
+        const profileVisibility = Object.fromEntries(
+          ["age","primarySchool","secondarySchool","university","profession","professionalQualification","country","city"].map(key => [key, "private"])
+        );
+        await saveUserProfile(registrationUser, name, {
+          registrationDetails,
+          profileVisibility,
+          registrationCompleted: true
+        });
+        if (onboardingUser) {
+          onboardingUser = null;
+          await enterApp();
+        } else {
+          await sendEmailVerification(registrationUser);
+          emailRegistrationUser = null;
+          await signOut(auth);
+          showMessage("Your account has been created. Check your email and verify your address before signing in.", "success");
+          setMode("login");
+        }
       } else {
         const credential = await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
         if (!credential.user.emailVerified) {
@@ -374,10 +536,15 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
           showMessage("Please verify your email before signing in. We have sent you another verification email.", "error");
           return;
         }
-        // Repair missing user/public profile records for older accounts on sign-in.
-        // saveUserProfile uses merge writes and preserves an existing username.
+        // Resume onboarding only for accounts explicitly marked pending.
+        // A missing marker means a legacy account and must remain usable.
+        const existingProfile = await getDoc(doc(db, "users", credential.user.uid));
         await saveUserProfile(credential.user, credential.user.displayName || "");
-        await enterApp();
+        if (isOnboardingPending(existingProfile)) {
+          startFederatedRegistration(credential.user);
+        } else {
+          await enterApp();
+        }
       }
     } catch (error) {
       const messages = {
@@ -400,8 +567,21 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     googleButton.textContent = "Connecting to Google...";
     try {
       const credential = await signInWithPopup(auth, provider);
-      await saveUserProfile(credential.user);
-      await enterApp();
+      const existingProfile = await getDoc(doc(db, "users", credential.user.uid));
+      if (!existingProfile.exists()) {
+        await saveUserProfile(credential.user, credential.user.displayName || "", {
+          authMethod: "google",
+          registrationCompleted: false
+        });
+        startFederatedRegistration(credential.user);
+      } else {
+        await saveUserProfile(credential.user);
+        if (isOnboardingPending(existingProfile)) {
+          startFederatedRegistration(credential.user);
+        } else {
+          await enterApp();
+        }
+      }
     } catch (error) {
       const messages = {
         "auth/popup-closed-by-user": "The Google sign-in window was closed before completion.",
@@ -425,8 +605,26 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
           await signOut(auth);
           return;
         }
-        if (entryIntent === "signin") location.replace("/home.html");
-        else showMessage("You are already signed in. Choose Sign in to continue, or return to the public welcome page.", "success");
+        const profileSnapshot = await getDoc(doc(db, "users", current.uid));
+        const isGoogleAccount = current.providerData?.some(provider => provider.providerId === "google.com");
+        const isPhoneAccount = Boolean(current.phoneNumber);
+        if (!profileSnapshot.exists() && (isGoogleAccount || isPhoneAccount)) {
+          // Recover if authentication succeeded but the first pending-profile write failed.
+          await saveUserProfile(current, current.displayName || "", {
+            ...(isGoogleAccount ? { authMethod: "google" } : {}),
+            ...(isPhoneAccount ? { authMethod: "phone", phoneNumber: current.phoneNumber } : {}),
+            registrationCompleted: false
+          });
+          startFederatedRegistration(current);
+          showMessage("Finish your GBD registration to continue.", "success");
+        } else if (isOnboardingPending(profileSnapshot)) {
+          startFederatedRegistration(current);
+          showMessage("Finish your GBD registration to continue.", "success");
+        } else if (entryIntent === "signin") {
+          location.replace("/home.html");
+        } else {
+          showMessage("You are already signed in. Choose Sign in to continue, or return to the public welcome page.", "success");
+        }
       }
     } catch (error) {
       console.error("Could not check the existing sign-in session:", error);
@@ -434,5 +632,6 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     }
   })();
 </script>
+  <script src="/gbd-appearance.js?v=1" defer></script>
 </body>
 </html>

@@ -1,0 +1,51 @@
+/* GBD shared appearance system: consistent contrast across every page. */
+:root{--gbd-bg:#100B18;--gbd-surface:#1B1426;--gbd-surface-2:#251B33;--gbd-text:#F8F5FC;--gbd-muted:#C8BDD5;--gbd-border:#453653;--gbd-accent:#9A63D5;--gbd-accent-hover:#B17DE8;--gbd-on-accent:#FFFFFF;--gbd-input:#21182D;--gbd-focus:#D6B7F5}
+body[data-theme="purple-black"]{color-scheme:dark!important;background:var(--gbd-bg)!important;color:var(--gbd-text)!important}
+body[data-theme="white"]{--gbd-bg:#FFFFFF;--gbd-surface:#FFFFFF;--gbd-surface-2:#F4F4F6;--gbd-text:#171717;--gbd-muted:#5F6368;--gbd-border:#D9DCE1;--gbd-accent:#54228C;--gbd-accent-hover:#6D35B5;--gbd-on-accent:#FFFFFF;--gbd-input:#FFFFFF;--gbd-focus:#54228C;color-scheme:light!important;background:var(--gbd-bg)!important;color:var(--gbd-text)!important}
+body[data-theme="purple-white"]{--gbd-bg:#F7F2FC;--gbd-surface:#FFFFFF;--gbd-surface-2:#EFE6F8;--gbd-text:#241331;--gbd-muted:#62536F;--gbd-border:#DCCDEB;--gbd-accent:#54228C;--gbd-accent-hover:#6D35B5;--gbd-on-accent:#FFFFFF;--gbd-input:#FFFFFF;--gbd-focus:#6D35B5;color-scheme:light!important;background:var(--gbd-bg)!important;color:var(--gbd-text)!important}
+body[data-theme="purple-black"],body[data-theme="white"],body[data-theme="purple-white"]{color:var(--gbd-text)!important}
+body[data-theme="purple-black"] :where(main,section,article,aside,form,footer,.panel,.card,.profile-card,.profile-shell,.section,.side,.messaging,.inbox,.chat,.composer,.conversation-list,.conversation,.post,.post-card,.business-card,.member-card,.directory-card,.settings-card,.notice,.empty,.row,.item,.modal,.dialog,.dropdown,.menu,.content,.container,.wrap,.tab-panel,.member-post,.listing,.review-card){background-color:var(--gbd-surface)!important;color:var(--gbd-text)!important;border-color:var(--gbd-border)!important}
+body[data-theme="white"] :where(main,section,article,aside,form,footer,.panel,.card,.profile-card,.profile-shell,.section,.side,.messaging,.inbox,.chat,.composer,.conversation-list,.conversation,.post,.post-card,.business-card,.member-card,.directory-card,.settings-card,.notice,.empty,.row,.item,.modal,.dialog,.dropdown,.menu,.content,.container,.wrap,.tab-panel,.member-post,.listing,.review-card),
+body[data-theme="purple-white"] :where(main,section,article,aside,form,footer,.panel,.card,.profile-card,.profile-shell,.section,.side,.messaging,.inbox,.chat,.composer,.conversation-list,.conversation,.post,.post-card,.business-card,.member-card,.directory-card,.settings-card,.notice,.empty,.row,.item,.modal,.dialog,.dropdown,.menu,.content,.container,.wrap,.tab-panel,.member-post,.listing,.review-card){background-color:var(--gbd-surface)!important;color:var(--gbd-text)!important;border-color:var(--gbd-border)!important}
+body[data-theme="purple-black"] :where(header,.topbar,.gbd-mobile-nav,.inbox-head,.chat-head,.chat-call-actions),
+body[data-theme="white"] :where(header,.topbar,.gbd-mobile-nav,.inbox-head,.chat-head,.chat-call-actions),
+body[data-theme="purple-white"] :where(header,.topbar,.gbd-mobile-nav,.inbox-head,.chat-head,.chat-call-actions){background:var(--gbd-surface)!important;color:var(--gbd-text)!important;border-color:var(--gbd-border)!important}
+body[data-theme="purple-black"] :where(h1,h2,h3,h4,h5,p,li,dt,dd,label,strong,b,small,span,figcaption),
+body[data-theme="white"] :where(h1,h2,h3,h4,h5,p,li,dt,dd,label,strong,b,small,span,figcaption),
+body[data-theme="purple-white"] :where(h1,h2,h3,h4,h5,p,li,dt,dd,label,strong,b,small,span,figcaption){color:inherit}
+body[data-theme="purple-black"] :where(.muted,.hint,.desc,.sub,.meta,.post-date,.small,.post-time),
+body[data-theme="white"] :where(.muted,.hint,.desc,.sub,.meta,.post-date,.small,.post-time),
+body[data-theme="purple-white"] :where(.muted,.hint,.desc,.sub,.meta,.post-date,.small,.post-time){color:var(--gbd-muted)!important}
+body[data-theme="purple-black"] :where(input,textarea,select),
+body[data-theme="white"] :where(input,textarea,select),
+body[data-theme="purple-white"] :where(input,textarea,select){background:var(--gbd-input)!important;color:var(--gbd-text)!important;border:1px solid var(--gbd-border)!important}
+body[data-theme="purple-black"] :where(button,.btn,.action,.button,.primary,.submit,.gold-btn,[type="submit"]),
+body[data-theme="white"] :where(button,.btn,.action,.button,.primary,.submit,.gold-btn,[type="submit"]),
+body[data-theme="purple-white"] :where(button,.btn,.action,.button,.primary,.submit,.gold-btn,[type="submit"]){border-color:var(--gbd-border)}
+body[data-theme="purple-black"] :where(.btn:not(.secondary):not(.outline),.action:not(.secondary):not(.outline),.primary,.submit,.gold-btn,[type="submit"]),
+body[data-theme="white"] :where(.btn:not(.secondary):not(.outline),.action:not(.secondary):not(.outline),.primary,.submit,.gold-btn,[type="submit"]),
+body[data-theme="purple-white"] :where(.btn:not(.secondary):not(.outline),.action:not(.secondary):not(.outline),.primary,.submit,.gold-btn,[type="submit"]){background:var(--gbd-accent)!important;color:var(--gbd-on-accent)!important;border-color:var(--gbd-accent)!important}
+body[data-theme="purple-black"] :where(a,.tabs a,.tabs button),
+body[data-theme="white"] :where(a,.tabs a,.tabs button),
+body[data-theme="purple-white"] :where(a,.tabs a,.tabs button){color:var(--gbd-accent)}
+body[data-theme="purple-black"] :where(button,a,input,textarea,select):focus-visible,
+body[data-theme="white"] :where(button,a,input,textarea,select):focus-visible,
+body[data-theme="purple-white"] :where(button,a,input,textarea,select):focus-visible{outline:2px solid var(--gbd-focus)!important;outline-offset:2px}
+body[data-theme="purple-black"] .gbd-mobile-nav a,body[data-theme="white"] .gbd-mobile-nav a,body[data-theme="purple-white"] .gbd-mobile-nav a{color:var(--gbd-muted)!important}
+body[data-theme="purple-black"] .gbd-mobile-nav a[aria-current="page"],body[data-theme="white"] .gbd-mobile-nav a[aria-current="page"],body[data-theme="purple-white"] .gbd-mobile-nav a[aria-current="page"]{color:var(--gbd-accent)!important}
+body[data-theme="purple-black"] .gbd-post-menu,body[data-theme="white"] .gbd-post-menu,body[data-theme="purple-white"] .gbd-post-menu{background:var(--gbd-surface)!important;color:var(--gbd-text)!important;border-color:var(--gbd-border)!important}
+body[data-theme="purple-black"] .gbd-post-menu button,body[data-theme="white"] .gbd-post-menu button,body[data-theme="purple-white"] .gbd-post-menu button{color:var(--gbd-text)!important}
+
+/* Accessible control states shared by all three GBD themes. */
+body[data-theme="purple-black"] :where(input,textarea,select)::placeholder{color:#B8AEC7!important;opacity:1}
+body[data-theme="white"] :where(input,textarea,select)::placeholder,
+body[data-theme="purple-white"] :where(input,textarea,select)::placeholder{color:#62536F!important;opacity:1}
+body[data-theme="purple-black"] :where(button:disabled,input:disabled,select:disabled,textarea:disabled){opacity:.62;cursor:not-allowed}
+body[data-theme="white"] :where(button:disabled,input:disabled,select:disabled,textarea:disabled),
+body[data-theme="purple-white"] :where(button:disabled,input:disabled,select:disabled,textarea:disabled){opacity:.65;cursor:not-allowed}
+body[data-theme="purple-black"] :where(select option){background:#171321;color:#F7F2FC}
+body[data-theme="white"] :where(select option),
+body[data-theme="purple-white"] :where(select option){background:#FFFFFF;color:#241331}
+body[data-theme="purple-black"] ::selection{background:#8A63B8;color:#FFFFFF}
+body[data-theme="white"] ::selection,
+body[data-theme="purple-white"] ::selection{background:#DCCDEB;color:#241331}
