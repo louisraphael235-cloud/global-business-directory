@@ -1077,7 +1077,7 @@ async function setupPeerConnection(callData,iceServers){
  connection.onconnectionstatechange=()=>{
   if(activeCallId!==peerCallId||peerConnection!==connection)return;
   const state=connection.connectionState;
-  if(state==="connected"){stopDirectoryRingtone();if(activeCallType==="voice")setCallState("Connected");else if(remoteVideo.videoWidth>0)callOverlay.classList.add("video-call-connected")}  else if(state==="connecting")setCallState("Connecting…");
+  if(state==="connected"){stopDirectoryRingtone();startCallTimer();if(activeCallType==="voice")setCallState("Connected");else if(remoteVideo.videoWidth>0)callOverlay.classList.add("video-call-connected")}  else if(state==="connecting")setCallState("Connecting…");
   else if(state==="failed")setCallState("Connection failed. A TURN relay may be required.");
   else if(state==="disconnected")setCallState("Connection interrupted…");
  };
@@ -1297,7 +1297,7 @@ function watchCallDocument(callId){
    stopDirectoryRingtone();
    setCallState(data.status==="rejected"?"Call declined":"Call ended");
    setTimeout(()=>{if(activeCallId===callId)clearCallUi()},900);
-  }else if(data.status==="accepted"&&activeCallRole==="caller"){stopDirectoryRingtone();startCallTimer();}
+  }else if(data.status==="accepted"&&activeCallRole==="caller"){stopDirectoryRingtone();}
  },e=>{if(activeCallId===callId)setCallState("Call status error: "+e.message)});
 }
 async function startLiveCall(type){
@@ -1453,7 +1453,7 @@ async function acceptLiveCall(){
   await runTransaction(db,async transaction=>{const callRef=doc(db,"calls",callId);const current=await transaction.get(callRef);if(!current.exists()||current.data().status!=="ringing")throw new Error("This call is no longer ringing.");transaction.update(callRef,{status:"accepted",acceptedAt:serverTimestamp(),updatedAt:serverTimestamp()})});
   watchCallDocument(callId);
   callTitle.textContent=callTitle.textContent||"Caller";
-  startCallTimer();callButtons("active");
+  callButtons("active");
  }catch(e){
   notice("Could not accept the call: "+e.message,"error");
   try{await runTransaction(db,async transaction=>{const callRef=doc(db,"calls",callId);const current=await transaction.get(callRef);if(current.exists()&&current.data().status==="ringing")transaction.update(callRef,{status:"ended",endedAt:serverTimestamp(),updatedAt:serverTimestamp()})})}catch(statusError){console.warn("Could not safely finalize failed call setup:",statusError)}
