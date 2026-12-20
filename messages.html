@@ -1670,7 +1670,7 @@ function setupPeerPresence(conversation){
 const pendingIncomingCallIds=new Set();
 async function recordCallEventInDM(data,id,kind,role,outcome="missed"){
  const conversationId=String(data.conversationId||"");
- if(!conversationId||!me?.uid||!["caller","callee"].includes(role)||!["missed","declined","completed"].includes(outcome))return;
+ if(!conversationId||!me?.uid||!["caller","callee"].includes(role)||outcome!=="missed")return;
  try{
   const audienceUid=role==="caller"?data.callerId:data.calleeId;
   if(audienceUid!==me.uid)return;
