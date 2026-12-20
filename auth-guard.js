@@ -241,7 +241,7 @@ if (!isPublicPage) onIdTokenChanged(auth, async user => {
   try {
     // Pending registration is the single source of truth for protected-page access.
     // Legacy accounts without this field remain compatible.
-    const withAccountCheckTimeout = (promise, label) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(label + " timed out after 15 seconds. Check your connection and try again.")), 15000))]);
+    const withAccountCheckTimeout = (promise, label) => new Promise((resolve, reject) => { const timer = setTimeout(() => reject(new Error(label + " timed out after 15 seconds. Check your connection and try again.")), 15000); Promise.resolve(promise).then(value => { clearTimeout(timer); resolve(value); }, error => { clearTimeout(timer); reject(error); }); });
     const privateProfile = await withAccountCheckTimeout(getDoc(doc(db, "users", user.uid)), "Private profile verification");
     if (checkVersion !== authCheckVersion) return;
     if (privateProfile.exists() && privateProfile.data().registrationCompleted === false) {
@@ -274,8 +274,33 @@ if (!isPublicPage) onIdTokenChanged(auth, async user => {
     console.error("Could not verify account access:", error);
     const errorCode = error?.code ? " [" + error.code + "]" : "";
     const errorMessage = error?.message || "No additional Firebase error message was provided.";
-    alert("GBD account verification failed" + errorCode + ": " + errorMessage + "\n\nYour account status could not be checked, so GBD will ask you to sign in again. If this continues, send this full error to support.");
-    await signOut(auth);
-    showLogin("check");
+    // Fail closed without signing the member out for a temporary network or Firestore error.
+    // Keep protected content hidden and provide a clear retry action.
+    let panel = document.getElementById("gbd-auth-check-error");
+    if (!panel) {
+      panel = document.createElement("section");
+      panel.id = "gbd-auth-check-error";
+      panel.setAttribute("role", "alert");
+      panel.setAttribute("aria-live", "assertive");
+      panel.style.cssText = "position:fixed;z-index:2147483647;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;background:#FFF9EF;color:#21143D;font:16px/1.5 Arial,sans-serif";
+      const card = document.createElement("div");
+      card.style.cssText = "width:min(100%,480px);padding:24px;background:#fff;border:1px solid #E9E1D5;border-radius:16px;box-shadow:0 12px 36px #21143D22";
+      const heading = document.createElement("h1");
+      heading.textContent = "We could not verify your account";
+      heading.style.cssText = "font-size:22px;margin:0 0 10px";
+      const detail = document.createElement("p");
+      detail.id = "gbd-auth-check-error-detail";
+      detail.style.cssText = "overflow-wrap:anywhere;margin:0 0 18px";
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.textContent = "Retry account check";
+      retry.style.cssText = "min-height:46px;padding:10px 18px;border:0;border-radius:9px;background:#49365F;color:#fff;font-weight:700;font-size:15px";
+      retry.addEventListener("click", () => window.location.reload());
+      card.append(heading, detail, retry);
+      panel.appendChild(card);
+      document.body.appendChild(panel);
+    }
+    const detail = document.getElementById("gbd-auth-check-error-detail");
+    if (detail) detail.textContent = errorCode + ": " + errorMessage + " Your private pages remain locked until account verification succeeds. Check your connection and retry; if the problem continues, share this error with support.";
   }
 });
