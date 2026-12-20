@@ -543,7 +543,7 @@ service cloud.firestore {
                     && request.resource.data.durationSeconds is number
                     && request.resource.data.durationSeconds >= 1
                     && request.resource.data.durationSeconds <= 300))))
-          || (request.resource.data.get('callEvent', false) == true && validMissedCallEvent(conversationId)));
+          || (request.resource.data.get('callEvent', false) == true && validMissedCallEvent(conversationId));
         allow update: if isConversationMember() && (
           (request.auth.uid != resource.data.senderId
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deliveredTo','readBy'])
