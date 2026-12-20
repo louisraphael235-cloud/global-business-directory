@@ -1779,9 +1779,9 @@ async function refreshLatestConversationActivity(items){
   const cached=latestActivityCache.get(conversation.id);
   if(cached&&cached.sourceStamp===sourceStamp&&Date.now()-cached.checkedAt<15000)return [conversation.id,cached];
   try{
-   const messages=await getDocs(query(collection(db,"conversations",conversation.id,"messages"),orderBy("createdAt","desc"),limit(10)));
+   const messages=await getDocs(collection(db,"conversations",conversation.id,"messages"));
    let latest=0,preview="";
-   messages.docs.forEach(messageDoc=>{
+   messages.docs.slice().sort((a,b)=>timestampMillis(b.data().createdAt??b.data().sentAt??b.data().timestamp??b.data().time??b.data().date)-timestampMillis(a.data().createdAt??a.data().sentAt??a.data().timestamp??a.data().time??a.data().date)||b.id.localeCompare(a.id)).slice(0,10).forEach(messageDoc=>{
     const message=messageDoc.data();
     if(message.deletedForEveryone===true||(Array.isArray(message.hiddenFor)&&message.hiddenFor.includes(me.uid)))return;
     if(message.callEvent&&message.callAudienceUid&&message.callAudienceUid!==me.uid)return;
