@@ -186,7 +186,7 @@ test("a forwarded attachment from an untrusted host is rejected", async () => {
   }));
 });
 
-async function seedCallContext({ status, accepted = false, participants = ["caller-a", "callee-b"] }) {
+async function seedCallContext({ status, accepted = false, callType = "voice", participants = ["caller-a", "callee-b"] }) {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
     // Call and conversation reads are protected by isActiveUser(); seed both
@@ -206,30 +206,33 @@ async function seedCallContext({ status, accepted = false, participants = ["call
     const call = {
       conversationId: "conversation-a", callerId: "caller-a", calleeId: "callee-b",
       callerName: "Caller A", calleeName: "Callee B", participants,
-      callType: "voice", status, createdAt: new Date()
+      callType, status, createdAt: new Date()
     };
     if (accepted) call.acceptedAt = new Date();
     await setDoc(doc(db, "calls/call-a"), call);
   });
 }
 
-async function createCallHistoryEvent({ status, accepted = false, eventStatus, duration }) {
-  await seedCallContext({ status, accepted });
-  const db = env.authenticatedContext("caller-a").firestore();
-  // Confirm the caller can independently read both documents used by the
-  // validation rule before testing the message write.
+async function createCallHistoryEvent({
+  status, accepted = false, eventStatus, duration,
+  uid = "caller-a", direction = "caller", audienceUid = uid,
+  callType = "voice", extra = {}
+}) {
+  await seedCallContext({ status, accepted, callType });
+  const db = env.authenticatedContext(uid).firestore();
   await assertSucceeds(getDoc(doc(db, "calls/call-a")));
   await assertSucceeds(getDoc(doc(db, "conversations/conversation-a")));
+  const isCaller = direction === "caller";
   const message = {
-    senderId: "caller-a", senderName: "Caller A",
-    text: eventStatus === "completed" ? "Voice call · 00:12" : "Call event",
+    senderId: uid, senderName: isCaller ? "Caller A" : "Callee B",
+    text: eventStatus === "completed" ? "Call · 00:12" : "Call event",
     createdAt: serverTimestamp(), callEvent: true,
-    callAudienceUid: "caller-a", callDirection: "caller",
-    callPeerName: "Callee B", callType: "voice",
-    callStatus: eventStatus, callId: "call-a"
+    callAudienceUid: audienceUid, callDirection: direction,
+    callPeerName: isCaller ? "Callee B" : "Caller A", callType,
+    callStatus: eventStatus, callId: "call-a", ...extra
   };
   if (duration !== undefined) message.callDurationSeconds = duration;
-  return setDoc(doc(db, "conversations/conversation-a/messages/call-a-caller"), message);
+  return setDoc(doc(db, `conversations/conversation-a/messages/call-a-${uid}`), message);
 }
 
 test("caller can save a validated missed-call history event", async () => {
@@ -259,6 +262,75 @@ test("caller cannot save a completed-call event without an accepted call", async
 test("caller cannot save a completed-call event with an excessive duration", async () => {
   await assertFails(createCallHistoryEvent({
     status: "ended", accepted: true, eventStatus: "completed", duration: 86401
+  }));
+});
+
+test("callee can save a missed incoming voice-call event for their own history", async () => {
+  await assertSucceeds(createCallHistoryEvent({
+    status: "ended", eventStatus: "missed", uid: "callee-b", direction: "callee", callType: "voice"
+  }));
+});
+
+test("callee can save a declined incoming video-call event for their own history", async () => {
+  await assertSucceeds(createCallHistoryEvent({
+    status: "rejected", eventStatus: "declined", uid: "callee-b", direction: "callee", callType: "video"
+  }));
+});
+
+test("callee can save a completed video-call event with bounded duration", async () => {
+  await assertSucceeds(createCallHistoryEvent({
+    status: "ended", accepted: true, eventStatus: "completed", duration: 37,
+    uid: "callee-b", direction: "callee", callType: "video"
+  }));
+});
+
+test("caller can save a validated missed video-call event", async () => {
+  await assertSucceeds(createCallHistoryEvent({
+    status: "ended", eventStatus: "missed", callType: "video"
+  }));
+});
+
+test("a call history event cannot be written into another participant's audience", async () => {
+  await assertFails(createCallHistoryEvent({
+    status: "ended", eventStatus: "missed", audienceUid: "callee-b"
+  }));
+});
+
+test("a caller cannot claim the callee direction in their call history", async () => {
+  await assertFails(createCallHistoryEvent({
+    status: "ended", eventStatus: "missed", direction: "callee"
+  }));
+});
+
+test("a callee cannot claim the caller direction in their call history", async () => {
+  await assertFails(createCallHistoryEvent({
+    status: "ended", eventStatus: "missed", uid: "callee-b", direction: "caller"
+  }));
+});
+
+test("a call history event rejects an invalid call type", async () => {
+  await assertFails(createCallHistoryEvent({
+    status: "ended", eventStatus: "missed", callType: "screen-share"
+  }));
+});
+
+test("a call history event rejects unapproved extra fields", async () => {
+  await assertFails(createCallHistoryEvent({
+    status: "ended", eventStatus: "missed", extra: { privateNote: "not allowed" }
+  }));
+});
+
+test("a callee cannot save a completed event before accepting the call", async () => {
+  await assertFails(createCallHistoryEvent({
+    status: "ended", eventStatus: "completed", duration: 12,
+    uid: "callee-b", direction: "callee", callType: "voice"
+  }));
+});
+
+test("a callee cannot save a completed event with a negative duration", async () => {
+  await assertFails(createCallHistoryEvent({
+    status: "ended", accepted: true, eventStatus: "completed", duration: -1,
+    uid: "callee-b", direction: "callee", callType: "video"
   }));
 });
 
