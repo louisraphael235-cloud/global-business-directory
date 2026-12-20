@@ -224,3 +224,44 @@ test("a participant cannot set an excessive call duration", async () => {
     status: "ended", endedAt: serverTimestamp(), durationSeconds: 86401
   }));
 });
+
+
+async function writeSignalAs(uid, signalId, signal) {
+  const db = env.authenticatedContext(uid).firestore();
+  return setDoc(doc(db, `calls/call-a/signaling/${signalId}`), {
+    senderId: uid, recipientId: uid === "caller-a" ? "callee-b" : "caller-a",
+    createdAt: serverTimestamp(), ...signal
+  });
+}
+
+test("caller can publish a call offer to the callee", async () => {
+  await seedCallContext({ status: "ringing" });
+  await assertSucceeds(writeSignalAs("caller-a", "offer", {
+    kind: "offer", payload: { type: "offer", sdp: "test-offer" }
+  }));
+});
+
+test("callee can publish an answer to the caller", async () => {
+  await seedCallContext({ status: "accepted", accepted: true });
+  await assertSucceeds(writeSignalAs("callee-b", "answer", {
+    kind: "answer", payload: { type: "answer", sdp: "test-answer" }
+  }));
+});
+
+test("a nonparticipant cannot publish call signaling", async () => {
+  await seedCallContext({ status: "ringing", participants: ["caller-a", "callee-b", "outsider-c"] });
+  const db = env.authenticatedContext("outsider-c").firestore();
+  await assertFails(setDoc(doc(db, "calls/call-a/signaling/offer"), {
+    senderId: "outsider-c", recipientId: "caller-a", kind: "offer",
+    payload: { type: "offer", sdp: "forged" }, createdAt: serverTimestamp()
+  }));
+});
+
+test("a participant cannot send call signaling to a nonparticipant", async () => {
+  await seedCallContext({ status: "ringing" });
+  const db = env.authenticatedContext("caller-a").firestore();
+  await assertFails(setDoc(doc(db, "calls/call-a/signaling/offer"), {
+    senderId: "caller-a", recipientId: "outsider-c", kind: "offer",
+    payload: { type: "offer", sdp: "forged" }, createdAt: serverTimestamp()
+  }));
+});
