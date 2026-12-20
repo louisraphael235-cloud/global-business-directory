@@ -143,6 +143,49 @@ test("a participant cannot clear their existing hidden-message flag", async () =
   await assertFails(updateDoc(doc(caller, "conversations/conversation-a/messages/message-a"), "hiddenFor.caller-a", false));
 });
 
+
+async function createForwardedMedia({ mediaType, mediaUrl = "https://res.cloudinary.com/xx3luuyj/video/upload/test-file", durationSeconds } = {}) {
+  await seedMessageContext();
+  const db = env.authenticatedContext("caller-a").firestore();
+  const message = {
+    senderId: "caller-a", senderName: "Caller A", text: "",
+    mediaType, mediaUrl, forwarded: true, forwardedFrom: "Original sender",
+    createdAt: serverTimestamp()
+  };
+  if (durationSeconds !== undefined) message.durationSeconds = durationSeconds;
+  return setDoc(doc(db, "conversations/conversation-a/messages/forwarded-media"), message);
+}
+
+test("a participant can forward a photo attachment", async () => {
+  await assertSucceeds(createForwardedMedia({
+    mediaType: "image",
+    mediaUrl: "https://res.cloudinary.com/xx3luuyj/image/upload/photo.jpg"
+  }));
+});
+
+test("a participant can forward a voice note with a valid duration", async () => {
+  await assertSucceeds(createForwardedMedia({
+    mediaType: "audio",
+    mediaUrl: "https://res.cloudinary.com/xx3luuyj/video/upload/voice.webm",
+    durationSeconds: 42
+  }));
+});
+
+test("a forwarded voice note without a duration is rejected", async () => {
+  await assertFails(createForwardedMedia({ mediaType: "audio" }));
+});
+
+test("a forwarded voice note over five minutes is rejected", async () => {
+  await assertFails(createForwardedMedia({ mediaType: "audio", durationSeconds: 301 }));
+});
+
+test("a forwarded attachment from an untrusted host is rejected", async () => {
+  await assertFails(createForwardedMedia({
+    mediaType: "image",
+    mediaUrl: "https://example.com/not-a-cloudinary-upload.jpg"
+  }));
+});
+
 async function seedCallContext({ status, accepted = false, participants = ["caller-a", "callee-b"] }) {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
