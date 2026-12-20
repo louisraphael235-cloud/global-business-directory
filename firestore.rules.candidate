@@ -109,7 +109,7 @@ service cloud.firestore {
             && (!('businessAlerts' in request.resource.data.preferences) || request.resource.data.preferences.businessAlerts is bool)
             && (!('messageAlerts' in request.resource.data.preferences) || request.resource.data.preferences.messageAlerts is bool)
             && (!('newsAlerts' in request.resource.data.preferences) || request.resource.data.preferences.newsAlerts is bool)
-            && (!('theme' in request.resource.data.preferences) || request.resource.data.preferences.theme in ['light','dark','system'])
+            && (!('theme' in request.resource.data.preferences) || request.resource.data.preferences.theme in ['purple-black','white','purple-white','light','dark','system'])
             && (!('messageTextColor' in request.resource.data.preferences)
               || request.resource.data.preferences.messageTextColor in ['#FFFFFF','#111111','#8B5CF6','#F97316'])));
       allow delete: if false;
