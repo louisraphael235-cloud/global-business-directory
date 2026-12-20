@@ -22,3 +22,22 @@ jobs:
           node-version: 20
       - name: Validate HTML scripts and local references
         run: node scripts/validate-site.mjs
+
+  firestore-candidate-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out pull request code
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Set up Java for Firestore Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install test dependencies
+        run: npm install --no-audit --no-fund
+      - name: Compile candidate rules and run focused access tests
+        run: npm run test:core
