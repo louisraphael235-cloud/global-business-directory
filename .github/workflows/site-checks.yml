@@ -40,4 +40,4 @@ jobs:
       - name: Install test dependencies
         run: npm install --no-audit --no-fund
       - name: Compile candidate rules and run focused access tests
-        run: npm run test:core
+        run: npm run test:all
