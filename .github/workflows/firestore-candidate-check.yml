@@ -1,6 +1,16 @@
 name: GBD Firestore Candidate Check
 
 on:
+  push:
+    branches: ["review/jan1-save-profile-launch"]
+    paths:
+      - "firestore.rules"
+      - "firestore.rules.candidate"
+      - "firebase.emulator.json"
+      - "package.json"
+      - "tests/firestore-core-access.test.mjs"
+      - "tests/firestore-profile-details.test.mjs"
+      - ".github/workflows/firestore-candidate-check.yml"
   pull_request:
     branches: ["rebuild/gbd-clean-start"]
     paths:
@@ -32,5 +42,7 @@ jobs:
           java-version: "21"
       - name: Install test dependencies
         run: npm install --no-audit --no-fund
+      - name: Confirm deployable and emulator rules are identical
+        run: cmp firestore.rules firestore.rules.candidate
       - name: Compile candidate rules and run focused access tests
         run: npm run test:all
