@@ -1413,7 +1413,7 @@ async function startLiveCall(type){
 
 /* Call-button listener is registered near the top of this module so it is not delayed by later setup. */
 
-function waitForCallOffer(callId,timeoutMs=25000){
+function waitForCallOffer(callId,callerId,timeoutMs=25000){
  return new Promise((resolve,reject)=>{
   const offerRef=doc(db,"calls",callId,"signaling","offer");
   let settled=false,unsubscribe=()=>{};
@@ -1424,7 +1424,13 @@ function waitForCallOffer(callId,timeoutMs=25000){
   };
   const timer=setTimeout(()=>finish(new Error("The caller's call setup took too long. Please ask them to call again.")),timeoutMs);
   unsubscribe=onSnapshot(offerRef,snapshot=>{
-   if(snapshot.exists())finish(null,snapshot.data());
+   if(!snapshot.exists())return;
+   const offer=snapshot.data();
+   if(offer.kind!=="offer"||offer.senderId!==callerId||offer.recipientId!==me.uid||!offer.payload||offer.payload.type!=="offer"){
+    finish(new Error("The incoming call offer could not be verified. Please ask the caller to try again."));
+    return;
+   }
+   finish(null,offer);
   },error=>finish(error));
  });
 }
@@ -1442,7 +1448,7 @@ async function acceptLiveCall(){
   watchCallSignals(callId,"callee");
   // The caller publishes the ringing document before media and TURN setup.
   // Wait for the offer instead of failing if the recipient answers quickly.
-  const offerData=await waitForCallOffer(callId,25000);
+  const offerData=await waitForCallOffer(callId,data.callerId,25000);
   await peerConnection.setRemoteDescription(new RTCSessionDescription(offerData.payload));
   await drainQueuedIceCandidates();
   const answer=await peerConnection.createAnswer();
