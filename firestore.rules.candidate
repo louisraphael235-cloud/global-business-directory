@@ -423,13 +423,13 @@ service cloud.firestore {
             && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
         }
         function validMissedCallEvent(conversationId) {
-          let callData = get(/databases/$(database)/documents/calls/$(request.resource.data.get('callId', ''))).data;
-          let eventStatus = request.resource.data.callStatus;
+          let callPath = /databases/$(database)/documents/calls/$(request.resource.data.get('callId', ''));
           return request.resource.data.keys().hasAll([
               'senderId', 'senderName', 'text', 'createdAt',
               'callEvent', 'callAudienceUid', 'callDirection',
               'callPeerName', 'callType', 'callStatus', 'callId'
             ])
+            && exists(callPath)
             && request.resource.data.keys().hasOnly([
               'senderId', 'senderName', 'text', 'createdAt',
               'callEvent', 'callAudienceUid', 'callDirection',
@@ -439,7 +439,7 @@ service cloud.firestore {
             && request.resource.data.senderId == request.auth.uid
             && request.resource.data.callAudienceUid == request.auth.uid
             && request.resource.data.callEvent == true
-            && eventStatus in ['missed', 'declined', 'completed']
+            && request.resource.data.callStatus in ['missed', 'declined', 'completed']
             && request.resource.data.callDirection in ['caller', 'callee']
             && request.resource.data.callType in ['voice', 'video']
             && request.resource.data.senderName is string
@@ -453,38 +453,38 @@ service cloud.firestore {
             && request.resource.data.callId.size() > 0
             && request.resource.data.createdAt == request.time
             && (
-              (eventStatus == 'missed'
-                && callData.status == 'ended'
+              (request.resource.data.callStatus == 'missed'
+                && get(callPath).data.status == 'ended'
                 && !('acceptedAt' in callData)
                 && !('callDurationSeconds' in request.resource.data))
-              || (eventStatus == 'declined'
-                && callData.status == 'rejected'
+              || (request.resource.data.callStatus == 'declined'
+                && get(callPath).data.status == 'rejected'
                 && !('callDurationSeconds' in request.resource.data))
-              || (eventStatus == 'completed'
-                && callData.status == 'ended'
+              || (request.resource.data.callStatus == 'completed'
+                && get(callPath).data.status == 'ended'
                 && 'acceptedAt' in callData
                 && request.resource.data.callDurationSeconds is number
                 && request.resource.data.callDurationSeconds >= 0
                 && request.resource.data.callDurationSeconds <= 86400)
             )
-            && callData.conversationId == conversationId
-            && callData.participants is list
-            && callData.participants.size() == 2
-            && callData.callerId is string
-            && callData.calleeId is string
-            && callData.callerId != callData.calleeId
-            && callData.callerId in callData.participants
-            && callData.calleeId in callData.participants
+            && get(callPath).data.conversationId == conversationId
+            && get(callPath).data.participants is list
+            && get(callPath).data.participants.size() == 2
+            && get(callPath).data.callerId is string
+            && get(callPath).data.calleeId is string
+            && get(callPath).data.callerId != get(callPath).data.calleeId
+            && get(callPath).data.callerId in get(callPath).data.participants
+            && get(callPath).data.calleeId in get(callPath).data.participants
             && (
               (
                 request.resource.data.callDirection == 'caller'
-                && request.auth.uid == callData.callerId
-                && request.resource.data.callPeerName == callData.calleeName
+                && request.auth.uid == get(callPath).data.callerId
+                && request.resource.data.callPeerName == get(callPath).data.calleeName
               )
               || (
                 request.resource.data.callDirection == 'callee'
-                && request.auth.uid == callData.calleeId
-                && request.resource.data.callPeerName == callData.callerName
+                && request.auth.uid == get(callPath).data.calleeId
+                && request.resource.data.callPeerName == get(callPath).data.callerName
               )
             );
         }
