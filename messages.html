@@ -1108,16 +1108,20 @@ async function getCallVideoStream(facing="user",includeAudio=false){
  }
  throw lastError||new Error("The camera could not be started.");
 }
-async function acquireCallMedia(type){
+async function acquireCallMedia(type,isCurrent=()=>true){
  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Microphone and camera access require a supported secure browser.");
  currentCameraFacing="user";
- let mediaConstraints={audio:true,video:false};
+ let mediaConstraints={audio:true,video:false},acquiredStream;
  if(type==="video"){
-  try{localCallStream=await getCallVideoStream("user",true)}
+  try{acquiredStream=await getCallVideoStream("user",true)}
   catch(cameraError){throw new Error("The front camera could not be opened. Check camera permission and try again. "+(cameraError.message||""))}
  }else{
-  localCallStream=await navigator.mediaDevices.getUserMedia(mediaConstraints);
+  acquiredStream=await navigator.mediaDevices.getUserMedia(mediaConstraints);
  }
+ // A permission prompt can remain open after the user cancels the call.
+ // Never attach a late-arriving stream to a newer or already-ended call.
+ if(!isCurrent()){acquiredStream.getTracks().forEach(track=>track.stop());return}
+ localCallStream=acquiredStream;
  localVideo.muted=true;
  localVideo.playsInline=true;
  localVideo.srcObject=localCallStream;
@@ -1348,7 +1352,7 @@ async function startLiveCall(type){
   }
   setCallState("Preparing microphone and camera…");
   // Confirm local media permission before creating a ringing call, so denied permissions do not create phantom missed calls.
-  const [,iceServers]=await Promise.all([acquireCallMedia(type),fetchCallIceServers()]);
+  const [,iceServers]=await Promise.all([acquireCallMedia(type,()=>attempt===callAttemptToken&&activeCallType===type),fetchCallIceServers()]);
   if(attempt!==callAttemptToken)return;
   setCallState("Contacting Firebase call service…");
   let callCreateTimedOut=false;
@@ -1460,7 +1464,7 @@ async function acceptLiveCall(){
  try{
   activeCallType=data.callType;activeCallRole="callee";activeCallParticipants=data.participants||[];
   // Prepare local media and relay configuration in parallel so the recipient connects faster.
-  const [,iceServers]=await Promise.all([acquireCallMedia(data.callType),fetchCallIceServers()]);
+  const [,iceServers]=await Promise.all([acquireCallMedia(data.callType,isCurrentAccept),fetchCallIceServers()]);
   if(!isCurrentAccept())return;
   await setupPeerConnection(data,iceServers);
   if(!isCurrentAccept())return;
