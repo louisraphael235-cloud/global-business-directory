@@ -76,7 +76,7 @@ service cloud.firestore {
     match /users/{userId} {
       function validRegistrationDetails() {
         let d = request.resource.data.get('registrationDetails', null);
-        return d == null || (d is map
+        return !('registrationDetails' in request.resource.data) || (d is map
           && d.keys().hasOnly(['dateOfBirth','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','residentialAddress'])
           && d.keys().hasAll(['dateOfBirth','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','residentialAddress'])
           && d.dateOfBirth is string && d.dateOfBirth.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
@@ -91,7 +91,7 @@ service cloud.firestore {
       }
       function validProfileVisibility() {
         let v = request.resource.data.get('profileVisibility', null);
-        return v == null || (v is map
+        return !('profileVisibility' in request.resource.data) || (v is map
           && v.keys().hasOnly(['age','primarySchool','secondarySchool','university','profession','professionalQualification','country','city'])
           && v.keys().hasAll(['age','primarySchool','secondarySchool','university','profession','professionalQualification','country','city'])
           && v.age in ['public','private']
