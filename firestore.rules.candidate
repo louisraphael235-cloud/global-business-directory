@@ -81,7 +81,7 @@ service cloud.firestore {
         && request.resource.data.role == 'customer'
         && request.resource.data.createdAt == request.time
         && request.resource.data.keys().hasOnly([
-          'uid','email','displayName','phoneNumber','authMethod','role','createdAt','updatedAt'
+          'uid','email','displayName','phoneNumber','authMethod','role','createdAt','updatedAt','registrationCompleted','registrationDetails','profileVisibility'
         ]);
       allow update: if isOwner(userId)
         && request.resource.data.uid == resource.data.uid
@@ -89,7 +89,7 @@ service cloud.firestore {
         && request.resource.data.role == resource.data.role
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'displayName','bio','profilePhoto','coverPhoto','photos','preferences','phoneNumber','authMethod','updatedAt','blockedUsers'
+          'displayName','bio','profilePhoto','coverPhoto','photos','preferences','phoneNumber','authMethod','updatedAt','blockedUsers','registrationCompleted','registrationDetails','profileVisibility'
         ])
         && request.resource.data.updatedAt == request.time
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['blockedUsers'])
@@ -126,7 +126,7 @@ service cloud.firestore {
       allow read: if isActiveUser();
       allow create, update: if isOwner(userId)
         && request.resource.data.keys().hasOnly([
-          'userId','displayName','profilePhoto','coverPhoto','bio','updatedAt','username','discoverable'
+          'userId','displayName','profilePhoto','coverPhoto','bio','updatedAt','username','discoverable','age','primarySchool','secondarySchool','university','profession','professionalQualification','country','city'
         ])
         && request.resource.data.userId == userId
         && request.resource.data.displayName is string
@@ -137,6 +137,14 @@ service cloud.firestore {
         && request.resource.data.bio.size() <= 1000
         && request.resource.data.updatedAt == request.time
         && (!('discoverable' in request.resource.data) || request.resource.data.discoverable is bool)
+        && (!('age' in request.resource.data) || request.resource.data.age == null || (request.resource.data.age is int && request.resource.data.age >= 13 && request.resource.data.age <= 120))
+        && (!('primarySchool' in request.resource.data) || request.resource.data.primarySchool == null || (request.resource.data.primarySchool is string && request.resource.data.primarySchool.size() <= 160))
+        && (!('secondarySchool' in request.resource.data) || request.resource.data.secondarySchool == null || (request.resource.data.secondarySchool is string && request.resource.data.secondarySchool.size() <= 160))
+        && (!('university' in request.resource.data) || request.resource.data.university == null || (request.resource.data.university is string && request.resource.data.university.size() <= 160))
+        && (!('profession' in request.resource.data) || request.resource.data.profession == null || (request.resource.data.profession is string && request.resource.data.profession.size() <= 120))
+        && (!('professionalQualification' in request.resource.data) || request.resource.data.professionalQualification == null || (request.resource.data.professionalQualification is string && request.resource.data.professionalQualification.size() <= 160))
+        && (!('country' in request.resource.data) || request.resource.data.country == null || (request.resource.data.country is string && request.resource.data.country.size() <= 100))
+        && (!('city' in request.resource.data) || request.resource.data.city == null || (request.resource.data.city is string && request.resource.data.city.size() <= 100))
         && (!('username' in request.resource.data)
           || (request.resource.data.username is string
             && request.resource.data.username.matches('^[a-z0-9][a-z0-9_]{2,19}$')
