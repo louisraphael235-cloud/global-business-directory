@@ -155,7 +155,7 @@ service cloud.firestore {
       allow read: if isActiveUser();
       allow create, update: if isOwner(userId)
         && request.resource.data.keys().hasOnly([
-          'userId','displayName','profilePhoto','coverPhoto','bio','updatedAt','username','discoverable','age','primarySchool','secondarySchool','university','profession','professionalQualification','country','city'
+          'userId','displayName','profilePhoto','coverPhoto','photos','bio','updatedAt','username','discoverable','age','primarySchool','secondarySchool','university','profession','professionalQualification','country','city'
         ])
         && request.resource.data.userId == userId
         && request.resource.data.displayName is string
@@ -166,6 +166,7 @@ service cloud.firestore {
         && request.resource.data.bio.size() <= 1000
         && request.resource.data.updatedAt == request.time
         && (!('discoverable' in request.resource.data) || request.resource.data.discoverable is bool)
+        && (!('photos' in request.resource.data) || (request.resource.data.photos is list && request.resource.data.photos.size() <= 10))
         && (!('age' in request.resource.data) || request.resource.data.age == null || (request.resource.data.age is int && request.resource.data.age >= 13 && request.resource.data.age <= 120))
         && (!('primarySchool' in request.resource.data) || request.resource.data.primarySchool == null || (request.resource.data.primarySchool is string && request.resource.data.primarySchool.size() <= 160))
         && (!('secondarySchool' in request.resource.data) || request.resource.data.secondarySchool == null || (request.resource.data.secondarySchool is string && request.resource.data.secondarySchool.size() <= 160))
