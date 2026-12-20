@@ -1265,8 +1265,15 @@ function watchCallSignals(callId,role){
      const candidate=new RTCIceCandidate(signal.payload);
      const remoteMediaCount=(peerConnection?.remoteDescription?.sdp?.match(/^m=/gm)||[]).length;
      const candidateIndex=Number.isInteger(candidate.sdpMLineIndex)?candidate.sdpMLineIndex:0;
-     if(peerConnection?.remoteDescription&&candidateIndex<remoteMediaCount)await peerConnection.addIceCandidate(candidate);
-     else queuedIceCandidates.push(signal.payload);
+     const signalPeer=peerConnection;
+     if(signalPeer?.remoteDescription&&candidateIndex<remoteMediaCount){
+      try{await signalPeer.addIceCandidate(candidate)}
+      catch(candidateError){
+       if(activeCallId!==callId||peerConnection!==signalPeer)continue;
+       if(candidateError?.name==="InvalidStateError")queuedIceCandidates.push(signal.payload);
+       else throw candidateError;
+      }
+     }else queuedIceCandidates.push(signal.payload);
     }
    }catch(e){console.warn("Could not process call signal",e)}
   }
