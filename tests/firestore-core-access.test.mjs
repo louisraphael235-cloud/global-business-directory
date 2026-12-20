@@ -249,7 +249,8 @@ test("callee can publish an answer to the caller", async () => {
 });
 
 test("a nonparticipant cannot publish call signaling", async () => {
-  await seedCallContext({ status: "ringing", participants: ["caller-a", "callee-b", "outsider-c"] });
+  await seedCallContext({ status: "ringing" });
+  await seedUser("outsider-c");
   const db = env.authenticatedContext("outsider-c").firestore();
   await assertFails(setDoc(doc(db, "calls/call-a/signaling/offer"), {
     senderId: "outsider-c", recipientId: "caller-a", kind: "offer",
