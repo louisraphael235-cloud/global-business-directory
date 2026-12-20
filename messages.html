@@ -1239,7 +1239,8 @@ function watchCallSignals(callId,role){
    if(change.type!=="added"||processedSignals.has(change.doc.id))continue;
    processedSignals.add(change.doc.id);
    const signal=change.doc.data();
-   if(signal.senderId===me.uid)continue;
+   // Accept only signals addressed to this signed-in participant from the other call member.
+   if(!me||signal.senderId===me.uid||signal.recipientId!==me.uid||!activeCallParticipants.includes(signal.senderId))continue;
    try{
     if(signal.kind==="answer"&&role==="caller"&&peerConnection&&!peerConnection.currentRemoteDescription){
      const signalPeer=peerConnection;
