@@ -355,11 +355,19 @@ service cloud.firestore {
         && request.resource.data.text is string && request.resource.data.text.size() <= 2000
         && request.resource.data.imageUrl is string
         && request.resource.data.status == 'published'        && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+      function validCommunityPostSavedByChange() {
+        let oldList = resource.data.get('savedBy',[]);
+        let newList = request.resource.data.get('savedBy',[]);
+        return oldList is list && newList is list
+          && newList.size() <= 1000
+          && newList.toSet().difference(oldList.toSet()).hasOnly([request.auth.uid])
+          && oldList.toSet().difference(newList.toSet()).hasOnly([request.auth.uid])
+          && (newList.toSet().difference(oldList.toSet()).size() == 1
+            || oldList.toSet().difference(newList.toSet()).size() == 1);
+      }
       allow update: if isActiveUser()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['savedBy'])
-        && request.resource.data.savedBy is list
-        && request.resource.data.savedBy.size() <= 1000
-        && request.resource.data.savedBy.hasAny([request.auth.uid]);
+        && validCommunityPostSavedByChange();
       allow delete: if isAdmin() || (isActiveUser() && resource.data.userId == request.auth.uid);
     }
 
