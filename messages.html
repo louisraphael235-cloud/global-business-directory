@@ -1317,6 +1317,10 @@ async function startLiveCall(type){
   if(!Array.isArray(serverParticipants)||!serverParticipants.includes(me.uid)||!serverParticipants.includes(peer)){
    throw new Error("The conversation's Firestore participants do not include both call members. Reopen the correct conversation; no call was created.");
   }
+  setCallState("Preparing microphone and camera…");
+  // Confirm local media permission before creating a ringing call, so denied permissions do not create phantom missed calls.
+  const [,iceServers]=await Promise.all([acquireCallMedia(type),fetchCallIceServers()]);
+  if(attempt!==callAttemptToken)return;
   setCallState("Contacting Firebase call service…");
   let callCreateTimedOut=false;
   const createCallPromise=addDoc(collection(db,"calls"),{
@@ -1359,10 +1363,6 @@ async function startLiveCall(type){
    console.warn("Incoming call push could not be sent",pushError);
    notice("Call started, but the recipient's push alert could not be delivered: "+(pushError?.message||"Unknown notification error")+". They may still see the call while Messages is open.","error");
   });
-  setCallState("Preparing microphone and camera…");
-  // Request microphone/camera and relay configuration together to reduce call setup delay.
-  const [,iceServers]=await Promise.all([acquireCallMedia(type),fetchCallIceServers()]);
-  if(attempt!==callAttemptToken)return;
   await setupPeerConnection({callType:type},iceServers);
   if(attempt!==callAttemptToken)return;
   callButtons("active");setCallState("Calling…");
