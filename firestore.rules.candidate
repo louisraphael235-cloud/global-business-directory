@@ -495,10 +495,8 @@ service cloud.firestore {
               'senderId','senderName','text','createdAt','mediaType','mediaUrl','durationSeconds','replyTo','forwarded','forwardedFrom'
             ])
             && request.resource.data.senderId == request.auth.uid
-            && request.resource.data.senderName is string
-            && request.resource.data.senderName.size() <= 100
-            && request.resource.data.text is string
-            && request.resource.data.text.size() <= 2000
+            && request.resource.data.senderName is string && request.resource.data.senderName.size() <= 100
+            && request.resource.data.text is string && request.resource.data.text.size() <= 2000
             && request.resource.data.createdAt == request.time
             && (!('replyTo' in request.resource.data)
               || (request.resource.data.replyTo is map
@@ -513,207 +511,21 @@ service cloud.firestore {
               || (request.resource.data.forwarded == true
                 && request.resource.data.forwardedFrom is string
                 && request.resource.data.forwardedFrom.size() <= 100))
-            && (
-              (request.resource.data.text.size() > 0
-                && !('mediaType' in request.resource.data)
-                && !('mediaUrl' in request.resource.data)
-                && !('durationSeconds' in request.resource.data))
-              || (request.resource.data.get('forwarded',false) == true
-                && request.resource.data.mediaType == null
-                && request.resource.data.mediaUrl == ''
-                && !('durationSeconds' in request.resource.data))
+            && ((request.resource.data.text.size() > 0
+                && ((!('mediaType' in request.resource.data) && !('mediaUrl' in request.resource.data) && !('durationSeconds' in request.resource.data))
+                  || (request.resource.data.get('forwarded',false) == true
+                    && request.resource.data.mediaType == null
+                    && request.resource.data.mediaUrl == ''
+                    && !('durationSeconds' in request.resource.data))))
               || (request.resource.data.get('mediaType', null) in ['image','audio']
                 && request.resource.data.get('mediaUrl', '') is string
-                && request.resource.data.mediaUrl.matches('^https://res[.]cloudinary[.]com/xx3luuyj/.*
-          let oldList = resource.data.get('savedBy',[]);
-          let newList = request.resource.data.get('savedBy',[]);
-          return oldList is list && newList is list && newList.size() <= 100
-            && newList.toSet().difference(oldList.toSet()).hasOnly([request.auth.uid])
-            && oldList.toSet().difference(newList.toSet()).hasOnly([request.auth.uid])
-            && (newList.toSet().difference(oldList.toSet()).size() == 1
-              || oldList.toSet().difference(newList.toSet()).size() == 1);
-        }
-        function validHiddenForChange() {
-          let oldHidden = resource.data.get('hiddenFor',{});
-          let newHidden = request.resource.data.get('hiddenFor',{});
-          return oldHidden is map && newHidden is map
-            && newHidden.diff(oldHidden).affectedKeys().hasOnly([request.auth.uid])
-            && newHidden.diff(oldHidden).affectedKeys().size() == 1
-            && newHidden.get(request.auth.uid,false) == true;
-        }
-        allow read: if isConversationMember();
-        allow create: if isConversationMember()
-          && (validRegularMessage() || validMissedCallEvent(conversationId));
-        allow update: if isConversationMember() && (
-          (request.auth.uid != resource.data.senderId
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deliveredTo','readBy'])
-            && request.resource.data.get('deliveredTo',[]) is list
-            && request.resource.data.get('readBy',[]) is list
-            && request.resource.data.get('deliveredTo',[]).toSet().difference(resource.data.get('deliveredTo',[]).toSet()).hasOnly([request.auth.uid])
-            && resource.data.get('deliveredTo',[]).toSet().difference(request.resource.data.get('deliveredTo',[]).toSet()).hasOnly([])
-            && request.resource.data.get('readBy',[]).toSet().difference(resource.data.get('readBy',[]).toSet()).hasOnly([request.auth.uid])
-            && resource.data.get('readBy',[]).toSet().difference(request.resource.data.get('readBy',[]).toSet()).hasOnly([]))
-          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['savedBy']) && validSavedByChange())
-          || (request.auth.uid == resource.data.senderId
-            && resource.data.get('deletedForEveryone',false) != true
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','edited','editedAt'])
-            && request.resource.data.diff(resource.data).affectedKeys().hasAll(['text','edited','editedAt'])
-            && request.resource.data.text is string && request.resource.data.text.size() <= 2000
-            && request.resource.data.edited == true && request.resource.data.editedAt == request.time)
-          || (request.auth.uid == resource.data.senderId
-            && resource.data.get('deletedForEveryone',false) != true
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'text','mediaUrl','mediaType','deletedForEveryone','deletedBy','deletedAt'
-            ])
-            && request.resource.data.diff(resource.data).affectedKeys().hasAny(['deletedForEveryone'])
-            && request.resource.data.text == ''
-            && request.resource.data.mediaUrl == ''
-            && request.resource.data.mediaType == null
-            && request.resource.data.deletedForEveryone == true
-            && request.resource.data.deletedBy == request.auth.uid
-            && request.resource.data.deletedAt == request.time)
-          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenFor']) && validHiddenForChange()));
-        allow delete: if false;
-      }
-    }
-
-    match /reports/{reportId} {
-      allow create: if isActiveUser()
-        && request.resource.data.keys().hasAll(['type','reportedUserId','reporterId','conversationId','reason','status','createdAt'])
-        && request.resource.data.keys().hasOnly(['type','reportedUserId','reporterId','conversationId','reason','status','createdAt'])
-        && request.resource.data.type == 'messaging_contact'
-        && request.resource.data.reportedUserId is string && request.resource.data.reportedUserId != request.auth.uid
-        && request.resource.data.reporterId == request.auth.uid
-        && request.resource.data.conversationId is string
-        && request.resource.data.reason is string && request.resource.data.reason.size() > 0 && request.resource.data.reason.size() <= 1000
-        && request.resource.data.status == 'new' && request.resource.data.createdAt == request.time
-        && exists(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId))
-        && request.auth.uid in get(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)).data.participants
-        && request.resource.data.reportedUserId in get(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)).data.participants;
-      allow read: if isAdmin();
-      allow update: if isAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','adminNote','updatedAt'])
-        && (!('status' in request.resource.data) || request.resource.data.status in ['new','reviewing','resolved','dismissed'])
-        && (!('adminNote' in request.resource.data) || request.resource.data.adminNote is string)
-        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
-      allow delete: if false;
-    }
-
-    match /calls/{callId} {
-      function isCallMember() { return isActiveUser() && request.auth.uid in resource.data.participants; }
-      allow read: if isCallMember();
-      allow create: if isActiveUser()
-        && request.resource.data.keys().hasAll([
-          'conversationId','callerId','calleeId','callerName','calleeName','participants','callType','status','createdAt'
-        ])
-        && request.resource.data.keys().hasOnly([
-          'conversationId','callerId','calleeId','callerName','calleeName','participants','callType','status','createdAt'
-        ])
-        && request.resource.data.conversationId is string
-        && request.resource.data.callerId == request.auth.uid
-        && request.resource.data.calleeId is string && request.resource.data.calleeId != request.auth.uid
-        && request.resource.data.callerName is string && request.resource.data.callerName.size() <= 100
-        && request.resource.data.calleeName is string && request.resource.data.calleeName.size() <= 100
-        && request.resource.data.participants is list && request.resource.data.participants.size() == 2
-        && request.auth.uid in request.resource.data.participants
-        && request.resource.data.calleeId in request.resource.data.participants
-        && request.resource.data.callType in ['voice','video']
-        && request.resource.data.status == 'ringing'
-        && request.resource.data.createdAt == request.time
-        && exists(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId))
-        && request.resource.data.callerId in get(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)).data.participants
-        && request.resource.data.calleeId in get(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)).data.participants;
-      allow update: if isCallMember()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status','updatedAt','acceptedAt','callType','rejectedAt','endedAt','durationSeconds'
-        ])
-        && request.resource.data.updatedAt == request.time
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['acceptedAt'])
-          || (request.resource.data.acceptedAt == request.time
-            && request.auth.uid == resource.data.calleeId
-            && request.resource.data.status == 'accepted'
-            && resource.data.status == 'ringing'))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['rejectedAt'])
-          || (request.resource.data.rejectedAt == request.time
-            && request.auth.uid == resource.data.calleeId
-            && request.resource.data.status == 'rejected'
-            && resource.data.status == 'ringing'))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['endedAt'])
-          || (request.resource.data.endedAt == request.time && request.resource.data.status == 'ended'))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['durationSeconds'])
-          || (request.resource.data.durationSeconds is number
-            && request.resource.data.durationSeconds >= 0
-            && request.resource.data.durationSeconds <= 86400
-            && request.resource.data.status == 'ended'))
-        && ((request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])
-            && ((resource.data.status == 'ringing'
-                && ((request.auth.uid == resource.data.calleeId && request.resource.data.status == 'accepted' && request.resource.data.acceptedAt == request.time)
-                  || (request.auth.uid == resource.data.calleeId && request.resource.data.status == 'rejected' && request.resource.data.rejectedAt == request.time)
-                  || (request.auth.uid == resource.data.callerId && request.resource.data.status == 'ended')
-                  || (request.auth.uid == resource.data.calleeId && request.resource.data.status == 'ended')))
-              || (resource.data.status == 'accepted' && request.resource.data.status == 'ended'
-                && (request.auth.uid == resource.data.callerId || request.auth.uid == resource.data.calleeId))))
-          || (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])
-            && request.resource.data.diff(resource.data).affectedKeys().hasAny(['callType'])
-            && resource.data.callType == 'voice'
-            && request.resource.data.callType == 'video'
-            && resource.data.status == 'accepted'));
-      allow delete: if false;
-
-      match /signaling/{signalId} {
-        function parentCall() { return get(/databases/$(database)/documents/calls/$(callId)); }
-        function isSignalMember() { return isActiveUser() && request.auth.uid in parentCall().data.participants; }
-        allow read: if isSignalMember();
-        allow create: if isSignalMember()
-          && request.resource.data.keys().hasAll(['senderId','recipientId','kind','createdAt'])
-          && request.resource.data.keys().hasOnly(['senderId','recipientId','kind','payload','reason','createdAt'])
-          && request.resource.data.senderId == request.auth.uid
-          && request.resource.data.recipientId in parentCall().data.participants
-          && request.resource.data.recipientId != request.auth.uid
-          && request.resource.data.kind in ['offer','answer','ice','upgrade-offer','upgrade-answer','upgrade-decline']
-          && request.resource.data.createdAt == request.time
-          && ((request.resource.data.kind in ['offer','answer','ice','upgrade-offer','upgrade-answer']
-              && request.resource.data.payload is map && !('reason' in request.resource.data))
-            || (request.resource.data.kind == 'upgrade-decline'
-              && !('payload' in request.resource.data)
-              && (!('reason' in request.resource.data)
-                || (request.resource.data.reason is string && request.resource.data.reason.size() <= 120))))
-          && ((request.resource.data.kind == 'offer' && signalId == 'offer' && request.auth.uid == parentCall().data.callerId)
-            || (request.resource.data.kind == 'answer' && signalId == 'answer' && request.auth.uid == parentCall().data.calleeId)
-            || request.resource.data.kind in ['ice','upgrade-offer','upgrade-answer','upgrade-decline']);
-        allow update, delete: if false;
-      }
-    }
-
-    match /directoryCategories/{categoryId} {
-      allow read: if isActiveUser();
-      allow create, update, delete: if isAdmin();
-    }
-    match /siteAnnouncements/{announcementId} {
-      allow read: if isActiveUser() && (isAdmin() || resource.data.status == 'published');
-      allow create, update, delete: if isAdmin();
-    }
-    match /adminActivity/{activityId} {
-      allow read: if isAdmin();
-      allow create: if isAdmin() && request.resource.data.adminUid == request.auth.uid;
-      allow update, delete: if false;
-    }
-    match /{document=**} { allow read, write: if false; }
-  }
-}
-)
-                && (
-                  (request.resource.data.get('mediaType', null) == 'image'
-                    && !('durationSeconds' in request.resource.data))
+                && request.resource.data.mediaUrl.matches('^https://res[.]cloudinary[.]com/xx3luuyj/.*$')
+                && ((request.resource.data.get('mediaType', null) == 'image' && !('durationSeconds' in request.resource.data))
                   || (request.resource.data.get('mediaType', null) == 'audio'
                     && request.resource.data.durationSeconds is number
                     && request.resource.data.durationSeconds >= 1
-                    && request.resource.data.durationSeconds <= 300)
-                )
-              )
-            );
+                    && request.resource.data.durationSeconds <= 300)));
         }
-
         function validSavedByChange() {
           let oldList = resource.data.get('savedBy',[]);
           let newList = request.resource.data.get('savedBy',[]);
