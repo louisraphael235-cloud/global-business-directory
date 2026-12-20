@@ -99,7 +99,7 @@ service cloud.firestore {
               + resource.data.get('blockedUsers',[]).toSet().difference(request.resource.data.get('blockedUsers',[]).toSet()).size()) == 1
             && !(request.auth.uid in request.resource.data.get('blockedUsers',[]).toSet()
               .difference(resource.data.get('blockedUsers',[]).toSet()))))
-        && (!('preferences' in request.resource.data)
+        && (!request.resource.data.keys().hasAny(['preferences'])
           || (request.resource.data.preferences is map
             && request.resource.data.preferences.keys().hasOnly([
               'profileVisible','businessAlerts','messageAlerts','newsAlerts','theme','messageTextColor','showOnlineStatus','sounds'
