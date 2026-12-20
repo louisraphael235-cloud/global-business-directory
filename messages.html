@@ -2125,9 +2125,13 @@ async function uploadChatMedia(file,kind){
  if(kind==="audio")return await uploadCloudinaryAudio(file);
  return await uploadCloudinaryFile(file,"global-business-directory/messages");
 }
+const mediaSendLocks=new Set();
 async function sendMediaMessage(file,kind,durationSeconds=0,target=null){
  const conversationId=target?.id||activeId,conversationData=target?.data||activeData;
  if(!conversationId||!conversationData||!me)throw new Error("Open a conversation first.");
+ const sendLock=conversationId+":"+kind;
+ if(mediaSendLocks.has(sendLock))throw new Error("This media message is already being sent. Please wait.");
+ mediaSendLocks.add(sendLock);
  const caption=target?.caption??(activeId===conversationId?$("messageText").value.trim():""),replyData=target?.replyData??(activeId===conversationId&&replyTarget?{...replyTarget}:null);
  const preview=kind==="image"?"📷 Photo":"🎙 Voice message";
  let optimistic=null,localAudioUrl=null;
@@ -2159,6 +2163,8 @@ async function sendMediaMessage(file,kind,durationSeconds=0,target=null){
    if(replyData&&!replyTarget)setReplyTarget(replyData);
   }
   throw error;
+ }finally{
+  mediaSendLocks.delete(sendLock);
  }
 }
 photoButton.addEventListener("click",()=>{const target=captureMediaTarget();if(!target){photoSelectionTarget=null;notice("Open a conversation before choosing a picture.","error");return}photoSelectionTarget=target;photoInput.click()});
