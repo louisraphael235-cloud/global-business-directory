@@ -25,6 +25,44 @@ async function seedUser(uid, extra = {}) {
   });
 }
 
+async function seedCommunitySavePost() {
+  await seedUser("community-author");
+  await seedUser("community-saver-a");
+  await seedUser("community-saver-b");
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "communityPosts/community-post-to-save"), {
+      userId: "community-author", authorName: "Community Author", authorPhoto: "",
+      text: "A community post to save.", imageUrl: "", status: "published",
+      createdAt: new Date(), updatedAt: new Date()
+    });
+  });
+}
+
+test("a member can save a community post for their account", async () => {
+  await seedCommunitySavePost();
+  const db = env.authenticatedContext("community-saver-a").firestore();
+  await assertSucceeds(updateDoc(doc(db, "communityPosts/community-post-to-save"), { savedBy: arrayUnion("community-saver-a") }));
+  const saved = await assertSucceeds(getDoc(doc(db, "communityPosts/community-post-to-save")));
+  assert.deepEqual(saved.data().savedBy, ["community-saver-a"]);
+});
+
+test("a member cannot add another account to a community post savedBy list", async () => {
+  await seedCommunitySavePost();
+  const db = env.authenticatedContext("community-saver-a").firestore();
+  await assertFails(updateDoc(doc(db, "communityPosts/community-post-to-save"), { savedBy: arrayUnion("community-saver-b") }));
+});
+
+test("a member can remove only their own community post savedBy entry", async () => {
+  await seedCommunitySavePost();
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "communityPosts/community-post-to-save"), { savedBy: ["community-saver-a", "community-saver-b"] });
+  });
+  const db = env.authenticatedContext("community-saver-a").firestore();
+  await assertSucceeds(updateDoc(doc(db, "communityPosts/community-post-to-save"), { savedBy: arrayRemove("community-saver-a") }));
+  const saved = await assertSucceeds(getDoc(doc(db, "communityPosts/community-post-to-save")));
+  assert.deepEqual(saved.data().savedBy, ["community-saver-b"]);
+});
+
 test("a signed-in member can read their own private user document", async () => {
   await seedUser("member-a");
   const db = env.authenticatedContext("member-a").firestore();
