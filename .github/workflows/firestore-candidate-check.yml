@@ -6,6 +6,8 @@ on:
     paths:
       - "firestore.rules.candidate"
       - "firebase.emulator.json"
+      - "package.json"
+      - "tests/firestore-core-access.test.mjs"
       - ".github/workflows/firestore-candidate-check.yml"
   workflow_dispatch:
 
