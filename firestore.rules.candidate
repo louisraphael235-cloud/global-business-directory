@@ -425,8 +425,6 @@ service cloud.firestore {
         function validMissedCallEvent() {
           let callPath = /databases/$(database)/documents/calls/$(request.resource.data.callId);
           let callData = get(callPath).data;
-          let conversationPath = /databases/$(database)/documents/conversations/$(conversationId);
-          let conversationData = get(conversationPath).data;
           let eventStatus = request.resource.data.callStatus;
           return request.resource.data.keys().hasAll([
               'senderId', 'senderName', 'text', 'createdAt',
@@ -470,17 +468,13 @@ service cloud.firestore {
                 && request.resource.data.callDurationSeconds >= 0
                 && request.resource.data.callDurationSeconds <= 86400)
             )
-            && exists(callPath)
             && callData.conversationId == conversationId
             && callData.participants is list
             && callData.participants.size() == 2
-            && conversationData.participants is list
-            && conversationData.participants.size() == 2
             && callData.callerId is string
             && callData.calleeId is string
             && callData.callerId != callData.calleeId
             && callData.callerId in conversationData.participants
-            && callData.calleeId in conversationData.participants
             && callData.callerId in callData.participants
             && callData.calleeId in callData.participants
             && (
