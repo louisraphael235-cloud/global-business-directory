@@ -2322,7 +2322,7 @@ voiceButton.addEventListener("click",async()=>{
   mediaRecorder.ondataavailable=e=>{if(e.data&&e.data.size)recordedChunks.push(e.data)};
   mediaRecorder.onerror=()=>{stopVoiceTracks();if(recordingClock){clearInterval(recordingClock);recordingClock=null}voiceButton.disabled=false;voiceButton.textContent="🎙";voiceButton.classList.remove("recording");notice("Recording failed. Please try again.","error")};
   mediaRecorder.onstop=()=>{
-   const durationSeconds=Math.max(1,(Date.now()-recordingStarted)/1000),blob=new Blob(recordedChunks,{type:mediaRecorder.mimeType||"audio/webm"});stopVoiceTracks();voiceButton.classList.remove("recording");voiceButton.disabled=false;voiceButton.textContent="🎙";
+   const durationSeconds=Math.min(300,Math.max(1,Math.ceil((Date.now()-recordingStarted)/1000))),blob=new Blob(recordedChunks,{type:mediaRecorder.mimeType||"audio/webm"});stopVoiceTracks();voiceButton.classList.remove("recording");voiceButton.disabled=false;voiceButton.textContent="🎙";
    if(!blob.size){notice("No audio was recorded. Please try again.","error");return}
    if(blob.size>8*1024*1024){notice("This recording is larger than 8 MB. Please record a shorter message.","error");return}
    const extension=blob.type.includes("mp4")?"m4a":"webm";const file=new File([blob],"voice-message."+extension,{type:blob.type});
@@ -2339,7 +2339,7 @@ voiceButton.addEventListener("click",async()=>{
    });
   };
   mediaRecorder.start(1000);voiceButton.classList.add("recording");voiceButton.textContent="■ 00:00";
-  recordingClock=setInterval(()=>{if(mediaRecorder?.state==="recording")voiceButton.textContent="■ "+formatVoiceTime((Date.now()-recordingStarted)/1000)},250);
+  recordingClock=setInterval(()=>{if(mediaRecorder?.state!=="recording")return;const elapsed=Date.now()-recordingStarted;if(elapsed>=299500){voiceButton.textContent="Processing…";voiceButton.disabled=true;if(recordingClock){clearInterval(recordingClock);recordingClock=null}mediaRecorder.stop();notice("Voice note reached the five-minute limit. Sending it now.","info");return}voiceButton.textContent="■ "+formatVoiceTime(elapsed/1000)},250);
   notice("Recording… tap the stop button when you're finished.");
  }catch(e){stopVoiceTracks();voiceButton.disabled=false;voiceButton.textContent="🎙";notice("Microphone access was not available: "+e.message,"error")}
 });
