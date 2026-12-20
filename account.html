@@ -81,7 +81,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
     <form id="accountForm" novalidate>
       <div id="registrationStepOne">
       <div id="nameField" hidden><label for="fullName">Full name</label><input id="fullName" autocomplete="name" maxlength="100"></div>
-      <div id="birthDateField" hidden><label for="dateOfBirth">Date of birth</label><input id="dateOfBirth" type="date" autocomplete="bday" max="2026-12-20"><p class="phone-note">Your full date of birth is private and will not appear on your public profile.</p></div>
+      <div id="birthDateField" hidden><label for="dateOfBirth">Date of birth</label><input id="dateOfBirth" type="date" autocomplete="bday" ><p class="phone-note">Your full date of birth is private and will not appear on your public profile.</p></div>
       <label for="email">Email address</label><input id="email" type="email" autocomplete="email" required>
       <label for="password" id="passwordLabel">Password</label><div class="password-wrap"><input id="password" type="password" autocomplete="current-password" minlength="8" required><button class="toggle-password" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false">Show</button></div><div id="newPasswordHint" class="hint" hidden>Choose a new password just for Global Business Directory. It does not need to match your email or Gmail password.</div><div id="confirmPasswordField" hidden><label for="confirmPassword">Confirm your new password</label><div class="password-wrap"><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8"><button class="toggle-password" id="toggleConfirmPassword" type="button" aria-label="Show confirmation password" aria-pressed="false">Show</button></div></div>
       <button class="primary" id="nextRegistrationStep" type="button" hidden>Next</button>
@@ -125,6 +125,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
 </main>
 <footer>© 2026 Global Business Directory<br><a href="help.html">Help Centre</a> · <a href="contact.html">Contact</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="cookies.html">Cookies</a></footer>
 <script type="module">
+const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=new Date();dobInput.max=String(today.getFullYear()).padStart(4,"0")+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");}
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
   import { getAuth, setPersistence, browserLocalPersistence, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendEmailVerification, updateProfile, signOut, sendPasswordResetEmail, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
   import { getFirestore, doc, getDoc, setDoc, serverTimestamp, runTransaction, deleteField } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
@@ -518,7 +519,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
           throw new Error("Please enter your country and city to continue.");
         }
         const profileVisibility = Object.fromEntries(
-          Object.keys(registrationDetails).map(key => [key, "private"])
+          ["age","primarySchool","secondarySchool","university","profession","professionalQualification","country","city"].map(key => [key, "private"])
         );
         await saveUserProfile(registrationUser, name, {
           registrationDetails,
