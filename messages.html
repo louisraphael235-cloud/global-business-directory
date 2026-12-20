@@ -1380,15 +1380,19 @@ async function startLiveCall(type){
    notice("Call started, but the recipient's push alert could not be delivered: "+(pushError?.message||"Unknown notification error")+". They may still see the call while Messages is open.","error");
   });
   await setupPeerConnection({callType:type},iceServers);
-  if(attempt!==callAttemptToken)return;
+  if(attempt!==callAttemptToken||!peerConnection)return;
+  const connection=peerConnection;
   callButtons("active");setCallState("Calling…");
   watchCallDocument(ref.id);watchCallSignals(ref.id,"caller");
-  const offer=await peerConnection.createOffer();
-  await peerConnection.setLocalDescription(offer);
+  const offer=await connection.createOffer();
+  if(attempt!==callAttemptToken||peerConnection!==connection)return;
+  await connection.setLocalDescription(offer);
+  if(attempt!==callAttemptToken||peerConnection!==connection)return;
   await setDoc(doc(db,"calls",ref.id,"signaling","offer"),{
    senderId:me.uid,recipientId:peer,kind:"offer",
-   payload:peerConnection.localDescription.toJSON(),createdAt:serverTimestamp()
+   payload:connection.localDescription.toJSON(),createdAt:serverTimestamp()
   });
+  if(attempt!==callAttemptToken||peerConnection!==connection)return;
   // Push alerts are supplemental; never hold the live call setup open waiting for them.
   void pushPromise;
  }catch(e){
