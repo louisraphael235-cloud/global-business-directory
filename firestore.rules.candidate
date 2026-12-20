@@ -474,7 +474,6 @@ service cloud.firestore {
             && callData.callerId is string
             && callData.calleeId is string
             && callData.callerId != callData.calleeId
-            && callData.callerId in conversationData.participants
             && callData.callerId in callData.participants
             && callData.calleeId in callData.participants
             && (
