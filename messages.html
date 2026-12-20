@@ -2060,6 +2060,10 @@ async function persistOutgoingMessage(messageData,previewText,targetConversation
  // roll back the actual message. This protects message history from unrelated
  // conversation-document permission or validation failures.
  await setDoc(messageRef,message);
+ // A new message invalidates any cached inbox preview, even if the separate
+ // conversation preview/unread update is rejected by Firestore rules.
+ latestActivityCache.delete(targetConversationId);
+ if(conversations.length)void refreshLatestConversationActivity(conversations);
  try{
   await updateDoc(conversationRef,conversationUpdate);
  }catch(previewError){
