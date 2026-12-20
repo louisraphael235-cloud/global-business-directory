@@ -1,4 +1,4 @@
-const CACHE_NAME = "gbd-shell-v8";
+const CACHE_NAME = "gbd-shell-v9";
 const APP_SHELL = ["/manifest.json", "/favicon.svg", "/gbd-app-icon.svg", "/offline.html"];
 
 self.addEventListener("install", event => {
