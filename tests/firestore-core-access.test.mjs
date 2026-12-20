@@ -97,6 +97,14 @@ test("a member cannot delete their private user document", async () => {
 async function seedCallContext({ status, accepted = false, participants = ["caller-a", "callee-b"] }) {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
+    // Call and conversation reads are protected by isActiveUser(); seed both
+    // participants as active members so these tests exercise call-event rules.
+    for (const uid of participants) {
+      await setDoc(doc(db, `users/${uid}`), {
+        uid, email: `${uid}@example.test`, displayName: uid,
+        role: "customer", createdAt: new Date(), updatedAt: new Date()
+      });
+    }
     await setDoc(doc(db, "conversations/conversation-a"), {
       conversationType: "member", businessId: "", businessName: "",
       customerId: "caller-a", customerName: "Caller A",
