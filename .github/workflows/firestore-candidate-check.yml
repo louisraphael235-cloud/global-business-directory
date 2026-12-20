@@ -8,6 +8,7 @@ on:
       - "firebase.emulator.json"
       - "package.json"
       - "tests/firestore-core-access.test.mjs"
+      - "tests/firestore-profile-details.test.mjs"
       - ".github/workflows/firestore-candidate-check.yml"
   workflow_dispatch:
 
@@ -32,4 +33,4 @@ jobs:
       - name: Install test dependencies
         run: npm install --no-audit --no-fund
       - name: Compile candidate rules and run focused access tests
-        run: npm run test:core
+        run: npm run test:all
