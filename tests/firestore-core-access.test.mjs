@@ -92,3 +92,68 @@ test("a member cannot delete their private user document", async () => {
   const { deleteDoc } = await import("firebase/firestore");
   await assertFails(deleteDoc(doc(db, "users/member-a")));
 });
+
+
+async function seedCallContext({ status, accepted = false, participants = ["caller-a", "callee-b"] }) {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, "conversations/conversation-a"), {
+      conversationType: "member", businessId: "", businessName: "",
+      customerId: "caller-a", customerName: "Caller A",
+      ownerId: "callee-b", ownerName: "Callee B",
+      participants, lastMessage: "", createdAt: new Date(), lastMessageAt: new Date()
+    });
+    const call = {
+      conversationId: "conversation-a", callerId: "caller-a", calleeId: "callee-b",
+      callerName: "Caller A", calleeName: "Callee B", participants,
+      callType: "voice", status, createdAt: new Date()
+    };
+    if (accepted) call.acceptedAt = new Date();
+    await setDoc(doc(db, "calls/call-a"), call);
+  });
+}
+
+async function createCallHistoryEvent({ status, accepted = false, eventStatus, duration }) {
+  await seedCallContext({ status, accepted });
+  const db = env.authenticatedContext("caller-a").firestore();
+  const message = {
+    senderId: "caller-a", senderName: "Caller A",
+    text: eventStatus === "completed" ? "Voice call · 00:12" : "Call event",
+    createdAt: serverTimestamp(), callEvent: true,
+    callAudienceUid: "caller-a", callDirection: "caller",
+    callPeerName: "Callee B", callType: "voice",
+    callStatus: eventStatus, callId: "call-a"
+  };
+  if (duration !== undefined) message.callDurationSeconds = duration;
+  return setDoc(doc(db, "conversations/conversation-a/messages/call-a-caller"), message);
+}
+
+test("caller can save a validated missed-call history event", async () => {
+  await assertSucceeds(createCallHistoryEvent({
+    status: "ended", eventStatus: "missed"
+  }));
+});
+
+test("caller can save a validated declined-call history event", async () => {
+  await assertSucceeds(createCallHistoryEvent({
+    status: "rejected", eventStatus: "declined"
+  }));
+});
+
+test("caller can save a completed-call event with bounded duration", async () => {
+  await assertSucceeds(createCallHistoryEvent({
+    status: "ended", accepted: true, eventStatus: "completed", duration: 12
+  }));
+});
+
+test("caller cannot save a completed-call event without an accepted call", async () => {
+  await assertFails(createCallHistoryEvent({
+    status: "ended", eventStatus: "completed", duration: 12
+  }));
+});
+
+test("caller cannot save a completed-call event with an excessive duration", async () => {
+  await assertFails(createCallHistoryEvent({
+    status: "ended", accepted: true, eventStatus: "completed", duration: 86401
+  }));
+});
