@@ -266,3 +266,21 @@ test("a participant cannot send call signaling to a nonparticipant", async () =>
     payload: { type: "offer", sdp: "forged" }, createdAt: serverTimestamp()
   }));
 });
+
+test("a caller cannot spoof the callee as the signaling sender", async () => {
+  await seedCallContext({ status: "ringing" });
+  const db = env.authenticatedContext("caller-a").firestore();
+  await assertFails(setDoc(doc(db, "calls/call-a/signaling/offer"), {
+    senderId: "callee-b", recipientId: "caller-a", kind: "offer",
+    payload: { type: "offer", sdp: "forged" }, createdAt: serverTimestamp()
+  }));
+});
+
+test("an offer must use the canonical offer signaling document ID", async () => {
+  await seedCallContext({ status: "ringing" });
+  const db = env.authenticatedContext("caller-a").firestore();
+  await assertFails(setDoc(doc(db, "calls/call-a/signaling/offer-copy"), {
+    senderId: "caller-a", recipientId: "callee-b", kind: "offer",
+    payload: { type: "offer", sdp: "duplicate" }, createdAt: serverTimestamp()
+  }));
+});
