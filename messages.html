@@ -1211,8 +1211,11 @@ async function acceptVideoUpgrade(signal){
 }
 async function declineVideoUpgrade(signal){
  if(!signal||!activeCallId)return;
+ const callId=activeCallId,connection=peerConnection,attempt=callAttemptToken;
+ const isCurrent=()=>callAttemptToken===attempt&&activeCallId===callId&&peerConnection===connection;
  closeVideoUpgradePrompt();queuedIceCandidates=[];
  try{await sendVideoUpgradeResponse(signal,"upgrade-decline")}catch(error){console.warn("Could not send video decline",error)}
+ if(!isCurrent())return;
  setCallState("Video request declined · voice call continues");
 }
 async function switchLiveCallCamera(){
