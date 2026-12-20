@@ -118,7 +118,7 @@ service cloud.firestore {
                 && (!('voice' in request.resource.data.preferences.sounds) || request.resource.data.preferences.sounds.voice in ['classic','soft','digital','chime','urgent','marimba','bell','pulse','radar','festive','piano','alert','silent'])
                 && (!('video' in request.resource.data.preferences.sounds) || request.resource.data.preferences.sounds.video in ['classic','soft','digital','chime','urgent','marimba','bell','pulse','radar','festive','piano','alert','silent'])
                 && (!('message' in request.resource.data.preferences.sounds) || request.resource.data.preferences.sounds.message in ['classic','soft','digital','chime','urgent','marimba','bell','pulse','radar','festive','piano','alert','silent'])
-                && (!('volume' in request.resource.data.preferences.sounds) || (request.resource.data.preferences.sounds.volume is number && request.resource.data.preferences.sounds.volume >= 0 && request.resource.data.preferences.sounds.volume <= 100))))))
+                && (!('volume' in request.resource.data.preferences.sounds) || (request.resource.data.preferences.sounds.volume is number && request.resource.data.preferences.sounds.volume >= 0 && request.resource.data.preferences.sounds.volume <= 100)))))
       allow delete: if false;
     }
 
