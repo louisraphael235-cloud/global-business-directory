@@ -242,11 +242,11 @@ if (!isPublicPage) onIdTokenChanged(auth, async user => {
     // Pending registration is the single source of truth for protected-page access.
     // Legacy accounts without this field remain compatible.
     const withAccountCheckTimeout = (promise, label) => new Promise((resolve, reject) => { const timer = setTimeout(() => reject(new Error(label + " timed out after 15 seconds. Check your connection and try again.")), 15000); Promise.resolve(promise).then(value => { clearTimeout(timer); resolve(value); }, error => { clearTimeout(timer); reject(error); }); });
-    // Run the independent account and account-control reads together. This keeps
-    // the protected-page gate fail-closed while avoiding two serial network waits.
+    const withAccountCheckRetry = async (read, label) => { let lastError; for (let attempt = 0; attempt < 3; attempt++) { try { return await withAccountCheckTimeout(read(), label); } catch (error) { lastError = error; const code = String(error?.code || ""); const retryable = ["unavailable", "deadline-exceeded", "aborted", "resource-exhausted", "internal", "unknown"].some(part => code.includes(part)) || !navigator.onLine; if (!retryable || attempt === 2) throw error; await new Promise(resolve => setTimeout(resolve, 700 * Math.pow(2, attempt))); } } throw lastError; };
+    // Retry temporary Firestore/network failures without weakening the access checks.
     const [privateProfile, control] = await Promise.all([
-      withAccountCheckTimeout(getDoc(doc(db, "users", user.uid)), "Private profile verification"),
-      withAccountCheckTimeout(getDoc(doc(db, "accountControls", user.uid)), "Account status verification")
+      withAccountCheckRetry(() => getDoc(doc(db, "users", user.uid)), "Private profile verification"),
+      withAccountCheckRetry(() => getDoc(doc(db, "accountControls", user.uid)), "Account status verification")
     ]);
     if (checkVersion !== authCheckVersion) return;
     if (privateProfile.exists() && privateProfile.data().registrationCompleted === false) {
