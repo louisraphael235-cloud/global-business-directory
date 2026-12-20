@@ -2047,9 +2047,18 @@ async function startForBusiness(id){const snap=await getDoc(doc(db,"businesses",
 async function startForMember(id){if(!id||id===me.uid)throw new Error("You cannot message your own profile.");const targetSnap=await getDoc(doc(db,"publicProfiles",id));if(!targetSnap.exists())throw new Error("This member profile is not available.");const target=targetSnap.data();const meSnap=await getDoc(doc(db,"users",me.uid));const customerName=meSnap.data()?.displayName||me.displayName||"Member";const ownerName=target.displayName||"Member";const participants=[me.uid,id].sort();const ref=doc(db,"conversations","member_"+participants.join("_"));const data={conversationType:"member",businessId:"",businessName:ownerName,customerId:me.uid,customerName,ownerId:id,ownerName,participants,lastMessage:"",createdAt:serverTimestamp(),lastMessageAt:serverTimestamp()};const result=await runTransaction(db,async transaction=>{const existing=await transaction.get(ref);if(existing.exists())return existing.data();transaction.set(ref,data);return data});return{id:ref.id,...result}}
 async function persistOutgoingMessage(messageData,previewText,targetConversationId=activeId,targetConversationData=activeData){
  if(!targetConversationId||!targetConversationData||!me)throw new Error("Open a conversation first.");
+ const participants=Array.isArray(targetConversationData.participants)?targetConversationData.participants:[];
+ const uniqueParticipants=[...new Set(participants.filter(uid=>typeof uid==="string"&&uid))];
+ if(!uniqueParticipants.includes(me.uid)||uniqueParticipants.length<2){
+  throw new Error("This conversation has an invalid member list. Your message was not sent. Return to the inbox and reopen the member profile to create or verify the correct conversation.");
+ }
+ if(targetConversationData.conversationType==="member"&&uniqueParticipants.length!==2){
+  throw new Error("This member conversation does not have exactly two valid participants. Your message was not sent. Reopen the member profile from the directory.");
+ }
+ const recipient=uniqueParticipants.find(uid=>uid!==me.uid);
+ if(!recipient)throw new Error("The recipient could not be verified. Your message was not sent.");
  const messageRef=doc(collection(db,"conversations",targetConversationId,"messages"));
  const conversationRef=doc(db,"conversations",targetConversationId);
- const recipient=(targetConversationData.participants||[]).find(uid=>uid!==me.uid);
  const message={
   ...messageData,
   senderId:me.uid,
