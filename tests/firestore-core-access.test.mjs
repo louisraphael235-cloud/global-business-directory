@@ -94,6 +94,55 @@ test("a member cannot delete their private user document", async () => {
 });
 
 
+async function seedMessageContext() {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    for (const uid of ["caller-a", "callee-b"]) {
+      await setDoc(doc(db, `users/${uid}`), {
+        uid, email: `${uid}@example.test`, displayName: uid,
+        role: "customer", createdAt: new Date(), updatedAt: new Date()
+      });
+    }
+    await setDoc(doc(db, "conversations/conversation-a"), {
+      conversationType: "member", customerId: "caller-a", ownerId: "callee-b",
+      participants: ["caller-a", "callee-b"], createdAt: new Date()
+    });
+    await setDoc(doc(db, "conversations/conversation-a/messages/message-a"), {
+      senderId: "caller-a", senderName: "Caller A", text: "A message",
+      createdAt: new Date()
+    });
+  });
+}
+
+test("a participant can delete a message for themselves without removing it for the other participant", async () => {
+  await seedMessageContext();
+  const caller = env.authenticatedContext("caller-a").firestore();
+  const callee = env.authenticatedContext("callee-b").firestore();
+  await assertSucceeds(updateDoc(doc(caller, "conversations/conversation-a/messages/message-a"), "hiddenFor.caller-a", true));
+  const callerView = await assertSucceeds(getDoc(doc(caller, "conversations/conversation-a/messages/message-a")));
+  const calleeView = await assertSucceeds(getDoc(doc(callee, "conversations/conversation-a/messages/message-a")));
+  assert.equal(callerView.data().hiddenFor["caller-a"], true);
+  assert.equal(calleeView.data().text, "A message");
+  assert.equal(calleeView.data().hiddenFor["caller-a"], true);
+});
+
+test("a participant cannot hide a message for the other participant", async () => {
+  await seedMessageContext();
+  const caller = env.authenticatedContext("caller-a").firestore();
+  await assertFails(updateDoc(doc(caller, "conversations/conversation-a/messages/message-a"), "hiddenFor.callee-b", true));
+});
+
+test("a participant cannot clear their existing hidden-message flag", async () => {
+  await seedMessageContext();
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "conversations/conversation-a/messages/message-a"), {
+      hiddenFor: { "caller-a": true }
+    });
+  });
+  const caller = env.authenticatedContext("caller-a").firestore();
+  await assertFails(updateDoc(doc(caller, "conversations/conversation-a/messages/message-a"), "hiddenFor.caller-a", false));
+});
+
 async function seedCallContext({ status, accepted = false, participants = ["caller-a", "callee-b"] }) {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
