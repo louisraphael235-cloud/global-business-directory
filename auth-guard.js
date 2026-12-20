@@ -242,15 +242,17 @@ if (!isPublicPage) onIdTokenChanged(auth, async user => {
     // Pending registration is the single source of truth for protected-page access.
     // Legacy accounts without this field remain compatible.
     const withAccountCheckTimeout = (promise, label) => new Promise((resolve, reject) => { const timer = setTimeout(() => reject(new Error(label + " timed out after 15 seconds. Check your connection and try again.")), 15000); Promise.resolve(promise).then(value => { clearTimeout(timer); resolve(value); }, error => { clearTimeout(timer); reject(error); }); });
-    const privateProfile = await withAccountCheckTimeout(getDoc(doc(db, "users", user.uid)), "Private profile verification");
+    // Run the independent account and account-control reads together. This keeps
+    // the protected-page gate fail-closed while avoiding two serial network waits.
+    const [privateProfile, control] = await Promise.all([
+      withAccountCheckTimeout(getDoc(doc(db, "users", user.uid)), "Private profile verification"),
+      withAccountCheckTimeout(getDoc(doc(db, "accountControls", user.uid)), "Account status verification")
+    ]);
     if (checkVersion !== authCheckVersion) return;
     if (privateProfile.exists() && privateProfile.data().registrationCompleted === false) {
       window.location.replace("/account.html?completeRegistration=1");
       return;
     }
-
-    const control = await withAccountCheckTimeout(getDoc(doc(db, "accountControls", user.uid)), "Account status verification");
-    if (checkVersion !== authCheckVersion) return;
     if (control.exists() && ["disabled", "suspended", "removed"].includes(control.data().status)) {
       await signOut(auth);
       showLogin("disabled");
