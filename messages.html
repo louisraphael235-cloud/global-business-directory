@@ -936,6 +936,8 @@ async function setCallAvatar(uid,fallbackName){
  if(!uid)return;
  try{
   const snap=await getDoc(doc(db,"publicProfiles",uid));
+  // The profile read may finish after this call has ended or another call has replaced it.
+  if(avatar.parentNode!==audioPlaceholder)return;
   if(!snap.exists())return;
   const profile=snap.data()||{};
   const name=String(profile.displayName||profile.fullName||profile.name||profile.username||fallbackName||"Caller").trim();
@@ -946,7 +948,7 @@ async function setCallAvatar(uid,fallbackName){
   }
   if(typeof photo==="string"&&/^https:\/\//i.test(photo)){
    const img=document.createElement("img");img.src=photo;img.alt=name+" profile picture";img.referrerPolicy="no-referrer";
-   img.onerror=()=>{img.remove();avatar.textContent="👤"};
+   img.onerror=()=>{if(avatar.parentNode!==audioPlaceholder)return;img.remove();avatar.textContent="👤"};
    avatar.replaceChildren(img);
   }else avatar.textContent=(name.charAt(0)||"👤").toUpperCase();
  }catch(e){console.warn("Caller profile unavailable",e)}
