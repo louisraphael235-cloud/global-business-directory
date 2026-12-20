@@ -124,6 +124,10 @@ async function seedCallContext({ status, accepted = false, participants = ["call
 async function createCallHistoryEvent({ status, accepted = false, eventStatus, duration }) {
   await seedCallContext({ status, accepted });
   const db = env.authenticatedContext("caller-a").firestore();
+  // Confirm the caller can independently read both documents used by the
+  // validation rule before testing the message write.
+  await assertSucceeds(getDoc(doc(db, "calls/call-a")));
+  await assertSucceeds(getDoc(doc(db, "conversations/conversation-a")));
   const message = {
     senderId: "caller-a", senderName: "Caller A",
     text: eventStatus === "completed" ? "Voice call · 00:12" : "Call event",
