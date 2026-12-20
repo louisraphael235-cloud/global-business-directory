@@ -75,12 +75,13 @@ test("member can publish approved fields without exposing private values", async
   const db = env.authenticatedContext("member-a").firestore();
   await assertSucceeds(setDoc(doc(db, "publicProfiles/member-a"), {
     userId: "member-a", displayName: "Test Member", profilePhoto: "",
-    coverPhoto: "", bio: "", age: 31, secondarySchool: "Example Secondary",
+    coverPhoto: "", bio: "", photos: ["https://res.cloudinary.com/example/photo.jpg"], age: 31, secondarySchool: "Example Secondary",
     country: "Canada", city: "Toronto", updatedAt: serverTimestamp()
   }));
   const profile = await assertSucceeds(getDoc(doc(db, "publicProfiles/member-a")));
   assert.equal(profile.data().secondarySchool, "Example Secondary");
   assert.equal(profile.data().age, 31);
+  assert.equal(profile.data().photos.length, 1);
   assert.equal("dateOfBirth" in profile.data(), false);
   assert.equal("residentialAddress" in profile.data(), false);
 });
