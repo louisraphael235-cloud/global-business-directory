@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "test:registration": "firebase emulators:exec --config firebase.emulator.json --only firestore \"node --test tests/firestore-registration.test.mjs\"",
-    "test:core": "firebase emulators:exec --project demo-gbd-rules-candidate --config firebase.emulator.json --only firestore \"node --test tests/firestore-core-access.test.mjs\""
+    "test:core": "firebase emulators:exec --project demo-gbd-rules-candidate --config firebase.emulator.json --only firestore \"node --test tests/firestore-core-access.test.mjs\"",
+    "test:profile": "firebase emulators:exec --project demo-gbd-profile-details --config firebase.emulator.json --only firestore \"node --test tests/firestore-profile-details.test.mjs\"",
+    "test:all": "npm run test:core && npm run test:profile"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
