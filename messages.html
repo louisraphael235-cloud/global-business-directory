@@ -1002,7 +1002,15 @@ function stopCallResources(){
  closeVideoUpgradePrompt();if(pendingVideoTrack){pendingVideoTrack.stop();pendingVideoTrack=null}pendingVideoSender=null;outgoingVideoUpgradePending=false;
  if(stopCallDoc){stopCallDoc();stopCallDoc=null}
  if(stopCallSignals){stopCallSignals();stopCallSignals=null}
- if(peerConnection){peerConnection.ontrack=null;peerConnection.onicecandidate=null;peerConnection.close();peerConnection=null}
+ if(peerConnection){
+  peerConnection.ontrack=null;
+  peerConnection.onicecandidate=null;
+  peerConnection.onconnectionstatechange=null;
+  peerConnection.oniceconnectionstatechange=null;
+  peerConnection.onicegatheringstatechange=null;
+  peerConnection.close();
+  peerConnection=null;
+ }
  if(localCallStream){localCallStream.getTracks().forEach(t=>t.stop());localCallStream=null}
  if(remoteCallStream){remoteCallStream.getTracks().forEach(t=>t.stop());remoteCallStream=null}
  remoteVideo.srcObject=null;remoteVideo.muted=false;remoteVideo.onloadedmetadata=null;localVideo.srcObject=null;
