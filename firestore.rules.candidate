@@ -423,7 +423,7 @@ service cloud.firestore {
             && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
         }
         function validMissedCallEvent(conversationId) {
-          let callData = get(/databases/$(database)/documents/calls/$(request.resource.data.callId)).data;
+          let callData = get(/databases/$(database)/documents/calls/$(request.resource.data.get('callId', ''))).data;
           let eventStatus = request.resource.data.callStatus;
           return request.resource.data.keys().hasAll([
               'senderId', 'senderName', 'text', 'createdAt',
