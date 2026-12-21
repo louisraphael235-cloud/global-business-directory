@@ -1949,7 +1949,10 @@ async function openConversation(id,data){
    if(!peerUid){abortOpen("The other member could not be identified, so this chat was not opened.");return}
    let peerProfile={};
    try{
-    const peerSnapshot=await getDoc(doc(db,"publicProfiles",peerUid));
+    const peerSnapshot=await Promise.race([
+     getDoc(doc(db,"publicProfiles",peerUid)),
+     new Promise((_,reject)=>setTimeout(()=>reject(new Error("Member profile lookup timed out")),4000))
+    ]);
     if(peerSnapshot.exists())peerProfile=peerSnapshot.data()||{};
    }catch(profileError){console.warn("Could not load the other member profile:",profileError)}
    const oldPeerName=verifiedData.ownerId===peerUid?verifiedData.ownerName:
