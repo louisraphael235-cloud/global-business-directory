@@ -158,8 +158,8 @@ finally{button.disabled=false}
 async function loadBusinessActivity(){
  const host=$("businessActivityList");if(!host)return;host.replaceChildren();
  try{
-  const [businessSnap,personalSnap]=await Promise.all([getDocs(query(collection(db,"posts"),where("businessId","==",businessId),limit(50))),getDocs(query(collection(db,"posts"),where("authorId","==",currentBusiness.ownerId),limit(50)))]);
-  const unique=new Map();[...businessSnap.docs,...personalSnap.docs].forEach(item=>unique.set(item.id,item));const docs=[...unique.values()].filter(item=>{const d=item.data();return d.status!=="deleted"&&d.visibility!=="private"}).sort((a,b)=>{
+  const businessSnap=await getDocs(query(collection(db,"posts"),where("businessId","==",businessId),limit(50)));
+  const docs=businessSnap.docs.filter(item=>{const d=item.data();return d.authorType==="business"&&d.businessId===businessId&&d.status!=="deleted"&&d.visibility!=="private"}).sort((a,b)=>{
    const av=a.data().createdAt?.toMillis?.()||0,bv=b.data().createdAt?.toMillis?.()||0;return bv-av
   });
   if(!docs.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="This business has not shared any updates yet.";host.appendChild(empty);return}
