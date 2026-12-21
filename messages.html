@@ -1917,13 +1917,24 @@ async function openConversation(id,data){
   notice(message,"error");
  };
  try{
-  const serverSnapshot=await getDocFromServer(conversationRef);
-  if(!serverSnapshot.exists()){
-   abortOpen("This conversation no longer exists on the server. Return to the inbox and reopen the member profile.");
-   return;
+  // The inbox listener has already delivered this conversation document.
+  // Do not block opening the DM on a second server-only read: on mobile that
+  // request can stall and leave the chat panel blank. Use the inbox snapshot
+  // immediately, and only fall back to a server read if participant data is absent.
+  let verifiedData={...(data||{}),id};
+  let participants=Array.isArray(verifiedData.participants)?verifiedData.participants:[];
+  if(!participants.length){
+   const serverSnapshot=await Promise.race([
+    getDocFromServer(conversationRef),
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error("Conversation check timed out")),10000))
+   ]);
+   if(!serverSnapshot.exists()){
+    abortOpen("This conversation no longer exists on the server. Return to the inbox and reopen the member profile.");
+    return;
+   }
+   verifiedData={id:serverSnapshot.id,...serverSnapshot.data()};
+   participants=Array.isArray(verifiedData.participants)?verifiedData.participants:[];
   }
-  const verifiedData={id:serverSnapshot.id,...serverSnapshot.data()};
-  const participants=Array.isArray(verifiedData.participants)?verifiedData.participants:[];
   const validParticipants=[...new Set(participants.filter(uid=>typeof uid==="string"&&uid.trim()))];
   if(!validParticipants.includes(me.uid)||validParticipants.length<2){
    abortOpen("This conversation is not available to this account. Only its participants can open it.");
