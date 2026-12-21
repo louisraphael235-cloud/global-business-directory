@@ -486,6 +486,61 @@ const oldCancel=document.getElementById("cancelProfileDetails");if(oldCancel)old
 form.addEventListener("submit",()=>{Object.entries(visibility).forEach(([key,select])=>{const checkbox=Object.entries(keys).find(([,v])=>v===key);if(!checkbox)return;const cb=document.getElementById("memberShow"+({primarySchool:"Primary",secondarySchool:"Secondary",university:"University",profession:"Profession",professionalQualification:"Qualification",country:"Country",city:"City",company:"Company",position:"Position",hometown:"Hometown",website:"Website",relationshipStatus:"Relationship",hobbies:"Hobbies",interests:"Interests",languages:"Languages",lifeEvents:"LifeEvents"}[key]));if(cb)cb.checked=select.value==="public"});const rows=[...document.querySelectorAll(".gbd-custom-detail")].map(row=>({label:row.querySelectorAll("input")[0].value.trim(),value:row.querySelectorAll("input")[1].value.trim(),visibility:row.querySelector("select").value})).filter(x=>x.label&&x.value);const hidden=document.getElementById("gbdCustomDetailsPayload")||document.createElement("input");hidden.type="hidden";hidden.id="gbdCustomDetailsPayload";hidden.name="gbdCustomDetailsPayload";hidden.value=JSON.stringify(rows);form.append(hidden);});
 })();
 </script>
+
+<style id="gbd-compact-profile-editor-20261221">
+/* Compact inline editor: privacy stays beside each detail, not in a separate panel. */
+#profileDetailsForm[hidden]{display:none!important}
+#profileDetailsForm:not([hidden]){display:block!important;margin:12px 0 0;padding:12px;background:#fff;border:1px solid #E8DDF2;border-radius:12px}
+#editProfileDetails{display:inline-flex!important;align-items:center;justify-content:center;min-height:40px;margin-top:10px}
+#editProfileDetails[hidden],#editProfileDetailsTop[hidden]{display:none!important}
+#profileDetailsForm .profile-personal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#profileDetailsForm .profile-personal-grid>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px;padding:8px;border:1px solid #E8DDF2;border-radius:9px;background:#FBF9FD;min-width:0}
+#profileDetailsForm .profile-personal-grid>div label{grid-column:1/-1;margin:0;font-size:12px}
+#profileDetailsForm .profile-personal-grid>div input,#profileDetailsForm .profile-personal-grid>div textarea{grid-column:1/-1;margin:0;padding:9px;font-size:14px;min-width:0}
+#profileDetailsForm .profile-personal-grid>div .gbd-profile-privacy{grid-column:1/-1;width:auto;justify-self:start;max-width:100%;margin:0;padding:4px 7px;font-size:11px;border-radius:7px}
+#profileDetailsForm>label{margin:8px 0 3px;font-size:12px}
+#profileDetailsForm>input,#profileDetailsForm>textarea{padding:9px!important;margin:0!important}
+#profileDetailsForm h3{margin:12px 0 7px;font-size:15px}
+#profileDetailsForm .small{margin:7px 0;font-size:11px}
+#profileDetailsForm .profile-personal-grid>label{font-size:11px;padding:5px}
+#gbdCustomDetails{margin-top:10px;padding:0;border:0;background:transparent}
+#gbdCustomDetails .gbd-detail-heading{font-size:13px;margin:8px 0}
+.gbd-custom-detail{padding:8px;margin:6px 0;gap:6px}
+.gbd-custom-detail .gbd-profile-privacy{grid-column:1/-1;width:auto;justify-self:start;margin:0;padding:4px 7px;font-size:11px}
+#profileDetailsForm .toolbar{margin-top:10px}
+@media(max-width:600px){#profileDetailsForm .profile-personal-grid{grid-template-columns:1fr}#profileDetailsForm .profile-personal-grid>div{grid-template-columns:minmax(0,1fr) auto}#profileDetailsForm .profile-personal-grid>div label{grid-column:1/-1}#profileDetailsForm .profile-personal-grid>div input,#profileDetailsForm .profile-personal-grid>div textarea{grid-column:1/-1}}
+body[data-theme="dark"] #profileDetailsForm:not([hidden]){background:#17121F;border-color:#49365F}
+body[data-theme="dark"] #profileDetailsForm .profile-personal-grid>div{background:#21192B;border-color:#49365F}
+</style>
+<script id="gbd-compact-profile-editor-init-20261221">
+(()=>{const form=document.getElementById("profileDetailsForm"),edit=document.getElementById("editProfileDetails");if(!form||!edit)return;
+/* Start in read mode. The existing Edit control opens the same inline form. */
+form.hidden=true;edit.hidden=false;
+const cancel=document.getElementById("cancelProfileDetails");if(cancel)cancel.hidden=true;
+/* Keep the three privacy choices attached to the relevant field label. */
+form.querySelectorAll(".gbd-profile-privacy[data-visibility-key]").forEach(select=>{
+ const field=select.parentElement;const label=field.querySelector("label");
+ if(label&&!label.contains(select)){label.append(" ",select)}
+});
+/* Restore saved custom details whenever Edit is opened. */
+edit.addEventListener("click",()=>{
+ const rows=document.getElementById("gbdCustomRows");if(!rows)return;
+ rows.replaceChildren();
+ const details=window.gbdProfileCustomDetails||[];
+ details.forEach(item=>{
+  const row=document.createElement("div");row.className="gbd-custom-detail";
+  const name=document.createElement("input");name.maxLength=80;name.placeholder="Detail name";name.setAttribute("aria-label","Detail name");name.value=item.label||"";
+  const value=document.createElement("input");value.maxLength=500;value.placeholder="Your information";value.setAttribute("aria-label","Detail information");value.value=item.value||"";
+  const privacy=document.createElement("select");privacy.className="gbd-profile-privacy";privacy.setAttribute("aria-label","Who can see this detail");
+  [["public","🌍 Public"],["friends","👥 Friends"],["private","🔒 Only me"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;privacy.append(o)});privacy.value=item.visibility||"public";
+  const remove=document.createElement("button");remove.type="button";remove.className="action";remove.textContent="Remove";remove.addEventListener("click",()=>row.remove());
+  row.append(name,value,privacy,remove);rows.append(row);
+ });
+});
+const originalSubmit=form.querySelector("#saveProfileDetails");
+if(originalSubmit){form.addEventListener("submit",()=>{const rows=[...form.querySelectorAll(".gbd-custom-detail")].map(row=>({label:row.querySelectorAll("input")[0]?.value.trim()||"",value:row.querySelectorAll("input")[1]?.value.trim()||"",visibility:row.querySelector("select")?.value||"public"})).filter(x=>x.label&&x.value);let hidden=document.getElementById("gbdCustomDetailsPayload");if(!hidden){hidden=document.createElement("input");hidden.type="hidden";hidden.id="gbdCustomDetailsPayload";hidden.name="gbdCustomDetailsPayload";form.append(hidden)}hidden.value=JSON.stringify(rows);},{capture:true});}
+})();
+</script>
 </body></html>
 <style id="gbd-approved-purple-gold-profile-20261221">
 :root{--gbd-purple:#4B0878;--gbd-deep:#35105F;--gbd-yellow:#FFC928;--gbd-lilac:#F1E9FA}
