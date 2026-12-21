@@ -78,24 +78,6 @@ service cloud.firestore {
         let d = request.resource.data.get('registrationDetails', {});
         return d is map
           && d.keys().hasOnly(['dateOfBirth','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','residentialAddress','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'])
-          && (!('dateOfBirth' in d) || (d.dateOfBirth is string && d.dateOfBirth.size() <= 10))
-          && (!('primarySchool' in d) || (d.primarySchool is string && d.primarySchool.size() <= 160))
-          && (!('secondarySchool' in d) || (d.secondarySchool is string && d.secondarySchool.size() <= 160))
-          && (!('university' in d) || (d.university is string && d.university.size() <= 160))
-          && (!('profession' in d) || (d.profession is string && d.profession.size() <= 120))
-          && (!('professionalQualification' in d) || (d.professionalQualification is string && d.professionalQualification.size() <= 160))
-          && (!('country' in d) || (d.country is string && d.country.size() <= 100))
-          && (!('city' in d) || (d.city is string && d.city.size() <= 100))
-          && (!('residentialAddress' in d) || (d.residentialAddress is string && d.residentialAddress.size() <= 300))
-          && (!('company' in d) || (d.company is string && d.company.size() <= 160))
-          && (!('position' in d) || (d.position is string && d.position.size() <= 120))
-          && (!('hometown' in d) || (d.hometown is string && d.hometown.size() <= 120))
-          && (!('website' in d) || (d.website is string && d.website.size() <= 220))
-          && (!('relationshipStatus' in d) || (d.relationshipStatus is string && d.relationshipStatus.size() <= 80))
-          && (!('hobbies' in d) || (d.hobbies is string && d.hobbies.size() <= 240))
-          && (!('interests' in d) || (d.interests is string && d.interests.size() <= 240))
-          && (!('languages' in d) || (d.languages is string && d.languages.size() <= 180))
-          && (!('lifeEvents' in d) || (d.lifeEvents is string && d.lifeEvents.size() <= 500))
           && (!('customDetails' in d) || (d.customDetails is list && d.customDetails.size() <= 20));
       }
       function validProfileVisibility() {
@@ -103,23 +85,7 @@ service cloud.firestore {
         return v is map
           && v.keys().hasOnly(['age','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'])
           && (!('age' in v) || v.age in ['public','private'])
-          && (!('primarySchool' in v) || v.primarySchool in ['public','friends','private'])
-          && (!('secondarySchool' in v) || v.secondarySchool in ['public','friends','private'])
-          && (!('university' in v) || v.university in ['public','friends','private'])
-          && (!('profession' in v) || v.profession in ['public','friends','private'])
-          && (!('professionalQualification' in v) || v.professionalQualification in ['public','friends','private'])
-          && (!('country' in v) || v.country in ['public','friends','private'])
-          && (!('city' in v) || v.city in ['public','friends','private'])
-          && (!('company' in v) || v.company in ['public','friends','private'])
-          && (!('position' in v) || v.position in ['public','friends','private'])
-          && (!('hometown' in v) || v.hometown in ['public','friends','private'])
-          && (!('website' in v) || v.website in ['public','friends','private'])
-          && (!('relationshipStatus' in v) || v.relationshipStatus in ['public','friends','private'])
-          && (!('hobbies' in v) || v.hobbies in ['public','friends','private'])
-          && (!('interests' in v) || v.interests in ['public','friends','private'])
-          && (!('languages' in v) || v.languages in ['public','friends','private'])
-          && (!('lifeEvents' in v) || v.lifeEvents in ['public','friends','private'])
-          && (!('customDetails' in v) || v.customDetails is map);
+          && v.values().hasOnly(['public','friends','private']);
       }
       allow get: if isActiveUser() && (isAdmin() || request.auth.uid == userId);
       allow list: if isAdmin();
