@@ -578,6 +578,94 @@ if(originalSubmit){form.addEventListener("submit",()=>{const rows=[...form.query
 <script id="gbd-add-more-personal-details">
 (()=>{const toggle=document.getElementById("gbdAddMoreToggle"),menu=document.getElementById("gbdAddMoreMenu");if(!toggle||!menu)return;toggle.addEventListener("click",()=>{const open=menu.getAttribute("aria-hidden")==="true";menu.setAttribute("aria-hidden",open?"false":"true");toggle.setAttribute("aria-expanded",String(open));});menu.addEventListener("click",event=>{const choice=event.target.closest("button[data-field-id]");if(!choice)return;const input=document.getElementById(choice.dataset.fieldId),wrap=input&&input.closest(".profile-personal-grid > div");if(wrap){wrap.classList.add("gbd-field-visible");input.focus();menu.setAttribute("aria-hidden","true");toggle.setAttribute("aria-expanded","false");}});})();
 </script>
+
+<style id="gbd-profile-name-position-correction-20261221">
+/* Approved profile order: cover, overlapping avatar, name, username, stats, bio, actions. */
+#profile>.identity{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ grid-template-rows:auto!important;
+ justify-items:center!important;
+ align-items:start!important;
+ text-align:center!important;
+ gap:0!important;
+ padding:0 18px 20px!important;
+}
+#profile>.identity>.avatar-wrap{
+ grid-column:1!important;grid-row:1!important;
+ justify-self:center!important;
+ width:160px!important;height:160px!important;
+ margin-top:-58px!important;
+ border:5px solid #fff!important;
+ border-radius:50%!important;
+}
+#profile>.identity>.avatar-edit.photo-icon-button{
+ left:calc(50% + 52px)!important;right:auto!important;
+ top:74px!important;bottom:auto!important;
+}
+#profile>.identity>#displayName{
+ grid-column:1!important;grid-row:2!important;
+ justify-self:center!important;
+ width:100%!important;
+ margin:10px 0 0!important;
+ text-align:center!important;
+ font-size:clamp(24px,4vw,32px)!important;
+ line-height:1.2!important;
+ overflow-wrap:anywhere!important;
+}
+#profile>.identity>#memberUsername{
+ grid-column:1!important;grid-row:3!important;
+ justify-self:center!important;
+ width:100%!important;
+ margin:4px 0 0!important;
+ text-align:center!important;
+}
+#profile>.identity>#email,#profile>.identity>.member-bio-label{display:none!important}
+#profile>.identity>.member-profile-stats{
+ grid-column:1!important;grid-row:4!important;
+ width:min(620px,100%)!important;
+ justify-self:center!important;
+ display:flex!important;
+ margin:16px 0 8px!important;
+}
+#profile>.identity>#memberBio{
+ grid-column:1!important;grid-row:5!important;
+ justify-self:center!important;
+ width:min(760px,100%)!important;
+ margin:8px auto 4px!important;
+ text-align:center!important;
+ display:block!important;
+ white-space:pre-wrap!important;
+ overflow-wrap:anywhere!important;
+ color:#4B4F56!important;
+ line-height:1.55!important;
+}
+#profile>.identity>#editMemberBio,#profile>.identity>#memberBioMore{
+ grid-column:1!important;grid-row:6!important;
+ justify-self:center!important;
+ margin:5px 0 8px!important;
+}
+#profile>.identity>.toolbar{
+ grid-column:1!important;grid-row:7!important;
+ width:min(620px,100%)!important;
+ justify-self:center!important;
+ display:flex!important;
+ justify-content:center!important;
+ flex-wrap:wrap!important;
+ margin:10px auto 0!important;
+}
+@media(max-width:760px){
+ #profile>.identity{padding:0 14px 16px!important}
+ #profile>.identity>.avatar-wrap{width:140px!important;height:140px!important;margin-top:-48px!important}
+ #profile>.identity>.avatar-edit.photo-icon-button{left:calc(50% + 44px)!important;top:66px!important}
+ #profile>.identity>#displayName{font-size:24px!important;margin-top:8px!important}
+ #profile>.identity>.member-profile-stats{gap:7px!important;margin-top:13px!important}
+ #profile>.identity>.member-profile-stats .member-profile-stat{min-height:56px!important;padding:7px 3px!important}
+ #profile>.identity>.toolbar{gap:7px!important}
+ #profile>.identity>.toolbar .action{min-height:44px!important;flex:1 1 42%!important}
+}
+</style>
+
 </body></html>
 <style id="gbd-approved-purple-gold-profile-20261221">
 :root{--gbd-purple:#4B0878;--gbd-deep:#35105F;--gbd-yellow:#FFC928;--gbd-lilac:#F1E9FA}
