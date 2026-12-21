@@ -95,3 +95,48 @@ test("another member cannot read private registration details", async () => {
   const stranger = env.authenticatedContext("stranger").firestore();
   await assertFails(getDoc(doc(stranger, "users/owner")));
 });
+
+test("current profile editor can save its complete details and Friends privacy audience", async () => {
+  const db = await createMember();
+  const currentDetails = {
+    ...details, company: "Example Clinic", position: "Manager", hometown: "Toronto",
+    website: "https://example.test", relationshipStatus: "Prefer not to say",
+    hobbies: "Reading", interests: "Learning", languages: "English",
+    lifeEvents: "Graduation", customDetails: [{ label: "Favourite quote", value: "Keep learning", visibility: "friends" }]
+  };
+  const currentVisibility = {
+    ...visibility, company: "friends", position: "public", hometown: "private",
+    website: "friends", relationshipStatus: "private", hobbies: "public",
+    interests: "friends", languages: "public", lifeEvents: "private",
+    customDetails: { "0": "friends" }
+  };
+  await assertSucceeds(setDoc(doc(db, "users/member-a"), {
+    uid: "member-a", email: "member-a@example.test", role: "customer",
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    displayName: "Test Member", bio: "A short introduction",
+    registrationDetails: currentDetails, profileVisibility: currentVisibility
+  }, { merge: true }));
+  const saved = await assertSucceeds(getDoc(doc(db, "users/member-a")));
+  assert.equal(saved.data().registrationDetails.company, "Example Clinic");
+  assert.equal(saved.data().profileVisibility.website, "friends");
+  assert.equal(saved.data().bio, "A short introduction");
+});
+
+test("public profile accepts only the public fields prepared by the profile sync", async () => {
+  const db = env.authenticatedContext("member-a").firestore();
+  await assertSucceeds(setDoc(doc(db, "publicProfiles/member-a"), {
+    userId: "member-a", displayName: "Test Member", profilePhoto: "",
+    coverPhoto: "", bio: "A short introduction", updatedAt: serverTimestamp(),
+    company: "Example Clinic", position: "Manager", hometown: "Toronto",
+    website: "https://example.test", relationshipStatus: null, hobbies: "Reading",
+    interests: "Learning", languages: "English", lifeEvents: null,
+    customDetails: [{ label: "Favourite quote", value: "Keep learning" }]
+  }));
+});
+
+test("bio cannot exceed the profile editor's 500-character limit", async () => {
+  const db = await createMember();
+  await assertFails(updateDoc(doc(db, "users/member-a"), {
+    bio: "x".repeat(501), updatedAt: serverTimestamp()
+  }));
+});
