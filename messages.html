@@ -1901,28 +1901,41 @@ visible.sort((a,b)=>{const ap=(a.pinnedBy||[]).includes(me.uid)?1:0,bp=(b.pinned
 async function openConversation(id,data){
  if(!me){notice("Sign in before opening a conversation.","error");return}
  const conversationRef=doc(db,"conversations",id);
+ // Switch to the chat view immediately. A slow server read must never make a
+ // contact tap look dead on mobile or desktop.
+ activeId=id;activeData=data||null;
+ $("messaging").classList.add("chat-open");
+ $("chatHead").textContent="Opening "+(data?(data.conversationType==="member"?nameFor(data):(data.businessName||nameFor(data))):"conversation")+"…";
+ $("chatMessages").innerHTML='<div class="empty" role="status">Opening your conversation…</div>';
+ const abortOpen=(message)=>{
+  if(activeId===id){
+   activeId=null;activeData=null;
+   $("messaging").classList.remove("chat-open");
+   $("chatHead").textContent="Select a conversation";
+   $("chatMessages").innerHTML='<div class="empty">Choose a conversation to read messages.</div>';
+  }
+  notice(message,"error");
+ };
  try{
   const serverSnapshot=await getDocFromServer(conversationRef);
   if(!serverSnapshot.exists()){
-   notice("This conversation no longer exists on the server. Return to the inbox and reopen the member profile.","error");
+   abortOpen("This conversation no longer exists on the server. Return to the inbox and reopen the member profile.");
    return;
   }
   const verifiedData={id:serverSnapshot.id,...serverSnapshot.data()};
   const participants=Array.isArray(verifiedData.participants)?verifiedData.participants:[];
   const validParticipants=[...new Set(participants.filter(uid=>typeof uid==="string"&&uid.trim()))];
   if(!validParticipants.includes(me.uid)||validParticipants.length<2){
-   notice("This conversation is not available to this account. Only its participants can open it.","error");
+   abortOpen("This conversation is not available to this account. Only its participants can open it.");
    return;
   }
   if(verifiedData.conversationType==="member"){
    if(validParticipants.length!==2){
-    notice("This member conversation does not contain exactly two valid participants, so it was not opened.","error");
+    abortOpen("This member conversation does not contain exactly two valid participants, so it was not opened.");
     return;
    }
-   // Older member chats can have stale customerId/ownerId fields. The
-   // authenticated participant list is authoritative for this open session.
    const peerUid=validParticipants.find(uid=>uid!==me.uid);
-   if(!peerUid){notice("The other member could not be identified, so this chat was not opened.","error");return}
+   if(!peerUid){abortOpen("The other member could not be identified, so this chat was not opened.");return}
    let peerProfile={};
    try{
     const peerSnapshot=await getDoc(doc(db,"publicProfiles",peerUid));
@@ -1941,11 +1954,10 @@ async function openConversation(id,data){
     participants:validParticipants
    };
   }else{
-   // Business conversations also remain restricted to authenticated participants.
    data=verifiedData;
   }
  }catch(error){
-  notice("GBD could not verify this conversation with the server, so it was not opened. Check your connection and try again. "+(error?.message||""),"error");
+  abortOpen("GBD could not verify this conversation with the server, so it was not opened. Check your connection and try again. "+(error?.message||""));
   return;
  }
 if(stopMessages){stopMessages();stopMessages=null}updateDoc(conversationRef,{["unreadCounts."+me.uid]:0}).catch(e=>console.warn("Could not clear unread count",e));stopMyTyping();if(stopTypingWatch){stopTypingWatch();stopTypingWatch=null}activeId=id;activeData=data;$("messaging").classList.add("chat-open");$("chatHead").innerHTML='<button class="back-mobile" id="backToInbox" type="button">← Back</button><button id="chatSearchToggle" class="chat-call-button" type="button" title="Search messages" aria-label="Search messages">⌕</button><button id="exportChatButton" class="chat-call-button" type="button" title="Export conversation" aria-label="Export conversation">⇩</button><button id="toggleMessageSelection" class="chat-call-button" type="button" aria-label="Select messages" title="Select messages" aria-pressed="false">☑</button><div class="chat-peer-identity"><button id="chatPeerProfile" class="chat-peer-name" type="button" title="View profile" style="border:0;background:transparent;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;text-decoration:none">'+escapeHtml(((data.conversationType==="member")?nameFor(data):(data.businessName||nameFor(data))))+'</button><small id="chatPeerPresence" class="chat-peer-presence" hidden></small></div><button id="chatDetailsToggle" class="chat-call-button" type="button" title="Contact details" aria-label="Contact details">ⓘ</button><button id="chatSafetyToggle" class="chat-call-button" type="button" aria-label="Safety options" title="Block or report this contact">⚑</button><div class="chat-call-actions"><button id="wallpaperButton" class="chat-call-button" type="button" title="Chat wallpaper" aria-label="Chat wallpaper">▧</button><button id="voiceCallButton" class="chat-call-button" type="button" title="Voice call" aria-label="Voice call"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.58.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1C10.6 21 3 13.4 3 4c0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.46.57 3.58a1 1 0 0 1-.24 1.02z"/></svg></button><button id="videoCallButton" class="chat-call-button" type="button" title="Video call" aria-label="Video call"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path fill="currentColor" d="M4 6.5A2.5 2.5 0 0 0 1.5 9v6A2.5 2.5 0 0 0 4 17.5h10a2.5 2.5 0 0 0 2.5-2.5v-1.1l4.4 3.1c.66.47 1.6 0 1.6-.81V7.81c0-.81-.94-1.28-1.6-.81l-4.4 3.1V9A2.5 2.5 0 0 0 14 6.5z"/></svg></button></div><div id="wallpaperPanel" class="wallpaper-panel" hidden><h3>Chat wallpaper</h3><div class="wallpaper-options"><button type="button" class="wallpaper-choice wallpaper-soft" data-wallpaper="soft" aria-pressed="false">Soft pastel</button><button type="button" class="wallpaper-choice wallpaper-night" data-wallpaper="night" aria-pressed="false">Dark night</button><button type="button" class="wallpaper-choice wallpaper-nature" data-wallpaper="nature" aria-pressed="false">Nature</button><button type="button" class="wallpaper-choice wallpaper-warm" data-wallpaper="warm" aria-pressed="false">Warm neutral</button></div><input id="wallpaperPhotoInput" type="file" accept="image/*" hidden><div class="wallpaper-panel-actions"><button id="uploadWallpaperButton" type="button">Choose my photo</button><button id="resetWallpaperButton" class="reset-wallpaper" type="button">Reset</button></div><p id="wallpaperStatus" style="font-size:11px;color:#65676B;margin:9px 0 0">Your choice is saved for this conversation.</p></div>';$("toggleMessageSelection").addEventListener("click",()=>{messageSelectionMode=!messageSelectionMode;selectedMessageIds.clear();$("toggleMessageSelection").textContent=messageSelectionMode?"✓":"☑";$("toggleMessageSelection").setAttribute("aria-label",messageSelectionMode?"Finish selecting messages":"Select messages");$("toggleMessageSelection").setAttribute("aria-pressed",String(messageSelectionMode));syncMessageSelectionControls();updateBulkMessageBar();if(messageSelectionMode)notice("Select a message, then open the three-dot menu to Copy, Edit, Reply or Forward.","")});messageSelectionMode=false;selectedMessageIds.clear();ownMessageIds=[];updateBulkMessageBar();$("exportChatButton").addEventListener("click",exportActiveConversation);refreshBlockState();$("chatSafetyToggle").addEventListener("click",async()=>{const choice=prompt("Contact safety\nType BLOCK to block/unblock this contact, or REPORT to report them.");if(!choice)return;if(choice.trim().toUpperCase()==="BLOCK")await toggleContactBlock();else if(choice.trim().toUpperCase()==="REPORT")await reportContact();else notice("Choose BLOCK or REPORT.","error")});setupWallpaperControls();setupChatContactDetails(data);setupChatContactAvatar(data);
