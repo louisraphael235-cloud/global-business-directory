@@ -996,7 +996,7 @@ function callButtons(mode){
  updateCallToggle($("gbdMuteCall"),true,"Mute microphone","Unmute microphone");
  updateCallToggle($("gbdCameraCall"),true,"Turn camera off","Turn camera on");
 }
-let callTimerInterval=null,callConnectedAt=0,speakerOutputActive=false,callAttemptToken=0;
+let callTimerInterval=null,callConnectedAt=0,speakerOutputActive=false,callAttemptToken=0,callRingTimeout=null;
 function stopCallTimer(){if(callTimerInterval){clearInterval(callTimerInterval);callTimerInterval=null}callConnectedAt=0}
 function startCallTimer(){
  if(callTimerInterval)return;
@@ -1023,7 +1023,7 @@ function stopCallResources(){
  remoteVideo.srcObject=null;remoteVideo.muted=false;remoteVideo.onloadedmetadata=null;localVideo.srcObject=null;
  queuedIceCandidates=[];processedSignals.clear();callBusy=false;
 }
-function clearCallUi(){++callAttemptToken;stopCallTimer();stopDirectoryRingtone();updateSpeakerToggle(false);callOverlay.classList.remove("video-call-connected","video-call-preview-ready","minimized");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
+function clearCallUi(){++callAttemptToken;if(callRingTimeout){clearTimeout(callRingTimeout);callRingTimeout=null}stopCallTimer();stopDirectoryRingtone();updateSpeakerToggle(false);callOverlay.classList.remove("video-call-connected","video-call-preview-ready","minimized");stopCallResources();audioPlaceholder.classList.remove("has-caller-avatar");audioPlaceholder.replaceChildren();activeCallId=null;activeCallType=null;activeCallRole=null;incomingCallData=null;callUi(false)}
 async function addIceSignal(candidate,callId=activeCallId,participants=activeCallParticipants){
  if(!callId||!me)return;
  const recipient=(participants||[]).find(uid=>uid!==me.uid);
@@ -1337,10 +1337,11 @@ function watchCallDocument(callId){
   if(!snap.exists()){clearCallUi();return}
   const data=snap.data();
   if(["rejected","ended"].includes(data.status)){
+   if(callRingTimeout){clearTimeout(callRingTimeout);callRingTimeout=null}
    stopDirectoryRingtone();
    setCallState(data.status==="rejected"?"Call declined":"Call ended");
    setTimeout(()=>{if(activeCallId===callId)clearCallUi()},900);
-  }else if(data.status==="accepted"&&activeCallRole==="caller"){stopDirectoryRingtone();}
+  }else if(data.status==="accepted"&&activeCallRole==="caller"){if(callRingTimeout){clearTimeout(callRingTimeout);callRingTimeout=null}stopDirectoryRingtone();}
  },e=>{if(activeCallId===callId)setCallState("Call status error: "+e.message)});
 }
 async function startLiveCall(type){
@@ -1435,6 +1436,16 @@ async function startLiveCall(type){
    payload:connection.localDescription.toJSON(),createdAt:serverTimestamp()
   });
   if(attempt!==callAttemptToken||peerConnection!==connection)return;
+  // End unanswered outgoing calls after 45 seconds; the call listener records the missed call for both participants.
+  if(callRingTimeout)clearTimeout(callRingTimeout);
+  callRingTimeout=setTimeout(()=>{
+   if(activeCallId!==ref.id||activeCallRole!=="caller")return;
+   runTransaction(db,async transaction=>{
+    const callRef=doc(db,"calls",ref.id);
+    const current=await transaction.get(callRef);
+    if(current.exists()&&current.data().status==="ringing")transaction.update(callRef,{status:"ended",endedAt:serverTimestamp(),missedAt:serverTimestamp(),updatedAt:serverTimestamp()});
+   }).catch(error=>console.warn("Could not finalize unanswered call:",error));
+  },45000);
   // Push alerts are supplemental; never hold the live call setup open waiting for them.
   void pushPromise;
  }catch(e){
