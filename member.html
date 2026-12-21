@@ -580,89 +580,73 @@ if(originalSubmit){form.addEventListener("submit",()=>{const rows=[...form.query
 </script>
 
 <style id="gbd-profile-name-position-correction-20261221">
-/* Approved profile order: cover, overlapping avatar, name, username, stats, bio, actions. */
+/* Center the profile card on the page; place the avatar at the left and identity details beside it. */
+#profile{width:min(1080px,calc(100% - 28px))!important;margin:24px auto!important;overflow:visible!important}
+#profile>.cover{width:100%!important}
 #profile>.identity{
  display:grid!important;
- grid-template-columns:minmax(0,1fr)!important;
- grid-template-rows:auto!important;
- justify-items:center!important;
- align-items:start!important;
- text-align:center!important;
- gap:0!important;
- padding:0 18px 20px!important;
+ grid-template-columns:190px minmax(0,1fr)!important;
+ grid-template-rows:auto auto auto auto auto!important;
+ column-gap:24px!important;row-gap:8px!important;
+ align-items:center!important;justify-items:start!important;
+ text-align:left!important;padding:0 28px 22px!important;
 }
 #profile>.identity>.avatar-wrap{
- grid-column:1!important;grid-row:1!important;
- justify-self:center!important;
- width:160px!important;height:160px!important;
- margin-top:-58px!important;
- border:5px solid #fff!important;
- border-radius:50%!important;
+ grid-column:1!important;grid-row:1 / span 5!important;
+ justify-self:center!important;align-self:start!important;
+ width:164px!important;height:164px!important;
+ margin-top:-52px!important;border:5px solid #fff!important;border-radius:50%!important;
 }
 #profile>.identity>.avatar-edit.photo-icon-button{
- left:calc(50% + 52px)!important;right:auto!important;
- top:74px!important;bottom:auto!important;
+ left:145px!important;right:auto!important;top:78px!important;bottom:auto!important;
 }
 #profile>.identity>#displayName{
- grid-column:1!important;grid-row:2!important;
- justify-self:center!important;
- width:100%!important;
- margin:10px 0 0!important;
- text-align:center!important;
- font-size:clamp(24px,4vw,32px)!important;
- line-height:1.2!important;
- overflow-wrap:anywhere!important;
+ grid-column:2!important;grid-row:1!important;justify-self:start!important;
+ width:100%!important;margin:8px 0 0!important;text-align:left!important;
+ font-size:clamp(24px,3vw,34px)!important;line-height:1.2!important;overflow-wrap:anywhere!important;
 }
 #profile>.identity>#memberUsername{
- grid-column:1!important;grid-row:3!important;
- justify-self:center!important;
- width:100%!important;
- margin:4px 0 0!important;
- text-align:center!important;
+ grid-column:2!important;grid-row:2!important;justify-self:start!important;
+ width:100%!important;margin:0!important;text-align:left!important;
 }
 #profile>.identity>#email,#profile>.identity>.member-bio-label{display:none!important}
 #profile>.identity>.member-profile-stats{
- grid-column:1!important;grid-row:4!important;
- width:min(620px,100%)!important;
- justify-self:center!important;
- display:flex!important;
- margin:16px 0 8px!important;
+ grid-column:2!important;grid-row:3!important;width:min(620px,100%)!important;
+ justify-self:start!important;display:flex!important;margin:8px 0!important;
 }
 #profile>.identity>#memberBio{
- grid-column:1!important;grid-row:5!important;
- justify-self:center!important;
- width:min(760px,100%)!important;
- margin:8px auto 4px!important;
- text-align:center!important;
- display:block!important;
- white-space:pre-wrap!important;
- overflow-wrap:anywhere!important;
- color:#4B4F56!important;
- line-height:1.55!important;
+ grid-column:2!important;grid-row:4!important;justify-self:start!important;
+ width:100%!important;margin:2px 0!important;text-align:left!important;
+ display:block!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;
+ color:var(--muted,#4B4F56)!important;line-height:1.55!important;
 }
 #profile>.identity>#editMemberBio,#profile>.identity>#memberBioMore{
- grid-column:1!important;grid-row:6!important;
- justify-self:center!important;
- margin:5px 0 8px!important;
+ grid-column:2!important;grid-row:5!important;justify-self:start!important;margin:2px 0!important;
 }
 #profile>.identity>.toolbar{
- grid-column:1!important;grid-row:7!important;
- width:min(620px,100%)!important;
- justify-self:center!important;
- display:flex!important;
- justify-content:center!important;
- flex-wrap:wrap!important;
- margin:10px auto 0!important;
+ grid-column:1 / -1!important;grid-row:6!important;width:100%!important;
+ justify-self:stretch!important;display:flex!important;justify-content:flex-start!important;
+ flex-wrap:wrap!important;margin:14px 0 0!important;
 }
-@media(max-width:760px){
- #profile>.identity{padding:0 14px 16px!important}
- #profile>.identity>.avatar-wrap{width:140px!important;height:140px!important;margin-top:-48px!important}
- #profile>.identity>.avatar-edit.photo-icon-button{left:calc(50% + 44px)!important;top:66px!important}
- #profile>.identity>#displayName{font-size:24px!important;margin-top:8px!important}
- #profile>.identity>.member-profile-stats{gap:7px!important;margin-top:13px!important}
- #profile>.identity>.member-profile-stats .member-profile-stat{min-height:56px!important;padding:7px 3px!important}
+@media(max-width:680px){
+ #profile{width:calc(100% - 16px)!important;margin:12px auto!important}
+ #profile>.identity{
+  grid-template-columns:112px minmax(0,1fr)!important;column-gap:12px!important;
+  padding:0 12px 16px!important;row-gap:6px!important;
+ }
+ #profile>.identity>.avatar-wrap{width:108px!important;height:108px!important;margin-top:-34px!important}
+ #profile>.identity>.avatar-edit.photo-icon-button{left:91px!important;top:50px!important}
+ #profile>.identity>#displayName{font-size:21px!important;margin-top:4px!important}
+ #profile>.identity>.member-profile-stats{gap:5px!important;flex-wrap:wrap!important;margin:5px 0!important}
+ #profile>.identity>.member-profile-stats .member-profile-stat{min-height:48px!important;padding:5px 3px!important}
  #profile>.identity>.toolbar{gap:7px!important}
- #profile>.identity>.toolbar .action{min-height:44px!important;flex:1 1 42%!important}
+ #profile>.identity>.toolbar .action{min-height:42px!important;flex:1 1 42%!important}
+}
+@media(max-width:390px){
+ #profile>.identity{grid-template-columns:88px minmax(0,1fr)!important;column-gap:9px!important}
+ #profile>.identity>.avatar-wrap{width:84px!important;height:84px!important;margin-top:-27px!important}
+ #profile>.identity>.avatar-edit.photo-icon-button{left:72px!important;top:43px!important}
+ #profile>.identity>#displayName{font-size:18px!important}
 }
 </style>
 
