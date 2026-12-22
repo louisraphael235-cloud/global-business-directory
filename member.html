@@ -943,7 +943,7 @@ body[data-theme="dark"] #profile .profile-tabs a{color:#E4D8EF!important}
       for(const feature of Array.isArray(data.features)?data.features:[]){
        const p=feature.properties||{},name=String(p.name||"").trim();
        if(!name||!clean(name).includes(query))continue;
-       const value=kind==="city"?[name,p.state,p.country].filter(Boolean).join(", "):[name,p.city,p.country].filter(Boolean).join(" · ");
+       const value=kind==="city"?[name,p.state,p.country].filter(Boolean).join(", "):[name,p.city,p.state,p.country].filter(Boolean).join(" · ");
        const key=clean(value);if(!seen.has(key)){seen.add(key);matches.push({value,name:clean(name)})}
       }
       matches.sort((a,b)=>(Number(!a.name.startsWith(query))-Number(!b.name.startsWith(query)))||a.value.localeCompare(b.value));
