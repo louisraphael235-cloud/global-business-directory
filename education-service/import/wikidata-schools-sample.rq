@@ -1,0 +1,19 @@
+# GBD first Wikidata sample: schools with a country and optional coordinates.
+# Run at https://query.wikidata.org/
+# Export results as CSV for review. This query only identifies school-class
+# institutions; it does NOT determine primary/secondary education levels.
+#
+# Keep this sample small while testing. Do not remove LIMIT 25 until the
+# query and import process have been reviewed.
+
+SELECT ?item ?itemLabel ?country ?countryLabel ?coord WHERE {
+  ?item wdt:P31/wdt:P279* wd:Q3914;
+        wdt:P17 ?country.
+  OPTIONAL { ?item wdt:P625 ?coord. }
+
+  SERVICE wikibase:label {
+    bd:serviceParam wikibase:language "en".
+  }
+}
+ORDER BY ?itemLabel
+LIMIT 25
