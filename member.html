@@ -891,6 +891,55 @@ body[data-theme="dark"] #profile .profile-tabs a{color:#E4D8EF!important}
       const data=await response.json();
       if(thisRequest!==requestNumber||field.value.trim()!==queryText)return;
       const query=clean(queryText),seen=new Set(),matches=[];
+      // Verified Nigerian university names and common abbreviations supplement global place search.
+      const nigerianUniversities=[
+       ["Federal University of Technology, Akure","FUTA","Akure, Ondo, Nigeria"],
+       ["Federal University of Technology, Minna","FUTMinna","Minna, Niger, Nigeria"],
+       ["Federal University of Technology, Owerri","FUTO","Owerri, Imo, Nigeria"],
+       ["Federal University of Agriculture, Abeokuta","FUNAAB","Abeokuta, Ogun, Nigeria"],
+       ["Federal University of Petroleum Resources, Effurun","FUPRE","Effurun, Delta, Nigeria"],
+       ["University of Ibadan","UI","Ibadan, Oyo, Nigeria"],
+       ["University of Lagos","UNILAG","Lagos, Nigeria"],
+       ["University of Nigeria, Nsukka","UNN","Nsukka, Enugu, Nigeria"],
+       ["Obafemi Awolowo University","OAU","Ile-Ife, Osun, Nigeria"],
+       ["Ahmadu Bello University","ABU","Zaria, Kaduna, Nigeria"],
+       ["University of Benin","UNIBEN","Benin City, Edo, Nigeria"],
+       ["University of Ilorin","UNILORIN","Ilorin, Kwara, Nigeria"],
+       ["University of Jos","UNIJOS","Jos, Plateau, Nigeria"],
+       ["University of Calabar","UNICAL","Calabar, Cross River, Nigeria"],
+       ["University of Port Harcourt","UNIPORT","Port Harcourt, Rivers, Nigeria"],
+       ["Bayero University, Kano","BUK","Kano, Nigeria"],
+       ["Nnamdi Azikiwe University","UNIZIK","Awka, Anambra, Nigeria"],
+       ["Lagos State University","LASU","Ojo, Lagos, Nigeria"],
+       ["Covenant University","CU","Ota, Ogun, Nigeria"],
+       ["Babcock University","BU","Ilishan-Remo, Ogun, Nigeria"],
+       ["Afe Babalola University","ABUAD","Ado-Ekiti, Ekiti, Nigeria"],
+       ["Bowen University","BU","Iwo, Osun, Nigeria"],
+       ["Redeemer's University","RUN","Ede, Osun, Nigeria"],
+       ["Landmark University","LMU","Omu-Aran, Kwara, Nigeria"],
+       ["Kwara State University","KWASU","Malete, Kwara, Nigeria"],
+       ["Ekiti State University","EKSU","Ado-Ekiti, Ekiti, Nigeria"],
+       ["Ambrose Alli University","AAU","Ekpoma, Edo, Nigeria"],
+       ["Delta State University","DELSU","Abraka, Delta, Nigeria"],
+       ["Rivers State University","RSU","Port Harcourt, Rivers, Nigeria"],
+       ["Nasarawa State University","NSUK","Keffi, Nasarawa, Nigeria"],
+       ["Federal University, Oye-Ekiti","FUOYE","Oye-Ekiti, Ekiti, Nigeria"],
+       ["Federal University, Lokoja","FUL","Lokoja, Kogi, Nigeria"],
+       ["Federal University, Lafia","FULAFIA","Lafia, Nasarawa, Nigeria"],
+       ["Modibbo Adama University","MAU","Yola, Adamawa, Nigeria"],
+       ["Usmanu Danfodiyo University","UDUS","Sokoto, Nigeria"],
+       ["Abubakar Tafawa Balewa University","ATBU","Bauchi, Nigeria"],
+       ["Michael Okpara University of Agriculture","MOUAU","Umudike, Abia, Nigeria"],
+       ["Chukwuemeka Odumegwu Ojukwu University","COOU","Uli, Anambra, Nigeria"],
+       ["Enugu State University of Science and Technology","ESUT","Enugu, Nigeria"],
+       ["Federal University of Technology, Babura","FUTB","Babura, Jigawa, Nigeria"]
+      ];
+      for(const [name,alias,place] of nigerianUniversities){
+       if(clean(name).includes(query)||clean(alias).includes(query)){
+        const value=name+" · "+place,key=clean(name);
+        if(!seen.has(key)){seen.add(key);matches.push({value,name:clean(name)})}
+       }
+      }
       for(const feature of Array.isArray(data.features)?data.features:[]){
        const p=feature.properties||{},name=String(p.name||"").trim();
        if(!name||!clean(name).includes(query))continue;
