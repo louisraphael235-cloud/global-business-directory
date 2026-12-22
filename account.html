@@ -450,26 +450,21 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
     verifyPhoneCode.disabled = true;
     try {
       const result = await phoneConfirmation.confirm(code);
-      const existingProfile = await getDoc(doc(db, "users", result.user.uid));
       const name = phoneName.value.trim() || result.user.displayName || "";
-      if (!existingProfile.exists()) {
-        if (name && !result.user.displayName) await updateProfile(result.user, { displayName: name });
-        await saveUserProfile(result.user, name, {
-          phoneNumber: result.user.phoneNumber || "",
-          authMethod: "phone",
-          registrationCompleted: false
-        });
-        startFederatedRegistration(result.user);
-      } else {
-        await saveUserProfile(result.user, name, {
+      if (name && !result.user.displayName) await updateProfile(result.user, { displayName: name });
+      const savedProfile = await saveUserProfile(
+        result.user,
+        name,
+        {
           phoneNumber: result.user.phoneNumber || "",
           authMethod: "phone"
-        });
-        if (isOnboardingPending(existingProfile)) {
-          startFederatedRegistration(result.user);
-        } else {
-          await enterApp();
-        }
+        },
+        { registrationCompleted: false }
+      );
+      if (!savedProfile.exists() || isOnboardingPending(savedProfile)) {
+        startFederatedRegistration(result.user);
+      } else {
+        await enterApp();
       }
     } catch (error) {
       const errors = {
