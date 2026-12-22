@@ -867,6 +867,7 @@ body[data-theme="dark"] #profile .profile-tabs a{color:#E4D8EF!important}
    const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose relationship status";select.append(placeholder);
    suggestions.memberRelationship.forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;select.append(option)});
    relationship.replaceWith(select);
+   document.getElementById("editProfileDetails")?.addEventListener("click",()=>{const saved=select.value;if(saved&&!Array.from(select.options).some(option=>option.value===saved)){const option=document.createElement("option");option.value=saved;option.textContent=saved;select.append(option);select.value=saved;}});
   }
   // Keep profile section tabs tied to their exact matching section IDs.
   const tabs=document.querySelector("#profile .profile-tabs");
