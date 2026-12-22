@@ -820,3 +820,88 @@ body[data-theme="dark"] #profile .profile-tabs a{color:#E4D8EF!important}
  document.head.append(style);
 })();
 </script>
+
+
+<script id="gbd-facebook-style-autocomplete-nav">
+(()=> {
+ const init=()=>{
+  const form=document.getElementById("profileDetailsForm");
+  if(!form)return;
+  const suggestions={
+   memberPrimarySchool:["St. Mary's Primary School","St. Peter's Primary School","St. Paul's Primary School","Greenfield Primary School","Unity Primary School","Central Primary School","Community Primary School","Model Primary School","Lagos Preparatory School","Toronto Primary School"],
+   memberSecondarySchool:["Government Secondary School","Community Secondary School","Unity Secondary School","St. Mary's Secondary School","St. Peter's College","King's College","Queen's College","Lagos State Model College","Toronto District School Board","Central High School"],
+   memberUniversity:["University of Toronto","York University","Toronto Metropolitan University","Harvard University","University of Oxford","University of Cambridge","University of Lagos","University of Ibadan","Obafemi Awolowo University","Covenant University","Ahmadu Bello University","University of Nigeria","University of Ghana","University of Nairobi","University of Cape Town"],
+   memberProfession:["Accountant","Administrative assistant","Architect","Artist","Baker","Barber","Business owner","Carpenter","Chef","Civil engineer","Computer programmer","Customer service representative","Data analyst","Dentist","Doctor","Driver","Electrician","Entrepreneur","Farmer","Fashion designer","Financial analyst","Graphic designer","Hair stylist","Human resources manager","IT specialist","Journalist","Lawyer","Lecturer","Mechanic","Medical laboratory scientist","Nurse","Pharmacist","Photographer","Plumber","Police officer","Project manager","Real estate agent","Sales representative","Software developer","Teacher","Veterinarian","Web designer"],
+   memberQualification:["Bachelor of Arts","Bachelor of Science","Bachelor of Engineering","Bachelor of Medicine","Diploma","Higher National Diploma","Master of Arts","Master of Business Administration","Master of Science","PhD","Professional Certificate","Trade Certificate"],
+   memberCountry:["Canada","Nigeria","United States","United Kingdom","Ghana","South Africa","Kenya","India","Australia","Germany","France","United Arab Emirates","Ireland","New Zealand","Brazil","Japan"],
+   memberCity:["Toronto","Vancouver","Montreal","Calgary","Ottawa","Lagos","Abuja","Port Harcourt","Ibadan","Accra","Kumasi","Nairobi","Johannesburg","Cape Town","London","Manchester","New York","Los Angeles","Chicago","Dubai","Delhi","Mumbai","Sydney"],
+   memberPosition:["Accountant","Administrator","CEO","Chief executive officer","Director","Founder","General manager","Managing director","Manager","Owner","Project manager","Supervisor","Team lead","Technician","Team member"],
+   memberRelationship:["Single","In a relationship","Engaged","Married","Separated","Divorced","Widowed","It's complicated","Prefer not to say"],
+   memberHobbies:["Cooking","Dancing","Gardening","Music","Painting","Photography","Reading","Running","Singing","Sports","Swimming","Travelling","Writing"],
+   memberInterests:["Art","Business","Education","Entertainment","Environment","Fashion","Fitness","Food","Health","Technology","Travel"],
+   memberLanguages:["English","French","Spanish","Arabic","Hausa","Igbo","Yoruba","Swahili","Portuguese","German","Chinese","Hindi"]
+  };
+  const listId=id=>"gbd-suggestions-"+id;
+  Object.entries(suggestions).forEach(([fieldId,values])=>{
+   const field=document.getElementById(fieldId);
+   if(!field || field.tagName!=="INPUT")return;
+   const list=document.createElement("datalist");list.id=listId(fieldId);
+   values.forEach(value=>{const option=document.createElement("option");option.value=value;list.append(option)});
+   form.append(list);field.setAttribute("list",list.id);
+   field.setAttribute("autocomplete","off");
+   field.setAttribute("aria-autocomplete","list");
+   field.setAttribute("placeholder",field.placeholder||"Type at least 2 letters for suggestions");
+   field.addEventListener("input",()=>{
+    const typed=field.value.trim().toLocaleLowerCase();
+    if(typed.length<2)return;
+    const matches=values.filter(value=>value.toLocaleLowerCase().includes(typed));
+    list.replaceChildren(...matches.map(value=>{const option=document.createElement("option");option.value=value;return option}));
+   });
+  });
+  // Relationship status is a short, fixed choice: use a familiar select menu.
+  const relationship=document.getElementById("memberRelationship");
+  if(relationship && relationship.tagName==="INPUT"){
+   const select=document.createElement("select");
+   select.id=relationship.id;select.name=relationship.name;select.required=relationship.required;
+   select.setAttribute("aria-label","Relationship status");
+   const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose relationship status";select.append(placeholder);
+   suggestions.memberRelationship.forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;select.append(option)});
+   relationship.replaceWith(select);
+  }
+  // Keep profile section tabs tied to their exact matching section IDs.
+  const tabs=document.querySelector("#profile .profile-tabs");
+  if(tabs){
+   const links=[...tabs.querySelectorAll('a[href^="#"]')];
+   const activate=targetId=>links.forEach(link=>{
+    const active=link.getAttribute("href")==="#"+targetId;
+    link.classList.toggle("active",active);
+    if(active)link.setAttribute("aria-current","location");else link.removeAttribute("aria-current");
+   });
+   links.forEach(link=>link.addEventListener("click",event=>{
+    const targetId=link.getAttribute("href").slice(1);
+    const target=document.getElementById(targetId);
+    if(!target)return;
+    event.preventDefault();
+    history.replaceState(null,"","#"+targetId);
+    target.scrollIntoView({behavior:"smooth",block:"start"});
+    activate(targetId);
+   }));
+   const initial=location.hash.slice(1);
+   if(initial && document.getElementById(initial))activate(initial);
+  }
+  // Avoid a sticky header covering the exact section selected.
+  const style=document.createElement("style");
+  style.id="gbd-facebook-style-autocomplete-nav-style";
+  style.textContent=`
+   #profileDetailsForm input[list],#profileDetailsForm select{min-height:44px}
+   #profileDetailsForm input[list]:focus,#profileDetailsForm select:focus{outline:2px solid #1877F2;outline-offset:1px}
+   #profile .profile-tabs a[aria-current="location"]{color:#1877F2!important;border-bottom-color:#1877F2!important}
+   #profile #my-public-posts,#profile #about-section,#profile #photos-section{scroll-margin-top:105px}
+   body[data-theme="dark"] #profile .profile-tabs a[aria-current="location"]{color:#B99AD8!important;border-bottom-color:#B99AD8!important}
+  `;
+  document.head.append(style);
+ };
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+})();
+</script>
+
