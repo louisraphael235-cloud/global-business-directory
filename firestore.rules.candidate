@@ -85,6 +85,24 @@ service cloud.firestore {
         return v is map
           && v.keys().hasOnly(['age','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'])
           && (!('age' in v) || v.age in ['public','private'])
+          && (!('customDetails' in v) || (v.customDetails is map && v.customDetails.values().hasOnly(['public','friends','private'])))
+          && v.keys().hasOnly(['customDetails','age','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents'])
+          && v.diff({'customDetails': v.get('customDetails', {})}).affectedKeys().hasOnly([])
+          && v.get('customDetails', {}).values().hasOnly(['public','friends','private'])
+          && v.get('customDetails', {}) is map
+          && v.get('customDetails', {}).keys().hasOnly(['0','1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18','19'])
+          && v.get('customDetails', {}).size() <= 20
+          && v.get('customDetails', {}).keys().hasOnly(['0','1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18','19'])
+          && v.get('customDetails', {}).values().hasOnly(['public','friends','private'])
+          && v.get('customDetails', {}).size() <= 20
+          && v.get('customDetails', {}) is map
+          && v.get('customDetails', {}).keys().hasOnly(['0','1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18','19'])
+          && v.get('customDetails', {}).values().hasOnly(['public','friends','private'])
+          && v.get('customDetails', {}).size() <= 20
+          && v.get('customDetails', {}) is map
+          && v.get('customDetails', {}).values().hasOnly(['public','friends','private'])
+          && v.get('customDetails', {}).size() <= 20
+          && v.get('customDetails', {}) is map
           && v.values().hasOnly(['public','friends','private']);
       }
       allow get: if isActiveUser() && (isAdmin() || request.auth.uid == userId);
