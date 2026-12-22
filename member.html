@@ -758,7 +758,8 @@ body[data-theme="dark"] #profile .profile-tabs a{color:#E4D8EF!important}
  const legacy=form.querySelector("#legacyProfileVisibilityControls");
  if(legacy) legacy.remove();
  const intro=form.querySelector("p.small");
- if(intro && !intro.closest(".gbd-editor-section")) intro.remove();\n [...form.querySelectorAll("h3")].filter(h=>h.textContent.trim()==="Personal information").forEach(h=>h.remove());
+ if(intro && !intro.closest(".gbd-editor-section")) intro.remove();
+ [...form.querySelectorAll("h3")].filter(h=>h.textContent.trim()==="Personal information").forEach(h=>h.remove());
  const toolbar=form.querySelector(".toolbar");
  const anchor=toolbar||null;
  groups.forEach(g=>form.insertBefore(cards[g.id],anchor));
