@@ -877,16 +877,12 @@ body[data-theme="dark"] #profile .profile-tabs a{color:#E4D8EF!important}
     timer=setTimeout(async()=>{
      controller=new AbortController();
      try{
-      const params=new URLSearchParams({q:queryText,limit:"8",lang:"en"});
-      if(kind==="school")params.set("osm_tag","amenity:school");
-      if(kind==="university")params.set("osm_tag","amenity:university");
-      if(kind==="city"){params.append("layer","city");params.append("layer","locality");}
+      const endpoint=new URL("https://gbd-global-search.louisraphael235.workers.dev/");
+      endpoint.searchParams.set("q",queryText);
+      endpoint.searchParams.set("kind",kind);
       status.textContent="Searching worldwide…";
-      let response;
-      for(let attempt=0;attempt<2;attempt++){
-       try{response=await fetch("https://photon.komoot.io/api/?"+params,{signal:controller.signal});if(!response.ok)throw new Error("Global place search unavailable");break}
-       catch(error){if(attempt===1)throw error;await new Promise(resolve=>setTimeout(resolve,500))}
-      }
+      const response=await fetch(endpoint.toString(),{signal:controller.signal});
+      if(!response.ok)throw new Error("Global place search unavailable");
       const data=await response.json(),seen=new Set(),values=[];
       for(const feature of data.features||[]){
        const p=feature.properties||{};if(!p.name)continue;
