@@ -705,3 +705,120 @@ body[data-theme="dark"] #profile .personal-detail-content strong,body[data-theme
 body[data-theme="dark"] #profile .profile-tabs{background:#17121F!important}
 body[data-theme="dark"] #profile .profile-tabs a{color:#E4D8EF!important}
 </style>
+<script id="gbd-independent-profile-sections-20261222">
+(()=> {
+ const form=document.getElementById("profileDetailsForm");
+ if(!form || form.dataset.independentSections==="1") return;
+ form.dataset.independentSections="1";
+ const grid=form.querySelector(".profile-personal-grid");
+ if(!grid) return;
+ const groups=[
+  {id:"basic",title:"👤 Basic Information",fields:[]},
+  {id:"bio",title:"✍️ Bio",fields:[]},
+  {id:"location",title:"📍 Location",fields:["memberCountry","memberCity","memberAddress","memberHometown"]},
+  {id:"education",title:"🎓 Education",fields:["memberPrimarySchool","memberSecondarySchool","memberUniversity"]},
+  {id:"profession",title:"💼 Profession",fields:["memberProfession","memberQualification","memberCompany","memberPosition"]},
+  {id:"personal",title:"🧩 Personal Details",fields:["memberDob","memberRelationship"]},
+  {id:"interests",title:"✨ Hobbies & Interests",fields:["memberHobbies","memberInterests","memberLanguages","memberWebsite"]},
+  {id:"events",title:"🎉 Life Events",fields:["memberLifeEvents"]},
+  {id:"custom",title:"➕ Custom Details",fields:[]}
+ ];
+ const cards={};
+ groups.forEach(g=>{
+  const card=document.createElement("section");card.className="gbd-editor-section";card.dataset.section=g.id;
+  const heading=document.createElement("h3");heading.textContent=g.title;card.append(heading);
+  if(g.id!=="custom"){
+   const content=document.createElement("div");content.className="gbd-editor-fields";card.append(content);
+  }
+  const save=document.createElement("button");save.type="button";save.className="action gold gbd-section-save";save.textContent="Save "+(g.id==="basic"?"information":g.id==="bio"?"bio":g.id==="location"?"location":g.id==="education"?"education":g.id==="profession"?"profession":g.id==="personal"?"personal details":g.id==="interests"?"interests":g.id==="events"?"life event":"custom details");
+  save.dataset.saveSection=g.id;card.append(save);cards[g.id]=card;
+ });
+ // Move name and bio controls into their own independent sections.
+ const name=form.querySelector("#profileDisplayName");
+ const bio=form.querySelector("#profileBio");
+ const nameLabel=form.querySelector('label[for="profileDisplayName"]');
+ const bioLabel=form.querySelector('label[for="profileBio"]');
+ if(nameLabel) cards.basic.querySelector(".gbd-editor-fields")?.append(nameLabel);
+ if(name) cards.basic.querySelector(".gbd-editor-fields")?.append(name);
+ if(bioLabel) cards.bio.querySelector(".gbd-editor-fields")?.append(bioLabel);
+ if(bio) cards.bio.querySelector(".gbd-editor-fields")?.append(bio);
+ const fieldGroups={};
+ groups.forEach(g=>g.fields.forEach(id=>fieldGroups[id]=g.id));
+ [...grid.children].forEach(wrap=>{
+  const input=wrap.querySelector("input,textarea");
+  const id=input?.id;
+  const group=fieldGroups[id];
+  if(group) cards[group].querySelector(".gbd-editor-fields").append(wrap);
+ });
+ // Keep the editor's add-more controls and custom rows inside the Custom Details section.
+ const custom= form.querySelector("#gbdCustomDetails");
+ if(custom) cards.custom.append(custom);
+ const addMore=form.querySelector(".gbd-add-more-wrap");
+ if(addMore) cards.custom.append(addMore);
+ const legacy=form.querySelector("#legacyProfileVisibilityControls");
+ if(legacy) legacy.remove();
+ const intro=form.querySelector("p.small");
+ if(intro && !intro.closest(".gbd-editor-section")) intro.remove();
+ const toolbar=form.querySelector(".toolbar");
+ const anchor=toolbar||null;
+ groups.forEach(g=>form.insertBefore(cards[g.id],anchor));
+ grid.remove();
+ const oldSave=form.querySelector("#saveProfileDetails");
+ if(oldSave) oldSave.hidden=true;
+ const cancel=form.querySelector("#cancelProfileDetails");
+ if(cancel){cancel.textContent="Close editor";cancel.hidden=false;}
+ const fieldMap={
+  memberCountry:["country","location"],memberCity:["city","location"],memberAddress:["residentialAddress","location"],memberHometown:["hometown","location"],
+  memberPrimarySchool:["primarySchool","education"],memberSecondarySchool:["secondarySchool","education"],memberUniversity:["university","education"],
+  memberProfession:["profession","profession"],memberQualification:["professionalQualification","profession"],memberCompany:["company","profession"],memberPosition:["position","profession"],
+  memberDob:["dateOfBirth","personal"],memberRelationship:["relationshipStatus","personal"],
+  memberHobbies:["hobbies","interests"],memberInterests:["interests","interests"],memberLanguages:["languages","interests"],memberWebsite:["website","interests"],
+  memberLifeEvents:["lifeEvents","events"]
+ };
+ const visibilityKey={memberDob:"age",memberAddress:"residentialAddress",memberPrimarySchool:"primarySchool",memberSecondarySchool:"secondarySchool",memberUniversity:"university",memberProfession:"profession",memberQualification:"professionalQualification",memberCountry:"country",memberCity:"city",memberCompany:"company",memberPosition:"position",memberHometown:"hometown",memberWebsite:"website",memberRelationship:"relationshipStatus",memberHobbies:"hobbies",memberInterests:"interests",memberLanguages:"languages",memberLifeEvents:"lifeEvents"};
+ async function saveSection(section,button){
+  if(!window.currentUser && typeof currentUser==="undefined"){note("Please sign in again before saving your profile.","error");return;}
+  const user=currentUser;
+  if(!user){note("Please sign in again before saving your profile.","error");return;}
+  const patch={updatedAt:serverTimestamp()};
+  const add=(path,value)=>patch[path]=value;
+  if(section==="basic"){
+   const value=name?.value.trim()||"";
+   if(!value){note("Please enter your profile name.","error");name?.focus();return;}
+   add("displayName",value);
+  } else if(section==="bio"){
+   add("bio",bio?.value.trim()||"");
+  } else if(section==="custom"){
+   const rows=[...form.querySelectorAll(".gbd-custom-detail")].map(row=>({label:row.querySelectorAll("input")[0]?.value.trim()||"",value:row.querySelectorAll("input")[1]?.value.trim()||"",visibility:row.querySelector("select")?.value||"public"})).filter(x=>x.label&&x.value);
+   if(rows.length>20){note("You can add up to 20 custom details.","error");return;}
+   add("registrationDetails.customDetails",rows);
+   add("profileVisibility.customDetails",Object.fromEntries(rows.map((item,index)=>[String(index),item.visibility])));
+  } else {
+   const ids=Object.entries(fieldMap).filter(([,v])=>v[1]===section).map(([id])=>id);
+   for(const id of ids){
+    const [key]=fieldMap[id],el=document.getElementById(id),privacy=form.querySelector('[data-visibility-key="'+visibilityKey[id]+'"]');
+    let value=el?.value.trim()||"";
+    if(id==="memberDob" && value){const born=new Date(value+"T00:00:00"),today=new Date();let age=today.getFullYear()-born.getFullYear()-((today.getMonth()<born.getMonth()||(today.getMonth()===born.getMonth()&&today.getDate()<born.getDate()))?1:0);if(Number.isNaN(born.getTime())||born>=today||age<13){note("Please enter a valid date of birth. Members must be at least 13 years old.","error");el.focus();return;}}
+    add("registrationDetails."+key,value);
+    if(visibilityKey[id]) add("profileVisibility."+visibilityKey[id],privacy?.value||((key==="dateOfBirth"||key==="residentialAddress")?"private":"public"));
+   }
+  }
+  button.disabled=true;const label=button.textContent;button.textContent="Saving…";note("Saving this section…");
+  try{
+   await updateDoc(doc(db,"users",user.uid),patch);
+   const snap=await getDoc(doc(db,"users",user.uid));
+   if(!snap.exists()) throw new Error("Your profile could not be confirmed in the database.");
+   profileData=snap.data();
+   if(section==="basic" && auth.currentUser) try{await updateProfile(auth.currentUser,{displayName:profileData.displayName})}catch(e){console.warn("Display name saved to profile; auth display name refresh pending.",e)}
+   paint();paintPersonalDetails();
+   await syncPublicProfile();
+   note("Saved successfully. Your "+(section==="basic"?"basic information":section==="bio"?"bio":section==="custom"?"custom details":section)+" has been updated.","success");
+  }catch(error){console.error("GBD independent profile section save failed:",error);note("This section was not saved: "+(error.message||"Please try again."),"error")}
+  finally{button.disabled=false;button.textContent=label;}
+ }
+ form.querySelectorAll("[data-save-section]").forEach(button=>button.addEventListener("click",()=>saveSection(button.dataset.saveSection,button)));
+ const style=document.createElement("style");style.textContent=
+ ".gbd-editor-section{border:1px solid #e4d8ee;border-radius:13px;padding:13px;margin:12px 0;background:#fff}.gbd-editor-section h3{font-size:15px;margin:0 0 10px;color:#4b176f}.gbd-editor-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gbd-editor-fields>div{min-width:0;padding:8px;border:1px solid #eee5f4;border-radius:9px}.gbd-editor-fields>label{display:block;margin:6px 0}.gbd-section-save{margin-top:12px;min-height:38px}#profileDetailsForm #gbdCustomDetails{margin-top:0}body[data-theme=dark] .gbd-editor-section{background:#21192b;border-color:#49365f}body[data-theme=dark] .gbd-editor-section h3{color:#f1ddff}body[data-theme=dark] .gbd-editor-fields>div{border-color:#49365f}@media(max-width:600px){.gbd-editor-fields{grid-template-columns:1fr}}";
+ document.head.append(style);
+})();
+</script>
