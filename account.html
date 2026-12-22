@@ -406,7 +406,10 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
         updatedAt: serverTimestamp()
       }, { merge: true });
 
-      return username;
+      return {
+        exists: () => userSnap.exists(),
+        data: () => userSnap.data()
+      };
     });
   }
 
@@ -538,8 +541,7 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
         }
         // Resume onboarding only for accounts explicitly marked pending.
         // A missing marker means a legacy account and must remain usable.
-        const existingProfile = await getDoc(doc(db, "users", credential.user.uid));
-        await saveUserProfile(credential.user, credential.user.displayName || "");
+        const existingProfile = await saveUserProfile(credential.user, credential.user.displayName || "");
         if (isOnboardingPending(existingProfile)) {
           startFederatedRegistration(credential.user);
         } else {
