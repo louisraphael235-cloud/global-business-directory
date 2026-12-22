@@ -175,10 +175,10 @@ async function main() {
       `INSERT OR IGNORE INTO institutions (id, canonical_name, normalized_name, institution_type, education_levels_json, country_code, country_name, admin_region, locality, latitude, longitude, status) VALUES (${id}, ${sqlString(record.name)}, ${sqlString(record.normalizedName)}, ${sqlString(record.type)}, ${levels}, ${sqlString(record.countryCode)}, ${sqlString(record.countryName)}, ${sqlString(record.region)}, ${sqlString(record.city)}, ${sqlNumber(record.latitude, "latitude", 0)}, ${sqlNumber(record.longitude, "longitude", 0)}, 'active');`
     );
     statements.push(
-      `INSERT OR IGNORE INTO institution_sources (id, institution_id, source_name, source_record_id, source_url, licence_id, attribution_text, dataset_version, source_updated_at) VALUES (${sqlString("src-wd-" + record.qid)}, ${id}, 'wikidata', ${sqlString(record.qid)}, ${sqlString("https://www.wikidata.org/entity/" + record.qid)}, 'CC0-1.0', 'Wikidata structured data (CC0)', 'reviewed-export', ${sqlString(record.sourceUpdatedAt)});`
+      `INSERT INTO institution_change_log (id, institution_id, action, actor_type, source_name, details_json) SELECT ${sqlString("log-wd-" + record.qid)}, ${id}, 'created', 'import', 'wikidata', ${sqlString(JSON.stringify({ qid: record.qid, importer: "wikidata-to-sql.mjs" }))} WHERE changes() > 0;`
     );
     statements.push(
-      `INSERT INTO institution_change_log (id, institution_id, action, actor_type, source_name, details_json) SELECT ${sqlString("log-wd-" + record.qid)}, ${id}, 'created', 'import', 'wikidata', ${sqlString(JSON.stringify({ qid: record.qid, importer: "wikidata-to-sql.mjs" }))} WHERE changes() > 0;`
+      `INSERT OR IGNORE INTO institution_sources (id, institution_id, source_name, source_record_id, source_url, licence_id, attribution_text, dataset_version, source_updated_at) VALUES (${sqlString("src-wd-" + record.qid)}, ${id}, 'wikidata', ${sqlString(record.qid)}, ${sqlString("https://www.wikidata.org/entity/" + record.qid)}, 'CC0-1.0', 'Wikidata structured data (CC0)', 'reviewed-export', ${sqlString(record.sourceUpdatedAt)});`
     );
   }
 
