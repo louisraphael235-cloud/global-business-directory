@@ -110,12 +110,10 @@ test("current profile editor can save its complete details and Friends privacy a
     interests: "friends", languages: "public", lifeEvents: "private",
     customDetails: { "0": "friends" }
   };
-  await assertSucceeds(setDoc(doc(db, "users/member-a"), {
-    uid: "member-a", email: "member-a@example.test", role: "customer",
-    createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  await assertSucceeds(updateDoc(doc(db, "users/member-a"), {
     displayName: "Test Member", bio: "A short introduction",
-    registrationDetails: currentDetails, profileVisibility: currentVisibility
-  }, { merge: true }));
+    registrationDetails: currentDetails, profileVisibility: currentVisibility, updatedAt: serverTimestamp()
+  }));
   const saved = await assertSucceeds(getDoc(doc(db, "users/member-a")));
   assert.equal(saved.data().registrationDetails.company, "Example Clinic");
   assert.equal(saved.data().profileVisibility.website, "friends");
@@ -132,6 +130,25 @@ test("public profile accepts only the public fields prepared by the profile sync
     interests: "Learning", languages: "English", lifeEvents: null,
     customDetails: [{ label: "Favourite quote", value: "Keep learning" }]
   }));
+});
+
+test("friends-only profile details are readable only by mutual followers", async () => {
+  const owner = await createMember("owner");
+  const friend = await createMember("friend");
+  const stranger = env.authenticatedContext("stranger").firestore();
+  await assertSucceeds(setDoc(doc(owner, "follows/owner_user_friend"), {
+    followerId: "owner", targetId: "friend", targetType: "user", createdAt: serverTimestamp()
+  }));
+  await assertSucceeds(setDoc(doc(friend, "follows/friend_user_owner"), {
+    followerId: "friend", targetId: "owner", targetType: "user", createdAt: serverTimestamp()
+  }));
+  await assertSucceeds(setDoc(doc(owner, "friendsProfiles/owner"), {
+    userId: "owner", country: "Canada", residentialAddress: "Private home address",
+    updatedAt: serverTimestamp()
+  }));
+  const visible = await assertSucceeds(getDoc(doc(friend, "friendsProfiles/owner")));
+  assert.equal(visible.data().country, "Canada");
+  await assertFails(getDoc(doc(stranger, "friendsProfiles/owner")));
 });
 
 test("bio cannot exceed the profile editor's 500-character limit", async () => {
