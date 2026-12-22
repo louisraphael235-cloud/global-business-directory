@@ -17,6 +17,12 @@ service cloud.firestore {
             || get(accountControlPath(request.auth.uid)).data.status == 'active'));
     }
     function isOwner(uid) { return isActiveUser() && request.auth.uid == uid; }
+    function isMutualFriend(uid) {
+      return isActiveUser()
+        && request.auth.uid != uid
+        && exists(/databases/$(database)/documents/follows/$(request.auth.uid + '_user_' + uid))
+        && exists(/databases/$(database)/documents/follows/$(uid + '_user_' + request.auth.uid));
+    }
 
     match /accountControls/{userId} {
       allow get: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
@@ -84,8 +90,9 @@ service cloud.firestore {
         let v = request.resource.data.get('profileVisibility', {});
         let custom = v.get('customDetails', {});
         return v is map
-          && v.keys().hasOnly(['age','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'])
-          && (!('age' in v) || v.age in ['public','private'])
+          && v.keys().hasOnly(['age','residentialAddress','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'])
+          && (!('age' in v) || v.age in ['public','friends','private'])
+          && (!('residentialAddress' in v) || v.residentialAddress in ['public','friends','private'])
           && (!('primarySchool' in v) || v.primarySchool in ['public','friends','private'])
           && (!('secondarySchool' in v) || v.secondarySchool in ['public','friends','private'])
           && (!('university' in v) || v.university in ['public','friends','private'])
@@ -104,7 +111,7 @@ service cloud.firestore {
           && (!('lifeEvents' in v) || v.lifeEvents in ['public','friends','private'])
           && custom is map
           && custom.size() <= 20
-          && custom.values().hasOnly(['public','friends','private']);
+          ;
       }
       allow get: if isActiveUser() && (isAdmin() || request.auth.uid == userId);
       allow list: if isAdmin();
@@ -157,11 +164,28 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /friendsProfiles/{userId} {
+      allow get: if isOwner(userId) || isMutualFriend(userId);
+      allow list: if false;
+      allow create, update: if isOwner(userId)
+        && request.resource.data.userId == userId
+        && request.resource.data.keys().hasOnly([
+          'userId','age','primarySchool','secondarySchool','university','profession',
+          'professionalQualification','country','city','residentialAddress','company',
+          'position','hometown','website','relationshipStatus','hobbies','interests',
+          'languages','lifeEvents','customDetails','updatedAt'
+        ])
+        && request.resource.data.updatedAt == request.time
+        && (!('customDetails' in request.resource.data)
+          || (request.resource.data.customDetails is list && request.resource.data.customDetails.size() <= 20));
+      allow delete: if false;
+    }
+
     match /publicProfiles/{userId} {
       allow read: if isActiveUser();
       allow create, update: if isOwner(userId)
         && request.resource.data.keys().hasOnly([
-          'userId','displayName','profilePhoto','coverPhoto','photos','bio','updatedAt','username','discoverable','age','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'
+          'userId','displayName','profilePhoto','coverPhoto','photos','bio','updatedAt','username','discoverable','age','residentialAddress','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'
         ])
         && request.resource.data.userId == userId
         && request.resource.data.displayName is string
@@ -174,6 +198,7 @@ service cloud.firestore {
         && (!('discoverable' in request.resource.data) || request.resource.data.discoverable is bool)
         && (!('photos' in request.resource.data) || (request.resource.data.photos is list && request.resource.data.photos.size() <= 10))
         && (!('age' in request.resource.data) || request.resource.data.age == null || (request.resource.data.age is int && request.resource.data.age >= 13 && request.resource.data.age <= 120))
+        && (!('residentialAddress' in request.resource.data) || request.resource.data.residentialAddress == null || (request.resource.data.residentialAddress is string && request.resource.data.residentialAddress.size() <= 300))
         && (!('primarySchool' in request.resource.data) || request.resource.data.primarySchool == null || (request.resource.data.primarySchool is string && request.resource.data.primarySchool.size() <= 160))
         && (!('secondarySchool' in request.resource.data) || request.resource.data.secondarySchool == null || (request.resource.data.secondarySchool is string && request.resource.data.secondarySchool.size() <= 160))
         && (!('university' in request.resource.data) || request.resource.data.university == null || (request.resource.data.university is string && request.resource.data.university.size() <= 160))
