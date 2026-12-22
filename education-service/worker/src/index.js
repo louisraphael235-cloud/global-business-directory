@@ -160,9 +160,6 @@ export default {
       }
       values.push(limit);
 
-      // Avoid bm25() in aggregate/grouping contexts: SQLite rejects that
-      // combination. DISTINCT removes duplicate institution rows when
-      // multiple names for the same institution match.
       const sql = `
         SELECT DISTINCT
           i.id,
@@ -213,9 +210,13 @@ export default {
         coverage: "Available indexed records only; not a guarantee of complete worldwide coverage.",
       }, 200, cors);
     } catch (error) {
-      // Keep database details out of public responses while retaining them
-      // in Worker logs for diagnosis.
-      console.error("GBD education search failed:", error);
+      // Log the actual D1 message and stack for diagnosis, but never expose
+      // database internals in the public API response.
+      console.error("GBD education search failed", {
+        message: error?.message || String(error),
+        cause: error?.cause ? String(error.cause) : null,
+        stack: error?.stack || null,
+      });
       return json({ error: "Education search is temporarily unavailable" }, 500, cors);
     }
   },
