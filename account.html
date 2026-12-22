@@ -367,13 +367,18 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
       if (!username) {
         const base = usernameBase(name || existing.displayName || user.email?.split("@")[0] || "member");
         const candidates = [base, ...Array.from({ length: 30 }, (_, i) => base.slice(0, 11) + String(i + 1).padStart(2, "0"))];
-        const refs = candidates.map(handle => doc(db, "usernames", handle));
-        const snaps = [];
-        for (const ref of refs) snaps.push(await transaction.get(ref));
-        const availableIndex = snaps.findIndex(snap => !snap.exists());
-        if (availableIndex < 0) throw new Error("We could not create a unique username right now. Please try again.");
-        username = candidates[availableIndex];
-        transaction.set(refs[availableIndex], {
+        let availableRef = null;
+        for (const handle of candidates) {
+          const candidateRef = doc(db, "usernames", handle);
+          const candidateSnap = await transaction.get(candidateRef);
+          if (!candidateSnap.exists()) {
+            availableRef = candidateRef;
+            username = handle;
+            break;
+          }
+        }
+        if (!availableRef) throw new Error("We could not create a unique username right now. Please try again.");
+        transaction.set(availableRef, {
           userId: user.uid,
           username,
           createdAt: serverTimestamp()
