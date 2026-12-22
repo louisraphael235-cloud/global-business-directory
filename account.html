@@ -687,16 +687,18 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
  attachPlaces(document.getElementById("university"),"university");
  (async()=>{
   try{
-   const response=await fetch(countryUrl,{headers:{Accept:"application/json"}});
-   if(!response.ok)throw new Error("Country directory unavailable");
-   const countries=(await response.json()).map(c=>{
-    const name=c.name?.common||c.name?.official||"",root=c.idd?.root||"",suffixes=c.idd?.suffixes||[];
-    const codes=suffixes.length?suffixes.map(s=>root+s):root?[root]:[];
-    return{name,cca2:c.cca2,codes};
-   }).filter(c=>c.name).sort((a,b)=>a.name.localeCompare(b.name));
+   const [countryResponse,phoneResponse]=await Promise.all([
+    fetch(countryUrl,{headers:{Accept:"application/json"}}),
+    fetch("https://cdn.jsdelivr.net/npm/libphonenumber-js@1.11.20/metadata.max.json")
+   ]);
+   if(!countryResponse.ok||!phoneResponse.ok)throw new Error("Worldwide country directory unavailable");
+   const countryData=await countryResponse.json(),phoneData=await phoneResponse.json();
+   const countries=countryData.map(c=>({name:c.name?.common||c.name?.official||"",cca2:c.cca2})).filter(c=>c.name).sort((a,b)=>a.name.localeCompare(b.name));
    countryList.replaceChildren(...countries.map(c=>{const o=document.createElement("option");o.value=c.name;return o}));
    if(phoneSelect){
-    const options=[...countries.flatMap(c=>c.codes.map(code=>({name:c.name,code})))];
+    const dialByCountry={};
+    Object.entries(phoneData.country_calling_codes||{}).forEach(([dial,regions])=>(regions||[]).forEach(region=>{(dialByCountry[region]||(dialByCountry[region]=[])).push("+"+dial)}));
+    const options=countries.flatMap(c=>(dialByCountry[c.cca2]||[]).map(code=>({name:c.name,code})));
     options.sort((a,b)=>a.name.localeCompare(b.name)||a.code.localeCompare(b.code));
     phoneSelect.replaceChildren(new Option("Choose your country calling code",""));
     options.forEach(({name,code})=>phoneSelect.add(new Option(name+" ("+code+")",code)));
