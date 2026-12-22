@@ -871,7 +871,7 @@ body[data-theme="dark"] #profile .profile-tabs a{color:#E4D8EF!important}
    const list=listFor(fieldId);field.setAttribute("list",list.id);field.setAttribute("aria-autocomplete","list");
    const status=document.createElement("small");status.className="gbd-suggestion-status";status.setAttribute("aria-live","polite");status.style.cssText="display:block;min-height:1em;margin-top:4px;color:var(--muted,#777);font-size:12px";field.insertAdjacentElement("afterend",status);
    let timer=null,controller=null,requestNumber=0;
-   const clean=value=>String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().trim();
+   const clean=value=>String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
    field.addEventListener("input",()=>{
     clearTimeout(timer);requestNumber++;const thisRequest=requestNumber;
     if(controller){controller.abort();controller=null}
