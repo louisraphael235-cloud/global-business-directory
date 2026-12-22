@@ -1,0 +1,46 @@
+# Wikidata institution sample query
+#
+# Run at https://query.wikidata.org/ using the SPARQL editor.
+# Start with LIMIT 100. Export results as TSV/JSON for manual review.
+#
+# Scope: records explicitly classified as a school, college, or university
+# (including subclasses of those classes). This is a discovery sample, not
+# a complete census. The query does not infer primary/secondary levels.
+#
+# Wikidata structured data is CC0. Preserve QIDs and source URLs in GBD.
+
+SELECT DISTINCT
+  ?institution
+  ?institutionLabel
+  ?matchedCategory
+  ?country
+  ?countryLabel
+  ?countryCode
+  ?coordinate
+  ?adminArea
+  ?adminAreaLabel
+WHERE {
+  VALUES ?targetCategory {
+    wd:Q3914   # school
+    wd:Q189004 # college
+    wd:Q3918   # university
+  }
+
+  ?institution wdt:P31/wdt:P279* ?targetCategory.
+
+  BIND(?targetCategory AS ?matchedCategory)
+
+  OPTIONAL {
+    ?institution wdt:P17 ?country.
+    ?country wdt:P297 ?countryCode.
+  }
+
+  OPTIONAL { ?institution wdt:P625 ?coordinate. }
+  OPTIONAL { ?institution wdt:P131 ?adminArea. }
+
+  SERVICE wikibase:label {
+    bd:serviceParam wikibase:language "en".
+  }
+}
+ORDER BY ?countryLabel ?institutionLabel
+LIMIT 100
