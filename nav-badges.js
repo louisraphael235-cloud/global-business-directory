@@ -199,5 +199,7 @@ onAuthStateChanged(auth, user => {
     document.querySelectorAll(".gbd-mobile-unread-badge").forEach(node => node.remove());
     return;
   }
-  startWatchers(user);
+  // The Notifications page already runs its own live activity listeners.
+  // Avoid starting a second overlapping set of Firestore listeners there.
+  if (location.pathname.split("/").pop() !== "notifications.html") startWatchers(user);
 });

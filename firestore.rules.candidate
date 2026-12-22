@@ -17,6 +17,12 @@ service cloud.firestore {
             || get(accountControlPath(request.auth.uid)).data.status == 'active'));
     }
     function isOwner(uid) { return isActiveUser() && request.auth.uid == uid; }
+    function isMutualFriend(uid) {
+      return isActiveUser()
+        && request.auth.uid != uid
+        && exists(/databases/$(database)/documents/follows/$(request.auth.uid + '_user_' + uid))
+        && exists(/databases/$(database)/documents/follows/$(uid + '_user_' + request.auth.uid));
+    }
 
     match /accountControls/{userId} {
       allow get: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
@@ -77,29 +83,36 @@ service cloud.firestore {
       function validRegistrationDetails() {
         let d = request.resource.data.get('registrationDetails', {});
         return d is map
-          && d.keys().hasOnly(['dateOfBirth','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','residentialAddress'])
-          && (!('dateOfBirth' in d) || (d.dateOfBirth is string && d.dateOfBirth.size() <= 10))
-          && (!('primarySchool' in d) || (d.primarySchool is string && d.primarySchool.size() <= 160))
-          && (!('secondarySchool' in d) || (d.secondarySchool is string && d.secondarySchool.size() <= 160))
-          && (!('university' in d) || (d.university is string && d.university.size() <= 160))
-          && (!('profession' in d) || (d.profession is string && d.profession.size() <= 120))
-          && (!('professionalQualification' in d) || (d.professionalQualification is string && d.professionalQualification.size() <= 160))
-          && (!('country' in d) || (d.country is string && d.country.size() <= 100))
-          && (!('city' in d) || (d.city is string && d.city.size() <= 100))
-          && (!('residentialAddress' in d) || (d.residentialAddress is string && d.residentialAddress.size() <= 300));
+          && d.keys().hasOnly(['dateOfBirth','gender','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','residentialAddress','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'])
+          && (!('customDetails' in d) || (d.customDetails is list && d.customDetails.size() <= 20));
       }
       function validProfileVisibility() {
         let v = request.resource.data.get('profileVisibility', {});
+        let custom = v.get('customDetails', {});
         return v is map
-          && v.keys().hasOnly(['age','primarySchool','secondarySchool','university','profession','professionalQualification','country','city'])
-          && (!('age' in v) || v.age in ['public','private'])
-          && (!('primarySchool' in v) || v.primarySchool in ['public','private'])
-          && (!('secondarySchool' in v) || v.secondarySchool in ['public','private'])
-          && (!('university' in v) || v.university in ['public','private'])
-          && (!('profession' in v) || v.profession in ['public','private'])
-          && (!('professionalQualification' in v) || v.professionalQualification in ['public','private'])
-          && (!('country' in v) || v.country in ['public','private'])
-          && (!('city' in v) || v.city in ['public','private']);
+          && v.keys().hasOnly(['age','gender','residentialAddress','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'])
+          && (!('age' in v) || v.age in ['public','friends','private'])
+          && (!('gender' in v) || v.gender in ['public','friends','private'])
+          && (!('residentialAddress' in v) || v.residentialAddress in ['public','friends','private'])
+          && (!('primarySchool' in v) || v.primarySchool in ['public','friends','private'])
+          && (!('secondarySchool' in v) || v.secondarySchool in ['public','friends','private'])
+          && (!('university' in v) || v.university in ['public','friends','private'])
+          && (!('profession' in v) || v.profession in ['public','friends','private'])
+          && (!('professionalQualification' in v) || v.professionalQualification in ['public','friends','private'])
+          && (!('country' in v) || v.country in ['public','friends','private'])
+          && (!('city' in v) || v.city in ['public','friends','private'])
+          && (!('company' in v) || v.company in ['public','friends','private'])
+          && (!('position' in v) || v.position in ['public','friends','private'])
+          && (!('hometown' in v) || v.hometown in ['public','friends','private'])
+          && (!('website' in v) || v.website in ['public','friends','private'])
+          && (!('relationshipStatus' in v) || v.relationshipStatus in ['public','friends','private'])
+          && (!('hobbies' in v) || v.hobbies in ['public','friends','private'])
+          && (!('interests' in v) || v.interests in ['public','friends','private'])
+          && (!('languages' in v) || v.languages in ['public','friends','private'])
+          && (!('lifeEvents' in v) || v.lifeEvents in ['public','friends','private'])
+          && custom is map
+          && custom.size() <= 20
+          ;
       }
       allow get: if isActiveUser() && (isAdmin() || request.auth.uid == userId);
       allow list: if isAdmin();
@@ -120,6 +133,7 @@ service cloud.firestore {
           'displayName','bio','profilePhoto','coverPhoto','photos','preferences','phoneNumber','authMethod','updatedAt','blockedUsers','registrationCompleted','registrationDetails','profileVisibility'
         ])
         && request.resource.data.updatedAt == request.time
+        && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 500))
         && validRegistrationDetails() && validProfileVisibility()
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['blockedUsers'])
           || (request.resource.data.get('blockedUsers',[]) is list
@@ -151,11 +165,28 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /friendsProfiles/{userId} {
+      allow get: if isOwner(userId) || isMutualFriend(userId);
+      allow list: if false;
+      allow create, update: if isOwner(userId)
+        && request.resource.data.userId == userId
+        && request.resource.data.keys().hasOnly([
+          'userId','gender','age','primarySchool','secondarySchool','university','profession',
+          'professionalQualification','country','city','residentialAddress','company',
+          'position','hometown','website','relationshipStatus','hobbies','interests',
+          'languages','lifeEvents','customDetails','updatedAt'
+        ])
+        && request.resource.data.updatedAt == request.time
+        && (!('customDetails' in request.resource.data)
+          || (request.resource.data.customDetails is list && request.resource.data.customDetails.size() <= 20));
+      allow delete: if false;
+    }
+
     match /publicProfiles/{userId} {
       allow read: if isActiveUser();
       allow create, update: if isOwner(userId)
         && request.resource.data.keys().hasOnly([
-          'userId','displayName','profilePhoto','coverPhoto','photos','bio','updatedAt','username','discoverable','age','primarySchool','secondarySchool','university','profession','professionalQualification','country','city'
+          'userId','displayName','profilePhoto','coverPhoto','photos','bio','updatedAt','username','discoverable','gender','age','residentialAddress','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'
         ])
         && request.resource.data.userId == userId
         && request.resource.data.displayName is string
@@ -168,6 +199,7 @@ service cloud.firestore {
         && (!('discoverable' in request.resource.data) || request.resource.data.discoverable is bool)
         && (!('photos' in request.resource.data) || (request.resource.data.photos is list && request.resource.data.photos.size() <= 10))
         && (!('age' in request.resource.data) || request.resource.data.age == null || (request.resource.data.age is int && request.resource.data.age >= 13 && request.resource.data.age <= 120))
+        && (!('residentialAddress' in request.resource.data) || request.resource.data.residentialAddress == null || (request.resource.data.residentialAddress is string && request.resource.data.residentialAddress.size() <= 300))
         && (!('primarySchool' in request.resource.data) || request.resource.data.primarySchool == null || (request.resource.data.primarySchool is string && request.resource.data.primarySchool.size() <= 160))
         && (!('secondarySchool' in request.resource.data) || request.resource.data.secondarySchool == null || (request.resource.data.secondarySchool is string && request.resource.data.secondarySchool.size() <= 160))
         && (!('university' in request.resource.data) || request.resource.data.university == null || (request.resource.data.university is string && request.resource.data.university.size() <= 160))
@@ -175,11 +207,21 @@ service cloud.firestore {
         && (!('professionalQualification' in request.resource.data) || request.resource.data.professionalQualification == null || (request.resource.data.professionalQualification is string && request.resource.data.professionalQualification.size() <= 160))
         && (!('country' in request.resource.data) || request.resource.data.country == null || (request.resource.data.country is string && request.resource.data.country.size() <= 100))
         && (!('city' in request.resource.data) || request.resource.data.city == null || (request.resource.data.city is string && request.resource.data.city.size() <= 100))
+        && (!('company' in request.resource.data) || request.resource.data.company == null || (request.resource.data.company is string && request.resource.data.company.size() <= 160))
+        && (!('position' in request.resource.data) || request.resource.data.position == null || (request.resource.data.position is string && request.resource.data.position.size() <= 120))
+        && (!('hometown' in request.resource.data) || request.resource.data.hometown == null || (request.resource.data.hometown is string && request.resource.data.hometown.size() <= 120))
+        && (!('website' in request.resource.data) || request.resource.data.website == null || (request.resource.data.website is string && request.resource.data.website.size() <= 220))
+        && (!('relationshipStatus' in request.resource.data) || request.resource.data.relationshipStatus == null || (request.resource.data.relationshipStatus is string && request.resource.data.relationshipStatus.size() <= 80))
+        && (!('hobbies' in request.resource.data) || request.resource.data.hobbies == null || (request.resource.data.hobbies is string && request.resource.data.hobbies.size() <= 240))
+        && (!('interests' in request.resource.data) || request.resource.data.interests == null || (request.resource.data.interests is string && request.resource.data.interests.size() <= 240))
+        && (!('languages' in request.resource.data) || request.resource.data.languages == null || (request.resource.data.languages is string && request.resource.data.languages.size() <= 180))
+        && (!('lifeEvents' in request.resource.data) || request.resource.data.lifeEvents == null || (request.resource.data.lifeEvents is string && request.resource.data.lifeEvents.size() <= 500))
+        && (!('customDetails' in request.resource.data) || (request.resource.data.customDetails is list && request.resource.data.customDetails.size() <= 20))
         && (!('username' in request.resource.data)
           || (request.resource.data.username is string
             && request.resource.data.username.matches('^[a-z0-9][a-z0-9_]{2,19}$')
-            && get(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.userId == request.auth.uid
-            && get(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.username == request.resource.data.username));
+            && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.userId == request.auth.uid
+            && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.username == request.resource.data.username));
       allow delete: if false;
     }
 
@@ -193,7 +235,10 @@ service cloud.firestore {
         && username.matches('^[a-z0-9][a-z0-9_]{2,19}$')
         && request.resource.data.createdAt == request.time
         && getAfter(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.username == username;
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isOwner(resource.data.userId)
+        && resource.data.username == username
+        && getAfter(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.username != username;
     }
 
     match /reviews/{reviewId} {

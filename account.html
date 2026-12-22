@@ -351,7 +351,7 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
     return base.length >= 3 ? base : "member";
   }
 
-  async function saveUserProfile(user, displayName, extra = {}) {
+  async function saveUserProfile(user, displayName, extra = {}, newUserExtra = {}) {
     const name = displayName || user.displayName || "";
     const userRef = doc(db, "users", user.uid);
     const publicRef = doc(db, "publicProfiles", user.uid);
@@ -367,13 +367,18 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
       if (!username) {
         const base = usernameBase(name || existing.displayName || user.email?.split("@")[0] || "member");
         const candidates = [base, ...Array.from({ length: 30 }, (_, i) => base.slice(0, 11) + String(i + 1).padStart(2, "0"))];
-        const refs = candidates.map(handle => doc(db, "usernames", handle));
-        const snaps = [];
-        for (const ref of refs) snaps.push(await transaction.get(ref));
-        const availableIndex = snaps.findIndex(snap => !snap.exists());
-        if (availableIndex < 0) throw new Error("We could not create a unique username right now. Please try again.");
-        username = candidates[availableIndex];
-        transaction.set(refs[availableIndex], {
+        let availableRef = null;
+        for (const handle of candidates) {
+          const candidateRef = doc(db, "usernames", handle);
+          const candidateSnap = await transaction.get(candidateRef);
+          if (!candidateSnap.exists()) {
+            availableRef = candidateRef;
+            username = handle;
+            break;
+          }
+        }
+        if (!availableRef) throw new Error("We could not create a unique username right now. Please try again.");
+        transaction.set(availableRef, {
           userId: user.uid,
           username,
           createdAt: serverTimestamp()
@@ -387,7 +392,8 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
         ...extra,
         ...(!userSnap.exists() ? {
           role: "customer",
-          createdAt: serverTimestamp()
+          createdAt: serverTimestamp(),
+          ...newUserExtra
         } : {}),
         updatedAt: serverTimestamp()
       }, { merge: true });
@@ -406,7 +412,10 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
         updatedAt: serverTimestamp()
       }, { merge: true });
 
-      return username;
+      return {
+        exists: () => userSnap.exists(),
+        data: () => userSnap.data()
+      };
     });
   }
 
@@ -446,26 +455,21 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
     verifyPhoneCode.disabled = true;
     try {
       const result = await phoneConfirmation.confirm(code);
-      const existingProfile = await getDoc(doc(db, "users", result.user.uid));
       const name = phoneName.value.trim() || result.user.displayName || "";
-      if (!existingProfile.exists()) {
-        if (name && !result.user.displayName) await updateProfile(result.user, { displayName: name });
-        await saveUserProfile(result.user, name, {
-          phoneNumber: result.user.phoneNumber || "",
-          authMethod: "phone",
-          registrationCompleted: false
-        });
-        startFederatedRegistration(result.user);
-      } else {
-        await saveUserProfile(result.user, name, {
+      if (name && !result.user.displayName) await updateProfile(result.user, { displayName: name });
+      const savedProfile = await saveUserProfile(
+        result.user,
+        name,
+        {
           phoneNumber: result.user.phoneNumber || "",
           authMethod: "phone"
-        });
-        if (isOnboardingPending(existingProfile)) {
-          startFederatedRegistration(result.user);
-        } else {
-          await enterApp();
-        }
+        },
+        { registrationCompleted: false }
+      );
+      if (!savedProfile.exists() || isOnboardingPending(savedProfile)) {
+        startFederatedRegistration(result.user);
+      } else {
+        await enterApp();
       }
     } catch (error) {
       const errors = {
@@ -538,8 +542,7 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
         }
         // Resume onboarding only for accounts explicitly marked pending.
         // A missing marker means a legacy account and must remain usable.
-        const existingProfile = await getDoc(doc(db, "users", credential.user.uid));
-        await saveUserProfile(credential.user, credential.user.displayName || "");
+        const existingProfile = await saveUserProfile(credential.user, credential.user.displayName || "");
         if (isOnboardingPending(existingProfile)) {
           startFederatedRegistration(credential.user);
         } else {
@@ -567,20 +570,16 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
     googleButton.textContent = "Connecting to Google...";
     try {
       const credential = await signInWithPopup(auth, provider);
-      const existingProfile = await getDoc(doc(db, "users", credential.user.uid));
-      if (!existingProfile.exists()) {
-        await saveUserProfile(credential.user, credential.user.displayName || "", {
-          authMethod: "google",
-          registrationCompleted: false
-        });
+      const savedProfile = await saveUserProfile(
+        credential.user,
+        credential.user.displayName || "",
+        { authMethod: "google" },
+        { registrationCompleted: false }
+      );
+      if (!savedProfile.exists() || isOnboardingPending(savedProfile)) {
         startFederatedRegistration(credential.user);
       } else {
-        await saveUserProfile(credential.user);
-        if (isOnboardingPending(existingProfile)) {
-          startFederatedRegistration(credential.user);
-        } else {
-          await enterApp();
-        }
+        await enterApp();
       }
     } catch (error) {
       const messages = {
