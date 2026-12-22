@@ -47,16 +47,16 @@ test("member can complete onboarding with nested private details and privacy cho
   assert.equal(saved.data().profileVisibility.age, "private");
 });
 
-test("profile visibility rejects date of birth and residential address controls", async () => {
+test("date of birth has no direct visibility control while residential address supports audience choices", async () => {
   const db = await createMember();
   await assertFails(updateDoc(doc(db, "users/member-a"), {
     registrationDetails: details,
     profileVisibility: { ...visibility, dateOfBirth: "private" },
     registrationCompleted: true, updatedAt: serverTimestamp()
   }));
-  await assertFails(updateDoc(doc(db, "users/member-a"), {
+  await assertSucceeds(updateDoc(doc(db, "users/member-a"), {
     registrationDetails: details,
-    profileVisibility: { ...visibility, residentialAddress: "private" },
+    profileVisibility: { ...visibility, residentialAddress: "friends" },
     registrationCompleted: true, updatedAt: serverTimestamp()
   }));
 });
