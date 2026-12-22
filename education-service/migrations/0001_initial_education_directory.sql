@@ -117,10 +117,12 @@ ON institutions BEGIN
   INSERT INTO institution_search (
     institution_id, search_name, locality, admin_region, country_name
   )
-  SELECT institution_id, normalized_name, coalesce('', ''),
-         coalesce('', ''), coalesce('', '')
-  FROM institution_names
-  WHERE institution_id = new.id;
+  SELECT n.institution_id, n.normalized_name,
+         coalesce(i.locality, ''), coalesce(i.admin_region, ''),
+         coalesce(i.country_name, '')
+  FROM institution_names n
+  JOIN institutions i ON i.id = n.institution_id
+  WHERE n.institution_id = new.id;
 END;
 
 CREATE TRIGGER IF NOT EXISTS institution_names_search_insert
