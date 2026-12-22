@@ -83,15 +83,16 @@ service cloud.firestore {
       function validRegistrationDetails() {
         let d = request.resource.data.get('registrationDetails', {});
         return d is map
-          && d.keys().hasOnly(['dateOfBirth','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','residentialAddress','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'])
+          && d.keys().hasOnly(['dateOfBirth','gender','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','residentialAddress','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'])
           && (!('customDetails' in d) || (d.customDetails is list && d.customDetails.size() <= 20));
       }
       function validProfileVisibility() {
         let v = request.resource.data.get('profileVisibility', {});
         let custom = v.get('customDetails', {});
         return v is map
-          && v.keys().hasOnly(['age','residentialAddress','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'])
+          && v.keys().hasOnly(['age','gender','residentialAddress','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'])
           && (!('age' in v) || v.age in ['public','friends','private'])
+          && (!('gender' in v) || v.gender in ['public','friends','private'])
           && (!('residentialAddress' in v) || v.residentialAddress in ['public','friends','private'])
           && (!('primarySchool' in v) || v.primarySchool in ['public','friends','private'])
           && (!('secondarySchool' in v) || v.secondarySchool in ['public','friends','private'])
@@ -170,7 +171,7 @@ service cloud.firestore {
       allow create, update: if isOwner(userId)
         && request.resource.data.userId == userId
         && request.resource.data.keys().hasOnly([
-          'userId','age','primarySchool','secondarySchool','university','profession',
+          'userId','gender','age','primarySchool','secondarySchool','university','profession',
           'professionalQualification','country','city','residentialAddress','company',
           'position','hometown','website','relationshipStatus','hobbies','interests',
           'languages','lifeEvents','customDetails','updatedAt'
@@ -185,7 +186,7 @@ service cloud.firestore {
       allow read: if isActiveUser();
       allow create, update: if isOwner(userId)
         && request.resource.data.keys().hasOnly([
-          'userId','displayName','profilePhoto','coverPhoto','photos','bio','updatedAt','username','discoverable','age','residentialAddress','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'
+          'userId','displayName','profilePhoto','coverPhoto','photos','bio','updatedAt','username','discoverable','gender','age','residentialAddress','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'
         ])
         && request.resource.data.userId == userId
         && request.resource.data.displayName is string
