@@ -82,28 +82,29 @@ service cloud.firestore {
       }
       function validProfileVisibility() {
         let v = request.resource.data.get('profileVisibility', {});
+        let custom = v.get('customDetails', {});
         return v is map
           && v.keys().hasOnly(['age','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'])
           && (!('age' in v) || v.age in ['public','private'])
-          && (!('customDetails' in v) || (v.customDetails is map && v.customDetails.values().hasOnly(['public','friends','private'])))
-          && v.keys().hasOnly(['customDetails','age','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents'])
-          && v.diff({'customDetails': v.get('customDetails', {})}).affectedKeys().hasOnly([])
-          && v.get('customDetails', {}).values().hasOnly(['public','friends','private'])
-          && v.get('customDetails', {}) is map
-          && v.get('customDetails', {}).keys().hasOnly(['0','1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18','19'])
-          && v.get('customDetails', {}).size() <= 20
-          && v.get('customDetails', {}).keys().hasOnly(['0','1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18','19'])
-          && v.get('customDetails', {}).values().hasOnly(['public','friends','private'])
-          && v.get('customDetails', {}).size() <= 20
-          && v.get('customDetails', {}) is map
-          && v.get('customDetails', {}).keys().hasOnly(['0','1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18','19'])
-          && v.get('customDetails', {}).values().hasOnly(['public','friends','private'])
-          && v.get('customDetails', {}).size() <= 20
-          && v.get('customDetails', {}) is map
-          && v.get('customDetails', {}).values().hasOnly(['public','friends','private'])
-          && v.get('customDetails', {}).size() <= 20
-          && v.get('customDetails', {}) is map
-          && v.values().hasOnly(['public','friends','private']);
+          && (!('primarySchool' in v) || v.primarySchool in ['public','friends','private'])
+          && (!('secondarySchool' in v) || v.secondarySchool in ['public','friends','private'])
+          && (!('university' in v) || v.university in ['public','friends','private'])
+          && (!('profession' in v) || v.profession in ['public','friends','private'])
+          && (!('professionalQualification' in v) || v.professionalQualification in ['public','friends','private'])
+          && (!('country' in v) || v.country in ['public','friends','private'])
+          && (!('city' in v) || v.city in ['public','friends','private'])
+          && (!('company' in v) || v.company in ['public','friends','private'])
+          && (!('position' in v) || v.position in ['public','friends','private'])
+          && (!('hometown' in v) || v.hometown in ['public','friends','private'])
+          && (!('website' in v) || v.website in ['public','friends','private'])
+          && (!('relationshipStatus' in v) || v.relationshipStatus in ['public','friends','private'])
+          && (!('hobbies' in v) || v.hobbies in ['public','friends','private'])
+          && (!('interests' in v) || v.interests in ['public','friends','private'])
+          && (!('languages' in v) || v.languages in ['public','friends','private'])
+          && (!('lifeEvents' in v) || v.lifeEvents in ['public','friends','private'])
+          && custom is map
+          && custom.size() <= 20
+          && custom.values().hasOnly(['public','friends','private']);
       }
       allow get: if isActiveUser() && (isAdmin() || request.auth.uid == userId);
       allow list: if isAdmin();
