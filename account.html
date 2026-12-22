@@ -650,6 +650,7 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
   if(!field)return;
   const list=makeList("gbd-global-"+kind+"-suggestions");
   field.setAttribute("list",list.id);
+  const status=document.createElement("small");status.className="gbd-suggestion-status";status.setAttribute("aria-live","polite");status.style.cssText="display:block;min-height:1em;margin-top:4px;color:var(--muted,#777);font-size:12px";field.insertAdjacentElement("afterend",status);
   field.setAttribute("aria-autocomplete","list");
   let timer,controller;
   field.addEventListener("input",()=>{
@@ -660,13 +661,16 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
    timer=setTimeout(async()=>{
     controller=new AbortController();
     try{
-     const country=countryInput?.value.trim();
-     const params=new URLSearchParams({q:country&&kind!=="country"?q+", "+country:q,limit:"8",lang:"en"});
+     const params=new URLSearchParams({q,limit:"8",lang:"en"});
      if(kind==="school")params.set("osm_tag","amenity:school");
      if(kind==="university")params.set("osm_tag","amenity:university");
      if(kind==="city"){params.append("layer","city");params.append("layer","locality");}
-     const response=await fetch("https://photon.komoot.io/api/?"+params,{signal:controller.signal});
-     if(!response.ok)throw new Error("Place search unavailable");
+     status.textContent="Searching worldwide…";
+     let response;
+     for(let attempt=0;attempt<2;attempt++){
+      try{response=await fetch("https://photon.komoot.io/api/?"+params,{signal:controller.signal});if(!response.ok)throw new Error("Place search unavailable");break}
+      catch(error){if(attempt===1)throw error;await new Promise(resolve=>setTimeout(resolve,500))}
+     }
      const data=await response.json();
      const seen=new Set(),options=[];
      for(const feature of data.features||[]){
@@ -676,8 +680,9 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
       if(seen.has(label.toLowerCase()))continue;
       seen.add(label.toLowerCase());options.push(label);
      }
-     list.replaceChildren(...options.map(value=>{const o=document.createElement("option");o.value=value;return o}));
-    }catch(error){if(error.name!=="AbortError")console.warn("Global place suggestions unavailable:",error)}
+     if(options.length){list.replaceChildren(...options.map(value=>{const o=document.createElement("option");o.value=value;return o}));status.textContent=""}
+     else status.textContent="No matching suggestions. You can still enter your own text.";
+    }catch(error){if(error.name!=="AbortError"){console.warn("Global place suggestions unavailable:",error);status.textContent="Suggestions temporarily unavailable. You can still enter and save your own text."}}
    },350);
   });
  };
