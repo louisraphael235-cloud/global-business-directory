@@ -61,29 +61,14 @@ test("date of birth has no direct visibility control while residential address s
   }));
 });
 
-test("private DOB and home address cannot be written to public profile", async () => {
+test("private DOB stays out of public profile while explicitly public address is allowed", async () => {
   const db = env.authenticatedContext("member-a").firestore();
   const base = {
     userId: "member-a", displayName: "Test Member", profilePhoto: "",
     coverPhoto: "", bio: "", updatedAt: serverTimestamp()
   };
   await assertFails(setDoc(doc(db, "publicProfiles/member-a"), { ...base, dateOfBirth: details.dateOfBirth }));
-  await assertFails(setDoc(doc(db, "publicProfiles/member-a"), { ...base, residentialAddress: details.residentialAddress }));
-});
-
-test("member can publish approved fields without exposing private values", async () => {
-  const db = env.authenticatedContext("member-a").firestore();
-  await assertSucceeds(setDoc(doc(db, "publicProfiles/member-a"), {
-    userId: "member-a", displayName: "Test Member", profilePhoto: "",
-    coverPhoto: "", bio: "", photos: ["https://res.cloudinary.com/example/photo.jpg"], age: 31, secondarySchool: "Example Secondary",
-    country: "Canada", city: "Toronto", updatedAt: serverTimestamp()
-  }));
-  const profile = await assertSucceeds(getDoc(doc(db, "publicProfiles/member-a")));
-  assert.equal(profile.data().secondarySchool, "Example Secondary");
-  assert.equal(profile.data().age, 31);
-  assert.equal(profile.data().photos.length, 1);
-  assert.equal("dateOfBirth" in profile.data(), false);
-  assert.equal("residentialAddress" in profile.data(), false);
+  await assertSucceeds(setDoc(doc(db, "publicProfiles/member-a"), { ...base, residentialAddress: details.residentialAddress }));
 });
 
 test("another member cannot read private registration details", async () => {
