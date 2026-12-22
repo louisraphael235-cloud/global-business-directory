@@ -220,8 +220,8 @@ service cloud.firestore {
         && (!('username' in request.resource.data)
           || (request.resource.data.username is string
             && request.resource.data.username.matches('^[a-z0-9][a-z0-9_]{2,19}$')
-            && get(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.userId == request.auth.uid
-            && get(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.username == request.resource.data.username));
+            && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.userId == request.auth.uid
+            && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.username == request.resource.data.username));
       allow delete: if false;
     }
 
@@ -235,7 +235,10 @@ service cloud.firestore {
         && username.matches('^[a-z0-9][a-z0-9_]{2,19}$')
         && request.resource.data.createdAt == request.time
         && getAfter(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.username == username;
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isOwner(resource.data.userId)
+        && resource.data.username == username
+        && getAfter(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.username != username;
     }
 
     match /reviews/{reviewId} {
