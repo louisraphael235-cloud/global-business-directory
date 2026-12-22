@@ -661,16 +661,12 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
    timer=setTimeout(async()=>{
     controller=new AbortController();
     try{
-     const params=new URLSearchParams({q,limit:"8",lang:"en"});
-     if(kind==="school")params.set("osm_tag","amenity:school");
-     if(kind==="university")params.set("osm_tag","amenity:university");
-     if(kind==="city"){params.append("layer","city");params.append("layer","locality");}
+     const endpoint=new URL("https://gbd-global-search.louisraphael235.workers.dev/");
+     endpoint.searchParams.set("q",q);
+     endpoint.searchParams.set("kind",kind);
      status.textContent="Searching worldwide…";
-     let response;
-     for(let attempt=0;attempt<2;attempt++){
-      try{response=await fetch("https://photon.komoot.io/api/?"+params,{signal:controller.signal});if(!response.ok)throw new Error("Place search unavailable");break}
-      catch(error){if(attempt===1)throw error;await new Promise(resolve=>setTimeout(resolve,500))}
-     }
+     const response=await fetch(endpoint.toString(),{signal:controller.signal});
+     if(!response.ok)throw new Error("Place search unavailable");
      const data=await response.json();
      const seen=new Set(),options=[];
      for(const feature of data.features||[]){
