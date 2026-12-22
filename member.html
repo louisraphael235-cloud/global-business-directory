@@ -750,7 +750,7 @@ body[data-theme="dark"] #profile .profile-tabs a{color:#E4D8EF!important}
  const usernameLabel=document.createElement("label");usernameLabel.htmlFor="memberUsernameEdit";usernameLabel.textContent="Username";
  const usernameInput=document.createElement("input");usernameInput.id="memberUsernameEdit";usernameInput.type="text";usernameInput.autocomplete="username";usernameInput.maxLength=20;usernameInput.placeholder="yourname";usernameInput.setAttribute("aria-describedby","memberUsernameHint");
  const usernameHint=document.createElement("p");usernameHint.id="memberUsernameHint";usernameHint.className="small";usernameHint.textContent="Use 3–20 letters, numbers or underscores. Your username is public.";
- cards.basic.querySelector(".gbd-editor-fields")?.prepend(usernameHint,usernameInput,usernameLabel);
+ cards.basic.querySelector(".gbd-editor-fields")?.append(usernameLabel,usernameInput,usernameHint);
  const genderLabel=document.createElement("label");genderLabel.htmlFor="memberGender";genderLabel.textContent="Gender";
  const genderSelect=document.createElement("select");genderSelect.id="memberGender";
  [["","Select gender"],["woman","Woman"],["man","Man"],["non-binary","Non-binary"],["prefer-not-to-say","Prefer not to say"]].forEach(([value,label])=>{const o=document.createElement("option");o.value=value;o.textContent=label;genderSelect.append(o)});
