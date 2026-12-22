@@ -90,7 +90,7 @@ export default {
     }
 
     if (origin && !allowedOrigin(origin, env)) {
-      return json({ error: "Origin not allowed" }, 403);
+      return json({ error: "Origin not allowed" }, 403, cors);
     }
 
     if (!env.EDUCATION_DB) {
@@ -160,8 +160,11 @@ export default {
       }
       values.push(limit);
 
+      // Avoid bm25() in aggregate/grouping contexts: SQLite rejects that
+      // combination. DISTINCT removes duplicate institution rows when
+      // multiple names for the same institution match.
       const sql = `
-        SELECT
+        SELECT DISTINCT
           i.id,
           i.canonical_name AS name,
           i.institution_type AS type,
@@ -175,8 +178,7 @@ export default {
         FROM institution_search
         JOIN institutions i ON i.id = institution_search.institution_id
         WHERE ${conditions.join(" AND ")}
-        GROUP BY i.id
-        ORDER BY MIN(bm25(institution_search)) ASC, i.canonical_name COLLATE NOCASE ASC
+        ORDER BY i.canonical_name COLLATE NOCASE ASC
         LIMIT ?
       `;
 
@@ -211,7 +213,9 @@ export default {
         coverage: "Available indexed records only; not a guarantee of complete worldwide coverage.",
       }, 200, cors);
     } catch (error) {
-      // Keep database details out of public responses.
+      // Keep database details out of public responses while retaining them
+      // in Worker logs for diagnosis.
+      console.error("GBD education search failed:", error);
       return json({ error: "Education search is temporarily unavailable" }, 500, cors);
     }
   },
