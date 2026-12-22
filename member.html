@@ -934,7 +934,7 @@ body[data-theme="dark"] #profile .profile-tabs a{color:#E4D8EF!important}
        ["Enugu State University of Science and Technology","ESUT","Enugu, Nigeria"],
        ["Federal University of Technology, Babura","FUTB","Babura, Jigawa, Nigeria"]
       ];
-      for(const [name,alias,place] of nigerianUniversities){
+      if(kind==="university") for(const [name,alias,place] of nigerianUniversities){
        if(clean(name).includes(query)||clean(alias).includes(query)){
         const value=name+" · "+place,key=clean(name);
         if(!seen.has(key)){seen.add(key);matches.push({value,name:clean(name)})}
