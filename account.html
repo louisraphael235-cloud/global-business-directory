@@ -351,7 +351,7 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
     return base.length >= 3 ? base : "member";
   }
 
-  async function saveUserProfile(user, displayName, extra = {}) {
+  async function saveUserProfile(user, displayName, extra = {}, newUserExtra = {}) {
     const name = displayName || user.displayName || "";
     const userRef = doc(db, "users", user.uid);
     const publicRef = doc(db, "publicProfiles", user.uid);
@@ -387,7 +387,8 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
         ...extra,
         ...(!userSnap.exists() ? {
           role: "customer",
-          createdAt: serverTimestamp()
+          createdAt: serverTimestamp(),
+          ...newUserExtra
         } : {}),
         updatedAt: serverTimestamp()
       }, { merge: true });
@@ -569,20 +570,16 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
     googleButton.textContent = "Connecting to Google...";
     try {
       const credential = await signInWithPopup(auth, provider);
-      const existingProfile = await getDoc(doc(db, "users", credential.user.uid));
-      if (!existingProfile.exists()) {
-        await saveUserProfile(credential.user, credential.user.displayName || "", {
-          authMethod: "google",
-          registrationCompleted: false
-        });
+      const savedProfile = await saveUserProfile(
+        credential.user,
+        credential.user.displayName || "",
+        { authMethod: "google" },
+        { registrationCompleted: false }
+      );
+      if (!savedProfile.exists() || isOnboardingPending(savedProfile)) {
         startFederatedRegistration(credential.user);
       } else {
-        await saveUserProfile(credential.user);
-        if (isOnboardingPending(existingProfile)) {
-          startFederatedRegistration(credential.user);
-        } else {
-          await enterApp();
-        }
+        await enterApp();
       }
     } catch (error) {
       const messages = {
