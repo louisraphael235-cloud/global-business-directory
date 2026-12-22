@@ -869,7 +869,7 @@ body[data-theme="dark"] #profile .profile-tabs a{color:#E4D8EF!important}
       const params=new URLSearchParams({q:country&&kind!=="address"?queryText+", "+country:queryText,limit:"8",lang:"en"});
       if(kind==="school")params.set("osm_tag","amenity:school");
       if(kind==="university")params.set("osm_tag","amenity:university");
-      if(kind==="city")params.set("osm_tag","place:city");
+      if(kind==="city"){params.append("layer","city");params.append("layer","locality");}
       const response=await fetch("https://photon.komoot.io/api/?"+params,{signal:controller.signal});
       if(!response.ok)throw new Error("Global place search unavailable");
       const data=await response.json(),seen=new Set(),values=[];
@@ -889,6 +889,7 @@ body[data-theme="dark"] #profile .profile-tabs a{color:#E4D8EF!important}
   attachGlobalPlaces("memberPrimarySchool","school");
   attachGlobalPlaces("memberSecondarySchool","school");
   attachGlobalPlaces("memberUniversity","university");
+  attachGlobalPlaces("memberCompany","company");
   ["memberCompany"].forEach(id=>{
    const field=document.getElementById(id);if(field){field.setAttribute("placeholder",field.placeholder||"Enter any workplace or organisation worldwide");field.setAttribute("autocomplete","organization")}
   });
