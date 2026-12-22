@@ -870,29 +870,42 @@ body[data-theme="dark"] #profile .profile-tabs a{color:#E4D8EF!important}
    const field=document.getElementById(fieldId);if(!field||field.tagName!=="INPUT")return;
    const list=listFor(fieldId);field.setAttribute("list",list.id);field.setAttribute("aria-autocomplete","list");
    const status=document.createElement("small");status.className="gbd-suggestion-status";status.setAttribute("aria-live","polite");status.style.cssText="display:block;min-height:1em;margin-top:4px;color:var(--muted,#777);font-size:12px";field.insertAdjacentElement("afterend",status);
-   let timer,controller;
+   let timer=null,controller=null,requestNumber=0;
+   const clean=value=>String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().trim();
    field.addEventListener("input",()=>{
-    clearTimeout(timer);if(controller)controller.abort();
-    const queryText=field.value.trim();if(queryText.length<2){list.replaceChildren();return}
+    clearTimeout(timer);requestNumber++;const thisRequest=requestNumber;
+    if(controller){controller.abort();controller=null}
+    list.replaceChildren();
+    const queryText=field.value.trim();
+    if(queryText.length<2){status.textContent="Type at least 2 letters for worldwide suggestions.";return}
+    status.textContent="Searching worldwide…";
     timer=setTimeout(async()=>{
-     controller=new AbortController();
+     const activeController=new AbortController();controller=activeController;
+     const timeout=setTimeout(()=>activeController.abort(),9000);
      try{
       const endpoint=new URL("https://gbd-global-search.louisraphael235.workers.dev/");
       endpoint.searchParams.set("q",queryText);
       endpoint.searchParams.set("kind",kind);
-      status.textContent="Searching worldwide…";
-      const response=await fetch(endpoint.toString(),{signal:controller.signal});
-      if(!response.ok)throw new Error("Global place search unavailable");
-      const data=await response.json(),seen=new Set(),values=[];
-      for(const feature of data.features||[]){
-       const p=feature.properties||{};if(!p.name)continue;
-       const value=kind==="city"?[p.name,p.state,p.country].filter(Boolean).join(", "):[p.name,p.city,p.country].filter(Boolean).join(" · ");
-       if(!seen.has(value.toLowerCase())){seen.add(value.toLowerCase());values.push(value)}
+      const response=await fetch(endpoint.toString(),{signal:activeController.signal,cache:"no-store"});
+      if(!response.ok)throw new Error("Search service returned HTTP "+response.status);
+      const data=await response.json();
+      if(thisRequest!==requestNumber||field.value.trim()!==queryText)return;
+      const query=clean(queryText),seen=new Set(),matches=[];
+      for(const feature of Array.isArray(data.features)?data.features:[]){
+       const p=feature.properties||{},name=String(p.name||"").trim();
+       if(!name||!clean(name).includes(query))continue;
+       const value=kind==="city"?[name,p.state,p.country].filter(Boolean).join(", "):[name,p.city,p.country].filter(Boolean).join(" · ");
+       const key=clean(value);if(!seen.has(key)){seen.add(key);matches.push({value,name:clean(name)})}
       }
-      if(values.length){list.replaceChildren(...values.map(value=>{const option=document.createElement("option");option.value=value;return option}));status.textContent=""}
-      else status.textContent="No matching suggestions. You can still enter your own text.";
-     }catch(error){if(error.name!=="AbortError"){console.warn("Global place suggestions unavailable:",error);status.textContent="Suggestions temporarily unavailable. You can still enter and save your own text."}}
-    },350);
+      matches.sort((a,b)=>(Number(!a.name.startsWith(query))-Number(!b.name.startsWith(query)))||a.value.localeCompare(b.value));
+      list.replaceChildren(...matches.slice(0,30).map(item=>{const option=document.createElement("option");option.value=item.value;return option}));
+      status.textContent=matches.length?"Select the correct match, then save your profile.":"No matching "+(kind==="university"?"universities":kind==="school"?"schools":"places")+" found. Try the full name or add a city/country; you can still enter your own text.";
+     }catch(error){
+      if(thisRequest!==requestNumber)return;
+      if(error.name==="AbortError")status.textContent="Search took too long. Please try again or enter the name manually.";
+      else{console.warn("Global place suggestions unavailable:",error);status.textContent="Worldwide suggestions are temporarily unavailable. You can still enter and save your own text."}
+     }finally{clearTimeout(timeout);if(controller===activeController)controller=null}
+    },180);
    });
   };
   attachGlobalPlaces("memberCity","city");
