@@ -1,0 +1,49 @@
+name: Export Wikidata universities (review only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_records:
+        description: "Maximum raw records to collect"
+        required: true
+        default: "50000"
+        type: choice
+        options:
+          - "50000"
+          - "30000"
+          - "15000"
+          - "500"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wikidata-university-export-review
+  cancel-in-progress: false
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out review branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/facebook-style-profile-autocomplete-nav
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Export raw Wikidata records
+        run: |
+          node education-service/import/wikidata-export.mjs wikidata-universities-raw.jsonl "${{ inputs.max_records }}"
+
+      - name: Upload export file
+        uses: actions/upload-artifact@v4
+        with:
+          name: wikidata-universities-raw
+          path: wikidata-universities-raw.jsonl
+          if-no-files-found: error
+          retention-days: 7
