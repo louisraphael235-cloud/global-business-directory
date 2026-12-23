@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GBD Education Bulk Import Builder</title>
+<style>
+:root{color-scheme:light;font-family:Arial,sans-serif;background:#f5f3fa;color:#211b2b}
+*{box-sizing:border-box}body{margin:0;padding:18px;max-width:900px;margin-inline:auto}
+main{background:#fff;border:1px solid #e4deed;border-radius:16px;padding:20px;box-shadow:0 4px 18px #24113a0d}
+h1{font-size:1.45rem;margin:0 0 8px}p{line-height:1.5;color:#51495d}
+.notice{background:#fff7df;border:1px solid #f0d58a;padding:12px;border-radius:10px;color:#594313}
+label{display:block;font-weight:700;margin:18px 0 8px}
+textarea{width:100%;min-height:180px;padding:12px;border:1px solid #bdb4cb;border-radius:10px;font:14px/1.5 ui-monospace,monospace;color:#211b2b;background:#fff}
+#sql{min-height:260px}
+button{min-height:46px;padding:10px 16px;border:0;border-radius:9px;background:#55258b;color:#fff;font-weight:700;font-size:15px;margin:12px 8px 0 0}
+button.secondary{background:#e9e2f1;color:#342346}
+#status{padding:12px;border-radius:9px;background:#f0edf4;margin-top:14px;white-space:pre-wrap}
+small{color:#655d6c}code{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>GBD Education Bulk Import Builder</h1>
+<p>Prepare SQL for multiple reviewed Wikidata institution records at once. This tool runs in your browser only. It does not connect to Cloudflare, upload data, or change any database.</p>
+<div class="notice"><strong>Important:</strong> Run generated SQL only in the dedicated <strong>gbd-education-directory-review</strong> D1 database. Never use the production database. Confirm each Wikidata item is the correct institution before adding it.</div>
+
+<label for="records">1. Paste reviewed records (one JSON object per line)</label>
+<textarea id="records" spellcheck="false" autocapitalize="off" placeholder='{"qid":"Q123","name":"Example University","type":"university","educationLevels":["tertiary"],"countryCode":"CA","countryName":"Canada","region":"Ontario","city":"Toronto","latitude":43.65,"longitude":-79.38}'></textarea>
+<p><small>Required: qid, name, type. Use only verified values. Optional fields: educationLevels, countryCode, countryName, region, city, latitude, longitude, sourceUpdatedAt. Unknown education levels should be left empty rather than guessed.</small></p>
+<button id="sample" class="secondary" type="button">Load sample record</button>
+<button id="build" type="button">2. Validate and build SQL</button>
+
+<label for="sql">3. Generated SQL</label>
+<textarea id="sql" spellcheck="false" readonly placeholder="Your SQL will appear here after validation."></textarea>
+<button id="copy" type="button" class="secondary">Copy SQL</button>
+<div id="status" role="status" aria-live="polite">Waiting for records.</div>
+<p><small>Generated inserts are QID-based and safe to re-run. Audit entries use the action “reviewed” so a re-run does not falsely claim that an existing institution was newly created.</small></p>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const TYPES = new Set(["school","college","university","technical_vocational","other"]);
+const LEVELS = new Set(["early_childhood","primary","lower_secondary","upper_secondary","secondary","tertiary","vocational","adult","unknown"]);
+function fail(message){throw new Error(message);}
+function sqlString(value){
+  if(value===null||value===undefined||value==="") return "NULL";
+  return "'" + String(value).replace(/'/g,"''") + "'";
+}
+function sqlNumber(value,field,line){
+  if(value===null||value===undefined||value==="") return "NULL";
+  if(typeof value!=="number"||!Number.isFinite(value)) fail("Line "+line+": "+field+" must be a number or null.");
+  return String(value);
+}
+function normalizeName(value){
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("und").trim().replace(/\s+/g," ");
+}
+function validate(row,line,seen){
+  if(!row||typeof row!=="object"||Array.isArray(row)) fail("Line "+line+": expected a JSON object.");
+  if(typeof row.qid!=="string"||!/^Q[1-9]\d*$/.test(row.qid)) fail("Line "+line+": qid must look like Q123.");
+  if(seen.has(row.qid)) fail("Line "+line+": duplicate Wikidata ID "+row.qid+".");
+  seen.add(row.qid);
+  if(typeof row.name!=="string"||row.name.trim().length<2||row.name.length>300) fail("Line "+line+": name must contain 2 to 300 characters.");
+  if(!TYPES.has(row.type)) fail("Line "+line+": type must be one of "+Array.from(TYPES).join(", ")+".");
+  const levels=row.educationLevels??[];
+  if(!Array.isArray(levels)||levels.some(v=>typeof v!=="string"||!LEVELS.has(v))) fail("Line "+line+": educationLevels contains an unsupported value.");
+  const countryCode=row.countryCode??null;
+  if(countryCode!==null&&(typeof countryCode!=="string"||! /^[A-Z]{2,3}$/.test(countryCode))) fail("Line "+line+": countryCode must be an uppercase 2- or 3-letter code.");
+  for(const field of ["countryName","region","city"]){
+    if(row[field]!==undefined&&row[field]!==null&&(typeof row[field]!=="string"||row[field].length>160)) fail("Line "+line+": "+field+" must be text up to 160 characters.");
+  }
+  const latitude=row.latitude??null,longitude=row.longitude??null;
+  if(latitude!==null&&(typeof latitude!=="number"||latitude < -90||latitude > 90)) fail("Line "+line+": latitude must be between -90 and 90.");
+  if(longitude!==null&&(typeof longitude!=="number"||longitude < -180||longitude > 180)) fail("Line "+line+": longitude must be between -180 and 180.");
+  const sourceUpdatedAt=row.sourceUpdatedAt??null;
+  if(sourceUpdatedAt!==null&&(typeof sourceUpdatedAt!=="string"||sourceUpdatedAt.length>80)) fail("Line "+line+": sourceUpdatedAt must be text up to 80 characters or null.");
+  return {qid:row.qid,name:row.name.trim(),normalizedName:normalizeName(row.name),type:row.type,levels:Array.from(new Set(levels)),countryCode,countryName:row.countryName??null,region:row.region??null,city:row.city??null,latitude,longitude,sourceUpdatedAt};
+}
+function buildSql(records){
+  const out=[
+    "-- GBD Education Directory bulk import SQL",
+    "-- Target ONLY: gbd-education-directory-review (non-production D1)",
+    "-- Source: reviewed Wikidata structured data; licence: CC0-1.0",
+    "-- Review every institution and its classification before execution.",
+    "-- Idempotent QID-based inserts; no explicit transaction statements."
+  ];
+  for(const r of records){
+    const id=sqlString("wd-"+r.qid),sourceId=sqlString("src-wd-"+r.qid),logId=sqlString("log-wd-"+r.qid);
+    out.push(
+      "INSERT OR IGNORE INTO institutions (id, canonical_name, normalized_name, institution_type, education_levels_json, country_code, country_name, admin_region, locality, latitude, longitude, status) VALUES ("+
+      [id,sqlString(r.name),sqlString(r.normalizedName),sqlString(r.type),sqlString(JSON.stringify(r.levels)),sqlString(r.countryCode),sqlString(r.countryName),sqlString(r.region),sqlString(r.city),sqlNumber(r.latitude,"latitude",1),sqlNumber(r.longitude,"longitude",1),"'active'"].join(", ")+");"
+    );
+    out.push(
+      "INSERT OR IGNORE INTO institution_sources (id, institution_id, source_name, source_record_id, source_url, licence_id, attribution_text, dataset_version, source_updated_at) VALUES ("+
+      [sourceId,id,"'wikidata'",sqlString(r.qid),sqlString("https://www.wikidata.org/entity/"+r.qid),"'CC0-1.0'","'Wikidata structured data (CC0)'","'reviewed-export'",sqlString(r.sourceUpdatedAt)].join(", ")+");"
+    );
+    out.push(
+      "INSERT OR IGNORE INTO institution_change_log (id, institution_id, action, actor_type, source_name, details_json) SELECT "+
+      [logId,id,"'reviewed'","'import'","'wikidata'",sqlString(JSON.stringify({qid:r.qid,importer:"browser-bulk-import-builder"}))].join(", ")+
+      " WHERE EXISTS (SELECT 1 FROM institutions WHERE id = "+id+") AND EXISTS (SELECT 1 FROM institution_sources WHERE id = "+sourceId+") AND NOT EXISTS (SELECT 1 FROM institution_change_log WHERE id = "+logId+");"
+    );
+  }
+  return out.join("\n\n");
+}
+$("sample").addEventListener("click",()=>{
+  $("records").value=JSON.stringify({qid:"Q180865",name:"University of Toronto",type:"university",educationLevels:["tertiary"],countryCode:"CA",countryName:"Canada",region:"Ontario",city:"Toronto",latitude:43.661667,longitude:-79.395});
+  $("status").textContent="Sample loaded. This is an example only; it is already present in the review database, so use a different verified QID for a new import.";
+});
+$("build").addEventListener("click",()=>{
+  try{
+    const lines=$("records").value.split(/\r?\n/).filter(v=>v.trim());
+    if(!lines.length) fail("Paste at least one JSON record.");
+    const seen=new Set();
+    const records=lines.map((line,i)=>{
+      let parsed;
+      try{parsed=JSON.parse(line);}catch{fail("Line "+(i+1)+": invalid JSON. Each line must contain one complete JSON object.");}
+      return validate(parsed,i+1,seen);
+    });
+    $("sql").value=buildSql(records);
+    $("status").textContent="Validation successful: "+records.length+" record(s). SQL generated. Nothing has been uploaded or imported.";
+  }catch(error){
+    $("sql").value="";
+    $("status").textContent="Not generated: "+error.message;
+  }
+});
+$("copy").addEventListener("click",async()=>{
+  if(!$("sql").value){$("status").textContent="Build the SQL first.";return;}
+  try{
+    await navigator.clipboard.writeText($("sql").value);
+    $("status").textContent="SQL copied. Paste it into the review D1 Console only.";
+  }catch{
+    $("sql").focus();$("sql").select();
+    $("status").textContent="Automatic copy is unavailable in this browser. The SQL is selected; use your phone's Copy command.";
+  }
+});
+</script>
+</body>
+</html>
