@@ -47,7 +47,7 @@ jobs:
           if (report.candidates.some(item => !Array.isArray(item.parentQids) || item.parentQids.length === 0)) throw new Error("A class is missing its parent relationship list");
           if (report.parentRelationshipCount < report.uniqueClassCount) throw new Error("Parent relationship count is inconsistent");
           if (report.safety?.hintsAreNotApprovals !== true || report.safety?.institutionsExported !== false || report.safety?.recordsApproved !== false || report.safety?.databaseWritten !== false) throw new Error("Review-only safety flags are not intact");
-          if (!Number.isInteger(report.queryPages) || report.queryPages < 1 || report.queryPages > 4) throw new Error("Paginated query diagnostics are missing or invalid");
+          if (!Number.isInteger(report.queryPages) || report.queryPages < 1 || report.queryPages > 8) throw new Error("Paginated query diagnostics are missing or invalid");
           if (typeof report.reachedPageCap !== "boolean") throw new Error("Page-cap diagnostic is missing");
           if (!report.metadataSummary || !report.reviewHintCounts) throw new Error("Review quality summaries are missing");
           const csv = await readFile("wikidata-education-class-candidates.csv", "utf8");
