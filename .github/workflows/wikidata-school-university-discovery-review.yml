@@ -1,0 +1,95 @@
+name: Discover primary secondary schools and universities (review only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_per_category:
+        description: "Maximum candidates per category"
+        required: true
+        default: "15000"
+        type: choice
+        options:
+          - "15000"
+          - "10000"
+          - "5000"
+          - "500"
+  push:
+    branches:
+      - feat/facebook-style-profile-autocomplete-nav
+    paths:
+      - .github/workflows/wikidata-school-university-discovery-review.yml
+      - education-service/import/wikidata-school-university-discovery.mjs
+      - education-service/import/wikidata-quality-check.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wikidata-primary-secondary-university-review
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out review branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/facebook-style-profile-autocomplete-nav
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check discovery script syntax
+        run: node --check education-service/import/wikidata-school-university-discovery.mjs
+
+      - name: Discover all three institution categories
+        env:
+          MAX_PER_CATEGORY: ${{ inputs.max_per_category || '15000' }}
+        run: |
+          node education-service/import/wikidata-school-university-discovery.mjs wikidata-school-university "$MAX_PER_CATEGORY"
+
+      - name: Run combined quality-control screening
+        run: |
+          node education-service/import/wikidata-quality-check.mjs wikidata-school-university-raw.jsonl wikidata-school-university
+
+      - name: Validate all three category reports
+        run: |
+          node --input-type=module -e '
+          import { readFile, stat } from "node:fs/promises";
+          const summary = JSON.parse(await readFile("wikidata-school-university-summary.json", "utf8"));
+          const rows = (await readFile("wikidata-school-university-raw.jsonl", "utf8")).split(/\r?\n/).filter(Boolean).map(JSON.parse);
+          const expected = ["primary_school", "secondary_school", "university"];
+          if (!expected.every(key => Number.isInteger(summary.categoryCounts[key]))) throw new Error("One or more category counts are missing");
+          if (summary.totalRecords !== rows.length) throw new Error("Summary and raw row counts differ");
+          if (rows.some(row => !/^Q[1-9][0-9]*$/.test(row.qid) || !row.name || !row.sourceUrl.endsWith("/" + row.qid) || row.license !== "CC0-1.0" || row.approved !== false)) throw new Error("Invalid or unsafe source row found");
+          if (rows.some(row => !expected.includes(row.category))) throw new Error("Unexpected category found");
+          if (summary.recordsApproved !== 0 || summary.educationLevelsAssigned !== false || summary.databaseWritten !== false) throw new Error("Review-only safety flags changed");
+          const pairs = rows.map(row => row.category + ":" + row.qid);
+          if (new Set(pairs).size !== pairs.length) throw new Error("Duplicate category/QID rows found");
+          const qc = JSON.parse(await readFile("wikidata-school-university-qc-summary.json", "utf8"));
+          if (qc.inputRecords !== rows.length || qc.importApproved !== 0) throw new Error("Quality-control totals or safety flags do not match");
+          for (const file of ["wikidata-school-university-raw.csv","wikidata-school-university-qc-all.jsonl","wikidata-school-university-qc-flagged.jsonl","wikidata-school-university-qc-candidates-unreviewed.jsonl","wikidata-school-university-qc-report.csv"]) {
+            if ((await stat(file)).size === 0) throw new Error("Expected report is empty: " + file);
+          }
+          console.log("Validated " + rows.length + " candidates across primary schools, secondary schools and universities. No records approved; no education levels assigned; no database writes.");
+          '
+
+      - name: Upload combined discovery and quality reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: wikidata-primary-secondary-university-review
+          path: |
+            wikidata-school-university-raw.jsonl
+            wikidata-school-university-raw.csv
+            wikidata-school-university-summary.json
+            wikidata-school-university-qc-all.jsonl
+            wikidata-school-university-qc-flagged.jsonl
+            wikidata-school-university-qc-candidates-unreviewed.jsonl
+            wikidata-school-university-qc-report.csv
+            wikidata-school-university-qc-summary.json
+          if-no-files-found: error
+          retention-days: 7
