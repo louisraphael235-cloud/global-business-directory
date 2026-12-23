@@ -47,11 +47,13 @@ jobs:
           if (report.candidates.some(item => !Array.isArray(item.parentQids) || item.parentQids.length === 0)) throw new Error("A class is missing its parent relationship list");
           if (report.parentRelationshipCount < report.uniqueClassCount) throw new Error("Parent relationship count is inconsistent");
           if (report.safety?.hintsAreNotApprovals !== true || report.safety?.institutionsExported !== false || report.safety?.recordsApproved !== false || report.safety?.databaseWritten !== false) throw new Error("Review-only safety flags are not intact");
+          if (!Number.isInteger(report.queryPages) || report.queryPages < 1 || report.queryPages > 4) throw new Error("Paginated query diagnostics are missing or invalid");
+          if (typeof report.reachedPageCap !== "boolean") throw new Error("Page-cap diagnostic is missing");
           if (!report.metadataSummary || !report.reviewHintCounts) throw new Error("Review quality summaries are missing");
           const csv = await readFile("wikidata-education-class-candidates.csv", "utf8");
           if (!csv.startsWith("qid,label,description,parentQid,parentLabel,parentQids,metadataStatus,reviewHints,sourceUrl,reviewStatus")) throw new Error("CSV header is missing or outdated");
           if ((await stat("wikidata-education-class-candidates.csv")).size === 0) throw new Error("CSV report is empty");
-          console.log("Validated " + report.uniqueClassCount + " unique unreviewed classes across " + report.parentRelationshipCount + " parent relationships; duplicate QIDs: 0.");
+          console.log("Validated " + report.uniqueClassCount + " unique unreviewed classes across " + report.parentRelationshipCount + " parent relationships in " + report.queryPages + " pages; reached page cap: " + report.reachedPageCap + "; duplicate QIDs: 0.");
           '
 
       - name: Upload class discovery reports
