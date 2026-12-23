@@ -76,3 +76,36 @@ The current review-branch `recordMissedCallInDM()` writes the event message and 
 ## Release boundary
 
 The complete rules text has been received, but no corrected full rules file has yet been published or wired into Firebase deployment configuration. The next implementation step is to create the complete corrected rules file and emulator tests on the isolated review branch, compile and run those tests, review the diff, and request explicit approval before any live Firebase rules publication.
+
+## Finding 3 — normal member profile details need separate privacy tiers
+
+The current `users/{uid}` update allowlist does not include the new profile fields, and `publicProfiles/{uid}` is readable by every active signed-in member. Do not put private or friends-only values in `publicProfiles`, and do not broaden its read rule.
+
+Use three documents with the same owner UID:
+
+- `users/{uid}`: private profile details and the owner’s privacy selections; owner/admin only, following the existing private-user access pattern.
+- `publicProfiles/{uid}`: only fields whose selected visibility is `public`, plus the existing public identity fields. Keep its current signed-in read restriction.
+- `friendProfiles/{uid}`: only fields whose selected visibility is `friends`; readable only by the owner/admin or a signed-in user with an accepted friendship in `friendships`.
+
+Store each profile field as a value plus an explicit visibility selection in the private owner document. The client must split values into the public and friends documents based on those selections; when a field changes to `onlyMe`, remove it from both shared documents. Never rely on client-side hiding as security.
+
+### Profile fields covered
+
+- Personal introduction / About
+- Work and employment
+- Business and professional details (separate from the existing business listing)
+- University / higher education
+- Secondary school
+- Primary school
+
+Each field has its own visibility value: `public`, `friends`, or `onlyMe`. The default for newly added fields must be `onlyMe` until the member chooses otherwise.
+
+### Friendship data model and validation
+
+Use `friendRequests/{requestId}` and `friendships/{pairId}`. A request records `fromUid`, `toUid`, `status`, `createdAt`, and timestamps for its response. Only the sender may create a pending request to another active user; only the recipient may accept or reject it; participants may cancel their own pending request. A friendship record is created only by the recipient's valid acceptance, contains the two distinct UIDs in canonical sorted order, and cannot be client-created by an unrelated user. A friendship is removed only by one of its two members. A request must not be accepted by its sender or by a third party.
+
+The `friendProfiles` read rule must verify an existing friendship record for the requesting UID and profile owner. Following a member must never grant friends-only access. Do not use `follows` as a substitute.
+
+### Release and test requirements
+
+Keep the existing rules unchanged while preparing this design. Before enabling the profile UI, merge these narrowly scoped match blocks and field allowlists into the complete owner-supplied rules text, then test owner/public/friend/non-friend access, each privacy transition (public→friends, friends→onlyMe, public→onlyMe), pending/rejected requests, acceptance, cancellation, and unfriending in the Firestore Emulator. Confirm that a follower without an accepted friendship cannot read `friendProfiles`. Do not deploy production rules without explicit owner approval.
