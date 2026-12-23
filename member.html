@@ -820,3 +820,187 @@ body[data-theme="dark"] #profile .profile-tabs a{color:#E4D8EF!important}
  document.head.append(style);
 })();
 </script>
+
+
+<script id="gbd-facebook-style-autocomplete-nav">
+(()=> {
+ const init=()=>{
+  const form=document.getElementById("profileDetailsForm");
+  if(!form)return;
+  const suggestions={
+   memberProfession:["Accountant","Administrative assistant","Agricultural scientist","Architect","Artist","Baker","Barber","Biologist","Business analyst","Business owner","Carpenter","Chef","Civil engineer","Customer service representative","Data analyst","Dentist","Doctor","Driver","Economist","Electrician","Engineer","Entrepreneur","Farmer","Financial analyst","Graphic designer","Human resources manager","IT specialist","Journalist","Lawyer","Lecturer","Mechanic","Medical laboratory scientist","Nurse","Pharmacist","Photographer","Plumber","Project manager","Psychologist","Researcher","Sales representative","Social worker","Software developer","Teacher","Translator","Veterinarian","Web developer"],
+   memberQualification:["Associate degree","Bachelor's degree","Bachelor of Arts","Bachelor of Engineering","Bachelor of Science","Certificate","Diploma","Doctor of Medicine","Doctor of Philosophy (PhD)","Graduate certificate","Higher National Diploma","Master's degree","Master of Arts","Master of Business Administration","Master of Engineering","Master of Science","Professional licence","Trade qualification"],
+   memberPosition:["Accountant","Administrator","Analyst","CEO","Chairperson","Chief executive officer","Consultant","Coordinator","Director","Founder","General manager","Managing director","Manager","Owner","Partner","President","Project manager","Supervisor","Team leader","Technician","Vice president"],
+   memberRelationship:["Single","In a relationship","Engaged","Married","Separated","Divorced","Widowed","It's complicated","Prefer not to say"],
+   memberHobbies:["Cooking","Dancing","Gardening","Hiking","Music","Painting","Photography","Reading","Running","Singing","Sports","Swimming","Travelling","Volunteering","Writing"],
+   memberInterests:["Arts and culture","Business","Education","Environment","Fashion","Finance","Food","Health and wellness","History","Science","Sports","Technology","Travel"],
+   memberLanguages:["Arabic","Bengali","Chinese (Mandarin)","Dutch","English","French","German","Hindi","Italian","Japanese","Korean","Portuguese","Russian","Spanish","Swahili","Turkish"]
+  };
+  const listFor=id=>{let list=document.getElementById("gbd-suggestions-"+id);if(!list){list=document.createElement("datalist");list.id="gbd-suggestions-"+id;form.append(list)}return list};
+  Object.entries(suggestions).forEach(([fieldId,values])=>{
+   const field=document.getElementById(fieldId);
+   if(!field||field.tagName!=="INPUT")return;
+   const list=listFor(fieldId);
+   list.replaceChildren(...values.map(value=>{const option=document.createElement("option");option.value=value;return option}));
+   field.setAttribute("list",list.id);field.setAttribute("autocomplete","off");field.setAttribute("aria-autocomplete","list");
+  });
+  const countryField=document.getElementById("memberCountry");
+  const countryList=listFor("memberCountry");
+  if(countryField)countryField.setAttribute("list",countryList.id);
+  (async()=>{
+   const sources=[
+    async()=>{const r=await fetch("https://restcountries.com/v3.1/all?fields=name,cca2",{cache:"force-cache"});if(!r.ok)throw new Error("REST Countries unavailable");return (await r.json()).map(c=>c.name?.common).filter(Boolean)},
+    async()=>{const r=await fetch("https://cdn.jsdelivr.net/npm/world-countries@5.1.0/countries.json",{cache:"force-cache"});if(!r.ok)throw new Error("Country backup unavailable");return (await r.json()).map(c=>c.name?.common||c.name?.official).filter(Boolean)}
+   ];
+   let countries=[];
+   for(const load of sources){try{countries=await load();if(countries.length>150)break}catch(error){console.warn("Country source unavailable:",error)}}
+   countries=[...new Set(countries)].sort((a,b)=>a.localeCompare(b));
+   if(countries.length<150){
+    console.error("Worldwide country directory did not load completely.");
+    countryField?.setAttribute("placeholder","Country list unavailable — enter country name");
+    return;
+   }
+   countryList.replaceChildren(...countries.map(value=>{const option=document.createElement("option");option.value=value;return option}));
+   if(countryField){
+    countryField.setAttribute("placeholder","Type any letters to find a country");
+    countryField.addEventListener("focus",()=>{if(!countryField.value)countryField.dispatchEvent(new Event("input",{bubbles:true}))});
+   }
+  })();
+  const attachGlobalPlaces=(fieldId,kind)=>{
+   const field=document.getElementById(fieldId);if(!field||field.tagName!=="INPUT")return;
+   const list=listFor(fieldId);field.setAttribute("list",list.id);field.setAttribute("aria-autocomplete","list");
+   const status=document.createElement("small");status.className="gbd-suggestion-status";status.setAttribute("aria-live","polite");status.style.cssText="display:block;min-height:1em;margin-top:4px;color:var(--muted,#777);font-size:12px";field.insertAdjacentElement("afterend",status);
+   let timer=null,controller=null,requestNumber=0;
+   const clean=value=>String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+   field.addEventListener("input",()=>{
+    clearTimeout(timer);requestNumber++;const thisRequest=requestNumber;
+    if(controller){controller.abort();controller=null}
+    list.replaceChildren();
+    const queryText=field.value.trim();
+    if(queryText.length<2){status.textContent="Type at least 2 letters for worldwide suggestions.";return}
+    status.textContent="Searching worldwide…";
+    timer=setTimeout(async()=>{
+     const activeController=new AbortController();controller=activeController;
+     const timeout=setTimeout(()=>activeController.abort(),9000);
+     try{
+      const endpoint=new URL("https://gbd-global-search.louisraphael235.workers.dev/");
+      endpoint.searchParams.set("q",queryText);
+      endpoint.searchParams.set("kind",kind);
+      const response=await fetch(endpoint.toString(),{signal:activeController.signal,cache:"no-store"});
+      if(!response.ok)throw new Error("Search service returned HTTP "+response.status);
+      const data=await response.json();
+      if(thisRequest!==requestNumber||field.value.trim()!==queryText)return;
+      const query=clean(queryText),seen=new Set(),matches=[];
+      // Verified Nigerian university names and common abbreviations supplement global place search.
+      const nigerianUniversities=[
+       ["Federal University of Technology, Akure","FUTA","Akure, Ondo, Nigeria"],
+       ["Federal University of Technology, Minna","FUTMinna","Minna, Niger, Nigeria"],
+       ["Federal University of Technology, Owerri","FUTO","Owerri, Imo, Nigeria"],
+       ["Federal University of Agriculture, Abeokuta","FUNAAB","Abeokuta, Ogun, Nigeria"],
+       ["Federal University of Petroleum Resources, Effurun","FUPRE","Effurun, Delta, Nigeria"],
+       ["University of Ibadan","UI","Ibadan, Oyo, Nigeria"],
+       ["University of Lagos","UNILAG","Lagos, Nigeria"],
+       ["University of Nigeria, Nsukka","UNN","Nsukka, Enugu, Nigeria"],
+       ["Obafemi Awolowo University","OAU","Ile-Ife, Osun, Nigeria"],
+       ["Ahmadu Bello University","ABU","Zaria, Kaduna, Nigeria"],
+       ["University of Benin","UNIBEN","Benin City, Edo, Nigeria"],
+       ["University of Ilorin","UNILORIN","Ilorin, Kwara, Nigeria"],
+       ["University of Jos","UNIJOS","Jos, Plateau, Nigeria"],
+       ["University of Calabar","UNICAL","Calabar, Cross River, Nigeria"],
+       ["University of Port Harcourt","UNIPORT","Port Harcourt, Rivers, Nigeria"],
+       ["Bayero University, Kano","BUK","Kano, Nigeria"],
+       ["Nnamdi Azikiwe University","UNIZIK","Awka, Anambra, Nigeria"],
+       ["Lagos State University","LASU","Ojo, Lagos, Nigeria"],
+       ["Covenant University","CU","Ota, Ogun, Nigeria"],
+       ["Babcock University","BU","Ilishan-Remo, Ogun, Nigeria"],
+       ["Afe Babalola University","ABUAD","Ado-Ekiti, Ekiti, Nigeria"],
+       ["Bowen University","BU","Iwo, Osun, Nigeria"],
+       ["Redeemer's University","RUN","Ede, Osun, Nigeria"],
+       ["Landmark University","LMU","Omu-Aran, Kwara, Nigeria"],
+       ["Kwara State University","KWASU","Malete, Kwara, Nigeria"],
+       ["Ekiti State University","EKSU","Ado-Ekiti, Ekiti, Nigeria"],
+       ["Ambrose Alli University","AAU","Ekpoma, Edo, Nigeria"],
+       ["Delta State University","DELSU","Abraka, Delta, Nigeria"],
+       ["Rivers State University","RSU","Port Harcourt, Rivers, Nigeria"],
+       ["Nasarawa State University","NSUK","Keffi, Nasarawa, Nigeria"],
+       ["Federal University, Oye-Ekiti","FUOYE","Oye-Ekiti, Ekiti, Nigeria"],
+       ["Federal University, Lokoja","FUL","Lokoja, Kogi, Nigeria"],
+       ["Federal University, Lafia","FULAFIA","Lafia, Nasarawa, Nigeria"],
+       ["Modibbo Adama University","MAU","Yola, Adamawa, Nigeria"],
+       ["Usmanu Danfodiyo University","UDUS","Sokoto, Nigeria"],
+       ["Abubakar Tafawa Balewa University","ATBU","Bauchi, Nigeria"],
+       ["Michael Okpara University of Agriculture","MOUAU","Umudike, Abia, Nigeria"],
+       ["Chukwuemeka Odumegwu Ojukwu University","COOU","Uli, Anambra, Nigeria"],
+       ["Enugu State University of Science and Technology","ESUT","Enugu, Nigeria"],
+       ["Federal University of Technology, Babura","FUTB","Babura, Jigawa, Nigeria"]
+      ];
+      if(kind==="university") for(const [name,alias,place] of nigerianUniversities){
+       if(clean(name).includes(query)||clean(alias).includes(query)){
+        const value=name+" · "+place,key=clean(name);
+        if(!seen.has(key)){seen.add(key);matches.push({value,name:clean(name)})}
+       }
+      }
+      for(const feature of Array.isArray(data.features)?data.features:[]){
+       const p=feature.properties||{},name=String(p.name||"").trim();
+       if(!name||!clean(name).includes(query))continue;
+       const value=kind==="city"?[name,p.state,p.country].filter(Boolean).join(", "):[name,p.city,p.state,p.country].filter(Boolean).join(" · ");
+       const key=clean(value);if(!seen.has(key)){seen.add(key);matches.push({value,name:clean(name)})}
+      }
+      matches.sort((a,b)=>(Number(!a.name.startsWith(query))-Number(!b.name.startsWith(query)))||a.value.localeCompare(b.value));
+      list.replaceChildren(...matches.slice(0,30).map(item=>{const option=document.createElement("option");option.value=item.value;return option}));
+      status.textContent=matches.length?"Select the correct match, then save your profile.":"No matching "+(kind==="university"?"universities":kind==="school"?"schools":"places")+" found. Try the full name or add a city/country; you can still enter your own text.";
+     }catch(error){
+      if(thisRequest!==requestNumber)return;
+      if(error.name==="AbortError")status.textContent="Search took too long. Please try again or enter the name manually.";
+      else{console.warn("Global place suggestions unavailable:",error);status.textContent="Worldwide suggestions are temporarily unavailable. You can still enter and save your own text."}
+     }finally{clearTimeout(timeout);if(controller===activeController)controller=null}
+    },180);
+   });
+  };
+  attachGlobalPlaces("memberCity","city");
+  attachGlobalPlaces("memberHometown","city");
+  attachGlobalPlaces("memberAddress","address");
+  attachGlobalPlaces("memberPrimarySchool","school");
+  attachGlobalPlaces("memberSecondarySchool","school");
+  attachGlobalPlaces("memberUniversity","university");
+  attachGlobalPlaces("memberCompany","company");
+  ["memberCompany"].forEach(id=>{
+   const field=document.getElementById(id);if(field){field.setAttribute("placeholder",field.placeholder||"Enter any workplace or organisation worldwide");field.setAttribute("autocomplete","organization")}
+  });
+  // Keep profile section tabs tied to their exact matching section IDs.
+  const tabs=document.querySelector("#profile .profile-tabs");
+  if(tabs){
+   const links=[...tabs.querySelectorAll('a[href^="#"]')];
+   const activate=targetId=>links.forEach(link=>{
+    const active=link.getAttribute("href")==="#"+targetId;
+    link.classList.toggle("active",active);
+    if(active)link.setAttribute("aria-current","location");else link.removeAttribute("aria-current");
+   });
+   links.forEach(link=>link.addEventListener("click",event=>{
+    const targetId=link.getAttribute("href").slice(1);
+    const target=document.getElementById(targetId);
+    if(!target)return;
+    event.preventDefault();
+    history.replaceState(null,"","#"+targetId);
+    target.scrollIntoView({behavior:"smooth",block:"start"});
+    activate(targetId);
+   }));
+   const initial=location.hash.slice(1);
+   if(initial && document.getElementById(initial))activate(initial);
+  }
+  // Avoid a sticky header covering the exact section selected.
+  const style=document.createElement("style");
+  style.id="gbd-facebook-style-autocomplete-nav-style";
+  style.textContent=`
+   #profileDetailsForm input[list],#profileDetailsForm select{min-height:44px}
+   #profileDetailsForm input[list]:focus,#profileDetailsForm select:focus{outline:2px solid #1877F2;outline-offset:1px}
+   #profile .profile-tabs a[aria-current="location"]{color:#1877F2!important;border-bottom-color:#1877F2!important}
+   #profile #my-public-posts,#profile #about-section,#profile #photos-section{scroll-margin-top:105px}
+   body[data-theme="dark"] #profile .profile-tabs a[aria-current="location"]{color:#B99AD8!important;border-bottom-color:#B99AD8!important}
+  `;
+  document.head.append(style);
+ };
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+})();
+</script>
+

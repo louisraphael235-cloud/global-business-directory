@@ -109,8 +109,8 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       <p class="phone-note">Register or sign in using your mobile number. Gmail is not required. Choose your country and receive a six-digit SMS code.</p>
       <div id="phoneNameWrap"><label for="phoneName">Full name (for new accounts)</label><input id="phoneName" autocomplete="name" maxlength="100" placeholder="Your full name"></div>
       <label for="countryCode">Country</label>
-      <select id="countryCode">
-        <option value="+234" selected>Nigeria (+234)</option><option value="+1">United States / Canada (+1)</option><option value="+44">United Kingdom (+44)</option><option value="+233">Ghana (+233)</option><option value="+254">Kenya (+254)</option><option value="+27">South Africa (+27)</option><option value="+256">Uganda (+256)</option><option value="+255">Tanzania (+255)</option><option value="+251">Ethiopia (+251)</option><option value="+20">Egypt (+20)</option><option value="+212">Morocco (+212)</option><option value="+213">Algeria (+213)</option><option value="+216">Tunisia (+216)</option><option value="+225">Côte d’Ivoire (+225)</option><option value="+237">Cameroon (+237)</option><option value="+229">Benin (+229)</option><option value="+228">Togo (+228)</option><option value="+221">Senegal (+221)</option><option value="+220">Gambia (+220)</option><option value="+231">Liberia (+231)</option><option value="+232">Sierra Leone (+232)</option><option value="+250">Rwanda (+250)</option><option value="+971">UAE (+971)</option><option value="+966">Saudi Arabia (+966)</option><option value="+91">India (+91)</option><option value="+92">Pakistan (+92)</option><option value="+880">Bangladesh (+880)</option><option value="+86">China (+86)</option><option value="+81">Japan (+81)</option><option value="+82">South Korea (+82)</option><option value="+61">Australia (+61)</option><option value="+64">New Zealand (+64)</option><option value="+49">Germany (+49)</option><option value="+33">France (+33)</option><option value="+34">Spain (+34)</option><option value="+39">Italy (+39)</option><option value="+31">Netherlands (+31)</option><option value="+351">Portugal (+351)</option><option value="+353">Ireland (+353)</option><option value="+46">Sweden (+46)</option><option value="+47">Norway (+47)</option><option value="+45">Denmark (+45)</option><option value="+41">Switzerland (+41)</option><option value="+7">Russia / Kazakhstan (+7)</option><option value="+55">Brazil (+55)</option><option value="+52">Mexico (+52)</option><option value="+54">Argentina (+54)</option><option value="+56">Chile (+56)</option><option value="+57">Colombia (+57)</option><option value="+62">Indonesia (+62)</option><option value="+63">Philippines (+63)</option><option value="+60">Malaysia (+60)</option><option value="+65">Singapore (+65)</option><option value="+66">Thailand (+66)</option><option value="+90">Türkiye (+90)</option><option value="+972">Israel (+972)</option><option value="+98">Iran (+98)</option><option value="+964">Iraq (+964)</option><option value="+974">Qatar (+974)</option><option value="+968">Oman (+968)</option><option value="+973">Bahrain (+973)</option><option value="+965">Kuwait (+965)</option>
+      <select id="countryCode" autocomplete="tel-country-code" required>
+        <option value="" selected disabled>Choose your country calling code</option>
       </select>
       <label for="phoneNumber">Mobile number</label><input id="phoneNumber" type="tel" autocomplete="tel-national" placeholder="8012345678">
       <button class="primary" id="sendPhoneCode" type="button">Send verification code</button>
@@ -632,5 +632,83 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
   })();
 </script>
   <script src="/gbd-appearance.js?v=2" defer></script>
+
+<script id="gbd-global-location-autocomplete">
+(()=> {
+ const countryUrl="https://restcountries.com/v3.1/all?fields=name,cca2,idd";
+ const countryInput=document.getElementById("country");
+ const cityInput=document.getElementById("city");
+ const phoneSelect=document.getElementById("countryCode");
+ const form=document.getElementById("accountForm");
+ const makeList=(id)=>{let list=document.getElementById(id);if(!list){list=document.createElement("datalist");list.id=id;document.body.append(list)}return list};
+ const countryList=makeList("gbd-global-countries");
+ if(countryInput)countryInput.setAttribute("list",countryList.id);
+ const occupations=["Accountant","Administrative assistant","Architect","Artist","Baker","Barber","Business owner","Carpenter","Chef","Civil engineer","Customer service representative","Data analyst","Dentist","Doctor","Driver","Electrician","Engineer","Entrepreneur","Farmer","Financial analyst","Graphic designer","Human resources manager","IT specialist","Journalist","Lawyer","Lecturer","Mechanic","Medical laboratory scientist","Nurse","Pharmacist","Photographer","Plumber","Project manager","Researcher","Sales representative","Software developer","Teacher","Veterinarian","Web developer"];
+ const profession=document.getElementById("profession");
+ if(profession){const list=makeList("gbd-global-professions");occupations.forEach(v=>{const o=document.createElement("option");o.value=v;list.append(o)});profession.setAttribute("list",list.id)}
+ const attachPlaces=(field,kind)=>{
+  if(!field)return;
+  const list=makeList("gbd-global-"+kind+"-suggestions");
+  field.setAttribute("list",list.id);
+  const status=document.createElement("small");status.className="gbd-suggestion-status";status.setAttribute("aria-live","polite");status.style.cssText="display:block;min-height:1em;margin-top:4px;color:var(--muted,#777);font-size:12px";field.insertAdjacentElement("afterend",status);
+  field.setAttribute("aria-autocomplete","list");
+  let timer,controller;
+  field.addEventListener("input",()=>{
+   clearTimeout(timer);
+   if(controller)controller.abort();
+   const q=field.value.trim();
+   if(q.length<2){list.replaceChildren();return}
+   timer=setTimeout(async()=>{
+    controller=new AbortController();
+    try{
+     const endpoint=new URL("https://gbd-global-search.louisraphael235.workers.dev/");
+     endpoint.searchParams.set("q",q);
+     endpoint.searchParams.set("kind",kind);
+     status.textContent="Searching worldwide…";
+     const response=await fetch(endpoint.toString(),{signal:controller.signal});
+     if(!response.ok)throw new Error("Place search unavailable");
+     const data=await response.json();
+     const seen=new Set(),options=[];
+     for(const feature of data.features||[]){
+      const p=feature.properties||{},name=p.name;
+      if(!name)continue;
+      const label=kind==="city"?[name,p.state,p.country].filter(Boolean).join(", "):[name,p.city,p.country].filter(Boolean).join(" · ");
+      if(seen.has(label.toLowerCase()))continue;
+      seen.add(label.toLowerCase());options.push(label);
+     }
+     if(options.length){list.replaceChildren(...options.map(value=>{const o=document.createElement("option");o.value=value;return o}));status.textContent=""}
+     else status.textContent="No matching suggestions. You can still enter your own text.";
+    }catch(error){if(error.name!=="AbortError"){console.warn("Global place suggestions unavailable:",error);status.textContent="Suggestions temporarily unavailable. You can still enter and save your own text."}}
+   },350);
+  });
+ };
+ attachPlaces(cityInput,"city");
+ attachPlaces(document.getElementById("primarySchool"),"school");
+ attachPlaces(document.getElementById("secondarySchool"),"school");
+ attachPlaces(document.getElementById("university"),"university");
+ (async()=>{
+  try{
+   const [countryResponse,phoneResponse]=await Promise.all([
+    fetch(countryUrl,{headers:{Accept:"application/json"}}),
+    fetch("https://cdn.jsdelivr.net/npm/libphonenumber-js@1.11.20/metadata.max.json")
+   ]);
+   if(!countryResponse.ok||!phoneResponse.ok)throw new Error("Worldwide country directory unavailable");
+   const countryData=await countryResponse.json(),phoneData=await phoneResponse.json();
+   const countries=countryData.map(c=>({name:c.name?.common||c.name?.official||"",cca2:c.cca2})).filter(c=>c.name).sort((a,b)=>a.name.localeCompare(b.name));
+   countryList.replaceChildren(...countries.map(c=>{const o=document.createElement("option");o.value=c.name;return o}));
+   if(phoneSelect){
+    const dialByCountry={};
+    Object.entries(phoneData.country_calling_codes||{}).forEach(([dial,regions])=>(regions||[]).forEach(region=>{(dialByCountry[region]||(dialByCountry[region]=[])).push("+"+dial)}));
+    const options=countries.flatMap(c=>(dialByCountry[c.cca2]||[]).map(code=>({name:c.name,code})));
+    options.sort((a,b)=>a.name.localeCompare(b.name)||a.code.localeCompare(b.code));
+    phoneSelect.replaceChildren(new Option("Choose your country calling code",""));
+    options.forEach(({name,code})=>phoneSelect.add(new Option(name+" ("+code+")",code)));
+   }
+  }catch(error){console.warn("Could not load worldwide country and calling-code directory:",error)}
+ })();
+ if(form){form.querySelectorAll("#country,#city,#primarySchool,#secondarySchool,#university").forEach(field=>{field.setAttribute("aria-describedby",field.getAttribute("aria-describedby")||"gbd-global-search-note")});const note=document.createElement("p");note.id="gbd-global-search-note";note.className="phone-note";note.textContent="Country, city, school and university suggestions search worldwide listings. If a place is not listed, you can still type it yourself.";const step=document.getElementById("registrationStepTwo");if(step)step.append(note)}
+})();
+</script>
+
 </body>
 </html>
