@@ -37,6 +37,7 @@ WHERE {
  ?institution wdt:P31 ?instanceType.
  ?instanceType wdt:P279* ?targetClass.
  ${cursor}
+ ?institution wdt:P17 wd:${countryQid}.
  OPTIONAL { ?institution wdt:P625 ?coord. }
  OPTIONAL {
    ?institution wdt:P17 ?country.
