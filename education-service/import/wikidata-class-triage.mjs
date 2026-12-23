@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+/**
+ * Deterministic, review-only triage of discovered Wikidata education classes.
+ * Signal bands are not approvals, institution records, or education levels.
+ * No network access and no database writes.
+ *
+ * Usage: node wikidata-class-triage.mjs input.json [output-prefix]
+ */
+import { readFile, writeFile } from "node:fs/promises";
+
+const input = process.argv[2] || "wikidata-education-class-candidates.json";
+const prefix = process.argv[3] || "wikidata-education-class-triage";
+const report = JSON.parse(await readFile(input, "utf8"));
+if (!Array.isArray(report.candidates)) throw new Error("Candidate list is missing");
+
+const directDescription = [
+  /educational institution/, /educational establishment/, /school(?: for| of| in| that|,|$)/,
+  /university/, /college/, /polytechnic/, /academy/, /kindergarten/,
+  /vocational (?:school|college|institution|education)/, /technical (?:school|college|institute)/,
+  /seminary/, /primary education/, /secondary education/, /higher education/,
+  /training institution/
+];
+const directLabel = [
+  /school/, /university/, /college/, /polytechnic/, /academy/, /kindergarten/,
+  /seminary/, /vocational/, /technical institute/, /training institute/
+];
+const scopeWarnings = [
+  ["governance_or_network", /school district|education ministry|education department|university system|school system|academy trust|education network|awarding body/],
+  ["subunit_or_facility", /faculty|department|campus|school building|university building|dormitory|residence hall/],
+  ["historic_or_former", /former |historic |historical |defunct |disused |closed /],
+  ["research_or_non_teaching", /research institute|research organization|research centre|research center/]
+];
+const norm = value => String(value || "").normalize("NFKC").toLocaleLowerCase("en").replace(/\\s+/g, " ").trim();
+const matchesAny = (value, patterns) => patterns.some(pattern => pattern.test(value));
+const rows = report.candidates.map(item => {
+  const label = norm(item.label);
+  const description = norm(item.description);
+  const combined = label + " " + description;
+  const warnings = scopeWarnings.filter(([, pattern]) => pattern.test(combined)).map(([name]) => name);
+  const descriptionEvidence = matchesAny(description, directDescription);
+  const labelEvidence = matchesAny(label, directLabel);
+  let reviewBand = "unclear";
+  if (descriptionEvidence && warnings.length === 0) reviewBand = "strong_education_signal";
+  else if ((descriptionEvidence || labelEvidence) && warnings.length === 0) reviewBand = "possible_education_signal";
+  else if (warnings.length) reviewBand = "scope_warning";
+  const reasons = [];
+  if (descriptionEvidence) reasons.push("description_contains_education_entity_term");
+  if (labelEvidence) reasons.push("label_contains_education_entity_term");
+  if (!label) reasons.push("missing_english_label");
+  if (!description) reasons.push("missing_english_description");
+  for (const warning of warnings) reasons.push("scope_warning:" + warning);
+  if (!reasons.length) reasons.push("no_clear_education_entity_evidence");
+  return {
+    qid: item.qid, label: item.label, description: item.description,
+    parentQids: item.parentQids, sourceUrl: item.sourceUrl,
+    reviewBand, evidence: { descriptionEvidence, labelEvidence },
+    scopeWarnings: warnings, reasons,
+    reviewStatus: "unreviewed_class_candidate"
+  };
+});
+const counts = Object.fromEntries(["strong_education_signal","possible_education_signal","scope_warning","unclear"].map(key => [key, rows.filter(row => row.reviewBand === key).length]));
+const output = {
+  generatedAt: new Date().toISOString(),
+  inputCandidateCount: report.candidates.length,
+  reviewBandCounts: counts,
+  rulesAreScreeningOnly: true,
+  educationLevelsAssigned: false,
+  recordsApproved: false,
+  institutionsExported: false,
+  databaseWritten: false,
+  note: "Automated keyword evidence only. Review bands do not establish that a class is a real institution, do not assign education levels, and do not approve records.",
+  candidates: rows
+};
+await writeFile(prefix + ".json", JSON.stringify(output, null, 2) + "\n", "utf8");
+const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+const columns = ["qid","label","description","reviewBand","descriptionEvidence","labelEvidence","scopeWarnings","reasons","sourceUrl","reviewStatus"];
+const csv = [columns.join(","), ...rows.map(row => columns.map(key => {
+  const value = key === "descriptionEvidence" || key === "labelEvidence" ? row.evidence[key] :
+    key === "scopeWarnings" || key === "reasons" ? row[key].join("; ") : row[key];
+  return cell(value);
+}).join(","))].join("\n") + "\n";
+await writeFile(prefix + ".csv", csv, "utf8");
+console.log(JSON.stringify({inputCandidateCount: rows.length, reviewBandCounts: counts, recordsApproved: 0, databaseWritten: false}, null, 2));
