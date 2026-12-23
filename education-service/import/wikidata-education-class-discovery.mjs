@@ -73,10 +73,17 @@ async function main() {
     parentQid: (row.parent?.value || "").split("/").pop(),
   })).filter(row => /^Q[1-9][0-9]*$/.test(row.qid) && /^Q[1-9][0-9]*$/.test(row.parentQid));
 
-  const unique = new Map();
-  for (const row of rows) unique.set(row.qid + "|" + row.parentQid, row);
-  const relationships = [...unique.values()].slice(0, 500);
-  const ids = [...new Set(relationships.flatMap(row => [row.qid, row.parentQid]))];
+  // One candidate per class QID; retain every discovered parent relationship.
+  const grouped = new Map();
+  for (const row of rows) {
+    if (!grouped.has(row.qid)) grouped.set(row.qid, { qid: row.qid, parentQids: new Set() });
+    grouped.get(row.qid).parentQids.add(row.parentQid);
+  }
+  const relationships = [...grouped.values()].slice(0, 500).map(row => ({
+    qid: row.qid,
+    parentQids: [...row.parentQids].sort(),
+  }));
+  const ids = [...new Set(relationships.flatMap(row => [row.qid, ...row.parentQids]))];
 
   const entities = new Map();
   for (let i = 0; i < ids.length; i += 50) {
@@ -96,13 +103,18 @@ async function main() {
     if (i + 50 < ids.length) await sleep(500);
   }
 
-  const candidates = relationships.map(({ qid, parentQid }) => {
+  const candidates = relationships.map(({ qid, parentQids }) => {
     const label = entities.get(qid)?.label || "";
     const description = entities.get(qid)?.description || "";
-    const parentLabel = entities.get(parentQid)?.label || "";
+    const parentLabels = parentQids.map(parentQid => entities.get(parentQid)?.label || "");
+    const parentLabel = parentLabels.filter(Boolean).join("; ");
     const reviewHints = getReviewHints(label, description, parentLabel);
     return {
-      qid, label, description, parentQid, parentLabel,
+      qid, label, description,
+      parentQid: parentQids[0] || "",
+      parentLabel,
+      parentQids,
+      parentLabels,
       metadataStatus: !label ? "missing_english_label" : !description ? "missing_english_description" : "label_and_description_present",
       reviewHints,
       source: "wikidata",
@@ -125,6 +137,8 @@ async function main() {
     },
     reviewHintCounts: hintCounts,
     queryLimit: 500,
+    uniqueClassCount: candidates.length,
+    parentRelationshipCount: rows.length,
     discoveryScope: "direct subclasses of educational institution (Q2385804) or educational organization (Q5341295)",
     candidates,
     safety: {
