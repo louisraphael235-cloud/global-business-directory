@@ -48,9 +48,24 @@ jobs:
         run: |
           node education-service/import/wikidata-quality-check.mjs wikidata-universities-raw.jsonl wikidata-universities
 
-      - name: Enrich candidates with Wikidata metadata
+      - name: Restore saved enrichment progress
+        uses: actions/cache/restore@v4
+        with:
+          path: wikidata-universities-enriched.jsonl
+          key: wikidata-enrichment-${{ hashFiles('wikidata-universities-raw.jsonl') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            wikidata-enrichment-${{ hashFiles('wikidata-universities-raw.jsonl') }}-
+
+      - name: Enrich candidates with Wikidata metadata (resumable)
         run: |
           node education-service/import/wikidata-enrich.mjs wikidata-universities-raw.jsonl wikidata-universities-enriched.jsonl
+
+      - name: Save enrichment progress, including partial work
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: wikidata-universities-enriched.jsonl
+          key: wikidata-enrichment-${{ hashFiles('wikidata-universities-raw.jsonl') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload class discovery, raw export, quality-control and enrichment reports
         uses: actions/upload-artifact@v4
