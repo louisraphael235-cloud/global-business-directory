@@ -13,7 +13,7 @@ const COUNTRY_QID = String(process.argv[4] || "").trim();
 const PAGE_SIZE = 500;
 const USER_AGENT = "GBD-Education-Directory-Research/2.0 (combined institution discovery)";
 const CATEGORIES = [
-  { key: "primary_school", label: "Primary school", classes: ["Q20950067","Q11489401","Q10509148"] },
+  { key: "primary_school", label: "Primary school", classes: ["Q9842","Q20950067","Q11489401","Q10509148"] },
   { key: "secondary_school", label: "Secondary school", classes: ["Q10947886","Q149566","Q113271152","Q10511371","Q10511378"] },
   { key: "university", label: "University", classes: ["Q3918"] }
 ];
