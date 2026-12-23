@@ -6,9 +6,11 @@ on:
       max_per_category:
         description: "Maximum candidates per category"
         required: true
-        default: "15000"
+        default: "30000"
         type: choice
         options:
+          - "30000"
+          - "20000"
           - "15000"
           - "10000"
           - "5000"
