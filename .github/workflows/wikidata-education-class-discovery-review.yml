@@ -2,6 +2,12 @@ name: Discover Wikidata education classes (review only)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feat/facebook-style-profile-autocomplete-nav
+    paths:
+      - .github/workflows/wikidata-education-class-discovery-review.yml
+      - education-service/import/wikidata-education-class-discovery.mjs
 
 permissions:
   contents: read
