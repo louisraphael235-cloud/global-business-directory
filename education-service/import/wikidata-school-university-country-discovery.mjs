@@ -38,18 +38,18 @@ WHERE {
  ?instanceType wdt:P279* ?targetClass.
  ${cursor}
  {
-   { ?institution wdt:P17 wd:${countryQid}. }
+   { ?institution wdt:P17 ?matchedCountry. FILTER(?matchedCountry = wd:${countryQid}) }
    UNION
    {
      ?institution wdt:P131+ ?adminCountry.
-     ?adminCountry wdt:P17 wd:${countryQid}.
+     ?adminCountry wdt:P17 ?matchedCountry.
+     FILTER(?matchedCountry = wd:${countryQid})
    }
  }
  OPTIONAL { ?institution wdt:P625 ?coord. }
  OPTIONAL {
-   ?institution wdt:P17 ?country.
-   ?country rdfs:label ?countryLabel. FILTER(LANG(?countryLabel)="en")
-   OPTIONAL { ?country wdt:P297 ?countryCode. }
+   ?matchedCountry rdfs:label ?countryLabel. FILTER(LANG(?countryLabel)="en")
+   OPTIONAL { ?matchedCountry wdt:P297 ?countryCode. }
  }
  OPTIONAL { ?institution wdt:P131 ?admin. ?admin rdfs:label ?adminLabel. FILTER(LANG(?adminLabel)="en") }
  ?institution rdfs:label ?institutionLabel. FILTER(LANG(?institutionLabel)="en")
