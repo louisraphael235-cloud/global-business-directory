@@ -25,9 +25,9 @@ const directLabel = [
   /seminary/, /vocational/, /technical institute/, /training institute/
 ];
 const scopeWarnings = [
-  ["governance_or_network", /school district|education ministry|education department|university system|school system|academy trust|education network|awarding body|priority enrolment area|school catchment|school attendance zone/],
+  ["governance_or_network", /school district|education ministry|education department|university system|school system|academy trust|education network|awarding body|priority enrolment area|school catchment|school attendance zone|public network of .* education|cooperative .* system|regional .* education organization/],
   ["subunit_or_facility", /faculty|department|campus|school building|university building|dormitory|residence hall|component of .* university|college of .* university|university institute within/],
-  ["historic_or_former", /former |historic |historical |defunct |disused |closed /],
+  ["historic_or_former", /former |historic |historical |defunct |disused |closed |in the empire of japan|historic form of/],
   ["research_or_non_teaching", /research institute|research organization|research centre|research center|research laboratory/]
 ];
 const norm = value => String(value || "").normalize("NFKC").toLocaleLowerCase("en").replace(/\s+/g, " ").trim();
