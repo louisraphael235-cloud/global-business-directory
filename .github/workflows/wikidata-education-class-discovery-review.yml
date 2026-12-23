@@ -42,11 +42,12 @@ jobs:
           const report = JSON.parse(await readFile("wikidata-education-class-candidates.json", "utf8"));
           if (!Array.isArray(report.candidates)) throw new Error("Candidate list is missing");
           if (report.candidateCount !== report.candidates.length) throw new Error("Candidate count mismatch");
-          if (report.safety?.institutionsExported !== false || report.safety?.recordsApproved !== false || report.safety?.databaseWritten !== false) throw new Error("Review-only safety flags are not intact");
+          if (report.safety?.hintsAreNotApprovals !== true || report.safety?.institutionsExported !== false || report.safety?.recordsApproved !== false || report.safety?.databaseWritten !== false) throw new Error("Review-only safety flags are not intact");
+          if (!report.metadataSummary || !report.reviewHintCounts) throw new Error("Review quality summaries are missing");
           const csv = await readFile("wikidata-education-class-candidates.csv", "utf8");
-          if (!csv.startsWith("qid,label,description,parentQid,parentLabel,sourceUrl,reviewStatus")) throw new Error("CSV header is missing");
+          if (!csv.startsWith("qid,label,description,parentQid,parentLabel,metadataStatus,reviewHints,sourceUrl,reviewStatus")) throw new Error("CSV header is missing or outdated");
           if ((await stat("wikidata-education-class-candidates.csv")).size === 0) throw new Error("CSV report is empty");
-          console.log("Validated " + report.candidateCount + " unreviewed education class candidates in JSON and CSV.");
+          console.log("Validated " + report.candidateCount + " unreviewed class candidates with metadata and review-hint summaries in JSON and CSV.");
           '
 
       - name: Upload class discovery reports
