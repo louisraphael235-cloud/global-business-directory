@@ -1,4 +1,4 @@
-name: Export Wikidata universities (review only)
+name: Export and review Wikidata universities (review only)
 
 on:
   workflow_dispatch:
@@ -40,10 +40,26 @@ jobs:
         run: |
           node education-service/import/wikidata-export.mjs wikidata-universities-raw.jsonl "${{ inputs.max_records }}"
 
-      - name: Upload export file
+      - name: Run review-only quality checks
+        run: |
+          node education-service/import/wikidata-quality-check.mjs wikidata-universities-raw.jsonl wikidata-universities
+
+      - name: Enrich candidates with Wikidata metadata (resumable)
+        run: |
+          node education-service/import/wikidata-enrich.mjs wikidata-universities-raw.jsonl wikidata-universities-enriched.jsonl
+
+      - name: Upload raw export, quality-control and enrichment reports
         uses: actions/upload-artifact@v4
         with:
-          name: wikidata-universities-raw
-          path: wikidata-universities-raw.jsonl
+          name: wikidata-universities-review-bundle
+          path: |
+            wikidata-universities-raw.jsonl
+            wikidata-universities-qc-all.jsonl
+            wikidata-universities-qc-flagged.jsonl
+            wikidata-universities-qc-candidates-unreviewed.jsonl
+            wikidata-universities-qc-report.csv
+            wikidata-universities-qc-summary.json
+            wikidata-universities-enriched.jsonl
+            wikidata-universities-enriched-summary.json
           if-no-files-found: error
           retention-days: 7
