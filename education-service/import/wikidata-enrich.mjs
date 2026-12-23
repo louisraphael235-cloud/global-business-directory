@@ -27,12 +27,17 @@ async function fetchBatch(batch, attempt = 1) {
 SELECT ?item
  (GROUP_CONCAT(DISTINCT ?typeLabel; separator=" | ") AS ?types)
  (GROUP_CONCAT(DISTINCT ?countryLabel; separator=" | ") AS ?countries)
+ (GROUP_CONCAT(DISTINCT ?countryCode; separator=" | ") AS ?countryCodes)
  (GROUP_CONCAT(DISTINCT ?adminLabel; separator=" | ") AS ?administrativeAreas)
  (SAMPLE(?coord) AS ?coordinates)
 WHERE {
  VALUES ?item { ${values} }
  OPTIONAL { ?item wdt:P31 ?type . ?type rdfs:label ?typeLabel . FILTER(LANG(?typeLabel)="en") }
- OPTIONAL { ?item wdt:P17 ?country . ?country rdfs:label ?countryLabel . FILTER(LANG(?countryLabel)="en") }
+ OPTIONAL {
+   ?item wdt:P17 ?country .
+   ?country rdfs:label ?countryLabel . FILTER(LANG(?countryLabel)="en")
+   OPTIONAL { ?country wdt:P297 ?countryCode }
+ }
  OPTIONAL { ?item wdt:P131 ?admin . ?admin rdfs:label ?adminLabel . FILTER(LANG(?adminLabel)="en") }
  OPTIONAL { ?item wdt:P625 ?coord }
 }
@@ -51,6 +56,7 @@ GROUP BY ?item
       byQid.set(qid, {
         wikidataTypes: binding.types?.value?.split(" | ").filter(Boolean) || [],
         countries: binding.countries?.value?.split(" | ").filter(Boolean) || [],
+        countryCodes: binding.countryCodes?.value?.split(" | ").filter(Boolean) || [],
         administrativeAreas: binding.administrativeAreas?.value?.split(" | ").filter(Boolean) || [],
         coordinates: binding.coordinates?.value || null
       });
@@ -71,7 +77,7 @@ for (let i = 0; i < valid.length; i += batchSize) {
 
 const enriched = rows.map(row => {
   const data = byQid.get(row.qid);
-  if (!data) return { ...row, enrichment: { status: "lookup_missing", wikidataTypes: [], countries: [], administrativeAreas: [], coordinates: null } };
+  if (!data) return { ...row, enrichment: { status: "lookup_missing", wikidataTypes: [], countries: [], countryCodes: [], administrativeAreas: [], coordinates: null } };
   return {
     ...row,
     enrichment: {
@@ -88,6 +94,7 @@ const summary = {
   recordsMissingType: enriched.filter(r => r.enrichment?.status === "type_missing").length,
   lookupMissing: enriched.filter(r => r.enrichment?.status === "lookup_missing").length,
   recordsWithCountry: enriched.filter(r => r.enrichment?.countries?.length).length,
+  recordsWithCountryCode: enriched.filter(r => r.enrichment?.countryCodes?.length).length,
   recordsWithCoordinates: enriched.filter(r => r.enrichment?.coordinates).length,
   importApproved: 0,
   note: "Wikidata metadata is unverified source data. No automatic approval or database import occurs."
