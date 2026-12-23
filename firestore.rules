@@ -92,49 +92,63 @@ service cloud.firestore {
     }
 
     function validPublicProfileProjection(userId) {
-      let owner = getAfter(/databases/$(database)/documents/users/$(userId)).data;
-      return
-        (!('about' in request.resource.data)
-          || (owner.profileVisibility.about == 'public'
-            && request.resource.data.about == owner.profileDetails.about))
-        && (!('work' in request.resource.data)
-          || (owner.profileVisibility.work == 'public'
-            && request.resource.data.work == owner.profileDetails.work))
-        && (!('professionalBusiness' in request.resource.data)
-          || (owner.profileVisibility.professionalBusiness == 'public'
-            && request.resource.data.professionalBusiness == owner.profileDetails.professionalBusiness))
-        && (!('university' in request.resource.data)
-          || (owner.profileVisibility.university == 'public'
-            && request.resource.data.university == owner.profileDetails.university))
-        && (!('secondarySchool' in request.resource.data)
-          || (owner.profileVisibility.secondarySchool == 'public'
-            && request.resource.data.secondarySchool == owner.profileDetails.secondarySchool))
-        && (!('primarySchool' in request.resource.data)
-          || (owner.profileVisibility.primarySchool == 'public'
-            && request.resource.data.primarySchool == owner.profileDetails.primarySchool));
+      return !request.resource.data.keys().hasAny([
+          'about', 'work', 'professionalBusiness',
+          'university', 'secondarySchool', 'primarySchool'
+        ])
+        || (
+          existsAfter(/databases/$(database)/documents/users/$(userId))
+          && getAfter(/databases/$(database)/documents/users/$(userId)).data.profileDetails is map
+          && getAfter(/databases/$(database)/documents/users/$(userId)).data.profileVisibility is map
+          && (!('about' in request.resource.data)
+            || (getAfter(/databases/$(database)/documents/users/$(userId)).data.profileVisibility.about == 'public'
+              && request.resource.data.about == getAfter(/databases/$(database)/documents/users/$(userId)).data.profileDetails.about))
+          && (!('work' in request.resource.data)
+            || (getAfter(/databases/$(database)/documents/users/$(userId)).data.profileVisibility.work == 'public'
+              && request.resource.data.work == getAfter(/databases/$(database)/documents/users/$(userId)).data.profileDetails.work))
+          && (!('professionalBusiness' in request.resource.data)
+            || (getAfter(/databases/$(database)/documents/users/$(userId)).data.profileVisibility.professionalBusiness == 'public'
+              && request.resource.data.professionalBusiness == getAfter(/databases/$(database)/documents/users/$(userId)).data.profileDetails.professionalBusiness))
+          && (!('university' in request.resource.data)
+            || (getAfter(/databases/$(database)/documents/users/$(userId)).data.profileVisibility.university == 'public'
+              && request.resource.data.university == getAfter(/databases/$(database)/documents/users/$(userId)).data.profileDetails.university))
+          && (!('secondarySchool' in request.resource.data)
+            || (getAfter(/databases/$(database)/documents/users/$(userId)).data.profileVisibility.secondarySchool == 'public'
+              && request.resource.data.secondarySchool == getAfter(/databases/$(database)/documents/users/$(userId)).data.profileDetails.secondarySchool))
+          && (!('primarySchool' in request.resource.data)
+            || (getAfter(/databases/$(database)/documents/users/$(userId)).data.profileVisibility.primarySchool == 'public'
+              && request.resource.data.primarySchool == getAfter(/databases/$(database)/documents/users/$(userId)).data.profileDetails.primarySchool))
+        );
     }
 
     function validFriendProfileProjection(userId) {
-      let owner = getAfter(/databases/$(database)/documents/users/$(userId)).data;
-      return
-        (!('about' in request.resource.data)
-          || (owner.profileVisibility.about == 'friends'
-            && request.resource.data.about == owner.profileDetails.about))
-        && (!('work' in request.resource.data)
-          || (owner.profileVisibility.work == 'friends'
-            && request.resource.data.work == owner.profileDetails.work))
-        && (!('professionalBusiness' in request.resource.data)
-          || (owner.profileVisibility.professionalBusiness == 'friends'
-            && request.resource.data.professionalBusiness == owner.profileDetails.professionalBusiness))
-        && (!('university' in request.resource.data)
-          || (owner.profileVisibility.university == 'friends'
-            && request.resource.data.university == owner.profileDetails.university))
-        && (!('secondarySchool' in request.resource.data)
-          || (owner.profileVisibility.secondarySchool == 'friends'
-            && request.resource.data.secondarySchool == owner.profileDetails.secondarySchool))
-        && (!('primarySchool' in request.resource.data)
-          || (owner.profileVisibility.primarySchool == 'friends'
-            && request.resource.data.primarySchool == owner.profileDetails.primarySchool));
+      return !request.resource.data.keys().hasAny([
+          'about', 'work', 'professionalBusiness',
+          'university', 'secondarySchool', 'primarySchool'
+        ])
+        || (
+          existsAfter(/databases/$(database)/documents/users/$(userId))
+          && getAfter(/databases/$(database)/documents/users/$(userId)).data.profileDetails is map
+          && getAfter(/databases/$(database)/documents/users/$(userId)).data.profileVisibility is map
+          && (!('about' in request.resource.data)
+            || (getAfter(/databases/$(database)/documents/users/$(userId)).data.profileVisibility.about == 'friends'
+              && request.resource.data.about == getAfter(/databases/$(database)/documents/users/$(userId)).data.profileDetails.about))
+          && (!('work' in request.resource.data)
+            || (getAfter(/databases/$(database)/documents/users/$(userId)).data.profileVisibility.work == 'friends'
+              && request.resource.data.work == getAfter(/databases/$(database)/documents/users/$(userId)).data.profileDetails.work))
+          && (!('professionalBusiness' in request.resource.data)
+            || (getAfter(/databases/$(database)/documents/users/$(userId)).data.profileVisibility.professionalBusiness == 'friends'
+              && request.resource.data.professionalBusiness == getAfter(/databases/$(database)/documents/users/$(userId)).data.profileDetails.professionalBusiness))
+          && (!('university' in request.resource.data)
+            || (getAfter(/databases/$(database)/documents/users/$(userId)).data.profileVisibility.university == 'friends'
+              && request.resource.data.university == getAfter(/databases/$(database)/documents/users/$(userId)).data.profileDetails.university))
+          && (!('secondarySchool' in request.resource.data)
+            || (getAfter(/databases/$(database)/documents/users/$(userId)).data.profileVisibility.secondarySchool == 'friends'
+              && request.resource.data.secondarySchool == getAfter(/databases/$(database)/documents/users/$(userId)).data.profileDetails.secondarySchool))
+          && (!('primarySchool' in request.resource.data)
+            || (getAfter(/databases/$(database)/documents/users/$(userId)).data.profileVisibility.primarySchool == 'friends'
+              && request.resource.data.primarySchool == getAfter(/databases/$(database)/documents/users/$(userId)).data.profileDetails.primarySchool))
+        );
     }
 
     function validTimestamp(field) {
@@ -385,7 +399,10 @@ service cloud.firestore {
         && (isAdmin()
           || request.auth.uid == resource.data.fromUid
           || request.auth.uid == resource.data.toUid);
-      allow list: if isAdmin();
+      allow list: if isActiveUser()
+        && (isAdmin()
+          || request.auth.uid == resource.data.fromUid
+          || request.auth.uid == resource.data.toUid);
 
       allow create: if isActiveUser()
         && request.resource.data.keys().hasAll([
@@ -436,7 +453,8 @@ service cloud.firestore {
     match /friendships/{pairId} {
       allow get: if isActiveUser()
         && (isAdmin() || request.auth.uid in resource.data.members);
-      allow list: if false;
+      allow list: if isActiveUser()
+        && request.auth.uid in resource.data.members;
 
       allow create: if isActiveUser()
         && request.resource.data.keys().hasAll(['members', 'createdAt', 'createdBy'])
@@ -448,16 +466,31 @@ service cloud.firestore {
         && request.resource.data.members[0] < request.resource.data.members[1]
         && pairId == request.resource.data.members[0] + '_'
           + request.resource.data.members[1]
-        && request.auth.uid == request.resource.data.members[1]
-        && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt == request.time
-        && exists(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
-        && get(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'pending'
-        && get(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.fromUid == request.resource.data.members[0]
-        && get(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.toUid == request.resource.data.members[1]
-        && existsAfter(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
-        && getAfter(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'accepted'
-        && getAfter(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.respondedBy == request.auth.uid;
+        && (
+          (
+            exists(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
+            && get(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'pending'
+            && get(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.fromUid == request.resource.data.members[0]
+            && get(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.toUid == request.resource.data.members[1]
+            && request.auth.uid == request.resource.data.members[1]
+            && request.resource.data.createdBy == request.auth.uid
+            && existsAfter(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
+            && getAfter(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'accepted'
+            && getAfter(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.respondedBy == request.auth.uid
+          )
+          || (
+            exists(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0]))
+            && get(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.status == 'pending'
+            && get(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.fromUid == request.resource.data.members[1]
+            && get(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.toUid == request.resource.data.members[0]
+            && request.auth.uid == request.resource.data.members[0]
+            && request.resource.data.createdBy == request.auth.uid
+            && existsAfter(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0]))
+            && getAfter(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.status == 'accepted'
+            && getAfter(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[1] + '_' + request.resource.data.members[0])).data.respondedBy == request.auth.uid
+          )
+        );
 
       allow update: if false;
 
