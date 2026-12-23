@@ -183,3 +183,30 @@ The current rules already keep `users/{uid}` owner/admin readable and prohibit o
 - Public→friends, friends→onlyMe, public→onlyMe, and friends→public transitions remove old projection values and publish only the selected tier.
 - Email and registration phone never appear in either shared document.
 - Re-run the full existing messaging, call/signaling, business, feed, and account-control regression suite.
+
+
+## Correction after re-checking the exact rules pasted on 23 December 2026
+
+The earlier Findings 1 and 2 above were based on a different rules snapshot and are **not applicable to the exact rules now supplied**. Do not apply those two proposed patches:
+
+- `validUnreadCountsChange()` in the supplied rules already includes the own-unread 0→1 transition, as well as the existing own-count clear-to-zero and other-participant increment branches. No unread-count patch is needed based on this snapshot.
+- The supplied `messages/{messageId}` rules already include `validMissedCallEvent()` as a separate OR alternative to ordinary message creation. It validates missed, declined, and completed call-event variants, and references the parent call and conversation. Do not add a duplicate missed-call rule or weaken the ordinary message allowlist.
+
+The exact rules snapshot still needs a careful audit of the call-event semantics. In particular, the client/rules contract should be checked for whether declined/completed event variants and `callDurationSeconds` are actually written by the current client. The existing rule is broader than the earlier proposal's missed-only event design, so preserve it until the client implementation and emulator tests are checked together.
+
+## Friendship acceptance schema clarification — required before rules implementation
+
+The original Finding 5 request schema did not include a field that proves who accepted a request. For safe atomic acceptance, add a required `respondedBy` field to a responded request (and keep it absent while pending):
+
+- Pending request: exactly `fromUid`, `toUid`, `status`, `createdAt`; status is `pending`.
+- Accepted/rejected request: those fields plus `respondedAt` and `respondedBy`; `respondedBy == toUid` and `respondedAt == request.time`.
+- Only the recipient may transition pending to accepted/rejected. The friendship create rule must require the pre-batch request to be pending and the post-batch request to be accepted with `respondedBy == toUid`. The request update rule must require the post-batch canonical friendship to exist with exactly the two participants.
+- Sender cancellation is a delete of their own pending request only. It cannot create a friendship.
+
+This is a schema clarification to the proposal, not a change to the user's current database or deployed rules.
+
+## Current implementation checkpoint
+
+The full original rules text is now available in the conversation and has been re-read. The repository has no `firestore.rules` file yet. The current `firebase.json` configures only Realtime Database rules (`database.rules.json`) and Hosting; it does not configure Firestore rules. Keep this unchanged until the complete Firestore file and emulator suite exist. Do not deploy or connect the rules to a production deployment command at this stage.
+
+The next safe implementation step is to author the complete rules file from the just-supplied source, adding only the validated profile privacy/friendship blocks and profile field allowlists. Then compile and run emulator tests before wiring any deployment configuration. Existing business, feed, messaging, calls, and signaling blocks must remain unchanged except for changes justified by failing regression tests.
