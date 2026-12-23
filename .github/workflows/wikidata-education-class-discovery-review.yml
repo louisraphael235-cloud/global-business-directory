@@ -33,23 +33,28 @@ jobs:
 
       - name: Discover education institution classes
         run: |
-          node education-service/import/wikidata-education-class-discovery.mjs wikidata-education-class-candidates.json
+          node education-service/import/wikidata-education-class-discovery.mjs wikidata-education-class-candidates.json wikidata-education-class-candidates.csv
 
       - name: Validate candidate report
         run: |
           node --input-type=module -e '
-          import { readFile } from "node:fs/promises";
+          import { readFile, stat } from "node:fs/promises";
           const report = JSON.parse(await readFile("wikidata-education-class-candidates.json", "utf8"));
           if (!Array.isArray(report.candidates)) throw new Error("Candidate list is missing");
           if (report.candidateCount !== report.candidates.length) throw new Error("Candidate count mismatch");
           if (report.safety?.institutionsExported !== false || report.safety?.recordsApproved !== false || report.safety?.databaseWritten !== false) throw new Error("Review-only safety flags are not intact");
-          console.log("Validated " + report.candidateCount + " unreviewed education class candidates.");
+          const csv = await readFile("wikidata-education-class-candidates.csv", "utf8");
+          if (!csv.startsWith("qid,label,description,parentQid,parentLabel,sourceUrl,reviewStatus")) throw new Error("CSV header is missing");
+          if ((await stat("wikidata-education-class-candidates.csv")).size === 0) throw new Error("CSV report is empty");
+          console.log("Validated " + report.candidateCount + " unreviewed education class candidates in JSON and CSV.");
           '
 
-      - name: Upload class discovery report
+      - name: Upload class discovery reports
         uses: actions/upload-artifact@v4
         with:
           name: wikidata-education-class-discovery-review
-          path: wikidata-education-class-candidates.json
+          path: |
+            wikidata-education-class-candidates.json
+            wikidata-education-class-candidates.csv
           if-no-files-found: error
           retention-days: 7
