@@ -673,7 +673,7 @@ body[data-theme="dark"] .gbd-emoji-panel{background:#1B1D28;border-color:#454252
 /* The earlier generic hidden rule used !important and was hiding the emoji picker even when opened. */
 #composer #emojiPickerToggle{display:grid!important;visibility:visible!important;opacity:1!important;width:42px!important;height:42px!important;min-width:42px!important;flex:0 0 42px!important;font-size:26px!important}
 .gbd-emoji-panel{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;position:absolute!important;z-index:10040!important;bottom:calc(100% + 8px)!important;left:8px!important;width:min(360px,calc(100vw - 20px))!important;max-height:min(68vh,560px)!important;overflow:auto!important;padding:8px!important;background:#080808!important;color:#fff!important;border:1px solid #444!important;border-radius:12px!important}
-.gbd-emoji-panel.open{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+.gbd-emoji-panel.open{display:flex!important;flex-direction:column!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 .gbd-emoji-picker-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:3px 5px 7px!important;color:#fff!important}
 .gbd-emoji-close{width:30px!important;height:30px!important;min-height:30px!important;border:0!important;background:transparent!important;color:#fff!important;font-size:22px!important}
 #composer #attachPhotoButton,#composer #recordVoiceButton{font-size:23px!important}
