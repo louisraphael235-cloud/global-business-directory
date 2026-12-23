@@ -123,3 +123,63 @@ The email address and phone number used for registration belong in the member's 
 - Add emulator tests proving the owner can read their own account details and a friend, follower, unrelated signed-in user, and signed-out visitor cannot read them.
 
 Default visibility: **Only me**, locked to that setting. No selector may expose email or registration phone to Public or Friends.
+
+
+## Finding 5 — concrete implementation contract for personal profile fields and friendships
+
+This section fixes the document shapes so the client and rules can be implemented consistently. It does not change the production database.
+
+### Private owner document
+
+Extend the existing `users/{uid}` document with one `profileDetails` map and one `profileVisibility` map. Keep the existing top-level registration `email` and `phoneNumber` private; they are never copied into shared profile documents.
+
+Allowed `profileDetails` keys:
+- `about`
+- `work`
+- `professionalBusiness`
+- `university`
+- `secondarySchool`
+- `primarySchool`
+
+Each value is a string (maximum 1,000 characters per field). `profileVisibility` must contain exactly those six keys, each with one of `public`, `friends`, or `onlyMe`. Missing/new values default in the client to an empty string and `onlyMe`. Firestore rules validate the maps, key allowlists, and string sizes; they must not accept arbitrary nested keys.
+
+The owner update allowlist gains only `profileDetails` and `profileVisibility` in addition to the existing permitted fields. Preserve the existing UID/email/role/createdAt immutability checks, timestamp check, preferences validation, and blockedUsers one-item change validation. The rules must also ensure a caller cannot change the email or phone by changing profile fields.
+
+### Shared profile projections
+
+`publicProfiles/{uid}` retains the existing public identity fields and gains only the six optional profile detail fields when their visibility is `public`. It must never contain email, registration phone, `profileVisibility`, or any field set to `friends` or `onlyMe`.
+
+`friendProfiles/{uid}` contains only the six optional profile detail fields selected as `friends`. It must never contain email, registration phone, public identity fields that are already served by `publicProfiles`, or `profileVisibility`. Owner/admin writes are validated against the owner's private `users/{uid}` document using `getAfter()` so a shared projection can only contain a value whose private visibility is currently set to `friends`. The public projection is validated the same way for `public` fields. When visibility changes away from a tier, the client must delete the corresponding field from that tier's document in the same batch as the private change. Rules should reject stale projection values where practical using `getAfter(users/{uid})`.
+
+### Friendship records
+
+Use these exact paths and fields:
+- `friendRequests/{fromUid}_{toUid}`: `fromUid`, `toUid`, `status`, `createdAt`, and optional `respondedAt`. Status is `pending`, `accepted`, or `rejected`.
+- `friendships/{lowerUid}_{higherUid}`: `members` (two distinct UIDs in lexicographic order), `createdAt`, `createdBy`. The document ID is the same two UIDs joined with an underscore in that order.
+
+A sender can create only their own pending request to another existing user. Only the recipient can change a pending request to accepted/rejected, with `respondedAt == request.time`. The accepted request update and friendship creation must occur atomically in one batch. The friendship create rule must verify the pre-existing request was pending and the post-batch request is accepted by the recipient; the request update rule must verify the post-batch friendship exists with exactly the two request participants. Neither side may be created independently. Either friendship member may delete the friendship. A rejected request cannot create a friendship. No client may edit friendship members or timestamps after creation.
+
+### Read authorization
+
+The `friendProfiles/{profileOwnerUid}` read rule allows:
+- the profile owner;
+- the existing admin path; or
+- an active signed-in user whose UID is one of the two members in the canonical friendship document joining that UID and `profileOwnerUid`.
+
+It does not consult `follows`. A follower without a friendship document is denied. Signed-out visitors are denied under the existing `isActiveUser()` policy.
+
+### Email and phone
+
+The current rules already keep `users/{uid}` owner/admin readable and prohibit other members from reading it. Keep that restriction unchanged. The client should read the signed-in owner's registration email and phone from Firebase Auth; no email/phone field is added to either shared profile document. If the current `users` document retains its existing `email` and `phoneNumber` fields, they remain owner-private and must remain immutable from the profile editor.
+
+### Emulator cases before UI wiring
+
+- Owner can read and update all six private fields and visibility choices.
+- Another member cannot read `users/{uid}`.
+- Public member can read only values in `publicProfiles`; no friends/onlyMe values are present.
+- Accepted friend can read only `friendProfiles`; non-friend follower cannot.
+- Pending, rejected, cancelled, self-directed, duplicate, and third-party friend requests cannot create friendship access.
+- Friendship creation without the matching atomic acceptance is denied; acceptance without the matching friendship is denied.
+- Public→friends, friends→onlyMe, public→onlyMe, and friends→public transitions remove old projection values and publish only the selected tier.
+- Email and registration phone never appear in either shared document.
+- Re-run the full existing messaging, call/signaling, business, feed, and account-control regression suite.
