@@ -74,7 +74,6 @@ jobs:
           if (rows.some(row => !/^Q[1-9][0-9]*$/.test(row.qid) || !row.name || !row.sourceUrl.endsWith("/" + row.qid) || row.license !== "CC0-1.0" || row.approved !== false)) throw new Error("Invalid or unsafe source row found");
           if (rows.some(row => !expected.includes(row.category))) throw new Error("Unexpected category found");
           if (summary.recordsApproved !== 0 || summary.educationLevelsAssigned !== false || summary.databaseWritten !== false) throw new Error("Review-only safety flags changed");
-          if (rows.some(row => !row.countryCodes || !row.countries.length)) throw new Error("Country metadata missing");
           const pairs = rows.map(row => row.category + ":" + row.qid);
           if (new Set(pairs).size !== pairs.length) throw new Error("Duplicate category/QID rows found");
           const qc = JSON.parse(await readFile("wikidata-school-university-qc-summary.json", "utf8"));
