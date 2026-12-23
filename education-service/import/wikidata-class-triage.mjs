@@ -37,6 +37,13 @@ const rows = report.candidates.map(item => {
   const description = norm(item.description);
   const combined = label + " " + description;
   const warnings = scopeWarnings.filter(([, pattern]) => pattern.test(combined)).map(([name]) => name);
+  const instanceOfQids = Array.isArray(item.instanceOfQids) ? item.instanceOfQids : [];
+  const directSubclassQids = Array.isArray(item.directSubclassQids) ? item.directSubclassQids : [];
+  const candidateStructure = directSubclassQids.length > 0
+    ? "has_direct_subclass_claim"
+    : instanceOfQids.length > 0
+      ? "possible_instance_or_nonclass"
+      : "no_direct_structure_claims_found";
   const descriptionEvidence = matchesAny(description, directDescription);
   const labelEvidence = matchesAny(label, directLabel);
   let reviewBand = "unclear";
@@ -53,6 +60,7 @@ const rows = report.candidates.map(item => {
   return {
     qid: item.qid, label: item.label, description: item.description,
     parentQids: item.parentQids, sourceUrl: item.sourceUrl,
+    instanceOfQids, directSubclassQids, candidateStructure,
     reviewBand, evidence: { descriptionEvidence, labelEvidence },
     scopeWarnings: warnings, reasons,
     reviewStatus: "unreviewed_class_candidate"
@@ -73,10 +81,10 @@ const output = {
 };
 await writeFile(prefix + ".json", JSON.stringify(output, null, 2) + "\n", "utf8");
 const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-const columns = ["qid","label","description","reviewBand","descriptionEvidence","labelEvidence","scopeWarnings","reasons","sourceUrl","reviewStatus"];
+const columns = ["qid","label","description","candidateStructure","instanceOfQids","directSubclassQids","reviewBand","descriptionEvidence","labelEvidence","scopeWarnings","reasons","sourceUrl","reviewStatus"];
 const csv = [columns.join(","), ...rows.map(row => columns.map(key => {
   const value = key === "descriptionEvidence" || key === "labelEvidence" ? row.evidence[key] :
-    key === "scopeWarnings" || key === "reasons" ? row[key].join("; ") : row[key];
+    key === "scopeWarnings" || key === "reasons" || key === "instanceOfQids" || key === "directSubclassQids" ? row[key].join("; ") : row[key];
   return cell(value);
 }).join(","))].join("\n") + "\n";
 await writeFile(prefix + ".csv", csv, "utf8");
