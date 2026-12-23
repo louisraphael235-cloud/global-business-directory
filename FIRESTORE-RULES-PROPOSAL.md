@@ -109,3 +109,17 @@ The `friendProfiles` read rule must verify an existing friendship record for the
 ### Release and test requirements
 
 Keep the existing rules unchanged while preparing this design. Before enabling the profile UI, merge these narrowly scoped match blocks and field allowlists into the complete owner-supplied rules text, then test owner/public/friend/non-friend access, each privacy transition (public→friends, friends→onlyMe, public→onlyMe), pending/rejected requests, acceptance, cancellation, and unfriending in the Firestore Emulator. Confirm that a follower without an accepted friendship cannot read `friendProfiles`. Do not deploy production rules without explicit owner approval.
+
+
+## Finding 4 — registration email and phone are owner-only account details
+
+The email address and phone number used for registration belong in the member's own profile editor under a clearly labelled **Contact & account details** section. They are not public profile fields and are not friends-only fields.
+
+- Display the authenticated Firebase user's current email and phone number only on the signed-in owner's own profile.
+- Read these values from Firebase Authentication (currentUser.email and currentUser.phoneNumber) as the source of truth; do not copy them into publicProfiles, friendProfiles, follower data, or profile search indexes.
+- If the app needs a Firestore copy for account-management workflows, keep it only in the existing owner-private users/{uid} document, and allow reads only to that same UID (plus the existing trusted admin path where already required). Do not broaden access.
+- The profile UI must not fetch or render another member's registration email or phone. Public profile pages must never request these values.
+- The owner may see and manage account contact details, but changing an email or phone must use Firebase Authentication's verified update flow; editing the display field alone must not change the login credential.
+- Add emulator tests proving the owner can read their own account details and a friend, follower, unrelated signed-in user, and signed-out visitor cannot read them.
+
+Default visibility: **Only me**, locked to that setting. No selector may expose email or registration phone to Public or Friends.
