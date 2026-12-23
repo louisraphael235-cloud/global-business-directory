@@ -66,7 +66,7 @@ jobs:
           node --input-type=module -e '
           import { readFile, stat } from "node:fs/promises";
           const summary = JSON.parse(await readFile("wikidata-school-university-summary.json", "utf8"));
-          const rows = (await readFile("wikidata-school-university-raw.jsonl", "utf8")).split(/\r?\n/).filter(Boolean).map(JSON.parse);
+          const rows = (await readFile("wikidata-school-university-raw.jsonl", "utf8")).split(String.fromCharCode(10)).filter(Boolean).map(JSON.parse);
           const expected = ["primary_school", "secondary_school", "university"];
           if (summary.countryQid !== process.env.COUNTRY_QID) throw new Error("Country QID mismatch");
           if (!expected.every(key => Number.isInteger(summary.categoryCounts[key]))) throw new Error("One or more category counts are missing");
