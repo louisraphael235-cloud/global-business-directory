@@ -151,7 +151,7 @@ async function main() {
   };
   await writeFile(OUTPUT, JSON.stringify(report, null, 2) + "\n", "utf8");
 
-  const columns = ["qid", "label", "description", "parentQid", "parentLabel", "metadataStatus", "reviewHints", "sourceUrl", "reviewStatus"];
+  const columns = ["qid", "label", "description", "parentQid", "parentLabel", "parentQids", "metadataStatus", "reviewHints", "sourceUrl", "reviewStatus"];
   const csv = [columns.join(","), ...candidates.map(item =>
     columns.map(key => csvCell(Array.isArray(item[key]) ? item[key].join("; ") : item[key])).join(",")
   )].join("\n") + "\n";
