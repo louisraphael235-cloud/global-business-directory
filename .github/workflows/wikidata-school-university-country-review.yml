@@ -78,9 +78,12 @@ jobs:
           if (new Set(pairs).size !== pairs.length) throw new Error("Duplicate category/QID rows found");
           const qc = JSON.parse(await readFile("wikidata-school-university-qc-summary.json", "utf8"));
           if (qc.inputRecords !== rows.length || qc.importApproved !== 0) throw new Error("Quality-control totals or safety flags do not match");
-          for (const file of ["wikidata-school-university-raw.csv","wikidata-school-university-qc-all.jsonl","wikidata-school-university-qc-flagged.jsonl","wikidata-school-university-qc-candidates-unreviewed.jsonl","wikidata-school-university-qc-report.csv"]) {
+          const requiredNonEmptyReports = ["wikidata-school-university-raw.csv","wikidata-school-university-qc-all.jsonl","wikidata-school-university-qc-candidates-unreviewed.jsonl","wikidata-school-university-qc-report.csv"];
+          for (const file of requiredNonEmptyReports) {
             if ((await stat(file)).size === 0) throw new Error("Expected report is empty: " + file);
           }
+          // The flagged report is allowed to be empty when QC finds no records needing review.
+          await stat("wikidata-school-university-qc-flagged.jsonl");
           console.log("Validated " + rows.length + " candidates for country " + process.env.COUNTRY_QID + ". No records approved; no education levels assigned; no database writes.");
           '
 
