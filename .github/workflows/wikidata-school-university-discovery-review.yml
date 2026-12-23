@@ -52,7 +52,7 @@ jobs:
 
       - name: Discover all three institution categories
         env:
-          MAX_PER_CATEGORY: ${{ inputs.max_per_category || '15000' }}
+          MAX_PER_CATEGORY: ${{ inputs.max_per_category || '30000' }}
         run: |
           node education-service/import/wikidata-school-university-discovery.mjs wikidata-school-university "$MAX_PER_CATEGORY"
 
