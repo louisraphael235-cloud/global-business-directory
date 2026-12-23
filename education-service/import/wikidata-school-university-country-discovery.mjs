@@ -37,7 +37,14 @@ WHERE {
  ?institution wdt:P31 ?instanceType.
  ?instanceType wdt:P279* ?targetClass.
  ${cursor}
- ?institution wdt:P17 wd:${countryQid}.
+ {
+   { ?institution wdt:P17 wd:${countryQid}. }
+   UNION
+   {
+     ?institution wdt:P131+ ?adminCountry.
+     ?adminCountry wdt:P17 wd:${countryQid}.
+   }
+ }
  OPTIONAL { ?institution wdt:P625 ?coord. }
  OPTIONAL {
    ?institution wdt:P17 ?country.
@@ -165,7 +172,7 @@ async function main() {
     recordsApproved: 0,
     educationLevelsAssigned: false,
     databaseWritten: false,
-    note: "Country-filtered discovery results are unreviewed source candidates. Institutions without a direct Wikidata country (P17) link may be missed. Category membership is a query-based screening hint, not verification of an operating institution or its education levels."
+    note: "Country-filtered discovery results are unreviewed source candidates. Search includes direct P17 country links and P131+ administrative-area chains ending at an entity with P17 country. Institutions whose country and administrative hierarchy are both missing may still be missed. Category membership is a query-based screening hint, not verification of an operating institution or its education levels."
   };
   await writeFile(summaryPath, JSON.stringify(summary, null, 2) + "\n", "utf8");
   process.stdout.write(JSON.stringify(summary, null, 2) + "\n");
