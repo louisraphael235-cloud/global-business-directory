@@ -109,7 +109,7 @@ async function main() {
     const apiUrl = new URL(API);
     apiUrl.searchParams.set("action", "wbgetentities");
     apiUrl.searchParams.set("ids", ids.slice(i, i + 50).join("|"));
-    apiUrl.searchParams.set("props", "labels|descriptions");
+    apiUrl.searchParams.set("props", "labels|descriptions|claims");
     apiUrl.searchParams.set("languages", "en");
     apiUrl.searchParams.set("format", "json");
     const data = await getJson(apiUrl, "application/json");
@@ -117,6 +117,8 @@ async function main() {
       entities.set(qid, {
         label: entity.labels?.en?.value || "",
         description: entity.descriptions?.en?.value || "",
+        instanceOfQids: (entity.claims?.P31 || []).map(claim => claim.mainsnak?.datavalue?.value?.id).filter(Boolean).sort(),
+        directSubclassQids: (entity.claims?.P279 || []).map(claim => claim.mainsnak?.datavalue?.value?.id).filter(Boolean).sort(),
       });
     }
     if (i + 50 < ids.length) await sleep(500);
@@ -134,6 +136,8 @@ async function main() {
       parentLabel,
       parentQids,
       parentLabels,
+      instanceOfQids: entities.get(qid)?.instanceOfQids || [],
+      directSubclassQids: entities.get(qid)?.directSubclassQids || [],
       metadataStatus: !label ? "missing_english_label" : !description ? "missing_english_description" : "label_and_description_present",
       reviewHints,
       source: "wikidata",
