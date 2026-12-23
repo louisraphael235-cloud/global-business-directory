@@ -40,7 +40,7 @@ jobs:
       - name: Check out review branch
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: feat/facebook-style-profile-autocomplete-nav
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
