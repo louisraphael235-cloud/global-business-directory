@@ -10,9 +10,9 @@ const ENDPOINT = "https://query-next.wikidata.org/sparql";
 const API = "https://www.wikidata.org/w/api.php";
 const OUTPUT = process.argv[2] || "wikidata-education-class-candidates.json";
 const CSV_OUTPUT = process.argv[3] || OUTPUT.replace(/\.json$/i, ".csv");
-const USER_AGENT = "GBD-Education-Directory-Research/1.6 (open data class discovery)";
+const USER_AGENT = "GBD-Education-Directory-Research/1.7 (open data class discovery)";
 const PAGE_SIZE = 1000;
-const MAX_PAGES = 4;
+const MAX_PAGES = 8;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function buildQuery(offset) {
@@ -160,7 +160,7 @@ async function main() {
     reachedPageCap,
     uniqueClassCount: candidates.length,
     parentRelationshipCount: rows.length,
-    discoveryScope: "transitive Wikidata subclass descendants of educational institution (Q2385804) or educational organization (Q5341295); up to 4000 class-parent relationships in four paginated batches",
+    discoveryScope: "transitive Wikidata subclass descendants of educational institution (Q2385804) or educational organization (Q5341295); up to 8000 class-parent relationships in eight paginated batches",
     candidates,
     safety: {
       hintsAreNotApprovals: true,
