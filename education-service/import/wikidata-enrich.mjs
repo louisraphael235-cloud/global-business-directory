@@ -1,26 +1,41 @@
 #!/usr/bin/env node
 /**
- * Enrich raw Wikidata university candidates with entity type, country,
- * administrative location and coordinates. Review-only: never approves imports.
- * Usage: node wikidata-enrich.mjs input.jsonl [output.jsonl]
+ * Resumable, review-only enrichment of Wikidata university candidates.
+ * Existing valid output rows are retained and skipped on subsequent runs.
+ * Usage: node wikidata-enrich.mjs [input.jsonl] [output.jsonl]
  */
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, appendFile } from "node:fs/promises";
 
 const input = process.argv[2] || "wikidata-universities-raw.jsonl";
 const output = process.argv[3] || "wikidata-universities-enriched.jsonl";
 const endpoint = "https://query-next.wikidata.org/sparql";
 const rows = (await readFile(input, "utf8")).split(/\r?\n/).filter(Boolean).map((line, i) => {
-  try { return JSON.parse(line); } catch { throw new Error(`Invalid JSON at line ${i + 1}`); }
+  try { return JSON.parse(line); } catch { throw new Error(`Invalid JSON at input line ${i + 1}`); }
 });
 const valid = rows.filter(r => /^Q[1-9][0-9]*$/.test(String(r.qid || "")));
-const byQid = new Map();
+const completed = new Map();
 const batchSize = 75;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+try {
+  const saved = (await readFile(output, "utf8")).split(/\r?\n/).filter(Boolean);
+  for (const [i, line] of saved.entries()) {
+    let row;
+    try { row = JSON.parse(line); } catch { throw new Error(`Invalid JSON in existing output line ${i + 1}; preserve a backup and repair before resuming.`); }
+    if (!/^Q[1-9][0-9]*$/.test(String(row.qid || "")) || !row.enrichment || !["metadata_found", "type_missing", "lookup_missing"].includes(row.enrichment.status)) {
+      throw new Error(`Invalid/incomplete existing enrichment row ${i + 1}; preserve a backup and repair before resuming.`);
+    }
+    completed.set(row.qid, row);
+  }
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
 
 function escapeQid(qid) {
   if (!/^Q[1-9][0-9]*$/.test(qid)) throw new Error("Unsafe QID");
   return "wd:" + qid;
 }
+
 async function fetchBatch(batch, attempt = 1) {
   const values = batch.map(r => escapeQid(r.qid)).join(" ");
   const query = `
@@ -51,9 +66,10 @@ GROUP BY ?item
     });
     if (!response.ok) throw new Error(`Wikidata HTTP ${response.status}`);
     const data = await response.json();
+    const result = new Map();
     for (const binding of data.results.bindings) {
       const qid = binding.item.value.split("/").pop();
-      byQid.set(qid, {
+      result.set(qid, {
         wikidataTypes: binding.types?.value?.split(" | ").filter(Boolean) || [],
         countries: binding.countries?.value?.split(" | ").filter(Boolean) || [],
         countryCodes: binding.countryCodes?.value?.split(" | ").filter(Boolean) || [],
@@ -61,6 +77,7 @@ GROUP BY ?item
         coordinates: binding.coordinates?.value || null
       });
     }
+    return result;
   } catch (error) {
     if (attempt >= 5) throw new Error(`Batch starting ${batch[0]?.qid} failed after retries: ${error.message}`);
     await sleep(Math.min(30000, 2000 * (2 ** (attempt - 1))));
@@ -68,31 +85,37 @@ GROUP BY ?item
   }
 }
 
-for (let i = 0; i < valid.length; i += batchSize) {
-  const batch = valid.slice(i, i + batchSize);
-  await fetchBatch(batch);
-  console.log(`Enriched ${Math.min(i + batch.length, valid.length)} / ${valid.length}`);
+const pending = valid.filter(row => !completed.has(row.qid));
+console.log(`Loaded ${completed.size} completed records; ${pending.length} remain.`);
+
+for (let i = 0; i < pending.length; i += batchSize) {
+  const batch = pending.slice(i, i + batchSize);
+  const metadata = await fetchBatch(batch);
+  const lines = batch.map(row => {
+    const data = metadata.get(row.qid);
+    const enrichment = data
+      ? { ...data, status: data.wikidataTypes.length ? "metadata_found" : "type_missing" }
+      : { status: "lookup_missing", wikidataTypes: [], countries: [], countryCodes: [], administrativeAreas: [], coordinates: null };
+    const enrichedRow = { ...row, enrichment };
+    completed.set(row.qid, enrichedRow);
+    return JSON.stringify(enrichedRow);
+  });
+  await appendFile(output, lines.join("\n") + "\n", "utf8");
+  console.log(`Saved ${completed.size} / ${valid.length} enriched records.`);
   await sleep(1200);
 }
 
-const enriched = rows.map(row => {
-  const data = byQid.get(row.qid);
-  if (!data) return { ...row, enrichment: { status: "lookup_missing", wikidataTypes: [], countries: [], countryCodes: [], administrativeAreas: [], coordinates: null } };
-  return {
-    ...row,
-    enrichment: {
-      ...data,
-      status: data.wikidataTypes.length ? "metadata_found" : "type_missing"
-    }
-  };
+const enriched = rows.map(row => completed.get(row.qid) || {
+  ...row,
+  enrichment: { status: "invalid_qid", wikidataTypes: [], countries: [], countryCodes: [], administrativeAreas: [], coordinates: null }
 });
-await writeFile(output, enriched.map(r => JSON.stringify(r)).join("\n") + "\n");
 const summary = {
   inputRecords: rows.length,
   validQids: valid.length,
   recordsWithMetadata: enriched.filter(r => r.enrichment?.status === "metadata_found").length,
   recordsMissingType: enriched.filter(r => r.enrichment?.status === "type_missing").length,
   lookupMissing: enriched.filter(r => r.enrichment?.status === "lookup_missing").length,
+  invalidQids: enriched.filter(r => r.enrichment?.status === "invalid_qid").length,
   recordsWithCountry: enriched.filter(r => r.enrichment?.countries?.length).length,
   recordsWithCountryCode: enriched.filter(r => r.enrichment?.countryCodes?.length).length,
   recordsWithCoordinates: enriched.filter(r => r.enrichment?.coordinates).length,
