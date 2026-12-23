@@ -103,7 +103,7 @@ async function main() {
       const pageRows = [];
       for (const b of bindings) {
         const iri = b.institution?.value || "";
-        const match = iri.match(/\\/(Q[1-9]\\d*)$/);
+        const match = iri.match(/\/(Q[1-9]\d*)$/);
         if (!match || seen.has(match[1])) continue;
         seen.add(match[1]);
         const row = {
