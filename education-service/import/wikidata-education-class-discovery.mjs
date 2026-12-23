@@ -48,7 +48,7 @@ async function main() {
   sparqlUrl.searchParams.set("format", "json");
   const result = await getJson(sparqlUrl, "application/sparql-results+json");
   const qids = [...new Set((result?.results?.bindings || [])
-    .map(row => (row.class?.value || "").match(/\\/entity\\/(Q[1-9]\\d*)$/)?.[1])
+    .map(row => (row.class?.value || "").split("/").pop()).filter(qid => /^Q[1-9]\\d*$/.test(qid))
     .filter(Boolean))].slice(0, 500);
 
   const labels = new Map();
