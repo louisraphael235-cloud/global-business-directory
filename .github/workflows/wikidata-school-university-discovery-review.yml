@@ -43,8 +43,10 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Check discovery script syntax
-        run: node --check education-service/import/wikidata-school-university-discovery.mjs
+      - name: Check discovery and quality-control script syntax
+        run: |
+          node --check education-service/import/wikidata-school-university-discovery.mjs
+          node --check education-service/import/wikidata-school-university-quality-check.mjs
 
       - name: Discover all three institution categories
         env:
