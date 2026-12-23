@@ -1,0 +1,49 @@
+name: Discover Wikidata education classes (review only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wikidata-education-class-discovery-review
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out review branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/facebook-style-profile-autocomplete-nav
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Discover education institution classes
+        run: |
+          node education-service/import/wikidata-education-class-discovery.mjs wikidata-education-class-candidates.json
+
+      - name: Validate candidate report
+        run: |
+          node --input-type=module -e '
+          import { readFile } from "node:fs/promises";
+          const report = JSON.parse(await readFile("wikidata-education-class-candidates.json", "utf8"));
+          if (!Array.isArray(report.candidates)) throw new Error("Candidate list is missing");
+          if (report.candidateCount !== report.candidates.length) throw new Error("Candidate count mismatch");
+          if (report.safety?.institutionsExported !== false || report.safety?.recordsApproved !== false || report.safety?.databaseWritten !== false) throw new Error("Review-only safety flags are not intact");
+          console.log("Validated " + report.candidateCount + " unreviewed education class candidates.");
+          '
+
+      - name: Upload class discovery report
+        uses: actions/upload-artifact@v4
+        with:
+          name: wikidata-education-class-discovery-review
+          path: wikidata-education-class-candidates.json
+          if-no-files-found: error
+          retention-days: 7
