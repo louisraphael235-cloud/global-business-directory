@@ -10,7 +10,7 @@ on:
         type: boolean
       country_qid:
         description: "Country Wikidata QID (example Q145 for the United Kingdom)"
-        required: true
+        required: false
         type: string
       max_per_category:
         description: "Maximum candidates per category for this country"
@@ -40,7 +40,7 @@ jobs:
       - name: Check out review branch
         uses: actions/checkout@v4
         with:
-          ref: feat/facebook-style-profile-autocomplete-nav
+          ref: main
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -51,6 +51,7 @@ jobs:
         run: |
           node --check education-service/import/wikidata-school-university-country-discovery.mjs
           node --check education-service/import/wikidata-school-university-quality-check.mjs
+          node --check education-service/import/wikidata-africa-batch-review.mjs
 
       - name: Discover all African countries in one batch
         if: ${{ inputs.batch_africa }}
