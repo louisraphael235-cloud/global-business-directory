@@ -2114,26 +2114,10 @@ function watchTyping(id){
 function applyChatWallpaper(value){
  const host=$("chatMessages");if(!host)return;
  host.classList.remove("chat-wallpaper-soft","chat-wallpaper-night","chat-wallpaper-nature","chat-wallpaper-warm","chat-wallpaper-photo");
- const wallpapers={
-  soft:"linear-gradient(135deg,#FCE7F3 0%,#EDE9FE 100%)",
-  night:"linear-gradient(135deg,#101827 0%,#263B61 100%)",
-  nature:"linear-gradient(135deg,#DDEBD8 0%,#9BC5A5 100%)",
-  warm:"linear-gradient(135deg,#FFF1D6 0%,#EED7BD 100%)"
- };
- host.style.backgroundColor="#FCFAF6";
- host.style.backgroundImage="none";
- host.style.backgroundSize="cover";
- host.style.backgroundPosition="center";
- host.style.backgroundRepeat="no-repeat";
- if(Object.prototype.hasOwnProperty.call(wallpapers,value)){
-  host.style.backgroundImage=wallpapers[value];
-  host.classList.add("chat-wallpaper-"+value);
- }else if(typeof value==="string"&&value.startsWith("https://res.cloudinary.com/")){
-  host.style.backgroundImage='url("'+value.replace(/["\\]/g,"")+'")';
-  host.style.backgroundSize="cover";
-  host.classList.add("chat-wallpaper-photo");
- }
- document.querySelectorAll("[data-wallpaper]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.wallpaper===value)));
+ host.style.setProperty("background","#000","important");
+ host.style.setProperty("background-image","none","important");
+ host.style.setProperty("background-color","#000","important");
+ document.querySelectorAll("[data-wallpaper]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.wallpaper==="black")));
 }
 async function saveChatWallpaper(value){
  if(!activeId||!me)throw new Error("Open a conversation first.");
@@ -2604,16 +2588,17 @@ body[data-theme="light"] :where(.muted,.hint,.desc,.sub,.meta,.post-date,small){
  const backdrop=document.createElement("div");backdrop.className="gbd-message-context-backdrop";backdrop.setAttribute("role","dialog");backdrop.setAttribute("aria-modal","true");backdrop.setAttribute("aria-label","Message options");
  const card=document.createElement("div");card.className="gbd-message-context-card";
  const reactions=document.createElement("div");reactions.className="gbd-message-context-reactions";reactions.setAttribute("aria-label","Quick emoji reactions");
- ["👍","❤️","😂","😮","😢","🙏","🔥","🎉","＋"].forEach(emoji=>{const b=document.createElement("button");b.type="button";b.textContent=emoji;b.setAttribute("aria-label",emoji==="＋"?"Open full emoji picker":"React "+emoji);b.addEventListener("click",()=>{if(!currentBubble)return;if(emoji==="＋"){document.getElementById("emojiPickerToggle")?.click();close();return}currentBubble.querySelector('.action-react[data-emoji="'+emoji+'"]')?.click();close()});reactions.appendChild(b)});
+ ["👍","❤️","😂","😮","😢","🙏","🔥","🎉","＋"].forEach(emoji=>{const b=document.createElement("button");b.type="button";b.textContent=emoji;b.setAttribute("aria-label",emoji==="＋"?"Open full emoji picker":"React "+emoji);b.addEventListener("click",()=>{if(!currentMessageId)return;if(emoji==="＋"){close();document.getElementById("emojiPickerToggle")?.click();return}const live=document.querySelector('#chatMessages .bubble[data-message-id="'+CSS.escape(currentMessageId)+'"]');live?.querySelector('.action-react[data-emoji="'+emoji+'"]')?.click();close()});reactions.appendChild(b)});
  const preview=document.createElement("div");preview.className="gbd-message-context-preview";
  const actions=document.createElement("div");actions.className="gbd-message-context-actions";
  card.append(reactions,preview,actions);backdrop.appendChild(card);document.body.appendChild(backdrop);
- let currentBubble=null;
- const labels={ "action-reply":"↩  Reply","action-edit":"✎  Edit","action-forward":"➦  Forward","action-pin":"📌  Pin / Unpin","action-copy":"▢  Copy","action-save":"☆  Save","action-hide":"⌫  Delete for me","action-delete":"♲  Delete for everyone","action-translate":"文  Translate" };
- function close(){backdrop.classList.remove("open");currentBubble=null;actions.replaceChildren()}
+ let currentMessageId=null;
+ const labels={"action-reply":"↩  Reply","action-edit":"✎  Edit","action-forward":"➦  Forward","action-pin":"📌  Pin / Unpin","action-copy":"▢  Copy","action-save":"☆  Star / Save","action-hide":"⌫  Delete for me","action-delete":"♲  Delete for everyone","action-translate":"文  Translate","action-info":"ⓘ  Message info"};
+ function close(){backdrop.classList.remove("open");currentMessageId=null;actions.replaceChildren()}
  function open(bubble){
   if(!bubble||bubble.dataset.messageDeleted==="true")return;
-  currentBubble=bubble;preview.textContent=bubble.dataset.searchText||"Message";
+  currentMessageId=bubble.dataset.messageId||null;
+  preview.textContent=bubble.dataset.searchText||bubble.querySelector(".message-body")?.textContent||"Message";
   actions.replaceChildren();
   Object.entries(labels).forEach(([cls,label])=>{
    const target=bubble.querySelector("."+cls);
@@ -2621,7 +2606,12 @@ body[data-theme="light"] :where(.muted,.hint,.desc,.sub,.meta,.post-date,small){
    if(cls==="action-edit"&&bubble.dataset.messageOwner!=="true")return;
    const button=document.createElement("button");button.type="button";button.textContent=label;
    if(cls==="action-delete")button.className="danger";
-   button.addEventListener("click",()=>{close();target.click()});
+   button.addEventListener("click",()=>{
+    const live=currentMessageId?document.querySelector('#chatMessages .bubble[data-message-id="'+CSS.escape(currentMessageId)+'"]'):null;
+    const liveAction=live?.querySelector("."+cls);
+    close();
+    if(liveAction&&!liveAction.hidden)liveAction.click();
+   });
    actions.appendChild(button);
   });
   if(!actions.children.length){const empty=document.createElement("div");empty.textContent="No actions available for this message.";empty.style.cssText="padding:14px;color:#cbd0da";actions.appendChild(empty)}
@@ -2629,16 +2619,20 @@ body[data-theme="light"] :where(.muted,.hint,.desc,.sub,.meta,.post-date,small){
  }
  backdrop.addEventListener("click",e=>{if(e.target===backdrop)close()});
  document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
- const host=document.getElementById("chatMessages");
- if(!host)return;
- let holdTimer=null,held=false;
- host.addEventListener("contextmenu",e=>{const bubble=e.target.closest(".bubble");if(!bubble)return;e.preventDefault();open(bubble)});
- host.addEventListener("touchstart",e=>{const bubble=e.target.closest(".bubble");if(!bubble||e.target.closest("button,input,a"))return;held=false;holdTimer=setTimeout(()=>{held=true;open(bubble)},520)},{passive:true});
- ["touchend","touchmove","touchcancel"].forEach(name=>host.addEventListener(name,()=>{if(holdTimer)clearTimeout(holdTimer);holdTimer=null},{passive:true}));
+ const host=document.getElementById("chatMessages");if(!host)return;
+ let holdTimer=null,suppressNextClick=false;
+ host.addEventListener("pointerdown",e=>{
+  const bubble=e.target.closest(".bubble");if(!bubble||e.target.closest("button,input,a,audio,img"))return;
+  if(e.pointerType==="touch"||e.pointerType==="pen"){
+   suppressNextClick=false;
+   holdTimer=setTimeout(()=>{suppressNextClick=true;open(bubble)},550);
+  }
+ });
+ ["pointerup","pointercancel","pointermove"].forEach(name=>host.addEventListener(name,()=>{if(holdTimer){clearTimeout(holdTimer);holdTimer=null}},{passive:true}));
+ host.addEventListener("contextmenu",e=>{const bubble=e.target.closest(".bubble");if(!bubble)return;e.preventDefault();suppressNextClick=true;open(bubble)});
  host.addEventListener("click",e=>{
-  if(held){held=false;e.preventDefault();e.stopPropagation();return}
-  const bubble=e.target.closest(".bubble");if(!bubble||e.target.closest("audio,button,input,a,img"))return;
-  if(e.target.closest(".message-select-control"))return;
+  if(suppressNextClick){suppressNextClick=false;e.preventDefault();e.stopPropagation();return}
+  const bubble=e.target.closest(".bubble");if(!bubble||e.target.closest("audio,button,input,a,img,.message-select-control"))return;
   open(bubble);
  });
 })();
@@ -2793,5 +2787,41 @@ body[data-theme="dark"] #conversationList .conversation.has-unread .inbox-previe
 body[data-theme="dark"] .gbd-emoji-panel{background:#1B1D28;border-color:#454252}
 body[data-theme="dark"] .gbd-emoji-picker-heading{background:#1B1D28;color:#F4F0FA;border-color:#34313D}
 body[data-theme="dark"] .gbd-emoji-close{background:#292B38;color:#F4F0FA}
+</style>
+
+<style id="gbd-message-ui-correction-dec23">
+/* User-approved correction: true black chat, black picker/menu, straight action list. */
+#chatMessages,#chatMessages.chat-wallpaper-soft,#chatMessages.chat-wallpaper-night,#chatMessages.chat-wallpaper-nature,#chatMessages.chat-wallpaper-warm,#chatMessages.chat-wallpaper-photo{
+ background:#000!important;background-image:none!important;background-color:#000!important;
+}
+#composer,#chatHead{background:#000!important;color:#fff!important;border-color:#292929!important}
+#composer .message-compose-field{background:#171717!important;border:1px solid #333!important}
+#composer textarea{background:transparent!important;color:#fff!important}
+#composer textarea::placeholder{color:#aaa!important}
+#composer #emojiPickerToggle,#composer #attachPhotoButton,#composer #recordVoiceButton{background:#222!important;color:#fff!important;border:1px solid #333!important}
+#composer #sendButton{background:#493078!important;color:#fff!important}
+.gbd-message-context-backdrop{background:rgba(0,0,0,.78)!important}
+.gbd-message-context-card{background:#080808!important;color:#fff!important;border:1px solid #333!important;border-radius:14px!important;box-shadow:0 16px 48px #000!important}
+.gbd-message-context-preview{color:#ddd!important;border-color:#333!important}
+.gbd-message-context-actions{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;padding-top:5px!important}
+.gbd-message-context-actions button{display:flex!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;min-height:46px!important;border-bottom:1px solid #292929!important;border-radius:0!important;background:#080808!important;color:#fff!important;text-align:left!important;padding:11px 14px!important;font:500 15px Arial,sans-serif!important}
+.gbd-message-context-actions button:last-child{border-bottom:0!important}
+.gbd-message-context-actions button:active,.gbd-message-context-actions button:focus{background:#222!important}
+.gbd-message-context-actions button.danger{color:#ff8585!important}
+.gbd-message-context-reactions{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:space-between!important;gap:2px!important;background:#080808!important;border-bottom:1px solid #333!important}
+.gbd-message-context-reactions button{flex:1 1 0!important;min-width:0!important;background:transparent!important;color:#fff!important}
+.gbd-emoji-panel{background:#080808!important;border:1px solid #333!important;color:#fff!important}
+.gbd-emoji-picker-heading{background:#080808!important;color:#fff!important;border-color:#333!important}
+.gbd-emoji-close{background:#222!important;color:#fff!important}
+.gbd-full-emoji-picker{--background:#080808;--border-color:#080808;--input-border-color:#444;--outline-color:#8b5cf6;--indicator-color:#8b5cf6}
+.gbd-message-reaction{background:#181818!important;color:#fff!important;border-color:#444!important}
+.gbd-message-reaction.is-own{background:#25153c!important;border-color:#8b5cf6!important}
+#chatMessages .gbd-message-ticks.is-pending{color:#fbbf24!important}
+@media(max-width:680px){
+ .gbd-message-context-backdrop{align-items:flex-end!important;padding:0!important}
+ .gbd-message-context-card{width:100%!important;max-width:none!important;max-height:78vh!important;border-radius:18px 18px 0 0!important;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px))!important}
+ .gbd-message-context-actions button{min-height:47px!important}
+ .gbd-emoji-panel{background:#080808!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}
+}
 </style>
 </body></html>
