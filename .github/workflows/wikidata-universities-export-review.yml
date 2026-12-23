@@ -44,12 +44,18 @@ jobs:
         run: |
           node education-service/import/wikidata-quality-check.mjs wikidata-universities-raw.jsonl wikidata-universities
 
-      - name: Upload raw export and quality-control reports
+      - name: Enrich candidates with Wikidata metadata
+        run: |
+          node education-service/import/wikidata-enrich.mjs wikidata-universities-raw.jsonl wikidata-universities-enriched.jsonl
+
+      - name: Upload raw export, quality-control and enrichment reports
         uses: actions/upload-artifact@v4
         with:
           name: wikidata-universities-review-package
           path: |
             wikidata-universities-raw.jsonl
             wikidata-universities-qc-*
+            wikidata-universities-enriched-*
+            wikidata-universities-enriched.jsonl
           if-no-files-found: error
           retention-days: 7
