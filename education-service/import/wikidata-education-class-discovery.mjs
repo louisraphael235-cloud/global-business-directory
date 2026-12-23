@@ -13,8 +13,9 @@ const USER_AGENT = "GBD-Education-Directory-Research/1.2 (open data class discov
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const QUERY = `
-SELECT ?class WHERE {
-  ?class wdt:P279 wd:Q3914.
+SELECT DISTINCT ?class WHERE {
+  VALUES ?parent { wd:Q2385804 wd:Q5341295 }
+  ?class wdt:P279 ?parent.
 }
 LIMIT 500
 `;
@@ -73,14 +74,14 @@ async function main() {
     source: "wikidata",
     sourceUrl: "https://www.wikidata.org/entity/" + qid,
     reviewStatus: "class_candidate_unreviewed",
-    note: "Direct subclass candidate of school (Q3914) only; this bounded discovery is not a complete global education-class inventory. Verify meaning and scope before use.",
+    note: "Direct subclass candidate of educational institution (Q2385804) or educational organization (Q5341295); this bounded discovery is not a complete global education-class inventory. Verify meaning and scope before use.",
   }));
 
   await writeFile(OUTPUT, JSON.stringify({
     generatedAt: new Date().toISOString(),
     candidateCount: candidates.length,
     queryLimit: 500,
-    discoveryScope: "direct subclasses of Wikidata school (Q3914)",
+    discoveryScope: "direct subclasses of educational institution (Q2385804) or educational organization (Q5341295)",
     candidates,
     safety: {
       institutionsExported: false,
