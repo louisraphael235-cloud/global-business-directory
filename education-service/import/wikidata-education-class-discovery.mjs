@@ -1,35 +1,22 @@
 #!/usr/bin/env node
 /**
  * Discover candidate Wikidata education-institution classes for human review.
+ * Research-only: no institution export, level assignment, approval, SQL, or DB writes.
  *
- * This is a research-only step: it does NOT export institution records,
- * assign education levels, approve entities, create SQL, or write to D1.
- *
- * Usage:
- *   node education-service/import/wikidata-education-class-discovery.mjs [output.json]
+ * This intentionally uses a bounded direct-subclass query rather than a recursive
+ * P279* scan or regex scan across all English labels, which can overload WDQS.
  */
 import { writeFile } from "node:fs/promises";
 
 const ENDPOINT = "https://query-next.wikidata.org/sparql";
 const OUTPUT = process.argv[2] || "wikidata-education-class-candidates.json";
-const USER_AGENT = "GBD-Education-Directory-Research/1.0 (open data class discovery)";
+const USER_AGENT = "GBD-Education-Directory-Research/1.1 (open data class discovery)";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const QUERY = `
 SELECT DISTINCT ?class ?classLabel WHERE {
-  {
-    ?class wdt:P279* wd:Q3914.
-  }
-  UNION
-  {
-    ?class rdfs:label ?matchedLabel.
-    FILTER(LANG(?matchedLabel) = "en")
-    FILTER(REGEX(STR(?matchedLabel),
-      "school|college|polytechnic|vocational|technical institute|trade school|kindergarten|primary education|secondary education|elementary",
-      "i"))
-  }
-  ?class rdfs:label ?classLabel.
-  FILTER(LANG(?classLabel) = "en")
+  ?class wdt:P279 wd:Q3914.
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
 }
 ORDER BY LCASE(STR(?classLabel))
 LIMIT 500
@@ -47,7 +34,7 @@ async function fetchCandidates() {
           Accept: "application/sparql-results+json",
           "User-Agent": USER_AGENT,
         },
-        signal: AbortSignal.timeout(90000),
+        signal: AbortSignal.timeout(45000),
       });
       if (response.ok) return await response.json();
       const retryable = response.status === 429 || response.status >= 500;
@@ -55,10 +42,10 @@ async function fetchCandidates() {
         throw new Error("Wikidata returned HTTP " + response.status);
       }
       const retryAfter = Number(response.headers.get("retry-after") || 0);
-      await sleep(Math.max(retryAfter * 1000, attempt * 5000));
+      await sleep(Math.max(retryAfter * 1000, attempt * 4000));
     } catch (error) {
       if (attempt === 6) throw error;
-      await sleep(attempt * 5000);
+      await sleep(attempt * 4000);
     }
   }
   throw new Error("Unable to retrieve candidate classes");
@@ -73,7 +60,7 @@ async function main() {
   for (const row of bindings) {
     const iri = row.class?.value || "";
     const label = row.classLabel?.value || "";
-    const match = iri.match(/\/entity\/(Q[1-9]\d*)$/);
+    const match = iri.match(/\/entity\/(Q[1-9]\\d*)$/);
     if (!match || seen.has(match[1])) continue;
     seen.add(match[1]);
     candidates.push({
@@ -82,7 +69,7 @@ async function main() {
       source: "wikidata",
       sourceUrl: iri,
       reviewStatus: "class_candidate_unreviewed",
-      note: "Candidate class only; verify its meaning and scope before using it for institution export or education-level classification.",
+      note: "Direct subclass candidate of school (Q3914) only; this bounded discovery is not a complete global education-class inventory. Verify meaning and scope before use.",
     });
   }
 
@@ -90,6 +77,7 @@ async function main() {
     generatedAt: new Date().toISOString(),
     candidateCount: candidates.length,
     queryLimit: 500,
+    discoveryScope: "direct subclasses of Wikidata school (Q3914)",
     candidates,
     safety: {
       institutionsExported: false,
@@ -100,8 +88,8 @@ async function main() {
   }, null, 2) + "\n", "utf8");
 
   process.stdout.write("Saved " + candidates.length +
-    " unreviewed class candidates to " + OUTPUT +
-    ". No institutions were exported and no database was changed.\n");
+    " unreviewed direct-subclass candidates to " + OUTPUT +
+    ". This is a bounded discovery list, not a complete inventory; no institutions were exported and no database was changed.\n");
 }
 
 main().catch((error) => {
