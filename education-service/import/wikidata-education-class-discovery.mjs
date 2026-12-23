@@ -16,9 +16,11 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const QUERY = `
 SELECT DISTINCT ?class ?parent WHERE {
   VALUES ?parent { wd:Q2385804 wd:Q5341295 }
-  ?class wdt:P279 ?parent.
+  ?class wdt:P279+ ?parent.
+  FILTER(?class != ?parent)
 }
-LIMIT 500
+ORDER BY ?class ?parent
+LIMIT 2000
 `;
 
 async function getJson(url, accept, attempts = 6) {
@@ -79,7 +81,7 @@ async function main() {
     if (!grouped.has(row.qid)) grouped.set(row.qid, { qid: row.qid, parentQids: new Set() });
     grouped.get(row.qid).parentQids.add(row.parentQid);
   }
-  const relationships = [...grouped.values()].slice(0, 500).map(row => ({
+  const relationships = [...grouped.values()].map(row => ({
     qid: row.qid,
     parentQids: [...row.parentQids].sort(),
   }));
@@ -136,10 +138,10 @@ async function main() {
       missingEnglishDescription: candidates.filter(x => !x.description).length,
     },
     reviewHintCounts: hintCounts,
-    queryLimit: 500,
+    queryLimit: 2000,
     uniqueClassCount: candidates.length,
     parentRelationshipCount: rows.length,
-    discoveryScope: "direct subclasses of educational institution (Q2385804) or educational organization (Q5341295)",
+    discoveryScope: "transitive Wikidata subclass descendants of educational institution (Q2385804) or educational organization (Q5341295); up to 2000 class-parent relationships",
     candidates,
     safety: {
       hintsAreNotApprovals: true,
