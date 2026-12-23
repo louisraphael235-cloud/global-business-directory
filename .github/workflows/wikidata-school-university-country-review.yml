@@ -8,7 +8,12 @@ on:
         required: true
         default: false
         type: boolean
-      batch_europe:\n        description: "Run all European countries in one batch"\n        required: true\n        default: false\n        type: boolean\n      country_qid:
+      batch_europe:
+        description: "Run all European countries in one batch"
+        required: true
+        default: false
+        type: boolean
+      country_qid:
         description: "Country Wikidata QID (example Q145 for the United Kingdom)"
         required: false
         type: string
@@ -51,7 +56,8 @@ jobs:
         run: |
           node --check education-service/import/wikidata-school-university-country-discovery.mjs
           node --check education-service/import/wikidata-school-university-quality-check.mjs
-          node --check education-service/import/wikidata-africa-batch-review.mjs\n          node --check education-service/import/wikidata-europe-batch-review.mjs
+          node --check education-service/import/wikidata-africa-batch-review.mjs
+          node --check education-service/import/wikidata-europe-batch-review.mjs
 
       - name: Discover all African countries in one batch
         if: ${{ inputs.batch_africa }}
@@ -59,7 +65,13 @@ jobs:
           MAX_PER_CATEGORY: ${{ inputs.max_per_category }}
         run: node education-service/import/wikidata-africa-batch-review.mjs
 
-      - name: Discover all European countries in one batch\n        if: ${{ inputs.batch_europe }}\n        env:\n          MAX_PER_CATEGORY: ${{ inputs.max_per_category }}\n        run: node education-service/import/wikidata-europe-batch-review.mjs\n\n      - name: Discover all three institution categories for one country
+      - name: Discover all European countries in one batch
+        if: ${{ inputs.batch_europe }}
+        env:
+          MAX_PER_CATEGORY: ${{ inputs.max_per_category }}
+        run: node education-service/import/wikidata-europe-batch-review.mjs
+
+      - name: Discover all three institution categories for one country
         if: ${{ !inputs.batch_africa && !inputs.batch_europe }}
         env:
           MAX_PER_CATEGORY: ${{ inputs.max_per_category }}
@@ -111,7 +123,16 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Upload Europe batch reports\n        if: ${{ always() && inputs.batch_europe }}\n        uses: actions/upload-artifact@v4\n        with:\n          name: wikidata-europe-education-review\n          path: europe-education-review/\n          if-no-files-found: error\n          retention-days: 7\n\n      - name: Upload country discovery and quality reports
+      - name: Upload Europe batch reports
+        if: ${{ always() && inputs.batch_europe }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: wikidata-europe-education-review
+          path: europe-education-review/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload country discovery and quality reports
         if: ${{ !inputs.batch_africa }}
         uses: actions/upload-artifact@v4
         with:
