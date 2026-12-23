@@ -73,7 +73,7 @@ async function main() {
   for (const row of bindings) {
     const iri = row.class?.value || "";
     const label = row.classLabel?.value || "";
-    const match = iri.match(/\/entity\/(Q[1-9]\\d*)$/);
+    const match = iri.match(/\/entity\/(Q[1-9]\d*)$/);
     if (!match || seen.has(match[1])) continue;
     seen.add(match[1]);
     candidates.push({
