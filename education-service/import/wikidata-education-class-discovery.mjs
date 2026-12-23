@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Discover candidate Wikidata education-institution classes for human review.
- * Research-only: no institution export, level assignment, approval, SQL, or DB writes.
+ * Research-only: hints are screening aids, never approved institution types or levels.
+ * No institution export, level assignment, approval, SQL, or DB writes.
  */
 import { writeFile } from "node:fs/promises";
 
@@ -9,7 +10,7 @@ const ENDPOINT = "https://query-next.wikidata.org/sparql";
 const API = "https://www.wikidata.org/w/api.php";
 const OUTPUT = process.argv[2] || "wikidata-education-class-candidates.json";
 const CSV_OUTPUT = process.argv[3] || OUTPUT.replace(/\.json$/i, ".csv");
-const USER_AGENT = "GBD-Education-Directory-Research/1.4 (open data class discovery)";
+const USER_AGENT = "GBD-Education-Directory-Research/1.5 (open data class discovery)";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const QUERY = `
@@ -49,6 +50,19 @@ async function getJson(url, accept, attempts = 6) {
 
 const csvCell = (value) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
 
+function getReviewHints(label, description, parentLabel) {
+  const text = (label + " " + description + " " + parentLabel).toLowerCase();
+  const hints = [];
+  if (/primary|elementary|kindergarten|nursery|infant|preschool/.test(text)) hints.push("school_early_or_primary_hint");
+  if (/secondary|high school|middle school|junior high|lyceum|upper school/.test(text)) hints.push("school_secondary_hint");
+  if (/university|higher education|college|tertiary|institute of technology|polytechnic/.test(text)) hints.push("higher_education_hint");
+  if (/vocational|technical school|trade school|apprentice|industrial training/.test(text)) hints.push("vocational_technical_hint");
+  if (/school district|education ministry|education department|academy trust|qualification awarding body|university system/.test(text)) hints.push("education_governance_or_network_hint");
+  if (/faculty|department|campus|hall of|school building|former educational/.test(text)) hints.push("possible_subunit_or_historic_entity_hint");
+  if (!hints.length) hints.push("needs_manual_scope_review");
+  return hints;
+}
+
 async function main() {
   const sparqlUrl = new URL(ENDPOINT);
   sparqlUrl.searchParams.set("query", QUERY);
@@ -82,42 +96,56 @@ async function main() {
     if (i + 50 < ids.length) await sleep(500);
   }
 
-  const candidates = relationships.map(({ qid, parentQid }) => ({
-    qid,
-    label: entities.get(qid)?.label || "",
-    description: entities.get(qid)?.description || "",
-    parentQid,
-    parentLabel: entities.get(parentQid)?.label || "",
-    source: "wikidata",
-    sourceUrl: "https://www.wikidata.org/entity/" + qid,
-    reviewStatus: "class_candidate_unreviewed",
-    note: "Direct subclass candidate. Labels and descriptions are source metadata, not verification. Confirm educational scope before use.",
-  }));
+  const candidates = relationships.map(({ qid, parentQid }) => {
+    const label = entities.get(qid)?.label || "";
+    const description = entities.get(qid)?.description || "";
+    const parentLabel = entities.get(parentQid)?.label || "";
+    const reviewHints = getReviewHints(label, description, parentLabel);
+    return {
+      qid, label, description, parentQid, parentLabel,
+      metadataStatus: !label ? "missing_english_label" : !description ? "missing_english_description" : "label_and_description_present",
+      reviewHints,
+      source: "wikidata",
+      sourceUrl: "https://www.wikidata.org/entity/" + qid,
+      reviewStatus: "class_candidate_unreviewed",
+      note: "Keyword hints are screening aids only. They do not verify the class or assign an education level. Confirm educational scope before use.",
+    };
+  });
 
+  const hintCounts = {};
+  for (const candidate of candidates) {
+    for (const hint of candidate.reviewHints) hintCounts[hint] = (hintCounts[hint] || 0) + 1;
+  }
   const report = {
     generatedAt: new Date().toISOString(),
     candidateCount: candidates.length,
+    metadataSummary: {
+      missingEnglishLabel: candidates.filter(x => !x.label).length,
+      missingEnglishDescription: candidates.filter(x => !x.description).length,
+    },
+    reviewHintCounts: hintCounts,
     queryLimit: 500,
     discoveryScope: "direct subclasses of educational institution (Q2385804) or educational organization (Q5341295)",
     candidates,
     safety: {
-      institutionsExported: false,
+      hintsAreNotApprovals: true,
       educationLevelsAssigned: false,
+      institutionsExported: false,
       recordsApproved: false,
       databaseWritten: false,
     },
   };
   await writeFile(OUTPUT, JSON.stringify(report, null, 2) + "\n", "utf8");
 
-  const columns = ["qid", "label", "description", "parentQid", "parentLabel", "sourceUrl", "reviewStatus"];
+  const columns = ["qid", "label", "description", "parentQid", "parentLabel", "metadataStatus", "reviewHints", "sourceUrl", "reviewStatus"];
   const csv = [columns.join(","), ...candidates.map(item =>
-    columns.map(key => csvCell(item[key])).join(",")
+    columns.map(key => csvCell(Array.isArray(item[key]) ? item[key].join("; ") : item[key])).join(",")
   )].join("\n") + "\n";
   await writeFile(CSV_OUTPUT, csv, "utf8");
 
   process.stdout.write("Saved " + candidates.length +
-    " unreviewed class relationships to " + OUTPUT + " and " + CSV_OUTPUT +
-    ". No institutions were exported and no database was changed.\n");
+    " unreviewed class relationships with metadata checks and non-approval review hints to " +
+    OUTPUT + " and " + CSV_OUTPUT + ". No institutions were exported and no database was changed.\n");
 }
 
 main().catch(error => {
