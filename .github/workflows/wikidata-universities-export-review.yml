@@ -40,10 +40,16 @@ jobs:
         run: |
           node education-service/import/wikidata-export.mjs wikidata-universities-raw.jsonl "${{ inputs.max_records }}"
 
-      - name: Upload export file
+      - name: Run review-only quality checks
+        run: |
+          node education-service/import/wikidata-quality-check.mjs wikidata-universities-raw.jsonl wikidata-universities
+
+      - name: Upload raw export and quality-control reports
         uses: actions/upload-artifact@v4
         with:
-          name: wikidata-universities-raw
-          path: wikidata-universities-raw.jsonl
+          name: wikidata-universities-review-package
+          path: |
+            wikidata-universities-raw.jsonl
+            wikidata-universities-qc-*
           if-no-files-found: error
           retention-days: 7
