@@ -8,7 +8,8 @@ import { writeFile } from "node:fs/promises";
 const ENDPOINT = "https://query-next.wikidata.org/sparql";
 const API = "https://www.wikidata.org/w/api.php";
 const OUTPUT = process.argv[2] || "wikidata-education-class-candidates.json";
-const USER_AGENT = "GBD-Education-Directory-Research/1.3 (open data class discovery)";
+const CSV_OUTPUT = process.argv[3] || OUTPUT.replace(/\.json$/i, ".csv");
+const USER_AGENT = "GBD-Education-Directory-Research/1.4 (open data class discovery)";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const QUERY = `
@@ -45,6 +46,8 @@ async function getJson(url, accept, attempts = 6) {
   }
   throw lastError || new Error("Wikidata request failed");
 }
+
+const csvCell = (value) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
 
 async function main() {
   const sparqlUrl = new URL(ENDPOINT);
@@ -91,7 +94,7 @@ async function main() {
     note: "Direct subclass candidate. Labels and descriptions are source metadata, not verification. Confirm educational scope before use.",
   }));
 
-  await writeFile(OUTPUT, JSON.stringify({
+  const report = {
     generatedAt: new Date().toISOString(),
     candidateCount: candidates.length,
     queryLimit: 500,
@@ -103,10 +106,17 @@ async function main() {
       recordsApproved: false,
       databaseWritten: false,
     },
-  }, null, 2) + "\n", "utf8");
+  };
+  await writeFile(OUTPUT, JSON.stringify(report, null, 2) + "\n", "utf8");
+
+  const columns = ["qid", "label", "description", "parentQid", "parentLabel", "sourceUrl", "reviewStatus"];
+  const csv = [columns.join(","), ...candidates.map(item =>
+    columns.map(key => csvCell(item[key])).join(",")
+  )].join("\n") + "\n";
+  await writeFile(CSV_OUTPUT, csv, "utf8");
 
   process.stdout.write("Saved " + candidates.length +
-    " unreviewed class relationships to " + OUTPUT +
+    " unreviewed class relationships to " + OUTPUT + " and " + CSV_OUTPUT +
     ". No institutions were exported and no database was changed.\n");
 }
 
