@@ -33,6 +33,110 @@ service cloud.firestore {
       return isActiveUser() && request.auth.uid == uid;
     }
 
+    // NORMAL PROFILE PRIVACY HELPERS
+
+    function validProfileDetails(data) {
+      return data is map
+        && data.keys().hasAll([
+          'about', 'work', 'professionalBusiness',
+          'university', 'secondarySchool', 'primarySchool'
+        ])
+        && data.keys().hasOnly([
+          'about', 'work', 'professionalBusiness',
+          'university', 'secondarySchool', 'primarySchool'
+        ])
+        && data.about is string && data.about.size() <= 1000
+        && data.work is string && data.work.size() <= 1000
+        && data.professionalBusiness is string
+        && data.professionalBusiness.size() <= 1000
+        && data.university is string && data.university.size() <= 1000
+        && data.secondarySchool is string && data.secondarySchool.size() <= 1000
+        && data.primarySchool is string && data.primarySchool.size() <= 1000;
+    }
+
+    function validProfileVisibility(data) {
+      return data is map
+        && data.keys().hasAll([
+          'about', 'work', 'professionalBusiness',
+          'university', 'secondarySchool', 'primarySchool'
+        ])
+        && data.keys().hasOnly([
+          'about', 'work', 'professionalBusiness',
+          'university', 'secondarySchool', 'primarySchool'
+        ])
+        && data.about in ['public', 'friends', 'onlyMe']
+        && data.work in ['public', 'friends', 'onlyMe']
+        && data.professionalBusiness in ['public', 'friends', 'onlyMe']
+        && data.university in ['public', 'friends', 'onlyMe']
+        && data.secondarySchool in ['public', 'friends', 'onlyMe']
+        && data.primarySchool in ['public', 'friends', 'onlyMe'];
+    }
+
+    function validPrivateProfileChange() {
+      return request.resource.data.profileDetails is map
+        && request.resource.data.profileVisibility is map
+        && validProfileDetails(request.resource.data.profileDetails)
+        && validProfileVisibility(request.resource.data.profileVisibility);
+    }
+
+    function friendshipId(uidA, uidB) {
+      return uidA < uidB ? uidA + '_' + uidB : uidB + '_' + uidA;
+    }
+
+    function hasAcceptedFriendship(uidA, uidB) {
+      return isActiveUser()
+        && uidA != uidB
+        && exists(/databases/$(database)/documents/friendships/$(friendshipId(uidA, uidB)))
+        && get(/databases/$(database)/documents/friendships/$(friendshipId(uidA, uidB))).data.members
+          == (uidA < uidB ? [uidA, uidB] : [uidB, uidA]);
+    }
+
+    function validPublicProfileProjection(userId) {
+      let owner = getAfter(/databases/$(database)/documents/users/$(userId)).data;
+      return
+        (!('about' in request.resource.data)
+          || (owner.profileVisibility.about == 'public'
+            && request.resource.data.about == owner.profileDetails.about))
+        && (!('work' in request.resource.data)
+          || (owner.profileVisibility.work == 'public'
+            && request.resource.data.work == owner.profileDetails.work))
+        && (!('professionalBusiness' in request.resource.data)
+          || (owner.profileVisibility.professionalBusiness == 'public'
+            && request.resource.data.professionalBusiness == owner.profileDetails.professionalBusiness))
+        && (!('university' in request.resource.data)
+          || (owner.profileVisibility.university == 'public'
+            && request.resource.data.university == owner.profileDetails.university))
+        && (!('secondarySchool' in request.resource.data)
+          || (owner.profileVisibility.secondarySchool == 'public'
+            && request.resource.data.secondarySchool == owner.profileDetails.secondarySchool))
+        && (!('primarySchool' in request.resource.data)
+          || (owner.profileVisibility.primarySchool == 'public'
+            && request.resource.data.primarySchool == owner.profileDetails.primarySchool));
+    }
+
+    function validFriendProfileProjection(userId) {
+      let owner = getAfter(/databases/$(database)/documents/users/$(userId)).data;
+      return
+        (!('about' in request.resource.data)
+          || (owner.profileVisibility.about == 'friends'
+            && request.resource.data.about == owner.profileDetails.about))
+        && (!('work' in request.resource.data)
+          || (owner.profileVisibility.work == 'friends'
+            && request.resource.data.work == owner.profileDetails.work))
+        && (!('professionalBusiness' in request.resource.data)
+          || (owner.profileVisibility.professionalBusiness == 'friends'
+            && request.resource.data.professionalBusiness == owner.profileDetails.professionalBusiness))
+        && (!('university' in request.resource.data)
+          || (owner.profileVisibility.university == 'friends'
+            && request.resource.data.university == owner.profileDetails.university))
+        && (!('secondarySchool' in request.resource.data)
+          || (owner.profileVisibility.secondarySchool == 'friends'
+            && request.resource.data.secondarySchool == owner.profileDetails.secondarySchool))
+        && (!('primarySchool' in request.resource.data)
+          || (owner.profileVisibility.primarySchool == 'friends'
+            && request.resource.data.primarySchool == owner.profileDetails.primarySchool));
+    }
+
     function validTimestamp(field) {
       return field == request.time;
     }
@@ -153,8 +257,14 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'displayName', 'bio', 'profilePhoto', 'coverPhoto', 'photos',
-          'preferences', 'phoneNumber', 'authMethod', 'updatedAt', 'blockedUsers'
+          'preferences', 'phoneNumber', 'authMethod', 'updatedAt', 'blockedUsers',
+          'profileDetails', 'profileVisibility'
         ])
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['profileDetails', 'profileVisibility'])
+          || validPrivateProfileChange()
+        )
         && request.resource.data.updatedAt == request.time
         && (
           !request.resource.data.diff(resource.data).affectedKeys()
@@ -211,8 +321,11 @@ service cloud.firestore {
       allow create, update: if isOwner(userId)
         && request.resource.data.keys().hasOnly([
           'userId', 'displayName', 'profilePhoto', 'coverPhoto',
-          'bio', 'updatedAt', 'username', 'discoverable'
+          'bio', 'updatedAt', 'username', 'discoverable',
+          'about', 'work', 'professionalBusiness',
+          'university', 'secondarySchool', 'primarySchool'
         ])
+        && validPublicProfileProjection(userId)
         && request.resource.data.userId == userId
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() <= 100
@@ -240,6 +353,116 @@ service cloud.firestore {
         );
 
       allow delete: if false;
+    }
+
+    // FRIEND-ONLY PROFILE DETAILS
+
+    match /friendProfiles/{userId} {
+      allow get: if isActiveUser()
+        && (
+          isAdmin()
+          || request.auth.uid == userId
+          || hasAcceptedFriendship(request.auth.uid, userId)
+        );
+      allow list: if false;
+
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly([
+          'about', 'work', 'professionalBusiness',
+          'university', 'secondarySchool', 'primarySchool',
+          'updatedAt'
+        ])
+        && request.resource.data.updatedAt == request.time
+        && validFriendProfileProjection(userId);
+
+      allow delete: if isOwner(userId);
+    }
+
+    // FRIEND REQUESTS AND ACCEPTED FRIENDSHIPS
+
+    match /friendRequests/{requestId} {
+      allow get: if isActiveUser()
+        && (isAdmin()
+          || request.auth.uid == resource.data.fromUid
+          || request.auth.uid == resource.data.toUid);
+      allow list: if isAdmin();
+
+      allow create: if isActiveUser()
+        && request.resource.data.keys().hasAll([
+          'fromUid', 'toUid', 'status', 'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'fromUid', 'toUid', 'status', 'createdAt'
+        ])
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid is string
+        && request.resource.data.toUid != request.auth.uid
+        && exists(/databases/$(database)/documents/users/$(request.resource.data.toUid))
+        && requestId == request.auth.uid + '_' + request.resource.data.toUid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isActiveUser()
+        && resource.data.status == 'pending'
+        && request.auth.uid == resource.data.toUid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'respondedAt', 'respondedBy'])
+        && request.resource.data.status in ['accepted', 'rejected']
+        && request.resource.data.respondedAt == request.time
+        && request.resource.data.respondedBy == request.auth.uid
+        && request.resource.data.fromUid == resource.data.fromUid
+        && request.resource.data.toUid == resource.data.toUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (
+          (
+            request.resource.data.status == 'accepted'
+            && existsAfter(/databases/$(database)/documents/friendships/$(friendshipId(resource.data.fromUid, resource.data.toUid)))
+            && getAfter(/databases/$(database)/documents/friendships/$(friendshipId(resource.data.fromUid, resource.data.toUid))).data.members
+              == (resource.data.fromUid < resource.data.toUid
+                ? [resource.data.fromUid, resource.data.toUid]
+                : [resource.data.toUid, resource.data.fromUid])
+          )
+          || (
+            request.resource.data.status == 'rejected'
+            && !existsAfter(/databases/$(database)/documents/friendships/$(friendshipId(resource.data.fromUid, resource.data.toUid)))
+          )
+        );
+
+      allow delete: if isActiveUser()
+        && resource.data.status == 'pending'
+        && request.auth.uid == resource.data.fromUid;
+    }
+
+    match /friendships/{pairId} {
+      allow get: if isActiveUser()
+        && (isAdmin() || request.auth.uid in resource.data.members);
+      allow list: if false;
+
+      allow create: if isActiveUser()
+        && request.resource.data.keys().hasAll(['members', 'createdAt', 'createdBy'])
+        && request.resource.data.keys().hasOnly(['members', 'createdAt', 'createdBy'])
+        && request.resource.data.members is list
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] is string
+        && request.resource.data.members[1] is string
+        && request.resource.data.members[0] < request.resource.data.members[1]
+        && pairId == request.resource.data.members[0] + '_'
+          + request.resource.data.members[1]
+        && request.auth.uid == request.resource.data.members[1]
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
+        && get(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'pending'
+        && get(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.fromUid == request.resource.data.members[0]
+        && get(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.toUid == request.resource.data.members[1]
+        && existsAfter(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1]))
+        && getAfter(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.status == 'accepted'
+        && getAfter(/databases/$(database)/documents/friendRequests/$(request.resource.data.members[0] + '_' + request.resource.data.members[1])).data.respondedBy == request.auth.uid;
+
+      allow update: if false;
+
+      allow delete: if isActiveUser()
+        && request.auth.uid in resource.data.members;
     }
 
     // USERNAMES
