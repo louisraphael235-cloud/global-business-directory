@@ -10,18 +10,23 @@ const ENDPOINT = "https://query-next.wikidata.org/sparql";
 const API = "https://www.wikidata.org/w/api.php";
 const OUTPUT = process.argv[2] || "wikidata-education-class-candidates.json";
 const CSV_OUTPUT = process.argv[3] || OUTPUT.replace(/\.json$/i, ".csv");
-const USER_AGENT = "GBD-Education-Directory-Research/1.5 (open data class discovery)";
+const USER_AGENT = "GBD-Education-Directory-Research/1.6 (open data class discovery)";
+const PAGE_SIZE = 1000;
+const MAX_PAGES = 4;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const QUERY = `
+function buildQuery(offset) {
+  return `
 SELECT DISTINCT ?class ?parent WHERE {
   VALUES ?parent { wd:Q2385804 wd:Q5341295 }
   ?class wdt:P279+ ?parent.
   FILTER(?class != ?parent)
 }
 ORDER BY ?class ?parent
-LIMIT 2000
+LIMIT ${PAGE_SIZE}
+OFFSET ${offset}
 `;
+}
 
 async function getJson(url, accept, attempts = 6) {
   let lastError;
@@ -66,14 +71,26 @@ function getReviewHints(label, description, parentLabel) {
 }
 
 async function main() {
-  const sparqlUrl = new URL(ENDPOINT);
-  sparqlUrl.searchParams.set("query", QUERY);
-  sparqlUrl.searchParams.set("format", "json");
-  const result = await getJson(sparqlUrl, "application/sparql-results+json");
-  const rows = (result?.results?.bindings || []).map(row => ({
-    qid: (row.class?.value || "").split("/").pop(),
-    parentQid: (row.parent?.value || "").split("/").pop(),
-  })).filter(row => /^Q[1-9][0-9]*$/.test(row.qid) && /^Q[1-9][0-9]*$/.test(row.parentQid));
+  // Fetch bounded pages so the discovery does not silently stop at one result window.
+  const rows = [];
+  let queryPages = 0;
+  let lastPageSize = 0;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const sparqlUrl = new URL(ENDPOINT);
+    sparqlUrl.searchParams.set("query", buildQuery(page * PAGE_SIZE));
+    sparqlUrl.searchParams.set("format", "json");
+    const result = await getJson(sparqlUrl, "application/sparql-results+json");
+    const pageRows = (result?.results?.bindings || []).map(row => ({
+      qid: (row.class?.value || "").split("/").pop(),
+      parentQid: (row.parent?.value || "").split("/").pop(),
+    })).filter(row => /^Q[1-9][0-9]*$/.test(row.qid) && /^Q[1-9][0-9]*$/.test(row.parentQid));
+    rows.push(...pageRows);
+    queryPages++;
+    lastPageSize = pageRows.length;
+    if (pageRows.length < PAGE_SIZE) break;
+    if (page + 1 < MAX_PAGES) await sleep(2000);
+  }
+  const reachedPageCap = queryPages === MAX_PAGES && lastPageSize === PAGE_SIZE;
 
   // One candidate per class QID; retain every discovered parent relationship.
   const grouped = new Map();
@@ -138,10 +155,12 @@ async function main() {
       missingEnglishDescription: candidates.filter(x => !x.description).length,
     },
     reviewHintCounts: hintCounts,
-    queryLimit: 2000,
+    queryLimit: PAGE_SIZE * MAX_PAGES,
+    queryPages,
+    reachedPageCap,
     uniqueClassCount: candidates.length,
     parentRelationshipCount: rows.length,
-    discoveryScope: "transitive Wikidata subclass descendants of educational institution (Q2385804) or educational organization (Q5341295); up to 2000 class-parent relationships",
+    discoveryScope: "transitive Wikidata subclass descendants of educational institution (Q2385804) or educational organization (Q5341295); up to 4000 class-parent relationships in four paginated batches",
     candidates,
     safety: {
       hintsAreNotApprovals: true,
@@ -160,7 +179,7 @@ async function main() {
   await writeFile(CSV_OUTPUT, csv, "utf8");
 
   process.stdout.write("Saved " + candidates.length +
-    " unreviewed class relationships with metadata checks and non-approval review hints to " +
+    " unique unreviewed class candidates from " + rows.length + " parent relationships across " + queryPages + " pages with metadata checks and non-approval review hints to " +
     OUTPUT + " and " + CSV_OUTPUT + ". No institutions were exported and no database was changed.\n");
 }
 
