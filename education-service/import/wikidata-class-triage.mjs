@@ -37,6 +37,12 @@ const rows = report.candidates.map(item => {
   const description = norm(item.description);
   const combined = label + " " + description;
   const warnings = scopeWarnings.filter(([, pattern]) => pattern.test(combined)).map(([name]) => name);
+  // A school-type class may mention its wider school system as context.
+  // Do not mistake that contextual phrase for a governance/network entity.
+  if (/^type of (?:school|educational institution)\\b/.test(description) && /\\bschool system\\b/.test(description)) {
+    const governanceIndex = warnings.indexOf("governance_or_network");
+    if (governanceIndex >= 0) warnings.splice(governanceIndex, 1);
+  }
   const instanceOfQids = Array.isArray(item.instanceOfQids) ? item.instanceOfQids : [];
   const directSubclassQids = Array.isArray(item.directSubclassQids) ? item.directSubclassQids : [];
   const candidateStructure = directSubclassQids.length > 0
