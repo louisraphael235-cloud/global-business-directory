@@ -36,7 +36,11 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Export raw Wikidata records
+      - name: Discover education institution classes for review
+        run: |
+          node education-service/import/wikidata-education-class-discovery.mjs wikidata-education-class-candidates.json
+
+      - name: Export raw Wikidata university records
         run: |
           node education-service/import/wikidata-export.mjs wikidata-universities-raw.jsonl "${{ inputs.max_records }}"
 
@@ -48,11 +52,12 @@ jobs:
         run: |
           node education-service/import/wikidata-enrich.mjs wikidata-universities-raw.jsonl wikidata-universities-enriched.jsonl
 
-      - name: Upload raw export, quality-control and enrichment reports
+      - name: Upload class discovery, raw export, quality-control and enrichment reports
         uses: actions/upload-artifact@v4
         with:
           name: wikidata-universities-review-package
           path: |
+            wikidata-education-class-candidates.json
             wikidata-universities-raw.jsonl
             wikidata-universities-qc-*
             wikidata-universities-enriched-*
