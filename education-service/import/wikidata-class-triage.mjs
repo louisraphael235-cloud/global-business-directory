@@ -39,7 +39,7 @@ const rows = report.candidates.map(item => {
   const warnings = scopeWarnings.filter(([, pattern]) => pattern.test(combined)).map(([name]) => name);
   // A school-type class may mention its wider school system as context.
   // Do not mistake that contextual phrase for a governance/network entity.
-  if (/^type of (?:school|educational institution)\\b/.test(description) && /\\bschool system\\b/.test(description)) {
+  if (/^type of (?:school|educational institution)\b/.test(description) && /\bschool system\b/.test(description)) {
     const governanceIndex = warnings.indexOf("governance_or_network");
     if (governanceIndex >= 0) warnings.splice(governanceIndex, 1);
   }
