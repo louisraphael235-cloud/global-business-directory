@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
- * Automated, resumable-friendly Wikidata university export.
- * Fetches paginated Q3918 instances from WDQS and writes raw JSONL.
+ * Resumable Wikidata university export.
+ * Fetches paginated Q3918 instances from WDQS and appends raw JSONL.
  * This script does not classify records, generate SQL, or write to D1.
  *
  * Usage:
  *   node education-service/import/wikidata-export.mjs [output.jsonl] [max-records]
- * Defaults: wikidata-universities-raw.jsonl, 50000 records.
+ * Defaults: wikidata-universities-raw.jsonl, 50000 total records.
+ * If the output file already exists, the exporter resumes from its last saved record.
  */
-import { appendFile, writeFile } from "node:fs/promises";
+import { appendFile, readFile } from "node:fs/promises";
 
 const ENDPOINT = "https://query-next.wikidata.org/sparql";
 const PAGE_SIZE = 500;
@@ -34,6 +35,38 @@ function buildQuery(lastIri) {
     "ORDER BY ?institution",
     "LIMIT " + PAGE_SIZE,
   ].join("\n");
+}
+
+async function loadProgress() {
+  const seen = new Set();
+  let lastIri = "";
+  let content;
+  try {
+    content = await readFile(OUTPUT, "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return { seen, lastIri };
+    throw error;
+  }
+
+  for (const [index, line] of content.split(/\r?\n/).entries()) {
+    if (!line.trim()) continue;
+    let record;
+    try {
+      record = JSON.parse(line);
+    } catch {
+      throw new Error("Output file has invalid JSON on line " + (index + 1) +
+        ". Keep a backup and repair the file before resuming.");
+    }
+    if (!/^Q[1-9]\d*$/.test(record.qid || "") ||
+        typeof record.sourceUrl !== "string" ||
+        !record.sourceUrl.endsWith("/entity/" + record.qid)) {
+      throw new Error("Output file has an invalid record on line " + (index + 1) +
+        ". Keep a backup and repair the file before resuming.");
+    }
+    seen.add(record.qid);
+    lastIri = record.sourceUrl;
+  }
+  return { seen, lastIri };
 }
 
 async function fetchPage(query, pageNumber) {
@@ -71,11 +104,13 @@ async function main() {
     throw new Error("max-records must be a positive whole number");
   }
 
-  await writeFile(OUTPUT, "", "utf8");
-  let lastIri = "";
-  let total = 0;
+  const progress = await loadProgress();
+  const seen = progress.seen;
+  let lastIri = progress.lastIri;
+  let total = seen.size;
   let pageNumber = 0;
-  const seen = new Set();
+
+  process.stdout.write("Resuming with " + total + " saved records.\n");
 
   while (total < MAX_RECORDS) {
     pageNumber++;
@@ -89,15 +124,17 @@ async function main() {
       const label = item.institutionLabel?.value || "";
       const match = iri.match(/\/entity\/(Q[1-9]\d*)$/);
       if (!match || seen.has(match[1])) continue;
-      seen.add(match[1]);
-      lines.push(JSON.stringify({
+
+      const record = {
         qid: match[1],
         name: label,
         source: "wikidata",
         sourceUrl: iri,
         license: "CC0-1.0",
         reviewStatus: "unreviewed",
-      }));
+      };
+      lines.push(JSON.stringify(record));
+      seen.add(match[1]);
       lastIri = iri;
       total++;
       if (total >= MAX_RECORDS) break;
