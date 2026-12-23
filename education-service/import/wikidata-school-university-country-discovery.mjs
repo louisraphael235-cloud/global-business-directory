@@ -78,7 +78,7 @@ async function fetchPage(query, page) {
 }
 
 async function main() {
-  if (!/^Q[1-9]\\d*$/.test(COUNTRY_QID)) throw new Error("A valid country Wikidata QID is required, for example Q145");
+  if (!/^Q[1-9][0-9]*$/.test(COUNTRY_QID)) throw new Error("A valid country Wikidata QID is required, for example Q145");
   if (!Number.isSafeInteger(MAX_PER_CATEGORY) || MAX_PER_CATEGORY < 1) {
     throw new Error("max-per-category must be a positive whole number");
   }
