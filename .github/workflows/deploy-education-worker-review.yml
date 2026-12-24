@@ -1,0 +1,28 @@
+name: Deploy GBD Education Review Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_review_deploy:
+        description: "Type DEPLOY-REVIEW to deploy the review Worker only"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-review-worker:
+    if: ${{ inputs.confirm_review_deploy == 'DEPLOY-REVIEW' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@v4
+
+      - name: Deploy review Worker only
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: education-service
+          command: deploy
