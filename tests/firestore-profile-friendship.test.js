@@ -124,9 +124,16 @@ describe('GBD normal profile privacy and friendships', () => {
     });
     await assertSucceeds(accept.commit());
 
-    await assertSucceeds(setDoc(doc(alice, 'friendProfiles', 'alice'), {
+    const profileBatch = writeBatch(alice);
+    profileBatch.update(doc(alice, 'users', 'alice'), {
+      profileDetails: { ...details, about: 'Friends-only bio' },
+      profileVisibility: { ...visibility, about: 'friends' },
+      updatedAt: serverTimestamp()
+    });
+    profileBatch.set(doc(alice, 'friendProfiles', 'alice'), {
       about: 'Friends-only bio', updatedAt: serverTimestamp()
-    }));
+    });
+    await assertSucceeds(profileBatch.commit());
     await assertSucceeds(getDoc(doc(bob, 'friendProfiles', 'alice')));
     await assertFails(getDoc(doc(charlie, 'friendProfiles', 'alice')));
   });
