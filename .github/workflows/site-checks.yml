@@ -23,6 +23,18 @@ jobs:
       - name: Validate HTML scripts and local references
         run: node scripts/validate-site.mjs
 
+  education-search-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run education Worker and Singapore dataset tests
+        run: npm run test:education
+
   firestore-candidate-tests:
     runs-on: ubuntu-latest
     steps:
