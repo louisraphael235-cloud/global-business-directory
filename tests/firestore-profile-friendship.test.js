@@ -137,4 +137,36 @@ describe('GBD normal profile privacy and friendships', () => {
     await assertSucceeds(getDoc(doc(bob, 'friendProfiles', 'alice')));
     await assertFails(getDoc(doc(charlie, 'friendProfiles', 'alice')));
   });
+  
+  it('denies a public projection when the corresponding detail is private', async () => {
+    const alice = testEnv.authenticatedContext('alice').firestore();
+    const batch = writeBatch(alice);
+    batch.update(doc(alice, 'users', 'alice'), {
+      profileDetails: details,
+      profileVisibility: { ...visibility, about: 'onlyMe' },
+      updatedAt: serverTimestamp()
+    });
+    batch.set(doc(alice, 'publicProfiles', 'alice'), {
+      userId: 'alice', displayName: 'alice', profilePhoto: '', coverPhoto: '',
+      bio: '', about: details.about, updatedAt: serverTimestamp()
+    });
+    await assertFails(batch.commit());
+  });
+
+  it('prevents creating a friendship without a valid pending request', async () => {
+    const charlie = testEnv.authenticatedContext('charlie').firestore();
+    await assertFails(setDoc(doc(charlie, 'friendships', 'alice_charlie'), {
+      members: ['alice', 'charlie'], createdAt: serverTimestamp(), createdBy: 'charlie'
+    }));
+  });
+
+  it('prevents an unrelated member from reading another pair\'s friend request', async () => {
+    const alice = testEnv.authenticatedContext('alice').firestore();
+    const charlie = testEnv.authenticatedContext('charlie').firestore();
+    await assertSucceeds(setDoc(doc(alice, 'friendRequests', 'alice_bob'), {
+      fromUid: 'alice', toUid: 'bob', status: 'pending', createdAt: serverTimestamp()
+    }));
+    await assertFails(getDoc(doc(charlie, 'friendRequests', 'alice_bob')));
+  });
+
 });
