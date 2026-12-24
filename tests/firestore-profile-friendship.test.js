@@ -1,0 +1,133 @@
+import { readFile } from 'node:fs/promises';
+import { after, before, beforeEach, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  initializeTestEnvironment,
+  assertFails,
+  assertSucceeds
+} from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, updateDoc, writeBatch, serverTimestamp } from 'firebase/firestore';
+
+const projectId = 'demo-gbd-profile-rules';
+let testEnv;
+
+const detailKeys = ['about', 'work', 'professionalBusiness', 'university', 'secondarySchool', 'primarySchool'];
+const details = {
+  about: 'About me',
+  work: 'Engineer',
+  professionalBusiness: 'My company',
+  university: 'Example University',
+  secondarySchool: 'Example Secondary',
+  primarySchool: 'Example Primary'
+};
+const visibility = Object.fromEntries(detailKeys.map(key => [key, 'onlyMe']));
+
+async function seedUser(uid) {
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'users', uid), {
+      uid, email: uid + '@example.test', displayName: uid,
+      phoneNumber: '+10000000000', role: 'customer',
+      createdAt: new Date(), updatedAt: new Date()
+    });
+  });
+}
+
+before(async () => {
+  const rules = await readFile(new URL('../firestore.rules', import.meta.url), 'utf8');
+  testEnv = await initializeTestEnvironment({
+    projectId,
+    firestore: { rules }
+  });
+});
+
+beforeEach(async () => {
+  await testEnv.clearFirestore();
+  await Promise.all(['alice','bob','charlie'].map(seedUser));
+});
+
+after(async () => {
+  await testEnv.cleanup();
+});
+
+describe('GBD normal profile privacy and friendships', () => {
+  it('allows an owner to read their private user document and denies another member', async () => {
+    const alice = testEnv.authenticatedContext('alice').firestore();
+    const bob = testEnv.authenticatedContext('bob').firestore();
+    await assertSucceeds(getDoc(doc(alice, 'users', 'alice')));
+    await assertFails(getDoc(doc(bob, 'users', 'alice')));
+  });
+
+  it('allows valid private profile details and visibility, but rejects invalid visibility', async () => {
+    const alice = testEnv.authenticatedContext('alice').firestore();
+    await assertSucceeds(updateDoc(doc(alice, 'users', 'alice'), {
+      profileDetails: details,
+      profileVisibility: { ...visibility, about: 'public' },
+      updatedAt: serverTimestamp()
+    }));
+    await assertFails(updateDoc(doc(alice, 'users', 'alice'), {
+      profileDetails: details,
+      profileVisibility: { ...visibility, about: 'everyone' },
+      updatedAt: serverTimestamp()
+    }));
+  });
+
+  it('allows only a public detail projection that matches the post-write private source', async () => {
+    const alice = testEnv.authenticatedContext('alice').firestore();
+    const bob = testEnv.authenticatedContext('bob').firestore();
+    const batch = writeBatch(alice);
+    batch.update(doc(alice, 'users', 'alice'), {
+      profileDetails: details,
+      profileVisibility: { ...visibility, about: 'public', university: 'public', work: 'friends' },
+      updatedAt: serverTimestamp()
+    });
+    batch.set(doc(alice, 'publicProfiles', 'alice'), {
+      userId: 'alice', displayName: 'alice', profilePhoto: '', coverPhoto: '',
+      bio: '', about: details.about, university: details.university,
+      updatedAt: serverTimestamp()
+    });
+    await assertSucceeds(batch.commit());
+    await assertSucceeds(getDoc(doc(bob, 'publicProfiles', 'alice')));
+    const badBatch = writeBatch(alice);
+    badBatch.set(doc(alice, 'publicProfiles', 'alice'), {
+      userId: 'alice', displayName: 'alice', profilePhoto: '', coverPhoto: '',
+      bio: '', work: details.work, updatedAt: serverTimestamp()
+    });
+    await assertFails(badBatch.commit());
+  });
+
+  it('allows a sender to create a friend request but prevents a third party from accepting it', async () => {
+    const alice = testEnv.authenticatedContext('alice').firestore();
+    const charlie = testEnv.authenticatedContext('charlie').firestore();
+    await assertSucceeds(setDoc(doc(alice, 'friendRequests', 'alice_bob'), {
+      fromUid: 'alice', toUid: 'bob', status: 'pending', createdAt: serverTimestamp()
+    }));
+    await assertFails(updateDoc(doc(charlie, 'friendRequests', 'alice_bob'), {
+      status: 'accepted', respondedAt: serverTimestamp(), respondedBy: 'charlie'
+    }));
+  });
+
+  it('creates accepted friendship atomically and then permits friends-only profile reads', async () => {
+    const alice = testEnv.authenticatedContext('alice').firestore();
+    const bob = testEnv.authenticatedContext('bob').firestore();
+    const charlie = testEnv.authenticatedContext('charlie').firestore();
+
+    await assertSucceeds(setDoc(doc(alice, 'friendRequests', 'alice_bob'), {
+      fromUid: 'alice', toUid: 'bob', status: 'pending', createdAt: serverTimestamp()
+    }));
+
+    const accept = writeBatch(bob);
+    accept.update(doc(bob, 'friendRequests', 'alice_bob'), {
+      status: 'accepted', respondedAt: serverTimestamp(), respondedBy: 'bob'
+    });
+    accept.set(doc(bob, 'friendships', 'alice_bob'), {
+      members: ['alice', 'bob'], createdAt: serverTimestamp(), createdBy: 'bob'
+    });
+    await assertSucceeds(accept.commit());
+
+    await assertSucceeds(setDoc(doc(alice, 'friendProfiles', 'alice'), {
+      about: 'Friends-only bio', updatedAt: serverTimestamp()
+    }));
+    await assertSucceeds(getDoc(doc(bob, 'friendProfiles', 'alice')));
+    await assertFails(getDoc(doc(charlie, 'friendProfiles', 'alice')));
+  });
+});
