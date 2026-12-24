@@ -32,7 +32,7 @@ function normalizeRow(row, index) {
   const level = normalizeLevel(levelCode);
   const sourcePostalCode = clean(row.postal_code || row.Postal_Code);
   // Singapore postcodes are six digits; some source rows omit the leading zero.
-  const postalCode = /^\\d{5}$/.test(sourcePostalCode) ? `0${sourcePostalCode}` : sourcePostalCode;
+  const postalCode = /^\d{5}$/.test(sourcePostalCode) ? `0${sourcePostalCode}` : sourcePostalCode;
   const rawWebsite = clean(row.url_address || row.Url_Address);
   const website = rawWebsite && !/^https?:\/\//i.test(rawWebsite) && /^[a-z0-9.-]+\.[a-z]{2,}(?:\/[^\s]*)?$/i.test(rawWebsite) ? `https://${rawWebsite}` : rawWebsite;
   const email = clean(row.email_address || row.Email_Address);
