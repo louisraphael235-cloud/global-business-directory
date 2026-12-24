@@ -92,7 +92,7 @@ Before any staging import:
 6. Check URL formats, postal codes, duplicate candidates, and source attribution metadata.
 7. Produce a preview report and obtain approval before writing to the review D1 database.
 
-Initial pilot: preview 10 records only. After review, import in small bounded batches according to the audited D1 schema. Do not create tables or run importer SQL until the live D1 schema audit is complete.
+Latest review-only pilot: all 337 source records were fetched and previewed; 337 passed builder validation, with no duplicate names or unmapped education levels. Four five-digit postal values were normalized by prefixing a zero while preserving each original source value; verify those four normalized values against current official address information before import. This full preview does not authorize a database write. Any later import must use small bounded batches according to the audited D1 schema. Do not create tables or run importer SQL until the live D1 schema audit is complete.
 
 ## 8. Required provenance for every row
 
