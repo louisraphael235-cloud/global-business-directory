@@ -28,6 +28,6 @@ async function main() {
   if (preview.datasetMetadata.completeDatasetFetched !== true) {
     throw new Error(`Incomplete source fetch: received ${result.records.length} of ${result.total} records. No preview artifact will be produced.`);
   }
-  process.stdout.write(JSON.stringify(preview, null, 2) + "\\n");
+  process.stdout.write(JSON.stringify(preview, null, 2) + "\n");
 }
-main().catch((error) => { process.stderr.write(`Singapore MOE preview failed: ${error.message}\\n`); process.exitCode = 1; });
+main().catch((error) => { process.stderr.write(`Singapore MOE preview failed: ${error.message}\n`); process.exitCode = 1; });
