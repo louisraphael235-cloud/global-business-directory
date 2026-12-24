@@ -86,7 +86,13 @@ function normalizeRow(row, index) {
   const levelCode = clean(row.mainlevel_code || row.Mainlevel_Code);
   const level = normalizeLevel(levelCode);
   const postalCode = clean(row.postal_code || row.Postal_Code);
-  const website = clean(row.url_address || row.Url_Address);
+  const rawWebsite = clean(row.url_address || row.Url_Address);
+  // Some official MOE rows publish a bare domain rather than a scheme.
+  // Normalize only valid-looking hostnames; do not guess malformed URLs.
+  const website = rawWebsite && !/^https?:\/\//i.test(rawWebsite) &&
+    /^[a-z0-9.-]+\.[a-z]{2,}(?:\/[^\s]*)?$/i.test(rawWebsite)
+    ? `https://${rawWebsite}`
+    : rawWebsite;
   const email = clean(row.email_address || row.Email_Address);
   const telephone = clean(row.telephone_no || row.Telephone_No);
 
