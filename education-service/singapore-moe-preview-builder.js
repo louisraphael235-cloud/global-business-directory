@@ -12,7 +12,7 @@ const SOURCE = {
   licenceUrl: "https://data.gov.sg/open-data-licence",
   attribution: 'Source: Singapore Ministry of Education, "General information of schools", data.gov.sg, Singapore Open Data Licence 1.0 (https://data.gov.sg/open-data-licence).',
 };
-const LEVELS = { PRIMARY: "primary", SECONDARY: "secondary", JUNIOR_COLLEGE: "pre-university", CENTRALIZED_INSTITUTE: "pre-university", MIXED_LEVEL: "mixed" };
+const LEVELS = { PRIMARY: "primary", SECONDARY: "secondary", JUNIOR_COLLEGE: "pre-university", CENTRALIZED_INSTITUTE: "pre-university", CENTRALISED_INSTITUTE: "pre-university", MIXED_LEVEL: "mixed" };
 const SAFE_FIELDS = ["school_name","url_address","address","postal_code","mainlevel_code","type_code","nature_code","session_code","dgp_code","zone_code","mrt_desc","bus_desc","telephone_no","telephone_no_2","email_address"];
 const PERSONAL_OR_UNAPPROVED_FIELDS = ["principal_name","first_vp_name","second_vp_name","third_vp_name","fourth_vp_name","fifth_vp_name","sixth_vp_name","fax_no","fax_no_2","mothertongue1_code","mothertongue2_code","mothertongue3_code"];
 function clean(value) { return value === null || value === undefined ? "" : String(value).trim(); }
