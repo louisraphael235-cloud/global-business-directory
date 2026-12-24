@@ -36,7 +36,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Compile rules with Firestore Emulator
         run: npx --yes firebase-tools@latest emulators:exec --only firestore --project demo-gbd-profile-rules "echo Firestore rules compiled successfully"
