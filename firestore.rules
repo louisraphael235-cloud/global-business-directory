@@ -91,12 +91,17 @@ service cloud.firestore {
       ];
       return existsAfter(publicPath)
         && existsAfter(friendPath)
-        && getAfter(publicPath).data.diff(get(publicPath).data)
-          .affectedKeys().hasAny(changedFields)
-          && getAfter(friendPath).data.diff(get(friendPath).data)
-          .affectedKeys().hasAny(changedFields);
+        && (
+          !exists(publicPath)
+          || getAfter(publicPath).data.diff(get(publicPath).data)
+            .affectedKeys().hasAny(changedFields)
+        )
+        && (
+          !exists(friendPath)
+          || getAfter(friendPath).data.diff(get(friendPath).data)
+            .affectedKeys().hasAny(changedFields)
+        );
     }
-
     function friendshipId(uidA, uidB) {
       return uidA < uidB ? uidA + '_' + uidB : uidB + '_' + uidA;
     }
