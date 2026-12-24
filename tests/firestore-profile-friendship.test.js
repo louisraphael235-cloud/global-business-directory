@@ -50,6 +50,7 @@ after(async () => {
 });
 
 // Regression coverage includes atomic removal of profile fields after privacy downgrades.
+// Projection updates are checked with bounded rule expressions to stay within Firestore limits.
 describe('GBD normal profile privacy and friendships', () => {
   it('allows an owner to read their private user document and denies another member', async () => {
     const alice = testEnv.authenticatedContext('alice').firestore();
