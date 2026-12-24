@@ -31,6 +31,17 @@ test("supports a larger explicitly requested review batch without changing the s
   assert.equal(result.records.length,337); assert.equal(result.rules.maxPreviewRows,500);
   assert.equal(result.summary.validPreviewRows,337); assert.equal(result.summary.rowsNeedingReview,0);
 });
+test("restores omitted leading zeros in Singapore school postcodes and preserves source values", () => {
+  const result = buildSingaporeMoePreview([
+    row("Cantonment Primary School","PRIMARY",{postal_code:"88256"}),
+    row("CHIJ (Kellock)","PRIMARY",{postal_code:"99757"}),
+    row("CHIJ St. Theresa's Convent","SECONDARY",{postal_code:"99138"}),
+    row("Radin Mas Primary School","PRIMARY",{postal_code:"99840"}),
+  ]);
+  assert.deepEqual(result.records.map((item) => item.institution.postalCode), ["088256","099757","099138","099840"]);
+  assert.deepEqual(result.records.map((item) => item.institution.sourcePostalCode), ["88256","99757","99138","99840"]);
+  assert.equal(result.summary.rowsNeedingReview, 0);
+});
 test("flags invalid postal codes and unknown education levels", () => {
   const result=buildSingaporeMoePreview([row("Needs Review School","UNKNOWN LEVEL",{postal_code:"123"})]);
   assert.equal(result.records[0].validation.status,"needs-review");
