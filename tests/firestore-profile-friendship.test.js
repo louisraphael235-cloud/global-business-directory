@@ -56,7 +56,7 @@ describe('GBD normal profile privacy and friendships', () => {
     const alice = testEnv.authenticatedContext('alice').firestore();
     const basePost = {
       authorId: 'alice', authorName: 'alice', authorPhoto: '', text: 'Photo post',
-      city: '', country: '', area: '', location: '', likes: [], createdAt: serverTimestamp()
+      city: '', country: '', area: '', location: '', videos: [], likes: [], createdAt: serverTimestamp()
     };
     await assertSucceeds(setDoc(doc(alice, 'posts', 'valid-photo-post'), {
       ...basePost,
