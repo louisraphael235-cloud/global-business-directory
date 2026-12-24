@@ -46,12 +46,14 @@ test("rejects queries shorter than two characters without querying D1", async ()
   assert.equal(env.calls.length, 0);
 });
 
-test("rejects unsupported education categories without querying D1", async () => {
-  const env = makeEnv();
-  const response = await search("https://worker.test/search?q=school&category=pre-university", env);
-  assert.equal(response.status, 400);
-  assert.match((await response.json()).error, /Unsupported education category/);
-  assert.equal(env.calls.length, 0);
+test("supports pre-university category and junior college alias", async () => {
+  const env = makeEnv([]);
+  const response = await search("https://worker.test/search?q=Junior%20College&category=junior%20college", env);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.category, "pre-university");
+  assert.match(env.calls[0].sql, /institution_type = 'school'/);
+  assert.deepEqual(env.calls[0].values.slice(-4), ["pre-university", "pre university", "pre_university", 20]);
 });
 
 test("maps result fields and applies primary category with bounded result limit", async () => {
