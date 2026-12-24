@@ -1,4 +1,4 @@
-name: Firestore Rules Compile
+name: Firestore Rules Compile and Security Tests
 
 on:
   push:
@@ -7,6 +7,8 @@ on:
     paths:
       - "firestore.rules"
       - "firebase.json"
+      - "package.json"
+      - "tests/**"
       - ".github/workflows/firestore-rules-compile.yml"
   pull_request:
     branches:
@@ -14,6 +16,8 @@ on:
     paths:
       - "firestore.rules"
       - "firebase.json"
+      - "package.json"
+      - "tests/**"
       - ".github/workflows/firestore-rules-compile.yml"
   workflow_dispatch:
 
@@ -21,7 +25,7 @@ permissions:
   contents: read
 
 jobs:
-  compile-firestore-rules:
+  firestore-security-tests:
     runs-on: ubuntu-latest
     steps:
       - name: Check out development branch
@@ -37,6 +41,10 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: "22"
+          cache: npm
 
-      - name: Compile rules with Firestore Emulator
-        run: npx --yes firebase-tools@latest emulators:exec --only firestore --project demo-gbd-profile-rules "echo Firestore rules compiled successfully"
+      - name: Install test dependencies
+        run: npm install
+
+      - name: Compile rules and run security tests
+        run: npx firebase-tools emulators:exec --only firestore --project demo-gbd-profile-rules "npm run test:rules"
