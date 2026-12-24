@@ -212,6 +212,49 @@ describe('GBD normal profile privacy and friendships', () => {
     await assertSucceeds(downgrade.commit());
   });
 
+  it('blocks a stale public field when another public field changes during a privacy downgrade', async () => {
+    const alice = testEnv.authenticatedContext('alice').firestore();
+    const initial = writeBatch(alice);
+    initial.update(doc(alice, 'users', 'alice'), {
+      profileDetails: details,
+      profileVisibility: { ...visibility, about: 'public', university: 'public', work: 'friends' },
+      updatedAt: serverTimestamp()
+    });
+    initial.set(doc(alice, 'publicProfiles', 'alice'), {
+      userId: 'alice', displayName: 'alice', profilePhoto: '', coverPhoto: '',
+      bio: '', about: details.about, university: details.university,
+      updatedAt: serverTimestamp()
+    });
+    initial.set(doc(alice, 'friendProfiles', 'alice'), {
+      work: details.work, updatedAt: serverTimestamp()
+    });
+    await assertSucceeds(initial.commit());
+
+    const changedDetails = {
+      ...details,
+      about: 'Private now',
+      work: 'Updated work',
+      university: 'New University'
+    };
+    const downgrade = writeBatch(alice);
+    downgrade.update(doc(alice, 'users', 'alice'), {
+      profileDetails: changedDetails,
+      profileVisibility: { ...visibility, about: 'onlyMe', university: 'public', work: 'friends' },
+      updatedAt: serverTimestamp()
+    });
+    // Deliberately retain the old public "about" value while changing university.
+    downgrade.update(doc(alice, 'publicProfiles', 'alice'), {
+      about: details.about,
+      university: changedDetails.university,
+      updatedAt: serverTimestamp()
+    });
+    downgrade.update(doc(alice, 'friendProfiles', 'alice'), {
+      work: changedDetails.work,
+      updatedAt: serverTimestamp()
+    });
+    await assertFails(downgrade.commit());
+  });
+
   it('prevents creating a friendship without a valid pending request', async () => {
     const charlie = testEnv.authenticatedContext('charlie').firestore();
     await assertFails(setDoc(doc(charlie, 'friendships', 'alice_charlie'), {
