@@ -17,12 +17,12 @@ const SAFE_FIELDS = ["school_name","url_address","address","postal_code","mainle
 const PERSONAL_OR_UNAPPROVED_FIELDS = ["principal_name","first_vp_name","second_vp_name","third_vp_name","fourth_vp_name","fifth_vp_name","sixth_vp_name","fax_no","fax_no_2","mothertongue1_code","mothertongue2_code","mothertongue3_code"];
 function clean(value) { return value === null || value === undefined ? "" : String(value).trim(); }
 function normalizeLevel(value) {
-  const raw = clean(value).toUpperCase().replace(/\\s+/g, " ").trim();
+  const raw = clean(value).toUpperCase().replace(/\s+/g, " ").trim();
   const code = raw.replace(/[ -]+/g, "_");
   if (LEVELS[code]) return LEVELS[code];
-  if (/^SECONDARY(?:\\s|$)/.test(raw)) return "secondary";
-  if (/^PRIMARY(?:\\s|$)/.test(raw)) return "primary";
-  if (/^JUNIOR COLLEGE(?:\\s|$)/.test(raw) || /^CENTRALIZED INSTITUTE(?:\\s|$)/.test(raw)) return "pre-university";
+  if (/^SECONDARY(?:\s|$)/.test(raw)) return "secondary";
+  if (/^PRIMARY(?:\s|$)/.test(raw)) return "primary";
+  if (/^JUNIOR COLLEGE(?:\s|$)/.test(raw) || /^CENTRALIZED INSTITUTE(?:\s|$)/.test(raw)) return "pre-university";
   return null;
 }
 function normalizeRow(row, index) {
@@ -31,15 +31,15 @@ function normalizeRow(row, index) {
   const level = normalizeLevel(levelCode);
   const postalCode = clean(row.postal_code || row.Postal_Code);
   const rawWebsite = clean(row.url_address || row.Url_Address);
-  const website = rawWebsite && !/^https?:\\/\\//i.test(rawWebsite) && /^[a-z0-9.-]+\\.[a-z]{2,}(?:\\/[^\\s]*)?$/i.test(rawWebsite) ? `https://${rawWebsite}` : rawWebsite;
+  const website = rawWebsite && !/^https?:\/\//i.test(rawWebsite) && /^[a-z0-9.-]+\.[a-z]{2,}(?:\/[^\s]*)?$/i.test(rawWebsite) ? `https://${rawWebsite}` : rawWebsite;
   const email = clean(row.email_address || row.Email_Address);
   const telephone = clean(row.telephone_no || row.Telephone_No);
   const errors = [];
   if (!name) errors.push("missing_school_name");
   if (!level) errors.push("unmapped_mainlevel_code");
-  if (postalCode && !/^\\d{6}$/.test(postalCode)) errors.push("invalid_singapore_postal_code");
-  if (website && !/^https?:\\/\\//i.test(website)) errors.push("website_not_absolute_http_url");
-  if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) errors.push("invalid_institutional_email");
+  if (postalCode && !/^\d{6}$/.test(postalCode)) errors.push("invalid_singapore_postal_code");
+  if (website && !/^https?:\/\//i.test(website)) errors.push("website_not_absolute_http_url");
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push("invalid_institutional_email");
   const sourceRecordId = clean(row._id || row.id || row.school_code || row.School_Code);
   return {
     previewNumber: index + 1,
@@ -65,11 +65,11 @@ export function buildSingaporeMoePreview(rows, metadata = {}) {
   const previewRows = rows.slice(0, maxPreviewRows).map(normalizeRow);
   const names = new Map();
   for (const item of previewRows) {
-    const key = item.institution.name.toLocaleLowerCase("en").replace(/\\s+/g, " ").trim();
+    const key = item.institution.name.toLocaleLowerCase("en").replace(/\s+/g, " ").trim();
     if (key) names.set(key, (names.get(key) || 0) + 1);
   }
   for (const item of previewRows) {
-    const key = item.institution.name.toLocaleLowerCase("en").replace(/\\s+/g, " ").trim();
+    const key = item.institution.name.toLocaleLowerCase("en").replace(/\s+/g, " ").trim();
     if (key && names.get(key) > 1) { item.validation.errors.push("duplicate_name_within_preview"); item.validation.status = "needs-review"; }
   }
   return {
