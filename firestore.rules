@@ -673,6 +673,41 @@ service cloud.firestore {
           );
       }
 
+
+      function validPostImages() {
+        let images = request.resource.data.get('images', []);
+        return images is list
+          && images.size() <= 4
+          && (
+            images.size() == 0
+            || (
+              images[0] is string
+              && images[0].matches('^https://res[.]cloudinary[.]com/xx3luuyj/image/upload/.*$')
+            )
+          )
+          && (
+            images.size() <= 1
+            || (
+              images[1] is string
+              && images[1].matches('^https://res[.]cloudinary[.]com/xx3luuyj/image/upload/.*$')
+            )
+          )
+          && (
+            images.size() <= 2
+            || (
+              images[2] is string
+              && images[2].matches('^https://res[.]cloudinary[.]com/xx3luuyj/image/upload/.*$')
+            )
+          )
+          && (
+            images.size() <= 3
+            || (
+              images[3] is string
+              && images[3].matches('^https://res[.]cloudinary[.]com/xx3luuyj/image/upload/.*$')
+            )
+          );
+      }
+
       // VALIDATE SAVING AND UNSAVING POSTS
 
       function validPostSavedByChange() {
@@ -715,7 +750,7 @@ service cloud.firestore {
           ]
         )
         && request.resource.data.images is list
-        && request.resource.data.images.size() <= 20
+        && validPostImages()
         && validPostVideos()
         && (
           request.resource.data.text.size() > 0
@@ -781,7 +816,7 @@ service cloud.firestore {
             && request.resource.data.text is string
             && request.resource.data.text.size() <= 2000
             && request.resource.data.images is list
-            && request.resource.data.images.size() <= 20
+        && validPostImages()
             && request.resource.data.edited == true
             && request.resource.data.editedAt == request.time
             && (
