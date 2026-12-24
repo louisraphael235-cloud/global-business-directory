@@ -679,7 +679,35 @@ service cloud.firestore {
         let images = request.resource.data.get('images', []);
         return images is list
           && images.size() <= 4
-          && (images.size() == 0 || (images[0] is string && images[0].matches('^https://res[.]cloudinary[.]com/xx3luuyj/image/upload/.*
+          && (
+            images.size() <= 0
+            || (
+              images[0] is string
+              && images[0].matches('^https://res[.]cloudinary[.]com/xx3luuyj/image/upload/.*$')
+            )
+          )
+          && (
+            images.size() <= 1
+            || (
+              images[1] is string
+              && images[1].matches('^https://res[.]cloudinary[.]com/xx3luuyj/image/upload/.*$')
+            )
+          )
+          && (
+            images.size() <= 2
+            || (
+              images[2] is string
+              && images[2].matches('^https://res[.]cloudinary[.]com/xx3luuyj/image/upload/.*$')
+            )
+          )
+          && (
+            images.size() <= 3
+            || (
+              images[3] is string
+              && images[3].matches('^https://res[.]cloudinary[.]com/xx3luuyj/image/upload/.*$')
+            )
+          );
+      }
 
       function validPostSavedByChange() {
         let oldList = resource.data.get('savedBy', []);
