@@ -1,0 +1,42 @@
+name: Firestore Rules Compile
+
+on:
+  push:
+    branches:
+      - feat/normal-profile-about-work-education-privacy
+    paths:
+      - "firestore.rules"
+      - "firebase.json"
+      - ".github/workflows/firestore-rules-compile.yml"
+  pull_request:
+    branches:
+      - feat/normal-profile-about-work-education-privacy
+    paths:
+      - "firestore.rules"
+      - "firebase.json"
+      - ".github/workflows/firestore-rules-compile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile-firestore-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@v4
+
+      - name: Set up Java for Firestore Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Compile rules with Firestore Emulator
+        run: npx --yes firebase-tools@latest emulators:exec --only firestore --project demo-gbd-profile-rules "echo Firestore rules compiled successfully"
