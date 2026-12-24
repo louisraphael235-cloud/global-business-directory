@@ -59,11 +59,20 @@ describe('GBD normal profile privacy and friendships', () => {
 
   it('allows valid private profile details and visibility, but rejects invalid visibility', async () => {
     const alice = testEnv.authenticatedContext('alice').firestore();
-    await assertSucceeds(updateDoc(doc(alice, 'users', 'alice'), {
+    const valid = writeBatch(alice);
+    valid.update(doc(alice, 'users', 'alice'), {
       profileDetails: details,
       profileVisibility: { ...visibility, about: 'public' },
       updatedAt: serverTimestamp()
-    }));
+    });
+    valid.set(doc(alice, 'publicProfiles', 'alice'), {
+      userId: 'alice', displayName: 'alice', profilePhoto: '', coverPhoto: '',
+      bio: '', about: details.about, updatedAt: serverTimestamp()
+    });
+    valid.set(doc(alice, 'friendProfiles', 'alice'), {
+      updatedAt: serverTimestamp()
+    });
+    await assertSucceeds(valid.commit());
     await assertFails(updateDoc(doc(alice, 'users', 'alice'), {
       profileDetails: details,
       profileVisibility: { ...visibility, about: 'everyone' },
@@ -84,6 +93,9 @@ describe('GBD normal profile privacy and friendships', () => {
       userId: 'alice', displayName: 'alice', profilePhoto: '', coverPhoto: '',
       bio: '', about: details.about, university: details.university,
       updatedAt: serverTimestamp()
+    });
+    batch.set(doc(alice, 'friendProfiles', 'alice'), {
+      work: details.work, updatedAt: serverTimestamp()
     });
     await assertSucceeds(batch.commit());
     await assertSucceeds(getDoc(doc(bob, 'publicProfiles', 'alice')));
@@ -129,6 +141,10 @@ describe('GBD normal profile privacy and friendships', () => {
       profileDetails: { ...details, about: 'Friends-only bio' },
       profileVisibility: { ...visibility, about: 'friends' },
       updatedAt: serverTimestamp()
+    });
+    profileBatch.set(doc(alice, 'publicProfiles', 'alice'), {
+      userId: 'alice', displayName: 'alice', profilePhoto: '', coverPhoto: '',
+      bio: '', updatedAt: serverTimestamp()
     });
     profileBatch.set(doc(alice, 'friendProfiles', 'alice'), {
       about: 'Friends-only bio', updatedAt: serverTimestamp()
