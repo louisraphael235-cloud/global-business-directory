@@ -49,6 +49,7 @@ after(async () => {
   await testEnv.cleanup();
 });
 
+// Regression coverage includes atomic removal of profile fields after privacy downgrades.
 describe('GBD normal profile privacy and friendships', () => {
   it('allows an owner to read their private user document and denies another member', async () => {
     const alice = testEnv.authenticatedContext('alice').firestore();
