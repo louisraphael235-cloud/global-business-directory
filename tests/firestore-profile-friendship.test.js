@@ -52,6 +52,30 @@ after(async () => {
 // Regression coverage includes atomic removal of profile fields after privacy downgrades.
 // Projection updates are checked with bounded rule expressions to stay within Firestore limits.
 describe('GBD normal profile privacy and friendships', () => {
+  it('accepts only up to four GBD Cloudinary post image URLs', async () => {
+    const alice = testEnv.authenticatedContext('alice').firestore();
+    const basePost = {
+      authorId: 'alice', authorName: 'alice', authorPhoto: '', text: 'Photo post',
+      city: '', country: '', area: '', location: '', likes: [], createdAt: serverTimestamp()
+    };
+    await assertSucceeds(setDoc(doc(alice, 'posts', 'valid-photo-post'), {
+      ...basePost,
+      images: ['https://res.cloudinary.com/xx3luuyj/image/upload/v123/gbd/posts/photo.jpg']
+    }));
+    await assertFails(setDoc(doc(alice, 'posts', 'external-photo-post'), {
+      ...basePost,
+      images: ['https://example.com/not-approved.jpg']
+    }));
+    await assertFails(setDoc(doc(alice, 'posts', 'wrong-cloud-photo-post'), {
+      ...basePost,
+      images: ['https://res.cloudinary.com/another-account/image/upload/photo.jpg']
+    }));
+    await assertFails(setDoc(doc(alice, 'posts', 'too-many-photo-post'), {
+      ...basePost,
+      images: Array(5).fill('https://res.cloudinary.com/xx3luuyj/image/upload/v123/gbd/posts/photo.jpg')
+    }));
+  });
+
   it('allows an owner to read their private user document and denies another member', async () => {
     const alice = testEnv.authenticatedContext('alice').firestore();
     const bob = testEnv.authenticatedContext('bob').firestore();
