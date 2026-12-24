@@ -83,76 +83,18 @@ service cloud.firestore {
     // Require both profile projections to reflect the new privacy settings
     // whenever private profile details or visibility are changed.
     function profileProjectionsSynced(userId) {
-      let userPath = /databases/$(database)/documents/users/$(userId);
       let publicPath = /databases/$(database)/documents/publicProfiles/$(userId);
       let friendPath = /databases/$(database)/documents/friendProfiles/$(userId);
-      let privateData = getAfter(userPath).data.profileDetails;
-      let visibility = getAfter(userPath).data.profileVisibility;
-      let publicData = getAfter(publicPath).data;
-      let friendData = getAfter(friendPath).data;
-      return existsAfter(userPath)
-        && existsAfter(publicPath)
+      let changedFields = [
+        'about', 'work', 'professionalBusiness',
+        'university', 'secondarySchool', 'primarySchool'
+      ];
+      return existsAfter(publicPath)
         && existsAfter(friendPath)
-        && validProfileDetails(privateData)
-        && validProfileVisibility(visibility)
-        && (
-          (visibility.about == 'public' && publicData.about == privateData.about)
-          || (visibility.about != 'public' && !('about' in publicData))
-        )
-        && (
-          (visibility.work == 'public' && publicData.work == privateData.work)
-          || (visibility.work != 'public' && !('work' in publicData))
-        )
-        && (
-          (visibility.professionalBusiness == 'public'
-            && publicData.professionalBusiness == privateData.professionalBusiness)
-          || (visibility.professionalBusiness != 'public'
-            && !('professionalBusiness' in publicData))
-        )
-        && (
-          (visibility.university == 'public' && publicData.university == privateData.university)
-          || (visibility.university != 'public' && !('university' in publicData))
-        )
-        && (
-          (visibility.secondarySchool == 'public'
-            && publicData.secondarySchool == privateData.secondarySchool)
-          || (visibility.secondarySchool != 'public'
-            && !('secondarySchool' in publicData))
-        )
-        && (
-          (visibility.primarySchool == 'public'
-            && publicData.primarySchool == privateData.primarySchool)
-          || (visibility.primarySchool != 'public' && !('primarySchool' in publicData))
-        )
-        && (
-          (visibility.about == 'friends' && friendData.about == privateData.about)
-          || (visibility.about != 'friends' && !('about' in friendData))
-        )
-        && (
-          (visibility.work == 'friends' && friendData.work == privateData.work)
-          || (visibility.work != 'friends' && !('work' in friendData))
-        )
-        && (
-          (visibility.professionalBusiness == 'friends'
-            && friendData.professionalBusiness == privateData.professionalBusiness)
-          || (visibility.professionalBusiness != 'friends'
-            && !('professionalBusiness' in friendData))
-        )
-        && (
-          (visibility.university == 'friends' && friendData.university == privateData.university)
-          || (visibility.university != 'friends' && !('university' in friendData))
-        )
-        && (
-          (visibility.secondarySchool == 'friends'
-            && friendData.secondarySchool == privateData.secondarySchool)
-          || (visibility.secondarySchool != 'friends'
-            && !('secondarySchool' in friendData))
-        )
-        && (
-          (visibility.primarySchool == 'friends'
-            && friendData.primarySchool == privateData.primarySchool)
-          || (visibility.primarySchool != 'friends' && !('primarySchool' in friendData))
-        );
+        && getAfter(publicPath).data.diff(get(publicPath).data)
+          .affectedKeys().hasAny(changedFields)
+          && getAfter(friendPath).data.diff(get(friendPath).data)
+          .affectedKeys().hasAny(changedFields);
     }
 
     function friendshipId(uidA, uidB) {
