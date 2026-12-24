@@ -20,6 +20,7 @@ function normalizeLevel(value) {
   const raw = clean(value).toUpperCase().replace(/\s+/g, " ").trim();
   const code = raw.replace(/[ -]+/g, "_");
   if (LEVELS[code]) return LEVELS[code];
+  if (/^MIXED LEVEL/.test(raw)) return "mixed";
   if (/^SECONDARY(?:\s|$)/.test(raw)) return "secondary";
   if (/^PRIMARY(?:\s|$)/.test(raw)) return "primary";
   if (/^JUNIOR COLLEGE(?:\s|$)/.test(raw) || /^CENTRALIZED INSTITUTE(?:\s|$)/.test(raw)) return "pre-university";
