@@ -7,7 +7,12 @@ test("maps published primary and secondary level variants", () => {
   assert.deepEqual(result.records.map((item) => item.institution.educationLevels[0]), ["primary","secondary","secondary","pre-university","pre-university"]);
   assert.equal(result.summary.rowsNeedingReview, 0);
 });
-test("maps mixed-level school variants and both centralized institute spellings", () => {\n  const result = buildSingaporeMoePreview([row("Mixed Secondary JC","MIXED LEVEL (S1-JC2)"),row("Mixed Primary Secondary","MIXED LEVEL (P1-S4)"),row("Mixed Secondary JC Range","MIXED LEVEL (S1-S5, JC1-JC2)"),row("Centralised Institute","CENTRALISED INSTITUTE")]);\n  assert.deepEqual(result.records.map((item) => item.institution.educationLevels[0]), ["mixed","mixed","mixed","pre-university"]);\n  assert.equal(result.summary.rowsNeedingReview, 0);\n});\ntest("maps mixed-level school variants", () => {
+test("maps mixed-level school variants and both centralized institute spellings", () => {
+  const result = buildSingaporeMoePreview([row("Mixed Secondary JC","MIXED LEVEL (S1-JC2)"),row("Mixed Primary Secondary","MIXED LEVEL (P1-S4)"),row("Mixed Secondary JC Range","MIXED LEVEL (S1-S5, JC1-JC2)"),row("Centralised Institute","CENTRALISED INSTITUTE")]);
+  assert.deepEqual(result.records.map((item) => item.institution.educationLevels[0]), ["mixed","mixed","mixed","pre-university"]);
+  assert.equal(result.summary.rowsNeedingReview, 0);
+});
+test("maps mixed-level school variants", () => {
   const result = buildSingaporeMoePreview([row("Mixed A","MIXED LEVEL (S1-JC2)"),row("Mixed B","MIXED LEVEL (P1-S4)"),row("Mixed C","MIXED LEVEL (S1-S5, JC1-JC2)")]);
   assert.deepEqual(result.records.map((item) => item.institution.educationLevels[0]), ["mixed","mixed","mixed"]);
   assert.equal(result.summary.rowsNeedingReview, 0);
