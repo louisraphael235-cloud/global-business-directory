@@ -153,6 +153,47 @@ describe('GBD normal profile privacy and friendships', () => {
     await assertFails(batch.commit());
   });
 
+  it('requires public and friends-only projections to be removed atomically when privacy is downgraded', async () => {
+    const alice = testEnv.authenticatedContext('alice').firestore();
+    const initialVisibility = { ...visibility, about: 'public', work: 'friends' };
+    const initial = writeBatch(alice);
+    initial.update(doc(alice, 'users', 'alice'), {
+      profileDetails: details,
+      profileVisibility: initialVisibility,
+      updatedAt: serverTimestamp()
+    });
+    initial.set(doc(alice, 'publicProfiles', 'alice'), {
+      userId: 'alice', displayName: 'alice', profilePhoto: '', coverPhoto: '',
+      bio: '', about: details.about, updatedAt: serverTimestamp()
+    });
+    initial.set(doc(alice, 'friendProfiles', 'alice'), {
+      work: details.work, updatedAt: serverTimestamp()
+    });
+    await assertSucceeds(initial.commit());
+
+    const downgradedVisibility = { ...visibility, about: 'onlyMe', work: 'onlyMe' };
+    await assertFails(updateDoc(doc(alice, 'users', 'alice'), {
+      profileDetails: details,
+      profileVisibility: downgradedVisibility,
+      updatedAt: serverTimestamp()
+    }));
+
+    const downgrade = writeBatch(alice);
+    downgrade.update(doc(alice, 'users', 'alice'), {
+      profileDetails: details,
+      profileVisibility: downgradedVisibility,
+      updatedAt: serverTimestamp()
+    });
+    downgrade.set(doc(alice, 'publicProfiles', 'alice'), {
+      userId: 'alice', displayName: 'alice', profilePhoto: '', coverPhoto: '',
+      bio: '', updatedAt: serverTimestamp()
+    });
+    downgrade.set(doc(alice, 'friendProfiles', 'alice'), {
+      updatedAt: serverTimestamp()
+    });
+    await assertSucceeds(downgrade.commit());
+  });
+
   it('prevents creating a friendship without a valid pending request', async () => {
     const charlie = testEnv.authenticatedContext('charlie').firestore();
     await assertFails(setDoc(doc(charlie, 'friendships', 'alice_charlie'), {
