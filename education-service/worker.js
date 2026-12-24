@@ -80,14 +80,14 @@ function categorySql(category) {
   }
   if (category === "primary") {
     return {
-      sql: "i.institution_type = 'school' AND " + level,
-      values: ["primary"]
+      sql: "i.institution_type = 'school' AND EXISTS (SELECT 1 FROM json_each(i.education_levels_json) e WHERE lower(trim(CAST(e.value AS TEXT))) IN (?, ?, ?, ?))",
+      values: ["primary", "primary school", "elementary", "elementary school"]
     };
   }
   if (category === "secondary") {
     return {
-      sql: "i.institution_type = 'school' AND " + level,
-      values: ["secondary"]
+      sql: "i.institution_type = 'school' AND EXISTS (SELECT 1 FROM json_each(i.education_levels_json) e WHERE lower(trim(CAST(e.value AS TEXT))) IN (?, ?, ?, ?, ?))",
+      values: ["secondary", "secondary school", "high school", "middle school", "secondary education"]
     };
   }
   if (category === "tertiary") {
