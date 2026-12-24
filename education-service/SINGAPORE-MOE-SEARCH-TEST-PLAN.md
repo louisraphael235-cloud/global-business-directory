@@ -1,6 +1,6 @@
 # Singapore MOE School Search Test Plan
 
-**Status:** Test plan prepared; runtime search checks have not yet been executed.  
+**Status:** Automated source tests pass; live review Worker/D1 search checks have not yet been executed.  
 **Scope:** Review branch only — Singapore MOE pilot records (337-row validated preview).  
 **Safety:** This plan does not import records, change the D1 schema, deploy a Worker, merge the pull request, or publish production data.
 
@@ -26,7 +26,7 @@
 | SG-08 | Primary filter | Filter category to primary | Only primary-level schools are returned. |
 | SG-09 | Secondary filter | Filter category to secondary | Only secondary-level schools are returned. |
 | SG-10 | Mixed-level school | Search a known mixed-level record | School appears once and retains all applicable levels. |
-| SG-11 | Pre-university | Search a known pre-university record and try a pre-university filter | Name search may work; a dedicated pre-university filter is currently a known capability gap unless explicitly implemented. |
+| SG-11 | Pre-university | Search with category `pre-university` and alias `junior college` | Category is accepted and applies the pre-university education-level filter. Automated Worker test passes; live data behavior remains unverified. |
 | SG-12 | Similar names | Search a shared name fragment used by multiple schools | Distinct schools remain distinct; results are not collapsed by name fragment. |
 | SG-13 | Duplicate protection | Repeat the same query and inspect result IDs | No duplicate rows for the same institution in one response. |
 | SG-14 | Details and provenance | Open a returned school record | Name, level, country, locality/address and source attribution match the approved MOE source mapping; excluded staff personal data is absent. |
@@ -49,25 +49,26 @@ The source value must remain available as `sourcePostalCode`; normalization must
 These are not assumed to work until verified against the live review Worker and D1 schema:
 
 1. City/locality search depends on the actual FTS/index definition.
-2. Postal-code search depends on postal-code storage and indexing; the current Worker search mapping may not include postal codes.
-3. A dedicated `pre-university` category is not currently part of the documented Worker category set. Do not mark SG-11 as passed unless support is added and tested.
+2. Postal-code search depends on postal-code storage and indexing; the current Worker search query and response mapper do not include postal-code fields.
+3. The `pre-university` category and aliases are implemented in the review-branch Worker and covered by an automated test. Live behavior against imported school rows remains unverified.
 4. Mixed-level records must preserve every applicable level rather than being forced into only one category.
 
 ## 5. Execution record
 
-For each test, record: **PASS / FAIL / BLOCKED**, query used, result count, sample result IDs, and notes. Do not record PASS based only on the preview builder; these checks require the review Worker and its actual D1 data.
+For each test, record: **PASS / FAIL / BLOCKED**, query used, result count, sample result IDs, and notes. Do not record PASS based only on the preview builder; live checks require the review Worker and its actual D1 data.
 
 | Test group | Status | Notes |
 |---|---|---|
-| Name search (SG-01–04) | Not run | Requires review Worker runtime checks |
-| Locality/postal (SG-05–07) | Not run | Requires confirmed schema and index coverage |
-| Level filters (SG-08–11) | Not run | Pre-university filter is a known gap |
-| Integrity/details (SG-12–16) | Not run | Requires review Worker runtime checks |
+| Worker automated tests | PASS | 15/15 tests passed in CI; includes pre-university category and alias coverage. |
+| Name search (SG-01–04) | Not run | Requires review Worker runtime checks against actual D1 data. |
+| Locality/postal (SG-05–07) | BLOCKED | Requires confirmed schema and index coverage; postal-code search is not implemented in the current Worker query. |
+| Level filters (SG-08–11) | Partially verified | Primary, secondary and pre-university logic are covered by Worker tests; live results and mixed-level data still require runtime checks. |
+| Integrity/details (SG-12–16) | Not run | Requires review Worker runtime checks. |
 
 ## 6. Exit criteria
 
 - No incorrect or duplicate school results.
 - School names and levels match the approved source mapping.
 - Postal normalization preserves raw source values.
-- Unsupported filters and fields are clearly documented rather than silently claimed as working.
+- Unsupported fields are clearly documented rather than silently claimed as working.
 - No import, schema mutation, deployment, merge, or production publication occurs as part of this test plan.
