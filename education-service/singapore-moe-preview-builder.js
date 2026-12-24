@@ -68,16 +68,16 @@ function clean(value) {
 }
 
 function normalizeLevel(value) {
-  const raw = clean(value).toUpperCase().replace(/\\s+/g, " ").trim();
+  const raw = clean(value).toUpperCase().replace(/\s+/g, " ").trim();
   const code = raw.replace(/[ -]+/g, "_");
   if (LEVELS[code]) return LEVELS[code];
 
   // MOE publishes variants such as "SECONDARY (S1-S5)" and
   // "SECONDARY (S1-S4)"; keep these within the secondary category.
-  if (/^SECONDARY(?:\\s|$)/.test(raw)) return "secondary";
-  if (/^PRIMARY(?:\\s|$)/.test(raw)) return "primary";
-  if (/^JUNIOR COLLEGE(?:\\s|$)/.test(raw)) return "pre-university";
-  if (/^CENTRALIZED INSTITUTE(?:\\s|$)/.test(raw)) return "pre-university";
+  if (/^SECONDARY(?:\s|$)/.test(raw)) return "secondary";
+  if (/^PRIMARY(?:\s|$)/.test(raw)) return "primary";
+  if (/^JUNIOR COLLEGE(?:\s|$)/.test(raw)) return "pre-university";
+  if (/^CENTRALIZED INSTITUTE(?:\s|$)/.test(raw)) return "pre-university";
   return null;
 }
 
