@@ -96,3 +96,33 @@ test("rejects unapproved browser origins without granting CORS access", async ()
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
 });
+
+
+test("normalizes accents and whitespace before building a safe full-text query", async () => {
+  const env = makeEnv([]);
+  const response = await search("https://worker.test/search?q=%20%C3%89cole%20%20Lumi%C3%A8re%20", env);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.query, "Ecole  Lumiere");
+  assert.match(env.calls[0].sql, /institution_search MATCH \?/);
+  assert.deepEqual(env.calls[0].values, ['"Ecole"* AND "Lumiere"*', 20]);
+});
+
+test("rejects unsupported education categories before querying D1", async () => {
+  const env = makeEnv([]);
+  const response = await search("https://worker.test/search?q=Example&category=kindergarten", env);
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /Unsupported education category/);
+  assert.equal(env.calls.length, 0);
+});
+
+test("health endpoint reports a missing database binding without exposing internals", async () => {
+  const response = await worker.fetch(new Request("https://worker.test/health"), {});
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    ok: false,
+    service: "gbd-education-search",
+    database: "not-configured",
+    mode: "read-only-api"
+  });
+});
