@@ -1,4 +1,4 @@
-name: Firestore Rules Compile and Security Tests
+name: Firestore Rules Compile and Security Tests (Development)
 
 on:
   push:
