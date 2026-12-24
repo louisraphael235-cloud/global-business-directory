@@ -74,8 +74,7 @@ test("supports secondary alias and clamps minimum limit", async () => {
   const response = await search("https://worker.test/search?q=Example&category=high%20school&limit=0", env);
   assert.equal(response.status, 200);
   assert.equal((await response.json()).category, "secondary");
-  assert.match(env.calls[0].sql, /secondary school/);
-  assert.equal(env.calls[0].values.at(-1), 1);
+  assert.deepEqual(env.calls[0].values.slice(-6), ["secondary", "secondary school", "high school", "middle school", "secondary education", 1]);
 });
 
 test("uses all category by default and never exposes database errors in production", async () => {
