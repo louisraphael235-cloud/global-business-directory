@@ -112,6 +112,8 @@ function mapInstitution(row) {
     country: row.country_name || "",
     region: row.admin_region || "",
     city: row.locality || "",
+    latitude: row.latitude == null ? null : Number(row.latitude),
+    longitude: row.longitude == null ? null : Number(row.longitude),
     status: row.status,
     sourceCount: Number(row.source_count || 0)
   };
@@ -170,6 +172,8 @@ async function handleSearch(request, env, corsOrigin) {
          i.country_name,
          i.admin_region,
          i.locality,
+         i.latitude,
+         i.longitude,
          i.status,
          (SELECT COUNT(*) FROM institution_sources s WHERE s.institution_id = i.id) AS source_count,
          bm25(institution_search, 0.0, 5.0, 1.5, 1.0, 1.0) AS relevance
@@ -190,8 +194,9 @@ async function handleSearch(request, env, corsOrigin) {
       query,
       category,
       count: rows.length,
+      limit,
       results: rows,
-      coverage: "Indexed records only. Results do not guarantee complete worldwide coverage."
+      coverage: "Available indexed records only; not a guarantee of complete worldwide coverage."
     }, 200, corsOrigin);
   } catch (error) {
     return jsonResponse({
