@@ -55,6 +55,17 @@ test("flags invalid postal codes and unknown education levels", () => {
   assert.ok(result.records[0].validation.errors.includes("invalid_singapore_postal_code"));
 });
 
+test("normalizes official bare school website hostnames", () => {
+  const result = buildSingaporeMoePreview([
+    row("Example Junior College", "JUNIOR COLLEGE", {
+      url_address: "www.example.moe.edu.sg",
+    }),
+  ]);
+
+  assert.equal(result.records[0].institution.website, "https://www.example.moe.edu.sg");
+  assert.equal(result.records[0].validation.status, "preview-only");
+});
+
 test("flags duplicate school names inside the preview", () => {
   const result = buildSingaporeMoePreview([
     row("Same School", "PRIMARY"),
