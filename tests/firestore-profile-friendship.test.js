@@ -255,6 +255,43 @@ describe('GBD normal profile privacy and friendships', () => {
     await assertFails(downgrade.commit());
   });
 
+  it('blocks a stale friends-only field after that field is changed to Only me', async () => {
+    const alice = testEnv.authenticatedContext('alice').firestore();
+    const initial = writeBatch(alice);
+    initial.update(doc(alice, 'users', 'alice'), {
+      profileDetails: details,
+      profileVisibility: { ...visibility, about: 'friends', work: 'friends' },
+      updatedAt: serverTimestamp()
+    });
+    initial.set(doc(alice, 'publicProfiles', 'alice'), {
+      userId: 'alice', displayName: 'alice', profilePhoto: '', coverPhoto: '',
+      bio: '', updatedAt: serverTimestamp()
+    });
+    initial.set(doc(alice, 'friendProfiles', 'alice'), {
+      about: details.about, work: details.work, updatedAt: serverTimestamp()
+    });
+    await assertSucceeds(initial.commit());
+
+    const changedDetails = {
+      ...details,
+      about: 'Now private',
+      work: 'Updated work'
+    };
+    const downgrade = writeBatch(alice);
+    downgrade.update(doc(alice, 'users', 'alice'), {
+      profileDetails: changedDetails,
+      profileVisibility: { ...visibility, about: 'onlyMe', work: 'friends' },
+      updatedAt: serverTimestamp()
+    });
+    // Deliberately retain the old friends-only "about" value.
+    downgrade.update(doc(alice, 'friendProfiles', 'alice'), {
+      about: details.about,
+      work: changedDetails.work,
+      updatedAt: serverTimestamp()
+    });
+    await assertFails(downgrade.commit());
+  });
+
   it('prevents creating a friendship without a valid pending request', async () => {
     const charlie = testEnv.authenticatedContext('charlie').firestore();
     await assertFails(setDoc(doc(charlie, 'friendships', 'alice_charlie'), {
