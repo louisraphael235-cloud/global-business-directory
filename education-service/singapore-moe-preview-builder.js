@@ -30,7 +30,9 @@ function normalizeRow(row, index) {
   const name = clean(row.school_name || row.School_Name || row.schoolName);
   const levelCode = clean(row.mainlevel_code || row.Mainlevel_Code);
   const level = normalizeLevel(levelCode);
-  const postalCode = clean(row.postal_code || row.Postal_Code);
+  const sourcePostalCode = clean(row.postal_code || row.Postal_Code);
+  // Singapore postcodes are six digits; some source rows omit the leading zero.
+  const postalCode = /^\\d{5}$/.test(sourcePostalCode) ? `0${sourcePostalCode}` : sourcePostalCode;
   const rawWebsite = clean(row.url_address || row.Url_Address);
   const website = rawWebsite && !/^https?:\/\//i.test(rawWebsite) && /^[a-z0-9.-]+\.[a-z]{2,}(?:\/[^\s]*)?$/i.test(rawWebsite) ? `https://${rawWebsite}` : rawWebsite;
   const email = clean(row.email_address || row.Email_Address);
@@ -47,7 +49,7 @@ function normalizeRow(row, index) {
     source: { name: SOURCE.name, datasetId: SOURCE.datasetId, sourceRecordId: sourceRecordId || null, attribution: SOURCE.attribution, licence: SOURCE.licence, licenceUrl: SOURCE.licenceUrl },
     institution: {
       name, type: "school", educationLevels: level ? [level] : [], countryCode: SOURCE.countryCode, country: SOURCE.countryName,
-      address: clean(row.address || row.Address), postalCode, website, institutionalEmail: email,
+      address: clean(row.address || row.Address), postalCode, sourcePostalCode, website, institutionalEmail: email,
       telephone: telephone || null, telephoneSecondary: clean(row.telephone_no_2 || row.Telephone_No_2) || null,
       transport: { nearestMrt: clean(row.mrt_desc || row.MRT_Desc) || null, bus: clean(row.bus_desc || row.Bus_Desc) || null },
       administrative: {
@@ -80,7 +82,7 @@ export function buildSingaporeMoePreview(rows, metadata = {}) {
       sourceRowCount: Number.isInteger(metadata.sourceRowCount) ? metadata.sourceRowCount : null,
       returnedRowCount: rows.length, previewRowCount: previewRows.length,
     },
-    rules: { maxPreviewRows, safeFields: SAFE_FIELDS, excludedFields: PERSONAL_OR_UNAPPROVED_FIELDS, noGeocoding: true, noD1Writes: true, manualApprovalRequiredBeforeImport: true },
+    rules: { maxPreviewRows, safeFields: SAFE_FIELDS, excludedFields: PERSONAL_OR_UNAPPROVED_FIELDS, singaporePostcodeNormalization: "Prefix a leading zero to five-digit source values; preserve sourcePostalCode for audit.", noGeocoding: true, noD1Writes: true, manualApprovalRequiredBeforeImport: true },
     summary: {
       validPreviewRows: previewRows.filter((item) => item.validation.status === "preview-only").length,
       rowsNeedingReview: previewRows.filter((item) => item.validation.status === "needs-review").length,
