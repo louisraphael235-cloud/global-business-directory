@@ -14,7 +14,7 @@ Build a durable, multi-country directory for primary schools, secondary schools,
 | IAU World Higher Education Database (WHED) | International; recognised/accredited higher-education institutions meeting WHED inclusion criteria | IAU states it holds intellectual-property rights and copying all or substantial parts is not allowed without prior consent. Public search access is not bulk-reuse permission. | **Do not bulk copy or scrape.** Seek written bulk-data licence/permission. Can use as a manual verification/reference source within its terms. |
 | Wikidata | International; universities and some primary/secondary schools, depending on community-maintained coverage | Wikidata structured data is generally CC0; individual statements can vary in quality and completeness. | **Supplementary discovery source**, not an accreditation authority. Validate institution type, country, active status, and duplicate candidates against official sources where possible. Preserve QID and retrieval metadata. |
 | UNESCO Institute for Statistics (UIS) Data Browser/API/BDDS | International education statistics and indicators | UIS encourages reuse of publicly available data subject to its terms and attribution requirements. | **Not an institution directory.** Use only for country/education-system context and statistics, not to generate school names. |
-| openAFRICA / eHealth Africa Nigerian school datasets | Nigeria; older secondary-school datasets, including a dataset labelled Nigerian Secondary Schools | Dataset pages expose GeoJSON resources and metadata, but the specific dataset licence, source date, and present-day completeness need inspection. | **Hold for review.** Do not import until the exact resource licence and source provenance are confirmed. |
+| UNICEF–ITU Giga Maps | Multi-country school locations; official government data, open sources such as OSM, and Giga-derived mapping. Giga reports more than 2.1 million mapped schools across many countries. | Giga Maps has public map access and API download tooling, but programmatic API access may require a Giga-issued token. The Giga documentation describes CC BY 4.0 for its connectivity data; this must not be assumed to cover every underlying school-location record or third-party contribution. | **High-priority global candidate.** Request API access and written confirmation of reuse rights for school identity/location fields, including source-level restrictions and attribution. Import only records whose rights are explicit. Treat mapped location as discovery evidence, not proof of accreditation or current operation. |\n| Singapore Ministry of Education – General information of schools | Singapore; official school directory with school names, addresses, websites, and contact fields. | Dataset is published on data.gov.sg under the Singapore Open Data Licence, which permits commercial reuse and adaptation with conspicuous attribution. Third-party rights and personal data are excluded. | **Good controlled country pilot** for Singapore primary/secondary school coverage after checking the latest dataset schema and whether each field is within the government licence. |\n| openAFRICA / eHealth Africa Nigerian school datasets | Nigeria; older secondary-school datasets, including a dataset labelled Nigerian Secondary Schools | Dataset pages expose GeoJSON resources and metadata, but the specific dataset licence, source date, and present-day completeness need inspection. | **Hold for review.** Do not import until the exact resource licence and source provenance are confirmed. |
 
 ## First implementation sequence
 
@@ -31,6 +31,26 @@ Build a durable, multi-country directory for primary schools, secondary schools,
 - WHED's authoritative status does not grant GBD permission to reproduce its database. Obtain permission before any bulk transfer.
 - Wikidata coverage is uneven. A record's existence on Wikidata does not prove that a school is currently operating or officially recognised.
 - UIS statistics describe education systems and outcomes; they are not individual institution records.
+
+
+## Additional global-source findings
+
+### UNICEF–ITU Giga Maps
+Giga Maps is a strong global school-location discovery source. UNICEF–ITU describes its map as combining official government-partner data with open sources such as OpenStreetMap, and its public material reports more than two million mapped schools across many countries. The Giga Maps API downloader documentation identifies an all-schools endpoint and country-specific endpoint, but requires a bearer token. Separate Giga documentation says API access is provisioned through the Giga team / country focal point.
+
+**Important rights boundary:** a Giga documentation page describes CC BY 4.0 for school connectivity data. That does not automatically establish that every school-location record, government contribution, OSM-derived record, or other third-party field can be republished by GBD under the same licence. Before importing, ask Giga to confirm the licence and attribution requirements for each field and source class. Until confirmed, use Giga for discovery and coverage assessment only.
+
+### Singapore official school dataset
+Singapore's Ministry of Education publishes a “General information of schools” dataset on data.gov.sg. The dataset page lists school name, website, address, postal code, and contact fields. The Singapore Open Data Licence permits commercial copying, distribution, modification, and adaptation, with a conspicuous source and licence notice. It excludes personal data and third-party rights not held by the agency.
+
+This is a practical country pilot for testing a complete source-specific adapter and attribution display. Before import, inspect the current download and retain only fields covered by the dataset licence.
+
+## Recommended pilot order
+
+1. **Singapore MOE:** test one official country dataset with clear commercial reuse terms and required attribution.
+2. **EDTEF Nigeria:** test secondary-school API import after an API key is obtained and its current fields/pagination are validated.
+3. **Giga Maps:** request API access and explicit confirmation of school-location data reuse rights; do not assume connectivity-data licensing covers the whole school directory.
+4. **Wikidata:** use as a supplementary gap-finder with independent verification, not as the authoritative source.
 
 ## Required source metadata for every imported row
 
