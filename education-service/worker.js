@@ -61,6 +61,10 @@ function normalizeCategory(value) {
     "high school": "secondary",
     "middle school": "secondary",
     "secondary education": "secondary",
+    "pre university": "pre-university",
+    "junior college": "pre-university",
+    "centralized institute": "pre-university",
+    "centralised institute": "pre-university",
     "higher education": "tertiary",
     university: "university",
     universities: "university",
@@ -88,6 +92,12 @@ function categorySql(category) {
     return {
       sql: "i.institution_type = 'school' AND EXISTS (SELECT 1 FROM json_each(i.education_levels_json) e WHERE lower(trim(CAST(e.value AS TEXT))) IN (?, ?, ?, ?, ?))",
       values: ["secondary", "secondary school", "high school", "middle school", "secondary education"]
+    };
+  }
+  if (category === "pre-university") {
+    return {
+      sql: "i.institution_type = 'school' AND EXISTS (SELECT 1 FROM json_each(i.education_levels_json) e WHERE lower(trim(CAST(e.value AS TEXT))) IN (?, ?, ?))",
+      values: ["pre-university", "pre university", "pre_university"]
     };
   }
   if (category === "tertiary") {
