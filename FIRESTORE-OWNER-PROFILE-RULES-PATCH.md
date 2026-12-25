@@ -89,7 +89,7 @@ match /users/{uid} {
     request.resource.data.createdAt == request.time &&
     request.resource.data.updatedAt == request.time &&
     (!('registrationCompleted' in request.resource.data) ||
-      request.resource.data.registrationCompleted is bool) &&
+      request.resource.data.registrationCompleted == false) &&
     (!('authMethod' in request.resource.data) ||
       request.resource.data.authMethod in ['email','phone','google']) &&
     (!('phoneNumber' in request.resource.data) ||
