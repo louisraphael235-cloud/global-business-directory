@@ -145,6 +145,18 @@ test("friends-only profile details are readable only by mutual followers", async
   await assertFails(getDoc(doc(stranger, "friendsProfiles/owner")));
 });
 
+test("member can save religion and its privacy setting from the profile editor", async () => {
+  const db = await createMember();
+  await assertSucceeds(updateDoc(doc(db, "users/member-a"), {
+    "registrationDetails.religion": "Not specified",
+    "profileVisibility.religion": "friends",
+    updatedAt: serverTimestamp()
+  }));
+  const saved = await assertSucceeds(getDoc(doc(db, "users/member-a")));
+  assert.equal(saved.data().registrationDetails.religion, "Not specified");
+  assert.equal(saved.data().profileVisibility.religion, "friends");
+});
+
 test("bio cannot exceed the profile editor's 500-character limit", async () => {
   const db = await createMember();
   await assertFails(updateDoc(doc(db, "users/member-a"), {
