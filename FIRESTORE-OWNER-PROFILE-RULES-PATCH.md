@@ -238,6 +238,7 @@ match /usernames/{username} {
   allow delete: if activeMember() &&
     resource.data.userId == request.auth.uid;
 }
+```
 
 ## Important verification gates before this fragment can become deployable
 
