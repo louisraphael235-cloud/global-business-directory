@@ -602,6 +602,7 @@ body.gbd-splash-active{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.gbd-splash-mark,.gbd-splash-loader i{animation:none}#gbd-opening-splash{transition:none}}
 </style>
   <link rel="stylesheet" href="/gbd-appearance.css?v=1">
+  <script src="/firebase-env.js"></script>
 </head>
 
 <body>
@@ -854,15 +855,7 @@ body.gbd-splash-active{overflow:hidden}
     import { getFirestore, collection, query, where, getDocs, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
-      authDomain: "global-business-director-7b2ee.firebaseapp.com",
-      projectId: "global-business-director-7b2ee",
-      storageBucket: "global-business-director-7b2ee.firebasestorage.app",
-      messagingSenderId: "733831199717",
-      appId: "1:733831199717:web:c63e396c42e1983373cd0c",
-      measurementId: "G-6HS6X3TER0"
-    };
+    const firebaseConfig = window.GBD_FIREBASE_CONFIG;
 
     const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
     const db = getFirestore(app);
