@@ -79,23 +79,47 @@ match /users/{uid} {
     owner(uid) &&
     request.resource.data.keys().hasOnly([
       'uid','displayName','email','createdAt','lastSeen','status',
-      'showOnlineStatus','photoURL','country','bio'
+      'showOnlineStatus','photoURL','country','bio','authMethod',
+      'phoneNumber','registrationCompleted','registrationDetails',
+      'profileVisibility','updatedAt'
     ]) &&
     request.resource.data.uid == uid &&
-    request.resource.data.status == 'active';
+    request.resource.data.status == 'active' &&
+    request.resource.data.email == request.auth.token.get('email', '') &&
+    request.resource.data.createdAt == request.time &&
+    request.resource.data.updatedAt == request.time &&
+    (!('registrationCompleted' in request.resource.data) ||
+      request.resource.data.registrationCompleted is bool) &&
+    (!('authMethod' in request.resource.data) ||
+      request.resource.data.authMethod in ['email','phone','google']) &&
+    (!('phoneNumber' in request.resource.data) ||
+      (request.resource.data.phoneNumber is string &&
+       request.resource.data.phoneNumber.size() <= 32)) &&
+    validProfileDetails(request.resource.data) &&
+    validProfileVisibility(request.resource.data);
 
   allow update: if activeMember() &&
     owner(uid) &&
     request.resource.data.uid == resource.data.uid &&
     request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-      'displayName','photoURL','country','bio','showOnlineStatus','lastSeen',
-      'username','profilePhoto','coverPhoto','photos','registrationDetails',
-      'profileVisibility','updatedAt'
+      'email','displayName','photoURL','country','bio','showOnlineStatus',
+      'lastSeen','username','profilePhoto','coverPhoto','photos',
+      'registrationDetails','profileVisibility','registrationCompleted',
+      'authMethod','phoneNumber','updatedAt'
     ]) &&
+    (request.resource.data.email == resource.data.email ||
+      request.resource.data.email == request.auth.token.get('email', '')) &&
     (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['bio']) ||
       (request.resource.data.bio is string && request.resource.data.bio.size() <= 500)) &&
     (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['photos']) ||
       validCloudinaryPhotoList(request.resource.data.photos, 10)) &&
+    (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['registrationCompleted']) ||
+      request.resource.data.registrationCompleted is bool) &&
+    (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['authMethod']) ||
+      request.resource.data.authMethod in ['email','phone','google']) &&
+    (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['phoneNumber']) ||
+      (request.resource.data.phoneNumber is string &&
+       request.resource.data.phoneNumber.size() <= 32)) &&
     validProfileDetails(request.resource.data) &&
     validProfileVisibility(request.resource.data);
 
