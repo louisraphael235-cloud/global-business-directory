@@ -166,9 +166,9 @@ The projection allowlist deliberately excludes `dateOfBirth`, `residentialAddres
 
 ```javascript
 match /follows/{followId} {
-  allow read: if activeMember() &&
-    (resource.data.followerId == request.auth.uid ||
-     resource.data.targetId == request.auth.uid);
+  // Follow documents contain only public relationship IDs and timestamps.
+  // Profile pages query public follower/following lists and counts.
+  allow read: if activeMember();
 
   allow create: if activeMember() &&
     request.resource.data.keys().hasOnly([
@@ -179,6 +179,7 @@ match /follows/{followId} {
     request.resource.data.targetId.size() > 0 &&
     request.resource.data.targetId != request.auth.uid &&
     request.resource.data.targetType == 'user' &&
+    request.resource.data.createdAt == request.time &&
     followId == request.auth.uid + '_user_' + request.resource.data.targetId;
 
   allow update: if false;
