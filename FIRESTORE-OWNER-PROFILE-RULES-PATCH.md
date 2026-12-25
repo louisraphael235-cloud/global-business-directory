@@ -109,8 +109,8 @@ match /users/{uid} {
 match /publicProfiles/{uid} {
   function validPublicProfileKeys() {
     return request.resource.data.keys().hasOnly([
-      'userId','username','displayName','profilePhoto','coverPhoto','photos',
-      'bio','gender','age','primarySchool','secondarySchool','university',
+      'userId','uid','username','displayName','profilePhoto','photoURL',
+      'coverPhoto','photos','createdAt','bio','gender','age','primarySchool','secondarySchool','university',
       'profession','professionalQualification','country','city','company',
       'position','hometown','website','relationshipStatus','religion',
       'hobbies','interests','languages','lifeEvents','customDetails','updatedAt'
