@@ -192,6 +192,36 @@ match /friendsProfiles/{uid} {
 }
 ```
 
+## 6. Add a username reservation match block
+
+The member profile's `ensureMemberUsername()` transaction reads candidate documents in `usernames/{username}` and creates the selected reservation with `{userId, username, createdAt}`. The owner-supplied rules currently have no `usernames` match, so the final catch-all deny blocks this setup.
+
+```javascript
+match /usernames/{username} {
+  allow read: if activeMember();
+
+  allow create: if activeMember() &&
+    request.resource.data.keys().hasOnly(['userId','username','createdAt']) &&
+    request.resource.data.userId == request.auth.uid &&
+    request.resource.data.username == username &&
+    username.matches('^[a-z0-9._]{3,20}
+
+1. The client currently performs a single batch to write `users/{uid}`, `publicProfiles/{uid}`, and `friendsProfiles/{uid}`. The actual rules emulator must prove that batch is accepted.
+2. The editor's current public/friends projection functions filter fields in JavaScript. Rules above prevent direct sensitive-key fields, but they do not independently recompute every projection value from the private document. A malicious owner can intentionally publish a value under an allowed display field; an owner can already choose to disclose their own information. If stronger server-enforced projection equality is required, add per-field `getAfter(users/{uid})` comparisons and tests before release.
+3. The current public-profile read rule is preserved as `activeMember()`; it is not changed to allow logged-out visitors.
+4. The follow schema changes from `followingId` / `follower__following` to the client-confirmed `targetId` / `follower_user_target`. Existing follow documents need a migration plan.
+5. No rules have been deployed. This fragment is not a complete rules file and must not be pasted into Firebase as a replacement.
+);
+
+  allow update: if false;
+
+  allow delete: if activeMember() &&
+    resource.data.userId == request.auth.uid;
+}
+```
+
+This assumes the app's username normalization always produces lowercase letters, digits, dots, or underscores and a length of 3–20. Confirm that against the username editor before applying. If the app supports a different format, adjust the regex to the actual validator rather than weakening ownership checks.
+
 ## Important verification gates before this fragment can become deployable
 
 1. The client currently performs a single batch to write `users/{uid}`, `publicProfiles/{uid}`, and `friendsProfiles/{uid}`. The actual rules emulator must prove that batch is accepted.
