@@ -87,3 +87,21 @@ Review-branch commit `19b71c4292df93fa822f8ce0bdafa01e7f07e298` updates `member.
 - Re-fetched `member.html` and confirmed the shared batch, the sync delegation, the commit/read-back separation, and profile-photo, cover-photo and gallery save calls routed through `save(changes)`.
 
 **Still not release-ready:** Firestore rules must be reconciled against the exact original rules supplied by the owner; the existing repository candidate rules are not a safe substitute. No Firestore rules were deployed. Emulator tests and real browser/device tests remain outstanding, and the review PR remains unmerged with production unchanged.
+
+
+## Firestore profile-rules compatibility audit — 2026-12-25
+
+The profile client contract and the repository's existing `firestore.rules.candidate` were inspected, but the candidate is **not** the owner's original rules and must not be deployed or treated as authoritative. It contains a hard-coded admin UID (`XWHEYBX7B0TMLIAC2UPhghngLZH3`).
+
+The owner-pasted original rules (conversation on 2026-12-25) and current client writes have these known incompatibilities:
+
+| Area | Original owner rules / current client contract | Required review |
+|---|---|---|
+| `users/{uid}` | Original update allowlist does not include `registrationDetails` or `profileVisibility`; client writes both in the private user document. | Extend only the owner update validation, with field-level shape and enum checks; preserve immutable identity/status fields and all unrelated rules. |
+| `publicProfiles/{uid}` | Original allowlist uses `uid`, `photoURL`, and a small set of fields. Client writes `userId`, `username`, `profilePhoto`, `coverPhoto`, `photos`, `bio`, and visibility-filtered details. | Reconcile exact field names and validate only the safe public projection. Keep DOB and residential address out of this document. |
+| `friendsProfiles/{uid}` | No corresponding match existed in the owner-pasted original rules. Client writes a friends-only projection and reads it only after mutual-follow checks. | Add a narrowly scoped owner-write / mutual-friend-read rule, including a strict allowlist and no list access. |
+| `follows/{followId}` | Original rules use `followerId`, `followingId`, and `follower__following` IDs. Client uses `followerId`, `targetId`, `targetType: 'user'`, and `follower_user_target` IDs. | Align validation and mutual-follow checks with the actual client schema; do not weaken access to arbitrary follow targets. |
+
+The candidate rules' profile blocks demonstrate a possible shape, but they cannot be copied wholesale: the file has a hard-coded admin identity and contains other app-wide rule decisions not approved against the owner's baseline. The existing profile emulator test imports that candidate, so a passing test would not establish compatibility with the owner's actual rules.
+
+**Decision:** no rules file was changed and no rules were deployed. The exact complete owner-pasted rules must be used as the source document for a minimal patch. Personal-context retrieval confirmed that the complete rules were pasted in the prior conversation, but did not recover the verbatim source text in this turn. The client-side audit is complete; rules reconciliation and all emulator/browser tests remain pending.
