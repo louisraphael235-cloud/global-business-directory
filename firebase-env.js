@@ -32,4 +32,21 @@
 
   window.GBD_FIREBASE_CONFIG = isReviewPreview ? review : production;
   window.GBD_FIREBASE_ENVIRONMENT = isReviewPreview ? "review" : "production";
+
+  // Prevent review-preview uploads from writing into the shared production
+  // Cloudinary account. Enable only after a dedicated test upload preset exists.
+  if (isReviewPreview) {
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      const url = typeof input === "string" ? input : input && input.url;
+      if (typeof url === "string" &&
+          /^https:\/\/api\.cloudinary\.com\/v1_1\/[^/]+\/(?:image|auto|video)\/upload(?:[?#]|$)/i.test(url)) {
+        return Promise.reject(new Error(
+          "Media uploads are disabled in the GBD review preview until a separate test upload destination is configured."
+        ));
+      }
+      return originalFetch(input, init);
+    };
+  }
+
 })();
