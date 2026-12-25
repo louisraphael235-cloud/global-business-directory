@@ -30,3 +30,19 @@ Status: review only. The authoritative rules were supplied directly by the proje
 3. Add emulator tests for owner save, private-field protection, public-only visibility, friends-only visibility, mutual-follow access, visibility revocation/stale-field removal, unauthorized projection forgery, and atomic rollback.
 4. Run all existing core and profile tests, updating tests only where their assumptions demonstrably conflict with the supplied source/client contract.
 5. Keep this branch preview-only. No Firebase rules deployment, production data change, merge, or production release without explicit approval.
+
+
+## Follow schema reconciliation — verified from current client pages
+
+The earlier follow-schema blocker is now resolved from the review-branch client code:
+
+- `member.html` follower/following counts query `follows` by `targetId` + `targetType == "user"` and by `followerId` + `targetType == "user"`.
+- `member-connections.html` computes mutual friends by intersecting follower IDs and following IDs from those same fields.
+- `public-member.html` looks up follow documents using IDs `{viewerUid}_user_{targetUid}` and the reverse ID `{targetUid}_user_{viewerUid}`; it also reads `friendsProfiles/{targetUid}` for the mutual-friend profile view.
+- The existing supplied rules instead use `followingId` and `{followerUid}__{followingUid}`. That is a confirmed client/rules mismatch, not a guess.
+
+**Required candidate change:** update the follow rules to the verified client contract: document ID `{followerId}_user_{targetId}`; fields `followerId,targetId,targetType,createdAt`; require `targetType == "user"`, distinct non-empty UIDs, and authenticated creator equals `followerId`. Reads should remain limited to the two participants. Deletes should remain limited to the follower. Do not allow client updates.
+
+**Mutual-friend check:** the viewer must have a follow document to the profile owner and the owner must have a follow document to the viewer, using the exact verified IDs. Friends projection read must additionally require activeMember() and a valid mutual-follow relationship. The current public-member client checks both follow documents before reading the friends projection.
+
+No executable security rules have been deployed or promoted yet. This is a source/client compatibility finding only.
