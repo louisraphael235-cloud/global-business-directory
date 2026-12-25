@@ -1,0 +1,32 @@
+# Owner-supplied Firestore rules: profile implementation review
+
+Status: review only. The authoritative rules were supplied directly by the project owner in the conversation on 2026-12-25. They must be preserved as the baseline; do not deploy or replace them with the existing `firestore.rules.candidate`, which is a different ruleset and contains a hard-coded administrator UID.
+
+## Confirmed blockers in the supplied rules
+
+1. `users/{uid}` update allowlist currently permits only `displayName, photoURL, country, bio, showOnlineStatus, lastSeen`. The current profile editor writes `registrationDetails`, `profileVisibility`, and `updatedAt`; those updates are rejected.
+2. `publicProfiles/{uid}` currently requires `uid` and permits only `uid, displayName, photoURL, country, bio, createdAt, updatedAt`. The current client writes `userId, username, displayName, profilePhoto, coverPhoto, photos, bio`, plus the public detail projection and `updatedAt`. The schemas do not match.
+3. There is no `friendsProfiles/{uid}` match in the supplied rules. The default deny rule blocks the current client's friends projection write and all friends-profile reads.
+4. The current profile editor writes the private user document, then the public projection, then the friends projection as separate writes. This is not atomic; a partial save can leave stale projections.
+5. The supplied `follows` rules use IDs `followerUid__followingUid` and fields `followerId/followingId`. The current profile test and recorded client conventions use IDs `followerUid_user_targetUid` and fields `followerId/targetId/targetType`. This discrepancy must be reconciled against the actual follow/unfollow implementation before adding friends-only authorization. Do not grant friends-profile reads based on an unverified follow schema.
+6. The supplied public profile read rule is `activeMember()`, so unauthenticated visitors cannot read these profiles. Confirm whether that is intentional for GBD's public directory before changing it; do not silently broaden access.
+
+## Required profile-rule design
+
+- Keep private profile details readable only by the owner and authorized admins.
+- Extend the owner-only user update allowlist narrowly for the editor's fields, including `registrationDetails`, `profileVisibility`, and `updatedAt`; validate the nested maps, allowed keys, value types/lengths, allowed visibility values, and custom-detail count.
+- DOB and residential address must remain private-only. Do not permit those fields in either public or friends projection.
+- Match the actual client projection schema exactly: public/friends scalar fields are `gender, age, primarySchool, secondarySchool, university, profession, professionalQualification, country, city, company, position, hometown, website, relationshipStatus, religion, hobbies, interests, languages, lifeEvents, customDetails`. Public and friends custom details contain only `label,value` pairs, filtered by the corresponding indexed visibility.
+- Public projection base fields written by the current client are `userId, username, displayName, profilePhoto, coverPhoto, photos, bio`, plus the public projection and `updatedAt`. It also issues delete transforms for legacy `address, residentialAddress, dateOfBirth, school` fields.
+- Friends projection base fields are `userId`, plus the friends projection and `updatedAt`; it issues a delete transform for `residentialAddress`.
+- Add friends-profile read authorization only after confirming the actual follow document ID and field schema; require reciprocal follows for mutual-friend access.
+- Change the client to use one Firestore write batch for the private user doc and both projections. Use rules `getAfter()` to ensure each projection is consistent with the post-batch private document and its visibility map. Verify the batch by reading back all three documents after commit.
+- Preserve every unrelated collection rule from the supplied owner rules verbatim. Do not simplify or broaden businesses, posts, messages, notifications, reports, or admin controls.
+
+## Validation and release gates
+
+1. Save the exact owner-supplied rules as the review baseline.
+2. Create a separate candidate derived from that baseline; do not overwrite the existing candidate blindly.
+3. Add emulator tests for owner save, private-field protection, public-only visibility, friends-only visibility, mutual-follow access, visibility revocation/stale-field removal, unauthorized projection forgery, and atomic rollback.
+4. Run all existing core and profile tests, updating tests only where their assumptions demonstrably conflict with the supplied source/client contract.
+5. Keep this branch preview-only. No Firebase rules deployment, production data change, merge, or production release without explicit approval.
