@@ -49,7 +49,10 @@ for (const path of protectedPages) {
 
     const response = await page.goto(path, { waitUntil: "domcontentloaded" });
     expect(response?.status()).toBe(200);
-    await expect(page).toHaveURL(new RegExp(`account\\.html\\?returnTo=.*${path.replace(".", "\\\\.")}`));
+    await page.waitForURL(url => {
+      const target = url.searchParams.get("returnTo");
+      return url.pathname.endsWith("/account.html") && target === path;
+    });
 
     for (const selector of ["#accountForm", "#email", "#password", "#loginTab", "#registerTab"]) {
       await expect(page.locator(selector).first(), `missing account gate control: ${selector}`).toBeAttached();
