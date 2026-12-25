@@ -2,7 +2,7 @@ import fs from "node:fs";
 import test, { before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp, writeBatch } from "firebase/firestore";
 
 const rules = fs.readFileSync(new URL("../firestore.rules.review-fixture", import.meta.url), "utf8");
 let env;
@@ -84,6 +84,52 @@ test("profile details can be updated without changing account identity", async (
   }));
   await assertFails(updateDoc(doc(db, "users/member"), { email: "changed@example.test", updatedAt: serverTimestamp() }));
 });
+
+test("profile save batch writes private, public, and friends records atomically", async () => {
+  const db = env.authenticatedContext("batch-member", { email: "batch-member@example.test" }).firestore();
+  const batch = writeBatch(db);
+  batch.set(doc(db, "users/batch-member"), {
+    uid: "batch-member", email: "batch-member@example.test", displayName: "Batch Member",
+    role: "customer", createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    registrationCompleted: true, registrationDetails: details, profileVisibility: visibility
+  });
+  batch.set(doc(db, "publicProfiles/batch-member"), {
+    userId: "batch-member", displayName: "Batch Member", bio: "Public bio",
+    university: "Example University", updatedAt: serverTimestamp()
+  });
+  batch.set(doc(db, "friendsProfiles/batch-member"), {
+    userId: "batch-member", primarySchool: "Example Primary",
+    profession: "Teacher", updatedAt: serverTimestamp()
+  });
+  await assertSucceeds(batch.commit());
+  const privateDoc = await assertSucceeds(getDoc(doc(db, "users/batch-member")));
+  const publicDoc = await assertSucceeds(getDoc(doc(db, "publicProfiles/batch-member")));
+  const friendsDoc = await assertSucceeds(getDoc(doc(db, "friendsProfiles/batch-member")));
+  assert.equal(privateDoc.data().registrationDetails.dateOfBirth, details.dateOfBirth);
+  assert.equal(publicDoc.data().university, "Example University");
+  assert.equal(friendsDoc.data().profession, "Teacher");
+});
+
+test("profile save batch is rejected as a whole if the public projection leaks private data", async () => {
+  const db = env.authenticatedContext("leak-member", { email: "leak-member@example.test" }).firestore();
+  const batch = writeBatch(db);
+  batch.set(doc(db, "users/leak-member"), {
+    uid: "leak-member", email: "leak-member@example.test", displayName: "Leak Member",
+    role: "customer", createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    registrationCompleted: true, registrationDetails: details, profileVisibility: visibility
+  });
+  batch.set(doc(db, "publicProfiles/leak-member"), {
+    userId: "leak-member", displayName: "Leak Member",
+    dateOfBirth: details.dateOfBirth, updatedAt: serverTimestamp()
+  });
+  batch.set(doc(db, "friendsProfiles/leak-member"), {
+    userId: "leak-member", profession: "Teacher", updatedAt: serverTimestamp()
+  });
+  await assertFails(batch.commit());
+  const privateDoc = await getDoc(doc(env.unauthenticatedContext().firestore(), "users/leak-member"));
+  assert.equal(privateDoc.exists(), false);
+});
+
 test("registration rejects unexpected private or public top-level fields", async () => {
   const db = env.authenticatedContext("new-member", { email: "new-member@example.test" }).firestore();
   await assertFails(setDoc(doc(db, "users/new-member"), {
