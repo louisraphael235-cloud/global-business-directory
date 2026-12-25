@@ -90,3 +90,22 @@ The earlier four-item audit remains valid; this section adds the registration tr
 ## Updated checkpoint and next gate
 
 The isolated fixture test suite is now green. The next required engineering step is to capture the complete live rules text into a review-only baseline and derive a separate candidate from that exact baseline. The current isolated fixture must not be promoted or relabelled as the live rules. After the exact baseline is captured, point emulator configuration at the derived candidate and test registration, profile save, username reservation, follow operations, and regression permissions. No production deployment is authorized by this CI result.
+
+
+## Exact live-rules source received — 2026-12-25
+
+The owner has now pasted the complete live-production ruleset again in this conversation. This is the authoritative source for the next review-only baseline capture. It is distinct from both `firestore.rules.candidate` and `firestore.rules.review-fixture`. Neither existing file is to be relabelled as the production baseline.
+
+### Additional source-level observations to include in the review
+
+- The live `users/{userId}` create allowlist is intentionally narrow and requires `uid`, `role == 'customer'`, and `createdAt == request.time`; the current account creation payloads do not meet that contract.
+- The live `users/{userId}` update allowlist does not include `registrationDetails`, `profileVisibility`, or `registrationCompleted`. These are required by the current registration/profile workflow, so registration completion and profile detail saves cannot work until the client and a reviewed rules design agree on a safe schema.
+- The live `publicProfiles/{userId}` allowlist excludes the education/work/personal-detail projection fields currently written by the profile client. It also has no matching `friendsProfiles/{userId}` rule, so the existing three-document save batch is denied by the default-deny rule.
+- The live public-profile rule requires `profilePhoto` and `coverPhoto` to be strings. Any client payload omitting either field or sending null will fail create/update.
+- The live public-profile rule validates the username by reading the corresponding `usernames/{username}` document. The account flow's atomic username reservation plus profile write must be tested with the exact production rules to confirm the `get()` and username `getAfter()` relationship.
+- The live follow rule permits create/delete only in the documented owner-bound shape; update is denied. Regression tests must use the exact document ID format and ensure users cannot follow themselves or non-approved businesses.
+- The live rules include separate business, feed, comments/reposts, conversations/messages, calls/signaling, reports, account controls, announcements, and admin activity permissions. The remediation must preserve these permissions unless a separately reviewed finding justifies a change.
+
+### Current gate
+
+The complete source is now available in the conversation, but no faithful baseline file has yet been committed and no emulator test has yet been run against the exact live rules. The existing green CI result remains limited to the isolated fixture. Next: create a distinctly named review-only baseline from the just-pasted source, point a separate emulator config at it, and build a test matrix for registration, profile save/privacy projections, usernames, follows, and unaffected feature permissions. No production deployment is authorized.
