@@ -26,7 +26,7 @@ The same helper is used by email sign-up, email sign-in, Google sign-in, phone s
 
 The first transaction marks a new account pending with `authMethod: "email"` and `registrationCompleted: false`.
 
-The completion transaction adds a `registrationDetails` object containing date of birth, primary/secondary school, university, profession, professional qualification, country, city, and residential address. It also writes `profileVisibility` for age, education, profession, country, and city, with each value currently set to the literal `"private"`, and sets `registrationCompleted: true`.
+The completion transaction adds a `registrationDetails` object containing date of birth, primary/secondary school, university, profession, professional qualification, country, city, and residential address. It also writes `profileVisibility` for age, education, profession, and location fields, with each value currently set to the literal `"private"`, and sets `registrationCompleted: true`.
 
 ### 3. Google registration
 
@@ -51,19 +51,24 @@ These are client payload facts, not claims that a particular live rule will reje
 5. Google and phone registration write `authMethod`, `phoneNumber` (phone only), and `registrationCompleted`; these must be checked against both create and update rules.
 6. Username reservation and public-profile username are written in the same transaction. The live username rule's `getAfter()` requirements and timestamp expectations must be tested against this exact transaction.
 7. The transaction uses server timestamps. Rules that require `request.time` may accept these only if the field comparisons and write shape match exactly; this must be tested, not assumed.
+8. Because ordinary email sign-in also calls this helper after authentication, sign-in can depend on write permission to `publicProfiles/{uid}` and, when a username is missing, `usernames/{handle}`. A profile-projection permission problem can therefore surface as an account-entry failure, not just a profile-edit failure.
+9. The helper returns the pre-transaction user snapshot state and data to the caller; the subsequent login flow uses that result to decide whether onboarding is pending. It does not independently verify the post-transaction public profile or username reservation.
+10. The phone and Google paths share the same public-profile write behavior. A denial there can affect both providers even when their private-user write payloads differ.
 
 ## Safe correction sequence after exact live rules are available
 
 1. Preserve the verbatim live rules as a read-only baseline in the review branch.
 2. Derive a separate emulator-only rules file from that baseline; do not edit or deploy production rules.
 3. Add emulator tests for the exact transaction write shapes: new email account, completed email registration, Google pending account, phone pending account, existing-account sign-in repair, username collision, and legacy profile with existing fields.
-4. Correct the client payloads to match the live rules' actual schema, preserving the existing security policy unless the user separately approves a rules change.
-5. Run the complete emulator suite and browser registration checks on the review branch.
-6. Present the preview and test evidence for approval. Do not deploy production without explicit approval.
+4. Add a regression test proving ordinary sign-in does not fail solely because an unnecessary projection write is denied; decide whether to change the helper's behavior only after checking the intended public-profile synchronization contract.
+5. Correct the client payloads to match the live rules' actual schema, preserving the existing security policy unless the user separately approves a rules change.
+6. Run the complete emulator suite and browser registration checks on the review branch.
+7. Present the preview and test evidence for approval. Do not deploy production without explicit approval.
 
 ## Current checkpoint
 
 - Static registration write-path inspection: complete.
+- Shared helper cross-check across email, Google, phone, and recovery paths: complete.
 - Exact live-rules compatibility verdict: blocked pending verbatim rules.
 - Client code changes: intentionally not made; changing payload keys without the authoritative rules could break registration further.
 - Production: untouched.
