@@ -400,7 +400,7 @@ const profileDetailsForm=document.getElementById("profileDetailsForm"),profileDi
 }
 editProfileDetails.addEventListener("click",()=>{profileDisplayName.value=profileData.displayName||currentUser.displayName||"";document.getElementById("memberUsernameEdit").value=profileData.username||"";profileBio.value=profileData.bio||"";const d=profileData.registrationDetails||{},v=profileData.profileVisibility||{};window.gbdProfileVisibility=v;window.gbdProfileCustomDetails=Array.isArray(d.customDetails)?d.customDetails.map((item,index)=>({...item,visibility:(v.customDetails||{})[String(index)]||item.visibility||"public"})):[];const values={memberDob:d.dateOfBirth,memberReligion:d.religion,memberPrimarySchool:d.primarySchool,memberSecondarySchool:d.secondarySchool,memberUniversity:d.university,memberProfession:d.profession,memberQualification:d.professionalQualification,memberCountry:d.country,memberCity:d.city,memberAddress:d.residentialAddress,memberCompany:d.company,memberPosition:d.position,memberHometown:d.hometown,memberWebsite:d.website,memberRelationship:d.relationshipStatus,memberReligion:d.religion,memberHobbies:d.hobbies,memberInterests:d.interests,memberLanguages:d.languages,memberLifeEvents:d.lifeEvents};Object.entries(values).forEach(([id,value])=>document.getElementById(id).value=value||"");const checks={memberShowAge:"age",memberShowPrimary:"primarySchool",memberShowSecondary:"secondarySchool",memberShowUniversity:"university",memberShowProfession:"profession",memberShowQualification:"professionalQualification",memberShowCountry:"country",memberShowCity:"city",memberShowCompany:"company",memberShowPosition:"position",memberShowHometown:"hometown",memberShowWebsite:"website",memberShowRelationship:"relationshipStatus",memberShowReligion:"religion",memberShowHobbies:"hobbies",memberShowInterests:"interests",memberShowLanguages:"languages",memberShowLifeEvents:"lifeEvents"};Object.entries(checks).forEach(([id,key])=>document.getElementById(id).checked=key==="age"?v[key]==="public":v[key]!=="private");document.getElementById("memberDob").max=new Date().toISOString().slice(0,10);profileDetailsForm.hidden=false;editProfileDetails.hidden=true;profileDisplayName.focus()});
 document.getElementById("cancelProfileDetails").addEventListener("click",()=>{profileDetailsForm.hidden=true;editProfileDetails.hidden=false});
-profileDetailsForm.addEventListener("submit",e=>{e.preventDefault();note("Please use the Save button in each profile section so other profile details are not changed.","info")});
+profileDetailsForm.addEventListener("submit",e=>{e.preventDefault();document.getElementById("saveProfileDetails")?.click()});
 let memberPublicVerificationPromise=null;function getMemberPublicVerification(){if(!memberPublicVerificationPromise)memberPublicVerificationPromise=getDoc(doc(db,"publicProfiles",currentUser.uid)).then(s=>s.exists()?s.data():{}).catch(error=>{memberPublicVerificationPromise=null;throw error});return memberPublicVerificationPromise}
 let memberStatsUnsubscribers=[];function loadMemberStats(){memberStatsUnsubscribers.forEach(stop=>{try{stop()}catch{}});memberStatsUnsubscribers=[];if(!currentUser)return;const uid=currentUser.uid;const stats=[{id:"memberFollowersN",label:"followers",ref:query(collection(db,"follows"),where("targetId","==",uid),where("targetType","==","user"))},{id:"memberFollowingN",label:"following",ref:query(collection(db,"follows"),where("followerId","==",uid),where("targetType","==","user"))}];stats.forEach(stat=>{const output=document.getElementById(stat.id);if(!output)return;memberStatsUnsubscribers.push(onSnapshot(stat.ref,snapshot=>{output.textContent=String(snapshot.size);output.dataset.loaded="true"},error=>{console.error("GBD personal profile "+stat.label+" count failed to load:",error);output.dataset.error="true"}))});const postsOutput=document.getElementById("memberPostsN");if(postsOutput)memberStatsUnsubscribers.push(onSnapshot(query(collection(db,"posts"),where("authorId","==",uid)),snapshot=>{postsOutput.textContent=String(snapshot.docs.filter(item=>item.data().authorType!=="business"&&!item.data().businessId).length);postsOutput.dataset.loaded="true"},error=>{console.error("GBD personal profile post count failed to load:",error);postsOutput.dataset.error="true"}))}
 document.getElementById("memberFollowers").addEventListener("click",()=>location.href="member-connections.html?id="+encodeURIComponent(currentUser.uid)+"&type=followers");document.getElementById("memberFollowing").addEventListener("click",()=>location.href="member-connections.html?id="+encodeURIComponent(currentUser.uid)+"&type=following");document.getElementById("memberPostsStat").addEventListener("click",()=>document.getElementById("my-public-posts").scrollIntoView({behavior:"smooth"}));
@@ -511,7 +511,7 @@ body[data-theme=dark] .gbd-profile-privacy{background:#17121f;color:#fff}
 form.hidden=false;
 const edit=document.getElementById("editProfileDetails");if(edit)edit.hidden=true;
 const icons={memberDob:"🎂",memberAddress:"🏠",memberPrimarySchool:"🏫",memberSecondarySchool:"🏫",memberUniversity:"🎓",memberProfession:"💼",memberQualification:"📜",memberCountry:"🌍",memberCity:"📍",memberAddress:"🏠",memberCompany:"🏢",memberPosition:"💼",memberHometown:"🏡",memberWebsite:"🌐",memberRelationship:"💜",memberHobbies:"⭐",memberInterests:"✨",memberLanguages:"🗣️",memberLifeEvents:"🎉"};
-const keys={memberDob:"age",memberReligion:"religion",memberAddress:"residentialAddress",memberPrimarySchool:"primarySchool",memberSecondarySchool:"secondarySchool",memberUniversity:"university",memberProfession:"profession",memberQualification:"professionalQualification",memberCountry:"country",memberCity:"city",memberCompany:"company",memberPosition:"position",memberHometown:"hometown",memberWebsite:"website",memberRelationship:"relationshipStatus",memberHobbies:"hobbies",memberInterests:"interests",memberLanguages:"languages",memberLifeEvents:"lifeEvents"};
+const keys={memberDob:"age",memberReligion:"religion",memberPrimarySchool:"primarySchool",memberSecondarySchool:"secondarySchool",memberUniversity:"university",memberProfession:"profession",memberQualification:"professionalQualification",memberCountry:"country",memberCity:"city",memberCompany:"company",memberPosition:"position",memberHometown:"hometown",memberWebsite:"website",memberRelationship:"relationshipStatus",memberHobbies:"hobbies",memberInterests:"interests",memberLanguages:"languages",memberLifeEvents:"lifeEvents"};
 const labels={memberDob:"Age visibility",memberAddress:"Residential address",memberPrimarySchool:"Primary school",memberSecondarySchool:"Secondary school",memberUniversity:"University / college",memberProfession:"Profession",memberQualification:"Professional qualification",memberCountry:"Country",memberCity:"City",memberCompany:"Company / workplace",memberPosition:"Job title / position",memberHometown:"Hometown",memberWebsite:"Website",memberRelationship:"Relationship status",memberHobbies:"Hobbies",memberInterests:"Interests",memberLanguages:"Languages",memberLifeEvents:"Life events"};
 const visibility={};
 Object.entries(keys).forEach(([id,key])=>{const field=document.getElementById(id);if(!field)return;const wrap=field.parentElement;const label=wrap.querySelector("label");if(label&&!label.dataset.gbdIcon){label.dataset.gbdIcon="1";label.textContent=(icons[id]||"✏️")+" "+labels[id]}
@@ -761,8 +761,7 @@ body[data-theme="dark"] #profile .profile-tabs a{color:#E4D8EF!important}
   if(g.id!=="custom"){
    const content=document.createElement("div");content.className="gbd-editor-fields";card.append(content);
   }
-  const save=document.createElement("button");save.type="button";save.className="action gold gbd-section-save";save.textContent="Save "+(g.id==="basic"?"information":g.id==="bio"?"bio":g.id==="location"?"location":g.id==="education"?"education":g.id==="profession"?"profession":g.id==="personal"?"personal details":g.id==="interests"?"interests":g.id==="events"?"life event":"custom details");
-  save.dataset.saveSection=g.id;card.append(save);cards[g.id]=card;
+  cards[g.id]=card;
  });
  // Move name and bio controls into their own independent sections.
  const name=form.querySelector("#profileDisplayName");
@@ -796,7 +795,7 @@ body[data-theme="dark"] #profile .profile-tabs a{color:#E4D8EF!important}
  groups.forEach(g=>form.insertBefore(cards[g.id],anchor));
  grid.remove();
  const oldSave=form.querySelector("#saveProfileDetails");
- if(oldSave) oldSave.hidden=true;
+ if(oldSave){oldSave.hidden=false;oldSave.type="button";oldSave.textContent="Save Changes";}
  const cancel=form.querySelector("#cancelProfileDetails");
  if(cancel){cancel.textContent="Close editor";cancel.hidden=false;}
  const usernameLabel=document.createElement("label");usernameLabel.htmlFor="memberUsernameEdit";usernameLabel.textContent="Username";
@@ -820,50 +819,29 @@ body[data-theme="dark"] #profile .profile-tabs a{color:#E4D8EF!important}
   memberLifeEvents:["lifeEvents","events"]
  };
  const visibilityKey={memberDob:"age",memberAddress:"residentialAddress",memberPrimarySchool:"primarySchool",memberSecondarySchool:"secondarySchool",memberUniversity:"university",memberProfession:"profession",memberQualification:"professionalQualification",memberCountry:"country",memberCity:"city",memberCompany:"company",memberPosition:"position",memberHometown:"hometown",memberWebsite:"website",memberRelationship:"relationshipStatus",memberHobbies:"hobbies",memberInterests:"interests",memberLanguages:"languages",memberLifeEvents:"lifeEvents"};
- async function saveSection(section,button){
-  if(!window.currentUser && typeof currentUser==="undefined"){note("Please sign in again before saving your profile.","error");return;}
-  const user=currentUser;
-  if(!user){note("Please sign in again before saving your profile.","error");return;}
-  const patch={updatedAt:serverTimestamp()};
-  const add=(path,value)=>patch[path]=value;
-  if(section==="basic"){
-   const value=name?.value.trim()||"";
-   if(!value){note("Please enter your profile name.","error");name?.focus();return;}
-   add("displayName",value);
-   add("registrationDetails.gender",genderSelect.value);
-   add("profileVisibility.gender",genderPrivacy.value||"private");
-  } else if(section==="bio"){
-   add("bio",bio?.value.trim()||"");
-  } else if(section==="custom"){
-   const rows=[...form.querySelectorAll(".gbd-custom-detail")].map(row=>({label:row.querySelectorAll("input")[0]?.value.trim()||"",value:row.querySelectorAll("input")[1]?.value.trim()||"",visibility:row.querySelector("select")?.value||"public"})).filter(x=>x.label&&x.value);
-   if(rows.length>20){note("You can add up to 20 custom details.","error");return;}
-   add("registrationDetails.customDetails",rows);
-   add("profileVisibility.customDetails",Object.fromEntries(rows.map((item,index)=>[String(index),item.visibility])));
-  } else {
-   const ids=Object.entries(fieldMap).filter(([,v])=>v[1]===section).map(([id])=>id);
-   for(const id of ids){
-    const [key]=fieldMap[id],el=document.getElementById(id),privacy=form.querySelector('[data-visibility-key="'+visibilityKey[id]+'"]');
-    let value=el?.value.trim()||"";
-    if(id==="memberDob" && value){const born=new Date(value+"T00:00:00"),today=new Date();let age=today.getFullYear()-born.getFullYear()-((today.getMonth()<born.getMonth()||(today.getMonth()===born.getMonth()&&today.getDate()<born.getDate()))?1:0);if(Number.isNaN(born.getTime())||born>=today||age<13){note("Please enter a valid date of birth. Members must be at least 13 years old.","error");el.focus();return;}}
-    add("registrationDetails."+key,value);
-    if(visibilityKey[id]) add("profileVisibility."+visibilityKey[id],privacy?.value||((key==="dateOfBirth"||key==="residentialAddress")?"private":"public"));
-   }
-  }
-  button.disabled=true;const label=button.textContent;button.textContent="Saving…";note("Saving this section…");
-  try{
-   if(section==="basic") await changeMemberUsername(usernameInput.value);
-   await updateDoc(doc(db,"users",user.uid),patch);
-   const snap=await getDoc(doc(db,"users",user.uid));
-   if(!snap.exists()) throw new Error("Your profile could not be confirmed in the database.");
-   profileData=snap.data();
-   if(section==="basic" && auth.currentUser) try{await updateProfile(auth.currentUser,{displayName:profileData.displayName})}catch(e){console.warn("Display name saved to profile; auth display name refresh pending.",e)}
-   paint();paintPersonalDetails();
-   await syncPublicProfile();
-   note("Saved successfully. Your "+(section==="basic"?"basic information":section==="bio"?"bio":section==="custom"?"custom details":section)+" has been updated.","success");
-  }catch(error){console.error("GBD independent profile section save failed:",error);note("This section was not saved: "+(error.message||"Please try again."),"error")}
-  finally{button.disabled=false;button.textContent=label;}
+ async function saveAll(button){
+ const user=currentUser;if(!user){note("Please sign in again before saving your profile.","error");return;}
+ const nextName=name?.value.trim()||"";if(!nextName){note("Please enter your profile name.","error");name?.focus();return;}
+ const nextDetails={...(profileData.registrationDetails||{})},nextVisibility={...(profileData.profileVisibility||{})};
+ for(const [id,[key]] of Object.entries(fieldMap)){
+  const field=document.getElementById(id),value=field?.value.trim()||"";
+  if(id==="memberDob"&&value){const born=new Date(value+"T00:00:00"),today=new Date();let age=today.getFullYear()-born.getFullYear()-((today.getMonth()<born.getMonth()||(today.getMonth()===born.getMonth()&&today.getDate()<born.getDate()))?1:0);if(Number.isNaN(born.getTime())||born>=today||age<13){note("Please enter a valid date of birth. Members must be at least 13 years old.","error");field.focus();return;}}
+  nextDetails[key]=value;if(visibilityKey[id]){const privacy=form.querySelector('[data-visibility-key="'+visibilityKey[id]+'"]');nextVisibility[visibilityKey[id]]=privacy?.value||"private";}
  }
- form.querySelectorAll("[data-save-section]").forEach(button=>button.addEventListener("click",()=>saveSection(button.dataset.saveSection,button)));
+ nextDetails.gender=genderSelect.value;nextVisibility.gender=genderPrivacy.value||"private";if(nextDetails.dateOfBirth)nextVisibility.age="private";
+ const rows=[...form.querySelectorAll(".gbd-custom-detail")].map(row=>({label:row.querySelectorAll("input")[0]?.value.trim()||"",value:row.querySelectorAll("input")[1]?.value.trim()||"",visibility:row.querySelector("select")?.value||"public"})).filter(item=>item.label&&item.value);
+ if(rows.length>20){note("You can add up to 20 custom details.","error");return;}nextDetails.customDetails=rows;nextVisibility.customDetails=Object.fromEntries(rows.map((item,index)=>[String(index),item.visibility]));
+ button.disabled=true;const originalLabel=button.textContent;button.textContent="Saving…";note("Saving your profile changes…");
+ try{
+  await updateDoc(doc(db,"users",user.uid),{displayName:nextName,bio:bio?.value.trim()||"",registrationDetails:nextDetails,profileVisibility:nextVisibility,updatedAt:serverTimestamp()});
+  if(usernameInput.value.trim()!==(profileData.username||""))await changeMemberUsername(usernameInput.value);
+  const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists())throw new Error("Your saved profile could not be confirmed in the database.");profileData=snap.data();
+  if(auth.currentUser)try{await updateProfile(auth.currentUser,{displayName:profileData.displayName})}catch(error){console.warn("Profile saved; authentication display name will refresh on next sign-in.",error)}
+  paint();paintPersonalDetails();await syncPublicProfile();form.hidden=true;edit.hidden=false;note("Saved successfully. Your profile changes are stored and have been updated.","success");
+ }catch(error){console.error("GBD complete profile save failed:",error);note("Your profile could not be fully saved: "+(error.message||"Please try again."),"error")}
+ finally{button.disabled=false;button.textContent=originalLabel;}
+}
+const saveAllButton=document.getElementById("saveProfileDetails");if(saveAllButton)saveAllButton.addEventListener("click",()=>saveAll(saveAllButton));
  const style=document.createElement("style");style.textContent=
  " .gbd-editor-fields .gbd-privacy-inline-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.gbd-editor-fields .gbd-privacy-inline-label .gbd-profile-privacy{max-width:55%} .gbd-editor-section{border:1px solid #e4d8ee;border-radius:13px;padding:13px;margin:12px 0;background:#fff}.gbd-editor-section h3{font-size:15px;margin:0 0 10px;color:#4b176f}.gbd-editor-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gbd-editor-fields>div{min-width:0;padding:8px;border:1px solid #eee5f4;border-radius:9px}.gbd-editor-fields>label{display:block;margin:6px 0}.gbd-section-save{margin-top:12px;min-height:38px}#profileDetailsForm #gbdCustomDetails{margin-top:0}body[data-theme=dark] .gbd-editor-section{background:#21192b;border-color:#49365f}body[data-theme=dark] .gbd-editor-section h3{color:#f1ddff}body[data-theme=dark] .gbd-editor-fields>div{border-color:#49365f}@media(max-width:600px){.gbd-editor-fields{grid-template-columns:1fr}}";
  document.head.append(style);
