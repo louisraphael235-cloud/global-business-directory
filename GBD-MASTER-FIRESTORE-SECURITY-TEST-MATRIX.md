@@ -44,7 +44,7 @@
 | Follow/unfollow member | `follows/{followerUid}_user_{targetUid}` | Follower fixed to auth.uid; target valid; cannot forge follower identity. | Source confirmed. |
 | Feed reports | `communityReports/{reportId}` | reporterId fixed to auth.uid; reason bounded; initial pending status; admin-only moderation. | Source confirmed. |
 | Saved member photos | `favorites/{favoriteId}` | userId fixed to auth.uid; type photo allowlisted; owner-only delete; validate URL/owner. | Source confirmed. |
-| Saved community posts | `favorites/{favoriteId}` | userId fixed to auth.uid; validate snapshot fields and type; owner-only delete. | Read/delete confirmed; create payload still unresolved. |
+| Saved community posts | `favorites/{uid}_community_{postId}` | userId fixed to auth.uid; type exactly `communityPost`; postId and ownerId validated; snapshot fields bounded; createdAt server timestamp; owner-only delete. | Source confirmed in `community.html`; deterministic document ID. |
 | Community posts | `communityPosts/{postId}` | author fixed to auth.uid; resolve policy for client setting status published; only author/admin permitted updates. | Create payload confirmed; moderation policy decision required. |
 | Community reports/moderation | `communityReports/{reportId}`, `communityPosts/{postId}` | Admin-only moderation; reporter cannot set reviewed state. | Source confirmed. |
 
@@ -91,9 +91,16 @@
 
 - Exact live production Firestore rules must be copied from Firebase Console into an isolated local/emulator baseline. They are not present at `firestore.rules` in the reviewed production source branch.
 - Existing nine emulator tests pass only against the isolated review fixture; they are not production compatibility evidence.
-- Saved community-post creation payload is not yet found.
+- Presence preference and live connection records use Firebase Realtime Database (`presenceSettings/{uid}` and `presence/{uid}/connections`), not Firestore; they require a separate Realtime Database rules audit.
 - Business listing full edit payload and several imported helper paths need further inspection.
 - Message delete-for-everyone policy and community post immediate-publish policy need product decisions.
 - Some source inventory rows are partial; dynamic/imported write helpers still require checking.
 
 **Current result:** This is the consolidated source-derived test plan, not a rules pass/fail report. No production changes or deployments were made.
+
+
+## H. Newly closed source gaps
+
+- **Saved community-post favorite:** `community.html` creates deterministic `favorites/{user.uid}_community_{postId}` with `userId`, `type: "communityPost"`, `postId`, `ownerId`, `authorName`, `title`, `text`, `imageUrl`, `originalCreatedAt`, and server `createdAt`. It deletes the same favorite document to unsave. The security test must bind the document ID to authenticated UID and referenced post ID, verify the caller is saving a real published community post, validate snapshot fields against the source post, and prevent arbitrary forged snapshots.
+- **Online-status preference:** `settings.html` calls `setOnlineStatusPreference(uid, enabled)`. `presence.js` writes Firebase Realtime Database at `presenceSettings/{uid}` with `{showOnlineStatus: boolean}`. Live presence connections are under `presence/{uid}/connections`. This is outside Firestore and must not be counted as a Firestore test; create a separate RTDB rules audit.
+- **Community publishing:** `community.html` writes `communityPosts/{autoId}` with `userId`, `authorName`, `authorPhoto`, `text` (max 2,000 chars), `imageUrl`, `status: "published"`, `createdAt`, and `updatedAt`. This confirms the immediate-publish client contract. Product decision remains whether publication should be moderated before public display; if not, rules must strictly constrain the author and payload while denying privileged fields.
