@@ -57,11 +57,11 @@ test("public profile accepts a privacy-filtered projection but rejects DOB and h
     bio: "", primarySchool: null, university: "Example University", updatedAt: serverTimestamp()
   };
   await assertSucceeds(setDoc(doc(db, "publicProfiles/member"), publicRecord));
-  await assertFails(setDoc(doc(db, "publicProfiles/member-private-leak"), {
-    ...publicRecord, userId: "member-private-leak", dateOfBirth: details.dateOfBirth
+  await assertFails(updateDoc(doc(db, "publicProfiles/member"), {
+    dateOfBirth: details.dateOfBirth, updatedAt: serverTimestamp()
   }));
-  await assertFails(setDoc(doc(db, "publicProfiles/member-private-leak"), {
-    ...publicRecord, userId: "member-private-leak", residentialAddress: details.residentialAddress
+  await assertFails(updateDoc(doc(db, "publicProfiles/member"), {
+    residentialAddress: details.residentialAddress, updatedAt: serverTimestamp()
   }));
 });
 test("friends projection contains allowed education and work details but not DOB or address", async () => {
@@ -69,8 +69,11 @@ test("friends projection contains allowed education and work details but not DOB
   await assertSucceeds(setDoc(doc(db, "friendsProfiles/member"), {
     userId: "member", primarySchool: "Example Primary", profession: "Teacher", updatedAt: serverTimestamp()
   }));
-  await assertFails(setDoc(doc(db, "friendsProfiles/member-private-leak"), {
-    userId: "member-private-leak", dateOfBirth: details.dateOfBirth, updatedAt: serverTimestamp()
+  await assertFails(updateDoc(doc(db, "friendsProfiles/member"), {
+    dateOfBirth: details.dateOfBirth, updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(db, "friendsProfiles/member"), {
+    residentialAddress: details.residentialAddress, updatedAt: serverTimestamp()
   }));
 });
 test("profile details can be updated without changing account identity", async () => {
