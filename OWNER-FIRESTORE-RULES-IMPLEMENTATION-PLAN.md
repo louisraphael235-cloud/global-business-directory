@@ -46,3 +46,16 @@ The earlier follow-schema blocker is now resolved from the review-branch client 
 **Mutual-friend check:** the viewer must have a follow document to the profile owner and the owner must have a follow document to the viewer, using the exact verified IDs. Friends projection read must additionally require activeMember() and a valid mutual-follow relationship. The current public-member client checks both follow documents before reading the friends projection.
 
 No executable security rules have been deployed or promoted yet. This is a source/client compatibility finding only.
+
+
+## Additional save-path audit — 2026-12-25
+
+The current `member.html` contains two profile persistence paths:
+
+- The main “Save Changes” handler `saveAll()` first calls `updateDoc(users/{uid})`, reads the private document back, then calls `syncPublicProfile()`.
+- The inline detail editor calls `save(changes)`, which also calls `updateDoc(users/{uid})` first and then calls `syncPublicProfile()`.
+- `syncPublicProfile()` performs two separate `setDoc(...,{merge:true})` writes: one to `publicProfiles/{uid}`, then one to `friendsProfiles/{uid}`.
+
+Therefore, both save paths share the same non-atomic three-document consistency problem. Fixing only the main Save Changes button would leave inline detail edits vulnerable. The eventual client correction must route both paths through one shared atomic persistence function, or remove the inline save path and require the unified form save.
+
+The current module imports Firestore `setDoc/updateDoc` but not `writeBatch`; the import must be updated if the batch approach is chosen. No client code has been changed in this audit step.
