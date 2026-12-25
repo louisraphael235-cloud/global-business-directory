@@ -59,3 +59,20 @@ The current `member.html` contains two profile persistence paths:
 Therefore, both save paths share the same non-atomic three-document consistency problem. Fixing only the main Save Changes button would leave inline detail edits vulnerable. The eventual client correction must route both paths through one shared atomic persistence function, or remove the inline save path and require the unified form save.
 
 The current module imports Firestore `setDoc/updateDoc` but not `writeBatch`; the import must be updated if the batch approach is chosen. No client code has been changed in this audit step.
+
+
+## Atomic client persistence implemented — 2026-12-25
+
+Review-branch commit `61faf96aa4fddd31a782b83225272c444d5402cb` changes `member.html`:
+
+- Adds Firestore `writeBatch` to the module imports.
+- Replaces the shared `save(changes)` implementation with a single batch containing the private `users/{uid}`, public `publicProfiles/{uid}`, and friends `friendsProfiles/{uid}` writes.
+- The main Save Changes handler now calls this shared save function rather than updating the private user record independently.
+- Inline bio, personal-detail, profile-photo, cover-photo and gallery save paths already use `save(changes)`, so they now use the same batch.
+- After commit, the client reads all three documents back and checks that each exists. If the batch fails, it restores the prior in-memory profile state and surfaces the error.
+
+This replaces the earlier separate-write behavior described above. The earlier audit remains as historical context only.
+
+**Important remaining blocker:** this client change is not yet proven compatible with the owner's supplied Firestore rules. The current rules explicitly lacked the required `registrationDetails` and `profileVisibility` user update fields and had no `friendsProfiles` rule. The three-write batch will be rejected until a reviewed candidate ruleset permits the intended writes and enforces the private/public/friends projection boundaries. Do not deploy the rules or treat this feature as ready for live use yet.
+
+**Validation status:** source was re-fetched from the review branch after the commit; the shared save function, import, and main handler were verified in the returned file. Emulator and browser tests have not been run in this step. The package scripts show emulator suites for core access and profile details, but they currently point at the existing candidate rules file, which has a known hard-coded admin UID and must not be treated as the owner's rules baseline.
