@@ -20,7 +20,7 @@
 
 The saved community posts panel reads the same `favorites` collection, filters `type == "communityPost"`, displays a stored snapshot and deletes the favorite document when removed.
 
-The exact create handler for this type was not found in the source files inspected during this pass. Do not infer its complete payload from the read/display code. The rule contract must be finalized after locating that create handler.
+**Creation handler located in `community.html`.** It uses deterministic ID `favorites/{user.uid}_community_{postId}` and writes `{userId, type: "communityPost", postId, ownerId, authorName, title, text, imageUrl, originalCreatedAt, createdAt: serverTimestamp()}`. Unsave deletes that exact favorite document. Rules should bind the document ID to auth.uid and postId, verify the referenced `communityPosts/{postId}` exists and is published, and validate snapshot fields against the source record (or preferably avoid trusting client snapshots and read the original post at display time).
 
 ### 3. Saved feed posts
 
@@ -65,3 +65,8 @@ The exact create handler for this type was not found in the source files inspect
 ## Verdict
 
 Saved member-photo favorites and saved-message writes are now confirmed from their actual client handlers. Saved feed posts are confirmed as parent-document array updates. Saved community-post reads/deletes are confirmed, but the create handler is still an explicit gap. This is not a production-rules pass/fail result; exact deployed rules are still required for isolated emulator validation.
+
+
+## Additional cross-system finding: online presence is not Firestore
+
+`settings.html` imports `setOnlineStatusPreference` from `presence.js`. That helper writes Firebase Realtime Database path `presenceSettings/{uid}` with `{showOnlineStatus: boolean}`. Live connections are written beneath `presence/{uid}/connections/{connectionId}`. These paths require a separate Realtime Database rules audit and are not included in Firestore collection coverage.
