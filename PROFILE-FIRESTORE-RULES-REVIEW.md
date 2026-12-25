@@ -1,0 +1,88 @@
+# GBD personal-profile Firestore rules review patch
+
+Status: REVIEW ONLY. This is an implementation note for the isolated `review/education-autocomplete-only` branch. It is not deployed to Firebase and must not replace the complete production rules file.
+
+## Confirmed mismatch from member.html
+
+The current profile code writes:
+- `users/{uid}`: `registrationDetails`, `profileVisibility`, `updatedAt` (and existing displayName/bio fields).
+- `publicProfiles/{uid}`: `userId`, `username`, `displayName`, `profilePhoto`, `coverPhoto`, `photos`, `bio`, public-filtered detail fields, deletion of legacy private fields, and `updatedAt`.
+- `friendsProfiles/{uid}`: `userId`, friends-filtered detail fields, deletion of `residentialAddress`, and `updatedAt`.
+
+The rules pasted by the project owner currently reject the new user fields, expect `uid` rather than `userId` in publicProfiles, do not allow the profile media/detail fields, and have no friendsProfiles match.
+
+## Candidate rule blocks
+
+Merge these blocks into the matching locations in the isolated test project's complete ruleset. Preserve every other existing match block and the final deny-all rule. Do not publish until the full combined ruleset passes emulator tests and a real preview test.
+
+### 1. users/{uid}
+
+Extend the existing create allowlist to include `registrationDetails` and `profileVisibility`. Extend the update allowlist with `registrationDetails`, `profileVisibility`, and `updatedAt`.
+
+For updates, keep the existing owner and active-member checks and add validation:
+
+```javascript
+function validProfileDetails(data) {
+  return
+    (!('registrationDetails' in data) ||
+      (data.registrationDetails is map &&
+       data.registrationDetails.keys().hasOnly([
+         'dateOfBirth','gender','residentialAddress','primarySchool',
+         'secondarySchool','university','profession',
+         'professionalQualification','country','city','company',
+         'position','hometown','website','relationshipStatus',
+         'religion','hobbies','interests','languages','lifeEvents',
+         'customDetails'
+       ]))) &&
+    (!('profileVisibility' in data) ||
+      (data.profileVisibility is map &&
+       data.profileVisibility.keys().hasOnly([
+         'age','gender','primarySchool','secondarySchool','university',
+         'profession','professionalQualification','country','city',
+         'company','position','hometown','website','relationshipStatus',
+         'religion','hobbies','interests','languages','lifeEvents',
+         'customDetails'
+       ])));
+}
+```
+
+The update rule must still require `request.resource.data.uid == resource.data.uid` and owner(uid). The changed-key allowlist should be:
+`displayName, photoURL, country, bio, showOnlineStatus, lastSeen, registrationDetails, profileVisibility, updatedAt`.
+Require `validProfileDetails(request.resource.data)`. Keep user-document reads owner/admin only; never grant public reads to users.
+
+### 2. publicProfiles/{uid}
+
+The profile client uses `userId` (not `uid`). Owner-only create/update. Public reads should remain available only to active signed-in members unless the product's public directory explicitly requires unauthenticated reads.
+
+Allowed keys written by the current client:
+`userId, username, displayName, profilePhoto, coverPhoto, photos, bio, gender, age, primarySchool, secondarySchool, university, profession, professionalQualification, country, city, company, position, hometown, website, relationshipStatus, religion, hobbies, interests, languages, lifeEvents, customDetails, updatedAt`.
+
+Require `request.resource.data.userId == uid`; on update require the userId remains unchanged. Validate photos as a list of at most 10 approved Cloudinary image URLs. Do not allow `dateOfBirth`, `residentialAddress`, or `address` as stored public fields. Owner may only write already-filtered public values; the client must not send private values to this collection.
+
+### 3. friendsProfiles/{uid}
+
+Add a dedicated match. The owner can create/update their own filtered friends view. A viewer can read it only when both follow documents exist:
+- `follows/{uid}__{request.auth.uid}` with `followerId == uid` and `followingId == request.auth.uid`
+- `follows/{request.auth.uid}__{uid}` with `followerId == request.auth.uid` and `followingId == uid`
+
+The owner can read their own document. Require `request.resource.data.userId == uid` and preserve that ID on update. The client must never write full DOB or residential address to this collection; the current client writes only a derived age and friends-filtered fields.
+
+### 4. Privacy requirements
+
+- `users/{uid}` remains readable only by its owner/admin.
+- Full date of birth and residential address remain only in the owner's private `registrationDetails`.
+- Public profile receives only fields whose visibility is exactly `public`.
+- Friends profile receives only fields whose visibility is exactly `friends`.
+- Age is derived from DOB; full DOB is never copied to public/friends profile documents.
+- Never use a blanket authenticated write rule or loosen the final deny-all rule.
+
+## Required verification before any publication
+
+1. Compile the complete merged rules in the Firebase Emulator.
+2. Test owner update of profile details and privacy settings: allowed.
+3. Test another member updating/reading a private user document: denied.
+4. Test public profile read by an active member: allowed; owner-only write: allowed; non-owner write: denied.
+5. Test friends profile read without mutual follow: denied; with mutual follow: allowed; owner write: allowed.
+6. Confirm full DOB/address never appear in publicProfiles or friendsProfiles.
+7. Test save, refresh, logout, and re-login on the isolated preview using a test account.
+8. Only after all checks pass, request explicit approval before publishing rules to the isolated test project. Production remains untouched unless separately approved.
