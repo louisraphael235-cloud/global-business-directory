@@ -131,3 +131,17 @@ Unrelated user-supplied rules are intentionally not rewritten. No Firebase rules
 ### Current status
 
 The patch is a review document only. The emulator suites have not yet validated it against the exact owner rules, and no real browser/device save test has been completed. Production and Firebase rules remain unchanged. Next work is to reconcile username and onboarding assumptions, assemble a complete review-only rules file from the owner baseline, and run emulator tests against that exact file.
+
+
+## Follow-up audit: username format and fallback account creation
+
+- Audited the actual `member.html` username validator: it accepts 3–20 lowercase letters, digits, and underscores only (`^[a-z0-9][a-z0-9_]{2,19}$`). The username reservation rule in the patch was corrected to the same underscore-only format and now requires `createdAt == request.time` for server timestamps. This remains review-only.
+- Found a separate direct incompatibility in the member page's missing-user fallback: it previously attempted to create `users/{uid}` with an unapproved `role` field and without the required `status: 'active'`. Updated that fallback to write only the fields permitted by the owner's original create allowlist: `uid, email, displayName, status, createdAt, lastSeen`. Review-branch commit: `36f5f4ee8f79cb585117aa84acb76921e9cc76f5`.
+- Username rule correction committed in `FIRESTORE-OWNER-PROFILE-RULES-PATCH.md`: `18d65e615243e1aa1a9fc49d74396a0999692ae4`.
+
+### Still not validated
+
+- No emulator test has yet run against a complete file assembled from the exact owner-supplied rules plus this patch.
+- No full rules file has been assembled or deployed. Do not deploy the patch fragment.
+- Follow migration remains unresolved: current client expects `targetId` and IDs `follower_user_target`, whereas owner baseline expects `followingId` and `follower__following`.
+- The owner rules create a new `users/{uid}` document only with `status: 'active'`; existing registration/onboarding flows must be audited to ensure their initial create payload matches this exact allowlist before release.
