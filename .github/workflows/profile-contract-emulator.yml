@@ -1,0 +1,43 @@
+name: Review profile contract emulator
+
+on:
+  pull_request:
+    branches:
+      - rebuild/gbd-clean-start
+    paths:
+      - 'firestore.rules.review-fixture'
+      - 'firebase.profile-contract.emulator.json'
+      - 'tests/firestore-profile-contract-review.test.mjs'
+      - 'package.json'
+      - '.github/workflows/profile-contract-emulator.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  profile-contract:
+    name: Isolated Firestore profile contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out review branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java for Firestore emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run isolated profile contract tests
+        run: npm run test:profile-contract
