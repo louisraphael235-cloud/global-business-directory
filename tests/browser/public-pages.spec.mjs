@@ -31,20 +31,34 @@ for (const pageSpec of publicPages) {
   });
 }
 
-test("logged-out visitors to the business portal are sent to account entry", async ({ page }) => {
-  const runtimeErrors = [];
-  page.on("pageerror", error => runtimeErrors.push(error.message));
+const protectedPages = [
+  "/businesses.html",
+  "/member.html",
+  "/messages.html",
+  "/settings.html",
+  "/notifications.html",
+  "/home.html",
+  "/community.html",
+  "/members.html"
+];
 
-  const response = await page.goto("/businesses.html", { waitUntil: "domcontentloaded" });
-  expect(response?.status()).toBe(200);
-  await expect(page).toHaveURL(/account\.html\?returnTo=/);
-  for (const selector of ["#accountForm", "#email", "#password", "#loginTab", "#registerTab"]) {
-    await expect(page.locator(selector).first(), `missing account gate control: ${selector}`).toBeAttached();
-  }
+for (const path of protectedPages) {
+  test(`logged-out visitor is redirected away from ${path}`, async ({ page }) => {
+    const runtimeErrors = [];
+    page.on("pageerror", error => runtimeErrors.push(error.message));
 
-  await page.waitForTimeout(700);
-  expect(runtimeErrors, "business access gate should not throw uncaught JavaScript errors").toEqual([]);
-});
+    const response = await page.goto(path, { waitUntil: "domcontentloaded" });
+    expect(response?.status()).toBe(200);
+    await expect(page).toHaveURL(new RegExp(`account\\.html\\?returnTo=.*${path.replace(".", "\\\\.")}`));
+
+    for (const selector of ["#accountForm", "#email", "#password", "#loginTab", "#registerTab"]) {
+      await expect(page.locator(selector).first(), `missing account gate control: ${selector}`).toBeAttached();
+    }
+
+    await page.waitForTimeout(300);
+    expect(runtimeErrors, `access gate for ${path} should not throw uncaught JavaScript errors`).toEqual([]);
+  });
+}
 
 test("public directory has no major horizontal overflow on a phone viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
