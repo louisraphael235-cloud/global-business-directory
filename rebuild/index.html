@@ -100,6 +100,7 @@
     }
 
   </style>
+  <script src="/firebase-env.js"></script>
 </head>
 <body>
 
@@ -254,14 +255,7 @@ import {
   getFirestore, doc, getDoc, getDocs, runTransaction, serverTimestamp, setDoc, updateDoc, deleteDoc, collection, query, where, orderBy, limit, onSnapshot, addDoc
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyAmzQFX4YLv-CjWUzI3REkaxMzCyeWiM-U",
-  authDomain: "gbd-rebuild.firebaseapp.com",
-  projectId: "gbd-rebuild",
-  storageBucket: "gbd-rebuild.firebasestorage.app",
-  messagingSenderId: "976762338288",
-  appId: "1:976762338288:web:f84bbd49338b1b08affb35"
-};
+const firebaseConfig = window.GBD_FIREBASE_CONFIG;
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 // Keep the signed-in session on this device across refreshes.
