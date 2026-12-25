@@ -126,8 +126,10 @@ test("profile save batch is rejected as a whole if the public projection leaks p
     userId: "leak-member", profession: "Teacher", updatedAt: serverTimestamp()
   });
   await assertFails(batch.commit());
-  const privateDoc = await getDoc(doc(env.unauthenticatedContext().firestore(), "users/leak-member"));
-  assert.equal(privateDoc.exists(), false);
+  await env.withSecurityRulesDisabled(async (context) => {
+    const privateDoc = await getDoc(doc(context.firestore(), "users/leak-member"));
+    assert.equal(privateDoc.exists(), false, "failed batch must not leave the private user document behind");
+  });
 });
 
 test("registration rejects unexpected private or public top-level fields", async () => {
