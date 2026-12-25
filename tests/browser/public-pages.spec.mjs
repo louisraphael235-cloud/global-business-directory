@@ -10,11 +10,6 @@ const publicPages = [
     path: "/account.html",
     title: "GBD account entry",
     selectors: ["#accountForm", "#email", "#password", "#loginTab", "#registerTab"]
-  },
-  {
-    path: "/businesses.html",
-    title: "GBD business registration",
-    selectors: ["#businessForm", "#businessName", "#category", "#country", "#city"]
   }
 ];
 
@@ -35,6 +30,21 @@ for (const pageSpec of publicPages) {
     expect(runtimeErrors, "page should not throw uncaught JavaScript errors").toEqual([]);
   });
 }
+
+test("logged-out visitors to the business portal are sent to account entry", async ({ page }) => {
+  const runtimeErrors = [];
+  page.on("pageerror", error => runtimeErrors.push(error.message));
+
+  const response = await page.goto("/businesses.html", { waitUntil: "domcontentloaded" });
+  expect(response?.status()).toBe(200);
+  await expect(page).toHaveURL(/account\.html\?returnTo=/);
+  for (const selector of ["#accountForm", "#email", "#password", "#loginTab", "#registerTab"]) {
+    await expect(page.locator(selector).first(), `missing account gate control: ${selector}`).toBeAttached();
+  }
+
+  await page.waitForTimeout(700);
+  expect(runtimeErrors, "business access gate should not throw uncaught JavaScript errors").toEqual([]);
+});
 
 test("public directory has no major horizontal overflow on a phone viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
