@@ -76,3 +76,17 @@ Source inspected: `account.html` on the same review branch.
 The mismatch is broader than the profile Save button: the live production rules as pasted do not permit the current review-branch registration/onboarding payloads. A rules-only fix is not automatically safe because changing the allowed user fields affects account security and data exposure. The review implementation must explicitly validate field types, sizes, allowed values, owner identity, immutable identity fields, and privacy projection behavior. Test email, Google, and phone registration separately.
 
 The earlier four-item audit remains valid; this section adds the registration transaction and onboarding completion findings. No code or Firebase rules were changed by this audit update.
+
+
+## Isolated profile-contract CI result — 2026-12-25
+
+- GitHub Actions workflow: **Review profile contract emulator**.
+- Corrected push commit: `8b593ff04725c3cca1e2c9a2fc58bc37c567114a`.
+- Workflow run: `51788687415`, run number 8; conclusion: **success**.
+- Job: **Isolated Firestore profile contract**; all job steps completed successfully, including the nine-case emulator test command.
+- Scope limitation: this workflow runs against `firestore.rules.review-fixture`, an isolated test fixture explicitly documented as not being an exact copy of the live production rules. It validates the fixture's profile contract and the atomic-batch test behavior only. It does not validate production rules, registration provider payloads, or unaffected production collections.
+- The negative atomic-batch test was corrected to inspect rollback state with the emulator's security-rules-disabled test context after the expected permission denial. This changes test inspection only; it does not weaken the fixture rules.
+
+## Updated checkpoint and next gate
+
+The isolated fixture test suite is now green. The next required engineering step is to capture the complete live rules text into a review-only baseline and derive a separate candidate from that exact baseline. The current isolated fixture must not be promoted or relabelled as the live rules. After the exact baseline is captured, point emulator configuration at the derived candidate and test registration, profile save, username reservation, follow operations, and regression permissions. No production deployment is authorized by this CI result.
