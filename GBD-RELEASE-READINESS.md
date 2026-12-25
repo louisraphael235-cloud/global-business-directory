@@ -16,7 +16,8 @@ Deliver one integrated, usable GBD website. A feature is not complete merely bec
 - [x] The education autocomplete code is wired to the member profile's primary, secondary, and university/college fields.
 - [x] Singapore MOE pilot builder validates 337 reviewed source records; this is a country pilot, not global coverage.
 - [ ] The education review database schema audit has not been run; city/postal search assumptions must not be made until it is.
-- [ ] Browser/mobile interaction and authenticated profile save-refresh tests remain outstanding.
+- [x] Expanded logged-out browser checks cover protected-page redirects for business, member profile, messages, settings, notifications, home, community, and member discovery pages; desktop/mobile browser job passed on commit `9fc4c94a48325eb8ee619e693b887f3706adfb87`.
+- [ ] Authenticated profile editing, privacy enforcement, and save-refresh tests remain outstanding.
 - [ ] The deployed Firestore rules and indexes have not been verified against the candidate rules and current app writes.
 - [ ] No complete end-to-end release test has been performed.
 
@@ -24,7 +25,9 @@ Deliver one integrated, usable GBD website. A feature is not complete merely bec
 
 - [x] On commit `2f7d3010c5660c7326eb630158ed48d8ed453f6d`, GitHub Actions passed static-site validation, education Worker/dataset tests, browser smoke tests (desktop and mobile), Firestore candidate emulator tests, and candidate-rules compilation.
 - [x] Browser smoke tests verified the public directory and account page load, the logged-out business portal redirects to account entry, no uncaught page errors occur in those checks, and the public directory has no major horizontal overflow at a 390px viewport.
-- [ ] A follow-up browser-test expansion for logged-out access to profile, messages, settings, notifications, home, community, and member discovery pages is committed as `58506bf50d3fdf1b10cd1d41bb484638736855b8`; its CI result is pending.
+- [x] Expanded logged-out access checks for profile, messages, settings, notifications, home, community, and member discovery pages pass on commit `9fc4c94a48325eb8ee619e693b887f3706adfb87`.
+- [x] Latest GBD Site Checks run `51759523747` passed all four jobs: static-site validation, education Worker/dataset tests, desktop/mobile browser smoke tests, and Firestore candidate emulator tests.
+- [x] Latest separate Firestore Candidate Check run `51759523678` passed candidate-rule compilation and focused emulator access tests.
 - [ ] These browser tests use a local static server in CI. They do not verify authenticated Firebase journeys, live database persistence, or the deployed preview.
 
 ## Whole-site release gates
