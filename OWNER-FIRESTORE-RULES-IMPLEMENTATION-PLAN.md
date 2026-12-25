@@ -145,3 +145,20 @@ The patch is a review document only. The emulator suites have not yet validated 
 - No full rules file has been assembled or deployed. Do not deploy the patch fragment.
 - Follow migration remains unresolved: current client expects `targetId` and IDs `follower_user_target`, whereas owner baseline expects `followingId` and `follower__following`.
 - The owner rules create a new `users/{uid}` document only with `status: 'active'`; existing registration/onboarding flows must be audited to ensure their initial create payload matches this exact allowlist before release.
+
+
+## Registration transaction audit — 2026-12-25
+
+The sign-up page's actual `saveUserProfile()` transaction was inspected. It writes `uid,email,displayName,authMethod,registrationCompleted,registrationDetails,profileVisibility,phoneNumber,createdAt,updatedAt`, plus the username reservation and public profile. The original owner rules rejected several of these fields and required `status: 'active'`, which the original sign-up client did not set.
+
+Changes on the review branch:
+- `account.html` now creates new user documents with `status: 'active'` instead of assigning a client-writable `role: 'customer'`. Commit: `89f577be2d459a91457b6f110f33e15bb3750f2b`.
+- The review rules fragment now allows the actual registration fields with type/enum checks, validates the authenticated email, retains the private nested DOB/address fields only in `users/{uid}`, and requires server timestamps on creation.
+- Follow reads in the review fragment now allow active members to read the minimal public relationship documents, because current profile pages query follower/following lists and counts for other members. This exposes the social follow graph to signed-in members; it does not expose private profile fields. This is an intentional behavior/security choice to support current profile UI.
+- The client and review rules use the same follow schema and document IDs.
+
+Remaining:
+- Assemble a complete rules file using the exact owner baseline and reviewed fragments; test in Firestore Emulator.
+- Audit all other user-creation entry points and ensure they use the same schema.
+- Existing follow document migration is still needed if legacy records use `followingId` and double-underscore IDs.
+- No rules deployed and no production data changed.
