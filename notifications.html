@@ -150,7 +150,7 @@ async function refreshNotifications(){
 function stopNotificationWatchers(){stopWatchers.forEach(stop=>{try{stop()}catch{}});stopWatchers=[];commentWatcherIds=new Set();commentDocsByPost={};businessFollowDocs={};}
 onAuthStateChanged(auth,async user=>{
  stopNotificationWatchers();
- if(!user){location.replace("account.html");return}
+ if(!user){return}
  const registration=await getDoc(doc(db,"users",user.uid));if(registration.exists()&&registration.data().registrationCompleted===false){location.replace("/account.html?completeRegistration=1");return}
  activeUser=user;document.body.dataset.authenticated="true";
  try{readIds=new Set(JSON.parse(localStorage.getItem(readKey(user.uid))||"[]"))}catch{readIds=new Set()}
