@@ -3,6 +3,7 @@ import { getAuth, onAuthStateChanged, signOut, setPersistence, browserLocalPersi
 import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const ADMIN_UID = "XWHEYBX7B0TMLIAC2UPhghngLZH3";
+await import("/firebase-env.js");
 const firebaseConfig = window.GBD_FIREBASE_CONFIG;
 
 const path = location.pathname;
