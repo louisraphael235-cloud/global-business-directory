@@ -1,6 +1,15 @@
 name: Review profile contract emulator
 
 on:
+  push:
+    branches:
+      - review/education-autocomplete-only
+    paths:
+      - 'firestore.rules.review-fixture'
+      - 'firebase.profile-contract.emulator.json'
+      - 'tests/firestore-profile-contract-review.test.mjs'
+      - 'package.json'
+      - '.github/workflows/profile-contract-emulator.yml'
   pull_request:
     branches:
       - rebuild/gbd-clean-start
@@ -28,7 +37,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Set up Java for Firestore emulator
         uses: actions/setup-java@v4
