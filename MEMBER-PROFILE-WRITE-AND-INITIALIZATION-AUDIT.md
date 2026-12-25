@@ -49,3 +49,33 @@ After a successful commit, the function reads all three documents. If any docume
 - Exact allow/deny compatibility: still blocked pending the verbatim live-production Firestore rules.
 - Client code and Firestore rules: unchanged.
 - Production: untouched.
+
+
+## Follow-up: registration and initialization cross-check
+
+Reviewed `account.html` (review branch) and the relevant `member.html` write paths.
+
+### Registration/sign-in transaction
+
+`saveUserProfile()` runs a transaction that reads `users/{uid}`, `publicProfiles/{uid}`, and candidate `usernames/{handle}` documents. It can create a username reservation, merge the private user document, and merge the public profile document. The public-profile merge includes delete-field operations for legacy address, residential address, date of birth, and school fields.
+
+Email registration subsequently merges `registrationDetails`, `profileVisibility`, and `registrationCompleted: true`. Google and phone registration initially set `registrationCompleted: false` and later rely on the same onboarding completion flow. This makes create-vs-update permissions, allowed field lists, username transaction conditions, and delete-field semantics all relevant to account creation as well as profile editing.
+
+### Member initialization
+
+When `users/{uid}` is missing, `member.html` currently attempts a fallback merge containing `uid`, `email`, `displayName`, `status`, `createdAt`, and `lastSeen`. This is a separate write shape from the account registration helper and must be checked against the live create rule.
+
+Initialization also calls `ensureMemberUsername()`, which may create a username reservation and merge `publicProfiles/{uid}` with `photos`, bio, profile image fields, and delete-field operations. It then calls `syncPublicProfile()` (the effective declaration delegates to `save({})`), which uses the three-document atomic batch described above.
+
+### Three-document save remains the key failure boundary
+
+The effective `save(changes)` batch writes:
+1. `users/{uid}` with the requested changes and `updatedAt`;
+2. `publicProfiles/{uid}` with the public projection and `updatedAt`;
+3. `friendsProfiles/{uid}` with the friends-only projection and `updatedAt`.
+
+A rejection of any one write rejects the entire batch. The source also confirms that the public and friends projections are derived from the current in-memory profile data and privacy selections. This is a likely place for a rules/schema mismatch, but the exact denied write cannot be established without running the actual production rules in an emulator or examining a specific Firestore error.
+
+### Scope and safety
+
+This is a static source audit only. No application code or production Firestore rules were changed. The isolated emulator fixture passing its tests does not establish compatibility with live production rules. Do not deploy or loosen rules based on this audit alone.
