@@ -76,3 +76,14 @@ This replaces the earlier separate-write behavior described above. The earlier a
 **Important remaining blocker:** this client change is not yet proven compatible with the owner's supplied Firestore rules. The current rules explicitly lacked the required `registrationDetails` and `profileVisibility` user update fields and had no `friendsProfiles` rule. The three-write batch will be rejected until a reviewed candidate ruleset permits the intended writes and enforces the private/public/friends projection boundaries. Do not deploy the rules or treat this feature as ready for live use yet.
 
 **Validation status:** source was re-fetched from the review branch after the commit; the shared save function, import, and main handler were verified in the returned file. Emulator and browser tests have not been run in this step. The package scripts show emulator suites for core access and profile details, but they currently point at the existing candidate rules file, which has a known hard-coded admin UID and must not be treated as the owner's rules baseline.
+
+
+## Follow-up profile write-path audit — 2026-12-25
+
+Review-branch commit `19b71c4292df93fa822f8ce0bdafa01e7f07e298` updates `member.html` after auditing the remaining profile persistence paths:
+
+- `syncPublicProfile()` no longer writes the public and friends projection documents separately with independent `setDoc` calls. It now delegates to the shared `save({})` function, so the three profile records are written in the same Firestore batch.
+- The shared save path now distinguishes batch-commit failure from read-back verification failure. A failed batch restores the previous in-memory state. If the atomic batch commits but a subsequent read-back is temporarily unavailable, the client keeps the committed profile state and tells the member to refresh rather than incorrectly reverting the UI.
+- Re-fetched `member.html` and confirmed the shared batch, the sync delegation, the commit/read-back separation, and profile-photo, cover-photo and gallery save calls routed through `save(changes)`.
+
+**Still not release-ready:** Firestore rules must be reconciled against the exact original rules supplied by the owner; the existing repository candidate rules are not a safe substitute. No Firestore rules were deployed. Emulator tests and real browser/device tests remain outstanding, and the review PR remains unmerged with production unchanged.
