@@ -8,7 +8,8 @@
   <script type="module" src="/auth-guard.js"></script>
 <link rel="stylesheet" href="/verified-badge.css?v=1">
 <link rel="stylesheet" href="/gbd-media-viewer.css?v=1">  <link rel="stylesheet" href="/gbd-appearance.css?v=1">
-<style id="gbd-community-photo-report">.community-photo-wrap{position:relative}.community-photo-report{position:absolute;right:8px;top:18px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.96);color:#21143D;font-size:25px;line-height:1;box-shadow:0 2px 8px #0003;cursor:pointer}.community-photo-report:focus-visible{outline:3px solid #7b4bd1;outline-offset:2px}.community-photo-report:disabled{opacity:.6;cursor:wait}</style></head><body>
+<style id="gbd-community-photo-report">.community-photo-wrap{position:relative}.community-photo-report{position:absolute;right:8px;top:18px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.96);color:#21143D;font-size:25px;line-height:1;box-shadow:0 2px 8px #0003;cursor:pointer}.community-photo-report:focus-visible{outline:3px solid #7b4bd1;outline-offset:2px}.community-photo-report:disabled{opacity:.6;cursor:wait}</style>  <script src="/firebase-env.js"></script>
+</head><body>
 <header><a class="brand" href="home.html">Global Business Directory</a><nav aria-label="Main navigation"><a href="home.html">Home</a><a href="index.html">Directory</a><a href="businesses.html">For Businesses</a><a href="member.html">My Profile</a><a href="members.html">Members</a><a href="messages.html">Messages</a><a href="settings.html">Settings</a></nav></header>
 <main><h1>Member Community</h1><p class="muted">Share business updates, ideas and photos with the Global Business Directory community.</p><div id="status" class="status">Checking your sign-in…</div>
 <section class="panel" id="composer" hidden><h2 style="margin:0 0 10px">Create a post</h2><textarea id="postText" maxlength="2000" placeholder="What would you like to share? (Up to 2,000 characters)"></textarea><p class="small">You can publish text on its own or attach one JPG, PNG or WebP photo (maximum 5 MB).</p><input id="postPhoto" type="file" accept="image/jpeg,image/png,image/webp"><div class="row" style="margin-top:12px"><span class="small" id="counter">0 / 2000</span><button class="btn" id="publish" type="button">Publish post</button></div></section>
@@ -17,7 +18,7 @@
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,collection,addDoc,query,where,orderBy,limit,getDocs,deleteDoc,doc,getDoc,updateDoc,setDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-const config={apiKey:"AIzaSyBdPWgxqj_U-POd6G6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
+const config = window.GBD_FIREBASE_CONFIG;
 const app=getApps().length ? getApp() : initializeApp(config),auth=getAuth(app),db=getFirestore(app);
 const CLOUD="xx3luuyj",PRESET="gbd_business_photos",status=document.getElementById("status"),composer=document.getElementById("composer"),feed=document.getElementById("feed");
 let user=null,profile={};
