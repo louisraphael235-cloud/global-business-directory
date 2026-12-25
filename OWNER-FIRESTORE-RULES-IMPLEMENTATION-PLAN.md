@@ -162,3 +162,15 @@ Remaining:
 - Audit all other user-creation entry points and ensure they use the same schema.
 - Existing follow document migration is still needed if legacy records use `followingId` and double-underscore IDs.
 - No rules deployed and no production data changed.
+
+
+## 2026-12-25 follow-up: exact baseline recovered
+
+The project owner pasted the complete original Firestore rules again in the conversation. This resolves the missing-source blocker. The next implementation step is to assemble a complete review-only rules file from that exact baseline and apply only the profile, registration, username, follow-schema, and friends-profile changes described above. The unrelated original match blocks must remain unchanged.
+
+Additional audit findings:
+- The current registration and profile emulator tests still import `firestore.rules.candidate`, which is a different ruleset. Their fixtures also use the legacy `role: "customer"` field and older top-level registration schema. They do not validate the owner-supplied rules or the current client contract.
+- `firebase.emulator.json` also points at `firestore.rules.candidate`. It must be changed only after the complete owner-baseline review file is assembled.
+- The username reservation rule's regex has been corrected in the review patch to match the client validator exactly: `^[a-z0-9][a-z0-9_]{2,19}$`. The previous patch allowed a leading underscore.
+- The current owner baseline's follows block uses `followingId` and `follower__following`; the current review-branch client uses `targetId`, `targetType: "user"`, and `follower_user_target`. A compatibility or migration decision is still required before friends-only reads can be safely enabled. No migration has been run.
+- Emulator tests have not yet been run against the recovered owner baseline. No Firebase rules have been deployed.
