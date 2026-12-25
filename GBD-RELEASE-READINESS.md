@@ -94,3 +94,12 @@ Deliver one integrated, usable GBD website. A feature is not complete merely bec
 - Do not merge to `main`, deploy production Firebase rules, or publish a production Worker without explicit owner approval.
 - Mark each gate complete only with reproducible evidence (test output, browser result, or verified console state).
 - Release only after critical journeys pass and the owner approves.
+
+## Profile persistence and privacy checkpoint — 2026-12-25
+
+- [x] Latest workflow on commit `03866bf0bb6172a7f99d371fdc988322105686c7` ran `tests/firestore-profile-details.test.mjs` against the Firestore Emulator: 8 tests passed, 0 failed.
+- [x] Emulator tests verify that profile details and Bio can be written and read back, Friends visibility values are accepted, private registration details are not readable by another member, and private residential addresses / date of birth are rejected from public and friends projections.
+- [x] The member profile's public projection omits residential address and date of birth; its friends projection also explicitly deletes residential address.
+- [ ] These are emulator/rules and source-code checks, not a signed-in browser session against the deployed preview. They do not prove the UI save buttons, Firebase Authentication session, or live Firestore project work together.
+- [ ] Next required evidence: use a disposable authenticated preview account to edit Bio and one personal detail, save, reload, sign back in, and confirm persistence; verify a second account cannot read private fields.
+
