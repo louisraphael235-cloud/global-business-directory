@@ -448,3 +448,46 @@ test("an offer must use the canonical offer signaling document ID", async () => 
     payload: { type: "offer", sdp: "duplicate" }, createdAt: serverTimestamp()
   }));
 });
+
+
+async function seedCommunityPost(savedBy = []) {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "communityPosts/community-post-a"), {
+      userId: "post-owner", authorName: "Post Owner", authorPhoto: "",
+      text: "Community post", imageUrl: "", status: "published",
+      createdAt: new Date(), updatedAt: new Date(), savedBy
+    });
+  });
+}
+
+test("a member can add only their own community-post saved status", async () => {
+  await seedCommunityPost(["member-b"]);
+  const db = env.authenticatedContext("member-a").firestore();
+  await assertSucceeds(updateDoc(doc(db, "communityPosts/community-post-a"), {
+    savedBy: ["member-b", "member-a"]
+  }));
+});
+
+test("a member can remove only their own community-post saved status", async () => {
+  await seedCommunityPost(["member-a", "member-b"]);
+  const db = env.authenticatedContext("member-a").firestore();
+  await assertSucceeds(updateDoc(doc(db, "communityPosts/community-post-a"), {
+    savedBy: ["member-b"]
+  }));
+});
+
+test("a member cannot replace another member's saved status while adding their own", async () => {
+  await seedCommunityPost(["member-b"]);
+  const db = env.authenticatedContext("member-a").firestore();
+  await assertFails(updateDoc(doc(db, "communityPosts/community-post-a"), {
+    savedBy: ["member-a"]
+  }));
+});
+
+test("a member cannot add another member to a community-post saved list", async () => {
+  await seedCommunityPost([]);
+  const db = env.authenticatedContext("member-a").firestore();
+  await assertFails(updateDoc(doc(db, "communityPosts/community-post-a"), {
+    savedBy: ["member-a", "member-b"]
+  }));
+});
