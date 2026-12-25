@@ -83,7 +83,7 @@ service cloud.firestore {
       function validRegistrationDetails() {
         let d = request.resource.data.get('registrationDetails', {});
         return d is map
-          && d.keys().hasOnly(['dateOfBirth','gender','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','residentialAddress','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'])
+          && d.keys().hasOnly(['dateOfBirth','gender','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'])
           && (!('customDetails' in d) || (d.customDetails is list && d.customDetails.size() <= 20));
       }
       function validProfileVisibility() {
@@ -93,7 +93,6 @@ service cloud.firestore {
           && v.keys().hasOnly(['age','gender','residentialAddress','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'])
           && (!('age' in v) || v.age in ['public','friends','private'])
           && (!('gender' in v) || v.gender in ['public','friends','private'])
-          && (!('residentialAddress' in v) || v.residentialAddress in ['public','friends','private'])
           && (!('primarySchool' in v) || v.primarySchool in ['public','friends','private'])
           && (!('secondarySchool' in v) || v.secondarySchool in ['public','friends','private'])
           && (!('university' in v) || v.university in ['public','friends','private'])
@@ -186,7 +185,7 @@ service cloud.firestore {
       allow read: if isActiveUser();
       allow create, update: if isOwner(userId)
         && request.resource.data.keys().hasOnly([
-          'userId','displayName','profilePhoto','coverPhoto','photos','bio','updatedAt','username','discoverable','gender','age','residentialAddress','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'
+          'userId','displayName','profilePhoto','coverPhoto','photos','bio','updatedAt','username','discoverable','gender','age','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'
         ])
         && request.resource.data.userId == userId
         && request.resource.data.displayName is string
@@ -199,7 +198,6 @@ service cloud.firestore {
         && (!('discoverable' in request.resource.data) || request.resource.data.discoverable is bool)
         && (!('photos' in request.resource.data) || (request.resource.data.photos is list && request.resource.data.photos.size() <= 10))
         && (!('age' in request.resource.data) || request.resource.data.age == null || (request.resource.data.age is int && request.resource.data.age >= 13 && request.resource.data.age <= 120))
-        && (!('residentialAddress' in request.resource.data) || request.resource.data.residentialAddress == null || (request.resource.data.residentialAddress is string && request.resource.data.residentialAddress.size() <= 300))
         && (!('primarySchool' in request.resource.data) || request.resource.data.primarySchool == null || (request.resource.data.primarySchool is string && request.resource.data.primarySchool.size() <= 160))
         && (!('secondarySchool' in request.resource.data) || request.resource.data.secondarySchool == null || (request.resource.data.secondarySchool is string && request.resource.data.secondarySchool.size() <= 160))
         && (!('university' in request.resource.data) || request.resource.data.university == null || (request.resource.data.university is string && request.resource.data.university.size() <= 160))
