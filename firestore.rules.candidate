@@ -376,6 +376,15 @@ service cloud.firestore {
     }
 
     match /communityPosts/{postId} {
+      function validCommunitySavedByChange() {
+        let oldList = resource.data.get('savedBy',[]);
+        let newList = request.resource.data.get('savedBy',[]);
+        return oldList is list && newList is list && newList.size() <= 1000
+          && newList.toSet().difference(oldList.toSet()).hasOnly([request.auth.uid])
+          && oldList.toSet().difference(newList.toSet()).hasOnly([request.auth.uid])
+          && (newList.toSet().difference(oldList.toSet()).size() == 1
+            || oldList.toSet().difference(newList.toSet()).size() == 1);
+      }
       allow read: if isActiveUser() && (isAdmin() || resource.data.status == 'published');
       allow create: if isActiveUser()
         && request.resource.data.keys().hasAll(['userId','authorName','authorPhoto','text','imageUrl','status','createdAt','updatedAt'])
@@ -388,9 +397,7 @@ service cloud.firestore {
         && request.resource.data.status == 'published'        && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
       allow update: if isActiveUser()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['savedBy'])
-        && request.resource.data.savedBy is list
-        && request.resource.data.savedBy.size() <= 1000
-        && request.resource.data.savedBy.hasAny([request.auth.uid]);
+        && validCommunitySavedByChange();
       allow delete: if isAdmin() || (isActiveUser() && resource.data.userId == request.auth.uid);
     }
 
