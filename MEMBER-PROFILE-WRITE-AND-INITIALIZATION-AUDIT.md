@@ -79,3 +79,21 @@ A rejection of any one write rejects the entire batch. The source also confirms 
 ### Scope and safety
 
 This is a static source audit only. No application code or production Firestore rules were changed. The isolated emulator fixture passing its tests does not establish compatibility with live production rules. Do not deploy or loosen rules based on this audit alone.
+
+
+## Final field-level projection inventory
+
+The member profile builds its public and friends-only projections from `registrationDetails` and `profileVisibility`. The projected detail fields include gender, age derived from date of birth, primary and secondary school, university, profession, professional qualification, country, city, company, position, hometown, website, relationship status, religion, hobbies, interests, languages, life events, and selected custom details. Only fields marked `public` are copied into `publicProfiles/{uid}`; only fields marked `friends` are copied into `friendsProfiles/{uid}`. Fields marked `private` are not copied into either projection.
+
+The private user write retains the complete registration and privacy objects. The profile save also updates core public fields (username, display name, profile photo, cover photo, up to ten Cloudinary photo URLs, bio) and deletes legacy public address/date-of-birth/school fields. The friends projection deletes its legacy residential-address field.
+
+### Additional compatibility checks required against exact production rules
+
+- The create rule for `users/{uid}` must permit the fallback initializer's actual fields, or that initializer must be redesigned to use the canonical account-registration payload.
+- The rules must explicitly authorize the `friendsProfiles/{uid}` path with owner-only writes and appropriate read restrictions; a missing match will cause the whole three-write batch to fail.
+- The public-profile rule must permit the exact core projection fields and any selected public detail fields, or the projection must be aligned with the intended public schema.
+- The private-user rule must permit the nested `registrationDetails` and `profileVisibility` updates, including all supported optional profile fields.
+- Username reservation creation, username updates/deletes, and the public-profile username update must be tested together in transactions.
+- Test privacy transitions in both directions (public to friends, friends to private, and public to private) to verify that stale values are removed from the previous projection.
+
+No live rules or app source was changed. These are concrete test requirements, not proof that the current live rules reject any particular operation.
