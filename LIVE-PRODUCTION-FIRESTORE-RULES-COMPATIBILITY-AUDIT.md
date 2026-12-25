@@ -109,3 +109,32 @@ The owner has now pasted the complete live-production ruleset again in this conv
 ### Current gate
 
 The complete source is now available in the conversation, but no faithful baseline file has yet been committed and no emulator test has yet been run against the exact live rules. The existing green CI result remains limited to the isolated fixture. Next: create a distinctly named review-only baseline from the just-pasted source, point a separate emulator config at it, and build a test matrix for registration, profile save/privacy projections, usernames, follows, and unaffected feature permissions. No production deployment is authorized.
+
+
+## Follow-up source-code inspection — 2026-12-25
+
+Files re-read on `review/education-autocomplete-only`:
+- `member.html`, blob SHA `818cec7bd3657138953be4b0cc0b56b8e627bae9`.
+- `account.html`, blob SHA `4fff569c4acf5e08e9db83f246fb746f04d3c526`.
+
+### Confirmed implementation details
+
+1. The member-page `save(changes)` function constructs a single atomic batch with three writes: merged `users/{uid}`, merged `publicProfiles/{uid}`, and merged `friendsProfiles/{uid}`. A denial on any one write rejects the complete batch. Under the pasted live rules, the friends-profile write is denied by default, and the user/public-profile writes also conflict with their allowlists for the profile fields being saved.
+2. The public projection builder includes `photos` and privacy-filtered detail keys (including education and work fields). The live public-profile allowlist does not permit those fields. The current code also writes cleanup sentinels for legacy `address`, `residentialAddress`, `dateOfBirth`, and `school`; those deletions need explicit testing against the affected-key allowlist and existing document shapes.
+3. The member-page `ensureMemberUsername()` transaction writes a public profile with `userId, username, displayName, profilePhoto, coverPhoto, photos, bio,` and `updatedAt`. The live public-profile rule rejects `photos` because it is not in the allowlist. Therefore username initialization can fail before the user reaches the profile editing flow, even though the username reservation document itself follows the intended three-field schema.
+4. The member-page `changeMemberUsername()` transaction reads the public profile and username documents, then writes the username reservation and merges `username, updatedAt` into the public profile. This path should be tested separately from initial username creation, including the old-username deletion behavior.
+5. The account page's `saveUserProfile()` uses a transaction that reads the private user and public profile, reserves a username, and writes the public profile. Registration invokes it first with `authMethod` and `registrationCompleted: false`, then again with `registrationDetails`, `profileVisibility`, and `registrationCompleted: true`. The actual live create/update allowlists reject these payload shapes as already described above.
+6. The member-page fallback for a missing user document attempts to create `uid,email,displayName,status,createdAt,lastSeen`; the live create rule rejects that payload. This fallback must not be used as an alternate account-creation route.
+
+### Test design additions
+
+The exact-live-rules emulator suite must test:
+- New account creation with each provider payload (email, Google, phone) and the pending-to-complete onboarding sequence.
+- Existing-account onboarding update and profile detail save.
+- The complete three-document member save batch, with each write tested independently to identify every denied path.
+- First-time username creation, username change, and stale/occupied username cases.
+- Existing public profile documents that contain legacy fields targeted for deletion.
+- Privacy projections: only explicitly public values in the public document, friends-only values in the friends document, and DOB/residential address remaining private.
+- Regression permissions for approved/pending businesses, post create/edit/like/save, comments/reposts, follows, conversation/messages, calls/signaling, reports, account controls, announcements, and admin activity.
+
+No application code, rules file, Firebase project, or production data was changed in this follow-up inspection.
