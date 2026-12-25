@@ -29,7 +29,8 @@ body[data-theme="white"] footer{background:#1C1E21!important;color:#fff!importan
   <style id="gbd-auth-gate-style">html.gbd-auth-pending body{visibility:hidden!important}</style>
   <script type="module" src="/auth-guard.js"></script>
   <link rel="stylesheet" href="/social.css?v=1">
-<link rel="stylesheet" href="/gbd-appearance.css?v=1"></head><body>
+<link rel="stylesheet" href="/gbd-appearance.css?v=1">  <script src="/firebase-env.js"></script>
+</head><body>
 <header><a class="brand" href="home.html"><span class="mark">G</span>Global Business Directory</a><nav><a href="home.html">Home</a><a href="member.html">My Profile</a><a href="businesses.html">Directory</a><a href="#" id="signOut">Sign out</a></nav></header>
 <main><h1>⚙ Settings</h1><p class="sub">Manage your account, privacy, notifications and business preferences.</p><div id="status" class="notice">Checking your sign-in…</div>
 <div class="layout hidden" id="settingsLayout"><aside class="side"><a href="#account">👤 Account</a><a href="#appearance">🎨 Appearance</a><a href="#privacy">🔒 Privacy</a><a href="#notifications">🔔 Notifications</a><a href="#security">🛡 Security</a><a href="#accountDeletion">🗑 Delete account</a><a href="#business">🏢 Business</a><a href="#support">❓ Help & support</a></aside><div>
@@ -53,7 +54,7 @@ import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebase
 import{getAuth,onAuthStateChanged,signOut,updateProfile,sendPasswordResetEmail,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,doc,getDoc,setDoc,updateDoc,addDoc,collection,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { setOnlineStatusPreference, watchOnlineStatusPreference } from "/presence.js";
-const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
+const config = window.GBD_FIREBASE_CONFIG;
 const app=getApps().length ? getApp() : initializeApp(config),auth=getAuth(app),db=getFirestore(app),status=document.getElementById("status");let user=null;
 try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Local sign-in persistence unavailable; using Firebase default.",error)}
 function note(t,type=""){status.textContent=t;status.className="notice"+(type?" "+type:"")}
