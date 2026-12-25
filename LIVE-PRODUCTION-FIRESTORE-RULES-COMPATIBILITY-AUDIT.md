@@ -49,3 +49,30 @@ Source inspected: `member.html` on `review/education-autocomplete-only`, blob SH
 - The production database's existing document shapes and follow data have not been inspected.
 - No emulator or browser tests were run in this pass.
 - No production rules were edited, published, or deployed.
+
+
+## Additional registration-flow findings
+
+Source inspected: `account.html` on the same review branch.
+
+6. **The actual registration transaction also conflicts with the live `users/{userId}` create rule.**
+   - `saveUserProfile()` writes `uid,email,displayName,status,createdAt,updatedAt`, plus `authMethod`, `phoneNumber`, `registrationCompleted`, `registrationDetails`, and `profileVisibility` depending on the sign-up path.
+   - The live create rule requires `role == 'customer'`, does not allow `status`, `registrationCompleted`, `registrationDetails`, or `profileVisibility`, and does not allow `updatedAt` in its create allowlist.
+   - The current sign-up flow does not add the required `role` field.
+   - This affects email, Google, and phone onboarding paths, not just the member-page fallback.
+
+7. **The live user update rule also blocks onboarding completion.**
+   - The registration flow updates `registrationDetails`, `profileVisibility`, and `registrationCompleted`.
+   - None of those fields are in the live update allowlist.
+   - Consequently, even if an initial account document already exists, the onboarding completion transaction is denied.
+
+8. **Username transaction shape is consistent in principle, but still requires emulator proof.**
+   - `account.html` creates a `usernames/{username}` record with `userId`, `username`, and `createdAt: serverTimestamp()`.
+   - It also writes the matching `publicProfiles/{uid}` document in the same transaction.
+   - The live username rule's `getAfter(publicProfiles/{uid})` check is designed for that atomic relationship. The transaction must be tested with the actual account flow and Firestore rules emulator.
+
+## Release-blocking conclusion
+
+The mismatch is broader than the profile Save button: the live production rules as pasted do not permit the current review-branch registration/onboarding payloads. A rules-only fix is not automatically safe because changing the allowed user fields affects account security and data exposure. The review implementation must explicitly validate field types, sizes, allowed values, owner identity, immutable identity fields, and privacy projection behavior. Test email, Google, and phone registration separately.
+
+The earlier four-item audit remains valid; this section adds the registration transaction and onboarding completion findings. No code or Firebase rules were changed by this audit update.
