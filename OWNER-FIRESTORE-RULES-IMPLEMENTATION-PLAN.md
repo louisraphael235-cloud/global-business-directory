@@ -174,3 +174,14 @@ Additional audit findings:
 - The username reservation rule's regex has been corrected in the review patch to match the client validator exactly: `^[a-z0-9][a-z0-9_]{2,19}$`. The previous patch allowed a leading underscore.
 - The current owner baseline's follows block uses `followingId` and `follower__following`; the current review-branch client uses `targetId`, `targetType: "user"`, and `follower_user_target`. A compatibility or migration decision is still required before friends-only reads can be safely enabled. No migration has been run.
 - Emulator tests have not yet been run against the recovered owner baseline. No Firebase rules have been deployed.
+
+
+## 2026-12-25 follow-up checkpoint: emulator wiring audit
+
+- Rechecked `package.json` and `firebase.emulator.json` on the review branch.
+- All three Firestore test files still read `firestore.rules.candidate`; the emulator config also points to that candidate. That candidate is not the owner-supplied baseline and contains a hard-coded admin UID.
+- The repository has no standalone `firestore.rules` file containing the owner's complete supplied rules.
+- Do not run or report these current Firestore tests as validation of the owner rules. Do not repoint the emulator to a missing file.
+- The username reservation fragment is now syntactically complete and uses the client-compatible 3–20 character expression: `^[a-z0-9][a-z0-9_]{2,19}$`.
+- The patch fragment remains non-deployable. The next engineering gate is to create a complete `firestore.rules.owner-review` from the exact owner baseline plus the narrowly scoped profile/registration changes, then update all test imports and emulator config together. Only after that should the emulator suite run.
+- No Firebase rules were deployed and no production data was changed.
