@@ -86,3 +86,21 @@ The owner can read their own document. Require `request.resource.data.userId == 
 6. Confirm full DOB/address never appear in publicProfiles or friendsProfiles.
 7. Test save, refresh, logout, and re-login on the isolated preview using a test account.
 8. Only after all checks pass, request explicit approval before publishing rules to the isolated test project. Production remains untouched unless separately approved.
+
+
+## Superseding implementation corrections (verified against the existing rules proposal and current member.html)
+
+This section supersedes any conflicting example above.
+
+1. The complete owner-supplied Firestore rules source is not present as a safe executable file in the repository. The existing `firestore.rules.candidate` is a different candidate with a hardcoded administrator UID. It must not be used as the source for the test project's live rules or as proof that the owner's rules compile.
+2. The current editor's `registrationDetails` schema is broader than the earlier nine-field registration schema. It includes `dateOfBirth`, `gender`, `residentialAddress`, `primarySchool`, `secondarySchool`, `university`, `profession`, `professionalQualification`, `country`, `city`, `company`, `position`, `hometown`, `website`, `relationshipStatus`, `religion`, `hobbies`, `interests`, `languages`, `lifeEvents`, and `customDetails`. The visibility map includes `age`, the corresponding supported detail keys, and indexed custom-detail visibility.
+3. The current public projection includes `userId`, `username`, `displayName`, `profilePhoto`, `coverPhoto`, `photos`, `bio`, `updatedAt`, and the public-filtered fields returned by `publicPersonalDetails()`. It explicitly deletes legacy sensitive keys `address`, `residentialAddress`, `dateOfBirth`, and legacy `school`.
+4. The current friends projection includes `userId`, the friends-filtered fields returned by `friendsPersonalDetails()`, deletes `residentialAddress`, and writes `updatedAt`. Full DOB and residential address must never be projected.
+5. The authoritative follow relationship schema documented in the full rules proposal uses document IDs `{followerUid}_user_{targetUid}`, with fields `followerId`, `targetId`, and `targetType == 'user'`. Mutual-follow checks must validate both directional documents and their fields. Do not use the alternative `__` IDs or `followingId` field shown in the earlier illustrative block.
+6. The earlier illustrative helper with the exact nine-field registration schema is not suitable for the current member profile editor. Do not copy it as the final rule validator.
+
+## Verified next-step gate
+
+The next safe implementation action is to recover the complete, exact owner-supplied rules into a review-only source file. Only then can the full candidate be derived without losing business, feed, messaging, calls, reporting, username, and admin permissions. Until then, no executable replacement ruleset can be honestly described as complete or tested.
+
+The current `saveAll()` client path writes the private user document first, reads it back, then synchronizes the public and friends projections in separate writes. This is not atomic. A later implementation must either convert this flow to a validated batch/transaction compatible with the rules' `getAfter()` checks, or deliberately design and test a safe staged projection strategy. Do not assume the current multi-write flow is atomic.
