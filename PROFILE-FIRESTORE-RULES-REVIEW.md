@@ -104,3 +104,20 @@ This section supersedes any conflicting example above.
 The next safe implementation action is to recover the complete, exact owner-supplied rules into a review-only source file. Only then can the full candidate be derived without losing business, feed, messaging, calls, reporting, username, and admin permissions. Until then, no executable replacement ruleset can be honestly described as complete or tested.
 
 The current `saveAll()` client path writes the private user document first, reads it back, then synchronizes the public and friends projections in separate writes. This is not atomic. A later implementation must either convert this flow to a validated batch/transaction compatible with the rules' `getAfter()` checks, or deliberately design and test a safe staged projection strategy. Do not assume the current multi-write flow is atomic.
+
+
+## Exact projection field inventory from current member.html
+
+The verified `publicPersonalDetails()` projection contains:
+`gender, age, primarySchool, secondarySchool, university, profession, professionalQualification, country, city, company, position, hometown, website, relationshipStatus, religion, hobbies, interests, languages, lifeEvents, customDetails`.
+Each scalar is either the source value when its matching visibility is `public`, or null. Custom details are reduced to `{label,value}` pairs only when their indexed visibility is `public`.
+
+The verified `friendsPersonalDetails()` projection contains the same fields, but includes values only when their matching visibility is `friends`; custom details are reduced to `{label,value}` pairs only when their indexed visibility is `friends`.
+
+The verified `syncPublicProfile()` then merges:
+- Public document: `userId, username, displayName, profilePhoto, coverPhoto, photos, bio`, the public projection above, deletion transforms for `address, residentialAddress, dateOfBirth, school`, and `updatedAt`.
+- Friends document: `userId`, the friends projection above, a deletion transform for `residentialAddress`, and `updatedAt`.
+
+This sync currently executes three independent Firestore writes in sequence from the complete editor path: (1) update the private `users/{uid}` document, (2) merge `publicProfiles/{uid}`, and (3) merge `friendsProfiles/{uid}`. A successful private save can therefore coexist with a failed or stale projection. The UI already reports this distinction, but the data consistency problem remains open.
+
+**Required correction before release:** implement and test a single atomic batch for the private document plus both projections, with rules validating each projection against `getAfter(users/{uid})` and its visibility map. Ensure stale fields are deleted when visibility changes away from public/friends. Do not mark the full profile save complete until the batch commits and a read-back confirms the saved private profile and both projections.
