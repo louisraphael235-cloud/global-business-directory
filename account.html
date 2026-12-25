@@ -384,7 +384,7 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
         displayName: name,
         ...extra,
         ...(!userSnap.exists() ? {
-          role: "customer",
+          status: "active",
           createdAt: serverTimestamp(),
           ...newUserExtra
         } : {}),
