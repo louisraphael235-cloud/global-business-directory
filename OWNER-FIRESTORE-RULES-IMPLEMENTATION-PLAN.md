@@ -105,3 +105,29 @@ The owner-pasted original rules (conversation on 2026-12-25) and current client 
 The candidate rules' profile blocks demonstrate a possible shape, but they cannot be copied wholesale: the file has a hard-coded admin identity and contains other app-wide rule decisions not approved against the owner's baseline. The existing profile emulator test imports that candidate, so a passing test would not establish compatibility with the owner's actual rules.
 
 **Decision:** no rules file was changed and no rules were deployed. The exact complete owner-pasted rules must be used as the source document for a minimal patch. Personal-context retrieval confirmed that the complete rules were pasted in the prior conversation, but did not recover the verbatim source text in this turn. The client-side audit is complete; rules reconciliation and all emulator/browser tests remain pending.
+
+
+## Owner's exact rules received and minimal patch drafted — 2026-12-25
+
+The owner pasted the complete Firestore ruleset again in the current conversation. A separate review-only patch fragment was committed as `FIRESTORE-OWNER-PROFILE-RULES-PATCH.md` (commit `7a5b01b35161084455b33bec919da00b5c5813f1`). It does not replace the original rules and is not a deployable full rules file.
+
+The fragment contains targeted replacement/addition blocks for:
+- private `users/{uid}` profile updates and nested registration/privacy shape checks;
+- the actual public profile projection fields written by the current editor;
+- friends-only projection reads gated by mutual follows;
+- the client-confirmed follow schema (`followerId,targetId,targetType`, ID `follower_user_target`);
+- username reservations written by `ensureMemberUsername()`.
+
+Unrelated user-supplied rules are intentionally not rewritten. No Firebase rules have been deployed.
+
+### Additional blockers identified while preparing the patch
+
+- The current member profile's username transaction also writes `usernames/{username}`; the supplied rules had no match for this collection, so the default deny blocks username setup. The patch adds a narrowly owner-bound reservation rule.
+- The username reservation regex in the patch must be checked against the exact `usernameBase()` / editor validator before use.
+- The supplied `users/{uid}` create rule and the member page's fallback creation payload appear inconsistent. This path must be checked against the actual onboarding flow; do not widen user creation rules just to make the fallback succeed.
+- The public/friends projections are currently filtered in client code. The patch blocks sensitive field names, but does not yet enforce every projected value against the private document using `getAfter()`. Stronger projection-equality enforcement and tests remain a release gate.
+- The supplied follow rules use a different schema from the client. Existing follow records require a migration decision before replacing those rules.
+
+### Current status
+
+The patch is a review document only. The emulator suites have not yet validated it against the exact owner rules, and no real browser/device save test has been completed. Production and Firebase rules remain unchanged. Next work is to reconcile username and onboarding assumptions, assemble a complete review-only rules file from the owner baseline, and run emulator tests against that exact file.
