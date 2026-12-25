@@ -230,7 +230,24 @@ match /usernames/{username} {
     request.resource.data.keys().hasOnly(['userId','username','createdAt']) &&
     request.resource.data.userId == request.auth.uid &&
     request.resource.data.username == username &&
-    username.matches('^[a-z0-9_]{3,20}$') &&
+    username.matches('^[a-z0-9][a-z0-9_]{2,19} &&
+    request.resource.data.createdAt == request.time;
+
+  allow update: if false;
+
+  allow delete: if activeMember() &&
+    resource.data.userId == request.auth.uid;
+}
+```
+
+## Important verification gates before this fragment can become deployable
+
+1. The client currently performs a single batch to write `users/{uid}`, `publicProfiles/{uid}`, and `friendsProfiles/{uid}`. The actual rules emulator must prove that batch is accepted.
+2. The editor's current public/friends projection functions filter fields in JavaScript. Rules above prevent direct sensitive-key fields, but they do not independently recompute every projection value from the private document. A malicious owner can intentionally publish a value under an allowed display field; an owner can already choose to disclose their own information. If stronger server-enforced projection equality is required, add per-field `getAfter(users/{uid})` comparisons and tests before release.
+3. The current public-profile read rule is preserved as `activeMember()`; it is not changed to allow logged-out visitors.
+4. The follow schema changes from `followingId` / `follower__following` to the client-confirmed `targetId` / `follower_user_target`. Existing follow documents need a migration plan.
+5. No rules have been deployed. This fragment is not a complete rules file and must not be pasted into Firebase as a replacement.
+) &&
     request.resource.data.createdAt == request.time;
 
   allow update: if false;
