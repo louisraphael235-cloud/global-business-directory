@@ -90,7 +90,7 @@ service cloud.firestore {
         let v = request.resource.data.get('profileVisibility', {});
         let custom = v.get('customDetails', {});
         return v is map
-          && v.keys().hasOnly(['age','gender','residentialAddress','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'])
+          && v.keys().hasOnly(['age','gender','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','hobbies','interests','languages','lifeEvents','customDetails'])
           && (!('age' in v) || v.age in ['public','friends','private'])
           && (!('gender' in v) || v.gender in ['public','friends','private'])
           && (!('primarySchool' in v) || v.primarySchool in ['public','friends','private'])
