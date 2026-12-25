@@ -20,6 +20,13 @@ Deliver one integrated, usable GBD website. A feature is not complete merely bec
 - [ ] The deployed Firestore rules and indexes have not been verified against the candidate rules and current app writes.
 - [ ] No complete end-to-end release test has been performed.
 
+## Current verified checkpoints
+
+- [x] On commit `2f7d3010c5660c7326eb630158ed48d8ed453f6d`, GitHub Actions passed static-site validation, education Worker/dataset tests, browser smoke tests (desktop and mobile), Firestore candidate emulator tests, and candidate-rules compilation.
+- [x] Browser smoke tests verified the public directory and account page load, the logged-out business portal redirects to account entry, no uncaught page errors occur in those checks, and the public directory has no major horizontal overflow at a 390px viewport.
+- [ ] A follow-up browser-test expansion for logged-out access to profile, messages, settings, notifications, home, community, and member discovery pages is committed as `58506bf50d3fdf1b10cd1d41bb484638736855b8`; its CI result is pending.
+- [ ] These browser tests use a local static server in CI. They do not verify authenticated Firebase journeys, live database persistence, or the deployed preview.
+
 ## Whole-site release gates
 
 ### 1. Account and identity
