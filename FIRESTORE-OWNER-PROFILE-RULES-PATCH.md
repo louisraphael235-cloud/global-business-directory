@@ -129,6 +129,7 @@ match /publicProfiles/{uid} {
   allow create, update: if activeMember() &&
     owner(uid) &&
     request.resource.data.userId == uid &&
+    (!('uid' in request.resource.data) || request.resource.data.uid == uid) &&
     validPublicProfileKeys();
 
   allow delete: if false;
