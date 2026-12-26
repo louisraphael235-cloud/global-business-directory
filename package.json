@@ -12,7 +12,7 @@
     "test:profile-contract": "firebase emulators:exec --project demo-gbd-profile-contract --config firebase.profile-contract.emulator.json --only firestore \"node --test tests/firestore-profile-contract-review.test.mjs\"",
     "test:rtdb-presence": "firebase emulators:exec --project demo-gbd-rtdb-presence --config firebase.rtdb-presence.emulator.json --only database \"node --test tests/rtdb-presence-review.test.mjs\"",
     "test:presence-core": "npm --prefix functions test",
-    "test:presence-review": "npm run test:presence-core && firebase emulators:exec --project demo-gbd-presence-review --config firebase.presence-review.json --only database,functions,pubsub \"node --test tests/rtdb-presence-review.test.mjs tests/presence-functions-emulator.test.mjs\""
+    "test:presence-review": "npm run test:presence-core && firebase emulators:exec --project demo-gbd-presence-review --config firebase.presence-review.json --only database,functions,pubsub \"node --test --test-concurrency=1 tests/rtdb-presence-review.test.mjs tests/presence-functions-emulator.test.mjs\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
