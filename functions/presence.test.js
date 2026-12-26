@@ -53,3 +53,7 @@ test("cleanup retains only fresh valid sessions", () => {
   }, now);
   assert.deepEqual(Object.keys(result), ["keep"]);
 });
+
+test("does not publish when there are no fresh connections", () => {
+  assert.equal(calculatePublicPresence({ settings: { showOnlineStatus: true }, connections: {} }, now), null);
+});
