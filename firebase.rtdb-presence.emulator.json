@@ -3,7 +3,7 @@
     "rules": "database.rules.review-fixture.json"
   },
   "emulators": {
-    "database": { "host": "127.0.0.1", "port": 9000 },
+    "database": { "host": "127.0.0.1", "port": 9002 },
     "ui": { "enabled": false },
     "singleProjectMode": true
   }
