@@ -8,13 +8,18 @@
           ".read": "auth != null && auth.uid === $uid",
           "$connectionId": {
             ".write": "auth != null && auth.uid === $uid",
-            ".validate": "newData.numChildren() === 2 && newData.hasChildren(['state', 'lastChanged']) && newData.child('state').val() === 'online' && newData.child('lastChanged').isNumber()"
+            ".validate": "newData.hasChildren(['state', 'lastChanged'])",
+            "state": { ".validate": "newData.val() === 'online'" },
+            "lastChanged": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
           }
         },
         "settings": {
           ".read": "auth != null && auth.uid === $uid",
           ".write": "auth != null && auth.uid === $uid",
-          ".validate": "newData.numChildren() === 1 && newData.hasChildren(['showOnlineStatus']) && newData.child('showOnlineStatus').isBoolean()"
+          ".validate": "newData.hasChildren(['showOnlineStatus'])",
+          "showOnlineStatus": { ".validate": "newData.isBoolean()" },
+          "$other": { ".validate": false }
         }
       }
     },
