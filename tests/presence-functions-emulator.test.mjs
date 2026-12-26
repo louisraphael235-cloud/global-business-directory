@@ -28,7 +28,7 @@ async function waitFor(path, predicate, timeoutMs = 10_000) {
 
 test("Functions maintain public projection from current private state", async () => {
   const db = dbFor("memberA");
-  const publicPath = "presence/memberA/public";
+  const publicPath = "publicPresence/memberA";
   const first = ref(db, "presence/memberA/connections/deviceOne");
   await set(first, { state: "online", lastChanged: Date.now() });
   let snapshot = await waitFor(publicPath, value => value.exists() && value.val()?.online === true);
