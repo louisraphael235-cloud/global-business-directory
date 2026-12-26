@@ -21,7 +21,8 @@ window.addEventListener("gbd:theme-change",e=>apply(e.detail?.theme));
  import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
  import("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js"),
  import("https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js")]);
- const config={apiKey:"AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
+ await import("/firebase-env.js");
+ const config = window.GBD_FIREBASE_CONFIG;
  const app=getApps().length?getApp():initializeApp(config),auth=getAuth(app),db=getFirestore(app);
  let stopPreferenceSync=null;onAuthStateChanged(auth,user=>{if(stopPreferenceSync){stopPreferenceSync();stopPreferenceSync=null}if(!user)return;stopPreferenceSync=onSnapshot(doc(db,"users",user.uid),snap=>{if(!snap.exists())return;const data=snap.data()||{},prefs=data.preferences||{},saved=prefs.theme;
   if(saved==="purple-black"&&!prefs.themeChoiceVersion){

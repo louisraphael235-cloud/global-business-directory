@@ -3,15 +3,8 @@ import { getAuth, onIdTokenChanged, signOut } from "https://www.gstatic.com/fire
 import { getFirestore, doc, getDoc, collection, query, where, onSnapshot, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 // Presence is optional: load it only after account access has been verified.
 
-const firebaseConfig = {
-  apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
-  authDomain: "global-business-director-7b2ee.firebaseapp.com",
-  projectId: "global-business-director-7b2ee",
-  storageBucket: "global-business-director-7b2ee.firebasestorage.app",
-  messagingSenderId: "733831199717",
-  appId: "1:733831199717:web:c63e396c42e1983373cd0c",
-  measurementId: "G-6HS6X3TER0"
-};
+await import("/firebase-env.js");
+const firebaseConfig = window.GBD_FIREBASE_CONFIG;
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);

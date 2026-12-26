@@ -23,6 +23,34 @@ jobs:
       - name: Validate HTML scripts and local references
         run: node scripts/validate-site.mjs
 
+  browser-smoke-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Run public-page desktop and mobile browser checks
+        run: npm run test:browser
+
+  education-search-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run education Worker and Singapore dataset tests
+        run: npm run test:education
+
   firestore-candidate-tests:
     runs-on: ubuntu-latest
     steps:

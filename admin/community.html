@@ -29,7 +29,8 @@ select:focus-visible,.btn:focus-visible{outline:3px solid #d8ae55;outline-offset
 @media(max-width:560px){main{width:calc(100% - 24px);margin:18px auto 38px}.moderation-intro{padding:18px 16px}.stats-row{gap:8px}.stat-card{padding:13px}.tabs{display:grid;grid-template-columns:1fr 1fr;width:100%}.tabs .btn{padding:10px 8px}.item{padding:14px}.actions{align-items:stretch}.actions select,.actions .btn{flex:1;min-width:0}}
 [hidden]{display:none!important}@media(max-width:560px){header{justify-content:center;text-align:center}.top>*{flex:1}}</style>
 <style id="gbd-admin-global-navigation">.admin-global-nav{width:min(1120px,94%);margin:14px auto 0;padding:8px;display:flex;align-items:center;gap:6px;overflow-x:auto;white-space:nowrap;background:#fff;border:1px solid #e9e1d5;border-radius:14px;box-shadow:0 4px 16px #21143d0a;scrollbar-width:thin}.admin-global-nav a{display:inline-flex;align-items:center;min-height:38px;padding:8px 12px;border-radius:9px;color:#49365f;font-size:13px;font-weight:700;text-decoration:none;transition:background .15s,color .15s}.admin-global-nav a:hover{background:#f3edf8;color:#21143d}.admin-global-nav a[aria-current=page]{background:#21143d;color:#fff}.admin-global-nav a:focus-visible{outline:3px solid #d8ae55;outline-offset:2px}@media(max-width:600px){.admin-global-nav{width:100%;margin:0;border-radius:0;border-left:0;border-right:0;padding:7px 10px}.admin-global-nav a{font-size:12px;padding:8px 10px;min-height:36px}}@media(prefers-reduced-motion:reduce){.admin-global-nav a{transition:none}}</style>
-<script>document.documentElement.classList.add("gbd-admin-pending")</script><style>html.gbd-admin-pending body{visibility:hidden!important}</style></head>
+<script>document.documentElement.classList.add("gbd-admin-pending")</script><style>html.gbd-admin-pending body{visibility:hidden!important}</style>  <script src="/firebase-env.js"></script>
+</head>
 <body>
 <header><a href="/admin/">← GBD Admin Control Centre</a><span>Private moderation workspace</span></header><nav class="admin-global-nav" aria-label="Administrator navigation"><a href="/admin/">Control Centre</a><a href="/admin/review.html">Listings & Verification</a><a href="/admin/members.html">Members</a><a href="/admin/community.html" aria-current="page">Community</a><a href="/admin/settings.html">Settings</a><a href="/admin/activity.html">Activity</a><a href="/admin/profile.html">Admin Profile</a></nav>
 <main>
@@ -46,7 +47,7 @@ select:focus-visible,.btn:focus-visible{outline:3px solid #d8ae55;outline-offset
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,collection,getDocs,doc,deleteDoc,updateDoc,addDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-const cfg={apiKey:"AIzaSyBdPWgxqj_U-POd6G6M6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
+const cfg = window.GBD_FIREBASE_CONFIG;
 const ADMIN_UID="XWHEYBX7B0TMLIAC2UPhghngLZH3",adminApp=initializeApp(cfg,"GBD_ADMIN"),auth=getAuth(adminApp),db=getFirestore(adminApp);
 const notice=document.getElementById("notice"),workspace=document.getElementById("workspace"),postsList=document.getElementById("postsList"),reportsList=document.getElementById("reportsList");
 let posts=[],reports=[];

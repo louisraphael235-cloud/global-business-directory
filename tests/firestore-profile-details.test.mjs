@@ -47,7 +47,7 @@ test("member can complete onboarding with nested private details and privacy cho
   assert.equal(saved.data().profileVisibility.age, "private");
 });
 
-test("date of birth has no direct visibility control while residential address supports audience choices", async () => {
+test("date of birth and residential address remain private-only", async () => {
   const db = await createMember();
   await assertFails(updateDoc(doc(db, "users/member-a"), {
     registrationDetails: details,
@@ -56,19 +56,24 @@ test("date of birth has no direct visibility control while residential address s
   }));
   await assertSucceeds(updateDoc(doc(db, "users/member-a"), {
     registrationDetails: details,
+    profileVisibility: visibility,
+    registrationCompleted: true, updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(db, "users/member-a"), {
+    registrationDetails: details,
     profileVisibility: { ...visibility, residentialAddress: "friends" },
     registrationCompleted: true, updatedAt: serverTimestamp()
   }));
 });
 
-test("private DOB stays out of public profile while explicitly public address is allowed", async () => {
+test("private DOB and residential address are rejected from public profiles", async () => {
   const db = env.authenticatedContext("member-a").firestore();
   const base = {
     userId: "member-a", displayName: "Test Member", profilePhoto: "",
     coverPhoto: "", bio: "", updatedAt: serverTimestamp()
   };
   await assertFails(setDoc(doc(db, "publicProfiles/member-a"), { ...base, dateOfBirth: details.dateOfBirth }));
-  await assertSucceeds(setDoc(doc(db, "publicProfiles/member-a"), { ...base, residentialAddress: details.residentialAddress }));
+  await assertFails(setDoc(doc(db, "publicProfiles/member-a"), { ...base, residentialAddress: details.residentialAddress }));
 });
 
 test("another member cannot read private registration details", async () => {
@@ -128,12 +133,28 @@ test("friends-only profile details are readable only by mutual followers", async
     followerId: "friend", targetId: "owner", targetType: "user", createdAt: serverTimestamp()
   }));
   await assertSucceeds(setDoc(doc(owner, "friendsProfiles/owner"), {
+    userId: "owner", country: "Canada",
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(owner, "friendsProfiles/owner"), {
     userId: "owner", country: "Canada", residentialAddress: "Private home address",
     updatedAt: serverTimestamp()
   }));
   const visible = await assertSucceeds(getDoc(doc(friend, "friendsProfiles/owner")));
   assert.equal(visible.data().country, "Canada");
   await assertFails(getDoc(doc(stranger, "friendsProfiles/owner")));
+});
+
+test("member can save religion and its privacy setting from the profile editor", async () => {
+  const db = await createMember();
+  await assertSucceeds(updateDoc(doc(db, "users/member-a"), {
+    "registrationDetails.religion": "Not specified",
+    "profileVisibility.religion": "friends",
+    updatedAt: serverTimestamp()
+  }));
+  const saved = await assertSucceeds(getDoc(doc(db, "users/member-a")));
+  assert.equal(saved.data().registrationDetails.religion, "Not specified");
+  assert.equal(saved.data().profileVisibility.religion, "friends");
 });
 
 test("bio cannot exceed the profile editor's 500-character limit", async () => {

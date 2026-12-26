@@ -1,0 +1,8 @@
+name = "gbd-education-search-review"
+main = "worker.js"
+compatibility_date = "2026-12-24"
+
+[[d1_databases]]
+binding = "EDUCATION_DB"
+database_name = "gbd-education-directory-review"
+database_id = "81ecc861-842b-4eff-911e-5e1e576f31c7"

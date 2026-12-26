@@ -1,0 +1,36 @@
+name: Singapore MOE Preview (Review Only)
+
+on:
+  push:
+    branches:
+      - review/education-autocomplete-only
+    paths:
+      - "education-service/fetch-singapore-moe-preview.mjs"
+      - "education-service/singapore-moe-preview-builder.js"
+      - "education-service/singapore-moe-preview-builder.test.mjs"
+      - ".github/workflows/singapore-moe-preview-review.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out review branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run preview-builder tests
+        run: node --test education-service/singapore-moe-preview-builder.test.mjs
+      - name: Fetch official MOE data and build review-only preview
+        run: node education-service/fetch-singapore-moe-preview.mjs > singapore-moe-preview.json
+      - name: Upload preview for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: singapore-moe-preview
+          path: singapore-moe-preview.json
+          if-no-files-found: error
+          retention-days: 7

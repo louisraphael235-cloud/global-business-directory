@@ -54,13 +54,14 @@ body:not([data-theme="dark"]) footer{background:#1C1E21!important;color:#fff!imp
   <link rel="stylesheet" href="/social.css?v=1">
 <link rel="stylesheet" href="/verified-badge.css?v=1">
   <link rel="stylesheet" href="/gbd-appearance.css?v=1">
+  <script src="/firebase-env.js"></script>
 </head><body><header><strong>🌐 Global Business Directory</strong><nav><a href="home.html">Home</a><a href="member.html">My Profile</a><a href="messages.html">Messages</a><a href="notifications.html">Notifications</a></nav></header>
 <main><h1>Notifications Centre</h1><p class="muted">See new followers, messages, likes and comments on your posts and business updates.</p><div id="notice" class="notice">Checking your activity…</div><div class="tools" id="notificationTools" hidden><input id="notificationSearch" type="search" placeholder="Search notifications…" aria-label="Search notifications"><select id="notificationFilter" aria-label="Filter notifications"><option value="all">All activity</option><option value="follow">New followers</option><option value="message">Messages</option><option value="like">Likes</option><option value="comment">Comments</option></select><button class="button" id="markAllRead" type="button">Mark all as read</button><button class="button" id="refreshNotifications" type="button">Refresh</button></div><section id="items" class="panel"><div class="empty">Loading activity…</div></section></main>
 <script type="module">
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,collection,query,where,getDocs,doc,getDoc,onSnapshot,limit,orderBy}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-const config={apiKey:"AIzaSyBdPWgxqj_U-POd6Gm6uh48Aa08g7nS8IA",authDomain:"global-business-director-7b2ee.firebaseapp.com",projectId:"global-business-director-7b2ee",storageBucket:"global-business-director-7b2ee.firebasestorage.app",messagingSenderId:"733831199717",appId:"1:733831199717:web:c63e396c42e1983373cd0c"};
+const config = window.GBD_FIREBASE_CONFIG;
 const app=getApps().length ? getApp() : initializeApp(config),auth=getAuth(app),db=getFirestore(app),notice=document.getElementById("notice"),host=document.getElementById("items"),tools=document.getElementById("notificationTools"),search=document.getElementById("notificationSearch"),filter=document.getElementById("notificationFilter");
 try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Local sign-in persistence unavailable; using Firebase default.",error)}
 const notificationProfileCache=new Map();function getNotificationProfile(uid){if(!notificationProfileCache.has(uid)){const request=getDoc(doc(db,"publicProfiles",uid)).then(s=>s.exists()?s.data():{}).catch(error=>{notificationProfileCache.delete(uid);throw error});notificationProfileCache.set(uid,request)}return notificationProfileCache.get(uid)}
@@ -150,7 +151,7 @@ async function refreshNotifications(){
 function stopNotificationWatchers(){stopWatchers.forEach(stop=>{try{stop()}catch{}});stopWatchers=[];commentWatcherIds=new Set();commentDocsByPost={};businessFollowDocs={};}
 onAuthStateChanged(auth,async user=>{
  stopNotificationWatchers();
- if(!user){location.replace("account.html");return}
+ if(!user){return}
  const registration=await getDoc(doc(db,"users",user.uid));if(registration.exists()&&registration.data().registrationCompleted===false){location.replace("/account.html?completeRegistration=1");return}
  activeUser=user;document.body.dataset.authenticated="true";
  try{readIds=new Set(JSON.parse(localStorage.getItem(readKey(user.uid))||"[]"))}catch{readIds=new Set()}

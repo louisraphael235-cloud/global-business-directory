@@ -1,0 +1,11 @@
+{
+  "database": { "rules": "database.rules.review-fixture.json" },
+  "functions": { "source": "functions", "runtime": "nodejs22" },
+  "emulators": {
+    "database": { "host": "127.0.0.1", "port": 9002 },
+    "functions": { "host": "127.0.0.1", "port": 5002 },
+    "pubsub": { "host": "127.0.0.1", "port": 8085 },
+    "ui": { "enabled": false },
+    "singleProjectMode": true
+  }
+}
