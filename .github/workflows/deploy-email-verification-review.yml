@@ -1,0 +1,30 @@
+name: Deploy GBD Email Verification Review Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_review_deploy:
+        description: "Type DEPLOY-REVIEW-EMAIL-OTP to deploy the review Worker only"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-review-worker:
+    if: ${{ github.ref == 'refs/heads/review/email-otp-verification' && inputs.confirm_review_deploy == 'DEPLOY-REVIEW-EMAIL-OTP' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the email verification review branch
+        uses: actions/checkout@v4
+        with:
+          ref: review/email-otp-verification
+
+      - name: Deploy the review Worker only
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: email-verification-service
+          command: deploy
