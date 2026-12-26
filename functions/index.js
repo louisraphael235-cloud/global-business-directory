@@ -10,8 +10,11 @@ import {
 } from "./presence-core.js";
 
 const projectId = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
-const databaseURL = process.env.GBD_DATABASE_URL ||
-  (projectId ? `https://${projectId}-default-rtdb.firebaseio.com` : undefined);
+const emulatorHost = process.env.FIREBASE_DATABASE_EMULATOR_HOST;
+const databaseURL = emulatorHost && projectId
+  ? `http://${emulatorHost}?ns=${projectId}`
+  : (process.env.GBD_DATABASE_URL ||
+    (projectId ? `https://${projectId}-default-rtdb.firebaseio.com` : undefined));
 if (!getApps().length) {
   initializeApp({ ...(projectId ? { projectId } : {}), ...(databaseURL ? { databaseURL } : {}) });
 }
