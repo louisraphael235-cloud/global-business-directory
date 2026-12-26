@@ -217,13 +217,12 @@ export class OtpChallenge {
         const suppliedHash = await hashOtp(current.salt, String(body.code || ""));
         if (!constantTimeEqual(suppliedHash, current.codeHash)) {
           current.attempts += 1;
+          if (current.attempts >= MAX_ATTEMPTS) {
+            await txn.delete("challenge");
+            return { status: 429, error: "Too many incorrect attempts. Request a new code." };
+          }
           await txn.put("challenge", current);
-          return {
-            status: current.attempts >= MAX_ATTEMPTS ? 429 : 400,
-            error: current.attempts >= MAX_ATTEMPTS
-              ? "Too many incorrect attempts. Request a new code."
-              : "That code is incorrect. Please try again."
-          };
+          return { status: 400, error: "That code is incorrect. Please try again." };
         }
         await txn.delete("challenge");
         return { status: 200, verified: true };
