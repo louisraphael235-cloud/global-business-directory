@@ -18,13 +18,13 @@ const member = uid => env.authenticatedContext(uid).database();
 const guest = () => env.unauthenticatedContext().database();
 
 test("anonymous users cannot read presence", async () => {
-  await assertFails(get(ref(guest(), "presence/memberB/public")));
+  await assertFails(get(ref(guest(), "publicPresence/memberB")));
 });
 test("members can read another member's public projection", async () => {
   await env.withSecurityRulesDisabled(async context => {
-    await set(ref(context.database(), "presence/memberB/public"), { online: true, updatedAt: 123 });
+    await set(ref(context.database(), "publicPresence/memberB"), { online: true, updatedAt: 123 });
   });
-  const value = await assertSucceeds(get(ref(member("memberA"), "presence/memberB/public")));
+  const value = await assertSucceeds(get(ref(member("memberA"), "publicPresence/memberB")));
   assert.deepEqual(value.val(), { online: true, updatedAt: 123 });
 });
 test("members cannot read another member's private connections or settings", async () => {
@@ -45,8 +45,8 @@ test("owner can manage only their own connection and preference", async () => {
 });
 test("clients cannot create, modify or delete public projections", async () => {
   const db = member("memberA");
-  await assertFails(set(ref(db, "presence/memberA/public"), { online: true, updatedAt: 123 }));
-  await assertFails(remove(ref(db, "presence/memberA/public")));
+  await assertFails(set(ref(db, "publicPresence/memberA"), { online: true, updatedAt: 123 }));
+  await assertFails(remove(ref(db, "publicPresence/memberA")));
 });
 test("parent presence reads and writes remain denied", async () => {
   const db = member("memberA");
