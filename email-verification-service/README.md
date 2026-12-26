@@ -29,6 +29,8 @@ Both POST routes require `Authorization: Bearer <Firebase ID token>` and a revie
 4. Set the `RESEND_API_KEY` Worker secret and confirm the sender address is permitted by Resend.
 5. Deploy to review and test only after the above is configured.
 
+The account page now contains the six-digit code, verify, resend-countdown and change-email screens. It activates this flow only when `window.GBD_EMAIL_VERIFICATION_ENDPOINT` is set in the review-only branch configuration. Until the review Worker is deployed and configured, the existing Firebase email-link flow remains as a safe fallback.
+
 The Worker intentionally returns a setup error if Google federation is absent. It must not be connected to production.
 
 ## Local checks
