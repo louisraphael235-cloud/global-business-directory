@@ -6,6 +6,8 @@ on:
       - review/email-otp-verification
     paths:
       - "email-verification-service/**"
+      - "account.html"
+      - "tests/account-email-verification-script.test.mjs"
       - ".github/workflows/test-email-verification-review.yml"
   pull_request:
     paths:
@@ -26,4 +28,4 @@ jobs:
         with:
           node-version: 22
       - name: Run email verification tests
-        run: node --test email-verification-service/security.test.mjs email-verification-service/worker.test.mjs
+        run: node --test email-verification-service/security.test.mjs email-verification-service/worker.test.mjs tests/account-email-verification-script.test.mjs
