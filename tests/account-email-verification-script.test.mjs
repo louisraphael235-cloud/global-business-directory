@@ -6,10 +6,12 @@ import { spawnSync } from "node:child_process";
 const html = readFileSync(new URL("../account.html", import.meta.url), "utf8");
 
 test("account page email verification module has valid JavaScript syntax", () => {
-  const match = html.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
-  assert.ok(match, "account page module script exists");
+  const start = html.indexOf('<script type="module">');
+  const end = html.indexOf("</script>", start);
+  assert.ok(start >= 0 && end > start, "account page module script exists");
+  const script = html.slice(start + '<script type="module">'.length, end);
   const checked = spawnSync(process.execPath, ["--check", "--input-type=module"], {
-    input: match[1],
+    input: script,
     encoding: "utf8"
   });
   assert.equal(checked.status, 0, checked.stderr || checked.stdout);
