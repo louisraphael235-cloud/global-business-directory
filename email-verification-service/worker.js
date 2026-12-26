@@ -102,7 +102,7 @@ async function rateLimitIp(env, ip) {
 }
 
 async function challengeRequest(env, uid, action, payload = {}) {
-  const id = env.OTP_CHALLENGES.idFromName(uid);
+  const id = env.OTP_CHALLENGES.idFromName(await sha256Hex(uid));
   const stub = env.OTP_CHALLENGES.get(id);
   return stub.fetch(`https://otp-state/${action}`, {
     method: "POST",
@@ -145,7 +145,9 @@ async function handleVerify(request, env) {
   const auth = await authenticateFirebase(request, env);
   if (auth.error) return auth.error;
   const { user } = auth;
-  const body = await readJson(request);
+  let body;
+  try { body = await readJson(request); }
+  catch (error) { return json({ error: error.message || "Invalid request." }, 400); }
   if (!isSixDigitCode(body.code)) return json({ error: "Enter the six-digit code from your email." }, 400);
 
   if (!env.GOOGLE_AUTH?.fetch) {
