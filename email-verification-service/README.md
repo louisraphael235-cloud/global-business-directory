@@ -36,5 +36,5 @@ The Worker intentionally returns a setup error if Google federation is absent. I
 From the repository root:
 
 ```sh
-node --test email-verification-service/security.test.mjs
+node --test email-verification-service/security.test.mjs email-verification-service/worker.test.mjs
 ```
