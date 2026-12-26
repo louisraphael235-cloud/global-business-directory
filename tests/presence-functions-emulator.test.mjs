@@ -42,9 +42,12 @@ test("Functions maintain public projection from current private state", async ()
 
   const second = ref(db, "presence/memberA/connections/deviceTwo");
   await set(second, { state: "online", lastChanged: Date.now() });
-  await waitFor(publicPath, value => value.exists() && value.val()?.revision > beforeDisconnect);
+  snapshot = await waitFor(publicPath, value => value.exists() && value.val()?.revision > beforeDisconnect);
+  const beforeFirstDisconnect = snapshot.val().revision;
   await remove(first);
-  await waitFor(publicPath, value => value.exists() && value.val()?.online === true);
+  snapshot = await waitFor(publicPath, value =>
+    value.exists() && value.val()?.revision > beforeFirstDisconnect && value.val()?.online === true
+  );
   await remove(second);
   await waitFor(publicPath, value => value.exists() && value.val()?.online === false);
 });
