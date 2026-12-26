@@ -249,7 +249,6 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
 
   async function beginEmailCodeVerification(user) {
     if (!emailVerificationEndpoint) return false;
-    await emailVerificationRequest("/v1/send", user);
     emailCodeUser = user;
     emailVerificationPanel.hidden = false;
     registrationStepOne.hidden = true;
@@ -264,8 +263,14 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
     heading.textContent = "Verify your email";
     document.querySelector(".intro").textContent = "Enter the six-digit code sent to " + (user.email || "your email address") + ". The code expires in 10 minutes.";
     emailVerificationCode.value = "";
-    showMessage("Your verification code has been sent. Check your inbox and spam folder.", "success");
-    startEmailResendCountdown(60);
+    try {
+      await emailVerificationRequest("/v1/send", user);
+      showMessage("Your verification code has been sent. Check your inbox and spam folder.", "success");
+      startEmailResendCountdown(60);
+    } catch (error) {
+      showMessage(error.message || "We could not send a new code. If you already received one, enter it below.", "error");
+      startEmailResendCountdown(60);
+    }
     emailVerificationCode.focus();
     return true;
   }
@@ -732,7 +737,11 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
       const current = auth.currentUser;
       if (current) {
         if (current.email && !current.emailVerified) {
-          await signOut(auth);
+          if (emailVerificationEndpoint) {
+            await beginEmailCodeVerification(current);
+          } else {
+            await signOut(auth);
+          }
           return;
         }
         const profileSnapshot = await getDoc(doc(db, "users", current.uid));
