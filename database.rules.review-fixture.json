@@ -15,9 +15,11 @@
           ".read": "auth != null && auth.uid === $uid",
           ".write": "auth != null && auth.uid === $uid",
           ".validate": "newData.hasChildren(['showOnlineStatus']) && newData.child('showOnlineStatus').isBoolean()"
-        },
-        "public": { ".read": "auth != null" }
+        }
       }
+    },
+    "publicPresence": {
+      ".read": "auth != null"
     }
   }
 }
