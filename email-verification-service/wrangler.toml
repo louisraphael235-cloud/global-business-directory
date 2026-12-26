@@ -1,0 +1,20 @@
+name = "gbd-email-verification-review"
+main = "worker.js"
+compatibility_date = "2026-12-26"
+
+[vars]
+FIREBASE_PROJECT_ID = "gbd-rebuild"
+FIREBASE_WEB_API_KEY = "AIzaSyAmzQFX4YLv-CjWUzI3REkaxMzCyeWiM-U"
+RESEND_FROM = "onboarding@resend.dev"
+
+[[durable_objects.bindings]]
+name = "OTP_CHALLENGES"
+class_name = "OtpChallenge"
+
+[[durable_objects.bindings]]
+name = "IP_LIMITS"
+class_name = "IpRateLimit"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["OtpChallenge", "IpRateLimit"]
