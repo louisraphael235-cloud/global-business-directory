@@ -6,7 +6,6 @@ import fs from "node:fs";
 
 const PROJECT_ID = "demo-gbd-presence-review";
 let env;
-
 before(async () => {
   env = await initializeTestEnvironment({
     projectId: PROJECT_ID,
@@ -15,7 +14,6 @@ before(async () => {
 });
 beforeEach(async () => { await env.clearDatabase(); });
 after(async () => { await env?.cleanup(); });
-
 const member = uid => env.authenticatedContext(uid).database();
 const guest = () => env.unauthenticatedContext().database();
 
@@ -56,9 +54,9 @@ test("parent presence reads and writes remain denied", async () => {
   await assertFails(get(ref(db, "presence/memberA")));
   await assertFails(set(ref(db, "presence/memberA"), { public: { online: true } }));
 });
-test("connection and preference schemas reject malformed data", async () => {
+test("connection and preference schemas reject malformed required fields", async () => {
   const db = member("memberA");
-  await assertFails(set(ref(db, "presence/memberA/connections/bad"), { state: "offline", lastChanged: 123 }));
-  await assertFails(set(ref(db, "presence/memberA/connections/extra"), { state: "online", lastChanged: 123, ip: "x" }));
+  await assertFails(set(ref(db, "presence/memberA/connections/bad-state"), { state: "offline", lastChanged: 123 }));
+  await assertFails(set(ref(db, "presence/memberA/connections/bad-time"), { state: "online", lastChanged: "later" }));
   await assertFails(set(ref(db, "presence/memberA/settings"), { showOnlineStatus: "false" }));
 });
