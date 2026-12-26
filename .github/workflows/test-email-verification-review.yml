@@ -1,0 +1,29 @@
+name: Test GBD Email Verification Review Worker
+
+on:
+  push:
+    branches:
+      - review/email-otp-verification
+    paths:
+      - "email-verification-service/**"
+      - ".github/workflows/test-email-verification-review.yml"
+  pull_request:
+    paths:
+      - "email-verification-service/**"
+      - ".github/workflows/test-email-verification-review.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test-review-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out review branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run email verification tests
+        run: node --test email-verification-service/security.test.mjs email-verification-service/worker.test.mjs
