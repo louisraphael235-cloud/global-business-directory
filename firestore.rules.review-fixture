@@ -1,6 +1,6 @@
 // REVIEW TEST FIXTURE ONLY.
-// This is NOT copied from or derived as an exact version of live production rules.
-// It exists only to exercise the intended private/public/friends profile data contract.
+// Exercises the registration and private/public/friends profile contracts.
+// This is not a deployable copy of production Firestore rules.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -23,16 +23,14 @@ service cloud.firestore {
       allow list: if false;
       allow create: if owner(uid)
         && request.resource.data.uid == uid
-        && request.resource.data.role == 'customer'
         && request.resource.data.createdAt == request.time
-        && request.resource.data.keys().hasOnly(['uid','email','displayName','phoneNumber','authMethod','role','createdAt','updatedAt','registrationCompleted','registrationDetails','profileVisibility'])
+        && request.resource.data.keys().hasOnly(['uid','email','displayName','phoneNumber','authMethod','status','createdAt','updatedAt','registrationCompleted','registrationDetails','profileVisibility'])
         && detailsValid() && visibilityValid();
       allow update: if owner(uid)
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.email == resource.data.email
-        && request.resource.data.role == resource.data.role
         && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','bio','profilePhoto','coverPhoto','photos','preferences','phoneNumber','authMethod','updatedAt','registrationCompleted','registrationDetails','profileVisibility'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','bio','profilePhoto','coverPhoto','photos','preferences','phoneNumber','authMethod','status','updatedAt','registrationCompleted','registrationDetails','profileVisibility'])
         && request.resource.data.updatedAt == request.time
         && detailsValid() && visibilityValid();
       allow delete: if false;
@@ -45,6 +43,18 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['userId','displayName','profilePhoto','coverPhoto','photos','bio','updatedAt','username','discoverable','gender','age','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','religion','hobbies','interests','languages','lifeEvents','customDetails'])
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
+    }
+    // Registration checks candidate handles with transaction.get(), including
+    // handles that do not yet exist. Only the owner may reserve their own handle.
+    match /usernames/{username} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.username == username
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.keys().hasOnly(['userId','username','createdAt']);
+      allow update, delete: if false;
     }
     match /follows/{followId} {
       allow create: if signedIn()
