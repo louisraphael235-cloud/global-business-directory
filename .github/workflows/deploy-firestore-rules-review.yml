@@ -1,0 +1,35 @@
+name: Deploy Firestore rules to GBD review project
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-review-firestore-rules:
+    runs-on: ubuntu-latest
+    environment: gbd-rebuild-review
+    steps:
+      - name: Check out review branch
+        uses: actions/checkout@v4
+        with:
+          ref: review/education-autocomplete-only
+      - name: Verify review-only target and credentials
+        env:
+          FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD }}
+        run: |
+          test "${GITHUB_REF_NAME}" = "review/education-autocomplete-only"
+          test -n "$FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD" || {
+            echo "::error::Missing FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD GitHub Actions secret."
+            exit 1
+          }
+          echo "$FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD" > "$RUNNER_TEMP/gbd-rebuild-service-account.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/gbd-rebuild-service-account.json" >> "$GITHUB_ENV"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Deploy candidate Firestore rules to gbd-rebuild only
+        run: |
+          npx --yes firebase-tools@13.29.1 deploy --only firestore:rules --project gbd-rebuild --config firebase.review.json --non-interactive
