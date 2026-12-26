@@ -4,23 +4,27 @@ This package is review-branch-only and is not deployed.
 
 ## Data layout
 
-- `presence/{uid}/connections/{connectionId}`: owner-managed private sessions.
+- `presence/{uid}/connections/{connectionId}`: owner-managed private device sessions.
 - `presence/{uid}/settings`: owner-managed visibility preference.
-- `presence/{uid}/public`: backend-managed minimal projection.
+- `publicPresence/{uid}`: backend-managed projection containing `online`, `updatedAt`, and a monotonic `revision` used to reject out-of-order backend writes.
 
-Parent reads and writes are denied. Rules grant access only at the specific child paths; this avoids Realtime Database rule cascading from exposing private siblings.
+The private `presence` parent has no client read or write grant. Rules grant access only to the owner's connection and settings children. The separate `publicPresence` root is readable by authenticated members and has no client write grant.
 
 ## Timing
 
-The backend treats a connection as fresh for 90 seconds after its numeric `lastChanged` timestamp. Clients must refresh this timestamp every 30 seconds. Missing visibility settings retain the existing visible-by-default behavior. The client heartbeat migration is a separate required integration step; until it lands, this backend will correctly age out old clients rather than treating their initial timestamp as a permanent heartbeat.
+The backend treats a connection as fresh for 90 seconds after its numeric `lastChanged` timestamp. The client refreshes this timestamp every 30 seconds. Missing visibility settings preserve the existing visible-by-default behavior. Disabling visibility publishes an indistinguishable offline projection; it does not disclose whether a member is hidden or disconnected.
 
 ## Consistency
 
-Every trigger and cleanup operation recalculates public status in a transaction at the member parent, based on the latest stored settings and connections. Trigger event payloads are not used as authoritative state. Public records contain only `online` and `updatedAt`.
+Connection and preference triggers recalculate from current private state inside a transaction. A monotonically increasing private revision is copied to the public projection with a transaction, preventing an older function invocation from overwriting a newer result. Trigger event payloads are not treated as authoritative state.
 
 ## Cleanup
 
 The scheduled function scans at most 200 member records per minute using a resumable cursor and prunes expired sessions. This is a conservative review implementation; production-scale throughput and cost must be load-tested before release.
+
+## Client integration
+
+`presence.js` now watches only `publicPresence`, reads the owner's private settings, and refreshes the device heartbeat every 30 seconds. Existing Home, Members, and Member Profile consumers keep their callback interface and therefore use the safe public projection without reading private connections.
 
 ## Isolation
 
@@ -29,6 +33,6 @@ Use `firebase.presence-review.json` and the explicit demo project ID `demo-gbd-p
 ## Tests
 
 - Pure backend logic: `npm run test:presence-core`
-- RTDB/Functions emulator workflow: `npm run test:presence-review`
+- RTDB rules and Functions integration: `npm run test:presence-review`
 
-The client migration for `presence.js`, `home.html`, `members.html`, `member.html`, and `settings.html` is intentionally not included in this first backend commit.
+These checks use only Firebase emulators. No live database or production deployment is part of this work.
