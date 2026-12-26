@@ -24,7 +24,7 @@ service cloud.firestore {
       allow create: if owner(uid)
         && request.resource.data.uid == uid
         && request.resource.data.createdAt == request.time
-        && request.resource.data.keys().hasOnly(['uid','email','displayName','phoneNumber','authMethod','status','createdAt','updatedAt','registrationCompleted','registrationDetails','profileVisibility'])
+        && request.resource.data.keys().hasOnly(['uid','email','displayName','phoneNumber','authMethod','role','status','createdAt','updatedAt','registrationCompleted','registrationDetails','profileVisibility'])
         && detailsValid() && visibilityValid();
       allow update: if owner(uid)
         && request.resource.data.uid == resource.data.uid
