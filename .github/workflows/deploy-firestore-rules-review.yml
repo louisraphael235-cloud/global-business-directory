@@ -1,6 +1,12 @@
 name: Deploy Firestore rules to GBD review project
 
 on:
+  push:
+    branches: ["review/education-autocomplete-only"]
+    paths:
+      - "firestore.rules.candidate"
+      - "firebase.review.json"
+      - ".github/workflows/deploy-firestore-rules-review.yml"
   workflow_dispatch:
 
 permissions:
