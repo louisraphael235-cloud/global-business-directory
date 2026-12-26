@@ -68,6 +68,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
 </style>
 <style id="gbd-login-entry-splash-style">#gbd-entry-splash{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:#21143D;color:#fff;text-align:center;padding:24px}#gbd-entry-splash.visible{display:flex}#gbd-entry-splash .entry-logo{width:88px;height:88px;border:2px solid #D8AE55;border-radius:24px;display:grid;place-items:center;background:linear-gradient(145deg,#38245A,#160D2B);box-shadow:0 12px 34px #0005}#gbd-entry-splash .entry-logo svg{width:72px;height:72px}#gbd-entry-splash strong{font-size:19px}#gbd-entry-splash small{color:#e8def5;font-size:13px}#gbd-entry-splash .entry-spinner{width:30px;height:30px;border:3px solid #ffffff45;border-top-color:#D8AE55;border-radius:50%;animation:gbd-entry-spin .8s linear infinite}@keyframes gbd-entry-spin{to{transform:rotate(360deg)}}</style>  <link rel="stylesheet" href="/gbd-appearance.css?v=1">
   <script src="/firebase-env.js"></script>
+<style id="gbd-email-code-verification">#emailVerificationPanel{border-top:1px solid var(--border);margin-top:18px;padding-top:16px}#emailVerificationPanel h2{font-size:20px;margin:0 0 8px}#emailVerificationPanel .code-input{font-size:24px;letter-spacing:9px;text-align:center;font-weight:700}#emailVerificationPanel .code-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}#emailVerificationPanel .code-actions button{margin-top:10px}#emailVerificationPanel .secondary-code{border:1px solid var(--purple);background:#fff;color:var(--purple);padding:12px;border-radius:8px;font-weight:bold;min-height:48px;cursor:pointer}#emailVerificationPanel button:disabled{opacity:.55;cursor:wait}@media(max-width:420px){#emailVerificationPanel .code-actions{grid-template-columns:1fr}}</style>
 </head>
 <body><div id="gbd-entry-splash" role="status" aria-live="polite"><span class="entry-logo" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#D8AE55" stroke-width="2.8"/><path d="M7 32h50M13 20h38M13 44h38M32 6c-8 7-12 16-12 26s4 19 12 26M32 6c8 7 12 16 12 26s-4 19-12 26" fill="none" stroke="#E8D4A4" stroke-width="1.4"/><path d="M43 22a14 14 0 1 0 2 17H34v-7h17v4A21 21 0 1 1 47 18" fill="#FFF9EF" stroke="#D8AE55" stroke-width="1.2"/></svg></span><strong>Global Business Directory</strong><small>Connecting you around the world…</small><span class="entry-spinner" aria-hidden="true"></span></div>
 <header><a class="brand" href="index.html"><span class="logo" aria-label="Global Business Directory logo"><svg viewBox="0 0 64 64" role="img" aria-label="Global Business Directory" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gbdGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE8A3"/><stop offset="1" stop-color="#D8AE55"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="url(#gbdGold)" stroke-width="2.8"/><path d="M6.8 32h50.4M12.5 19.5h39M12.5 44.5h39" fill="none" stroke="#E8D4A4" stroke-width="1.25" opacity=".72"/><path d="M32 6c-8 7-12 16-12 26s4 19 12 26M32 6c8 7 12 16 12 26s-4 19-12 26" fill="none" stroke="#E8D4A4" stroke-width="1.35" opacity=".8"/><path d="M43.5 22.5a14 14 0 1 0 1.2 17.2H33.5v-7h18v4.1A21 21 0 1 1 47 18.5" fill="#FFF9EF" stroke="#D8AE55" stroke-width="1.2" stroke-linejoin="round"/><circle cx="48.5" cy="15.5" r="3.2" fill="#FFE8A3"/><circle cx="54" cy="25" r="2.1" fill="#FFE8A3"/><path d="M48.5 15.5 54 25" stroke="#FFE8A3" stroke-width="1.4"/></svg></span><span><strong>Global Business Directory</strong><small>Find What Matters. Connect Without Borders.</small></span></a><a href="index.html">← Back to home</a></header>
@@ -101,6 +102,17 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
         <p class="phone-note">Your residential address is always private. It is not shared on your public or friends profile.</p>
         <button class="text-button" id="backRegistrationStep" type="button">← Back to Step 1</button>
       </section>
+      <section id="emailVerificationPanel" hidden aria-live="polite">
+        <h2>Verify your email address</h2>
+        <p class="phone-note" id="emailVerificationIntro">We sent a six-digit code to your email address. Enter it below to finish signing in.</p>
+        <label for="emailVerificationCode">Six-digit email code</label>
+        <input class="code-input" id="emailVerificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" aria-label="Six-digit email verification code">
+        <button class="primary" id="verifyEmailCodeButton" type="button">Verify email and continue</button>
+        <div class="code-actions">
+          <button class="secondary-code" id="resendEmailCodeButton" type="button" disabled>Resend code in 60s</button>
+          <button class="secondary-code" id="changeEmailButton" type="button">Use a different email</button>
+        </div>
+      </section>
       <div class="forgot-row" id="forgotRow"><button class="text-button" id="forgotPassword" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:5px" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Forgot password?</button></div>
       <button class="primary" id="submitButton" type="submit">Sign in</button>
     </form>
@@ -128,7 +140,7 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
 <script type="module">
 const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=new Date();dobInput.max=String(today.getFullYear()).padStart(4,"0")+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");}
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-  import { getAuth, setPersistence, browserLocalPersistence, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendEmailVerification, updateProfile, signOut, sendPasswordResetEmail, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+  import { getAuth, setPersistence, browserLocalPersistence, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendEmailVerification, updateProfile, signOut, sendPasswordResetEmail, RecaptchaVerifier, signInWithPhoneNumber, reload } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
   import { getFirestore, doc, getDoc, setDoc, serverTimestamp, runTransaction, deleteField } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
   const firebaseConfig = window.GBD_FIREBASE_CONFIG;
@@ -162,6 +174,14 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
   let phoneConfirmation = null;
   let phoneVerifier = null;
   const message = document.getElementById("message");
+  const emailVerificationPanel = document.getElementById("emailVerificationPanel");
+  const emailVerificationCode = document.getElementById("emailVerificationCode");
+  const verifyEmailCodeButton = document.getElementById("verifyEmailCodeButton");
+  const resendEmailCodeButton = document.getElementById("resendEmailCodeButton");
+  const changeEmailButton = document.getElementById("changeEmailButton");
+  const emailVerificationEndpoint = window.GBD_EMAIL_VERIFICATION_ENDPOINT || "";
+  let emailCodeUser = null;
+  let resendEmailCodeTimer = null;
   const nameField = document.getElementById("nameField");
   const fullName = document.getElementById("fullName");
   const email = document.getElementById("email");
@@ -196,11 +216,68 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
     message.style.display = "block";
   }
 
+  async function emailVerificationRequest(path, user, payload = {}) {
+    if (!emailVerificationEndpoint) throw new Error("Email-code verification is not connected in this review preview yet.");
+    const token = await user.getIdToken(true);
+    const response = await fetch(emailVerificationEndpoint.replace(/\\/$/, "") + path, {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Email verification could not be completed. Please try again.");
+    return result;
+  }
+
+  function startEmailResendCountdown(seconds = 60) {
+    if (resendEmailCodeTimer) clearInterval(resendEmailCodeTimer);
+    let remaining = seconds;
+    resendEmailCodeButton.disabled = true;
+    resendEmailCodeButton.textContent = "Resend code in " + remaining + "s";
+    resendEmailCodeTimer = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearInterval(resendEmailCodeTimer);
+        resendEmailCodeTimer = null;
+        resendEmailCodeButton.disabled = false;
+        resendEmailCodeButton.textContent = "Resend code";
+      } else {
+        resendEmailCodeButton.textContent = "Resend code in " + remaining + "s";
+      }
+    }, 1000);
+  }
+
+  async function beginEmailCodeVerification(user) {
+    if (!emailVerificationEndpoint) return false;
+    await emailVerificationRequest("/v1/send", user);
+    emailCodeUser = user;
+    emailVerificationPanel.hidden = false;
+    registrationStepOne.hidden = true;
+    registrationStepTwo.hidden = true;
+    forgotRow.hidden = true;
+    submitButton.hidden = true;
+    phoneChoice.hidden = true;
+    phonePanel.hidden = true;
+    googleButton.hidden = true;
+    loginTab.hidden = true;
+    registerTab.hidden = true;
+    heading.textContent = "Verify your email";
+    document.querySelector(".intro").textContent = "Enter the six-digit code sent to " + (user.email || "your email address") + ". The code expires in 10 minutes.";
+    emailVerificationCode.value = "";
+    showMessage("Your verification code has been sent. Check your inbox and spam folder.", "success");
+    startEmailResendCountdown(60);
+    emailVerificationCode.focus();
+    return true;
+  }
+
   async function enterApp() { const splash = document.getElementById("gbd-entry-splash"); splash?.classList.add("visible"); document.body.style.overflow = "hidden"; await new Promise(resolve => setTimeout(resolve, 1200)); location.replace(postLoginDestination); }
 
   function setMode(nextMode) {
     mode = nextMode;
     const registering = mode === "register";
+    if (resendEmailCodeTimer) { clearInterval(resendEmailCodeTimer); resendEmailCodeTimer = null; }
+    emailVerificationPanel.hidden = true;
+    emailCodeUser = null;
     nameField.hidden = !registering;
     birthDateField.hidden = !registering;
     nextRegistrationStep.hidden = !registering;
@@ -519,15 +596,22 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
           onboardingUser = null;
           await enterApp();
         } else {
-          await sendEmailVerification(registrationUser);
-          emailRegistrationUser = null;
-          await signOut(auth);
-          showMessage("Your account has been created. Check your email and verify your address before signing in.", "success");
-          setMode("login");
+          const codeFlowStarted = await beginEmailCodeVerification(registrationUser);
+          if (codeFlowStarted) {
+            emailRegistrationUser = null;
+          } else {
+            await sendEmailVerification(registrationUser);
+            emailRegistrationUser = null;
+            await signOut(auth);
+            showMessage("Your account has been created. Check your email and verify your address before signing in.", "success");
+            setMode("login");
+          }
         }
       } else {
         const credential = await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
         if (!credential.user.emailVerified) {
+          const codeFlowStarted = await beginEmailCodeVerification(credential.user);
+          if (codeFlowStarted) return;
           await sendEmailVerification(credential.user);
           await signOut(auth);
           showMessage("Please verify your email before signing in. We have sent you another verification email.", "error");
@@ -556,6 +640,60 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
       submitButton.disabled = false;
       submitButton.textContent = mode === "register" ? "Create account" : "Sign in";
     }
+  });
+
+  verifyEmailCodeButton.addEventListener("click", async () => {
+    const code = emailVerificationCode.value.trim();
+    if (!/^\\d{6}$/.test(code)) { showMessage("Enter the six-digit code from your email.", "error"); return; }
+    if (!emailCodeUser) { showMessage("Please sign in again to verify your email.", "error"); return; }
+    verifyEmailCodeButton.disabled = true;
+    verifyEmailCodeButton.textContent = "Checking code...";
+    try {
+      await emailVerificationRequest("/v1/verify", emailCodeUser, { code });
+      await reload(emailCodeUser);
+      if (!emailCodeUser.emailVerified) throw new Error("Your email verification is still processing. Please try again in a moment.");
+      if (resendEmailCodeTimer) clearInterval(resendEmailCodeTimer);
+      emailCodeUser = null;
+      await enterApp();
+    } catch (error) {
+      showMessage(error.message || "That code could not be verified. Please try again.", "error");
+    } finally {
+      verifyEmailCodeButton.disabled = false;
+      verifyEmailCodeButton.textContent = "Verify email and continue";
+    }
+  });
+
+  resendEmailCodeButton.addEventListener("click", async () => {
+    if (!emailCodeUser || resendEmailCodeButton.disabled) return;
+    resendEmailCodeButton.disabled = true;
+    try {
+      await emailVerificationRequest("/v1/send", emailCodeUser);
+      showMessage("A new six-digit code has been sent.", "success");
+      startEmailResendCountdown(60);
+    } catch (error) {
+      showMessage(error.message || "A new code could not be sent yet.", "error");
+      startEmailResendCountdown(15);
+    }
+  });
+
+  changeEmailButton.addEventListener("click", async () => {
+    if (resendEmailCodeTimer) { clearInterval(resendEmailCodeTimer); resendEmailCodeTimer = null; }
+    try { await signOut(auth); } catch (_) {}
+    emailCodeUser = null;
+    emailVerificationPanel.hidden = true;
+    loginTab.hidden = false;
+    registerTab.hidden = false;
+    phoneChoice.hidden = false;
+    googleButton.hidden = false;
+    email.hidden = false;
+    email.readOnly = false;
+    email.previousElementSibling.hidden = false;
+    passwordLabel.hidden = false;
+    password.closest(".password-wrap").hidden = false;
+    setMode("login");
+    email.value = "";
+    password.value = "";
+    showMessage("Enter the correct email address to continue. Your previous unverified account remains pending.", "success");
   });
 
   googleButton.addEventListener("click", async () => {
