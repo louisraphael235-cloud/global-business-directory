@@ -3,7 +3,8 @@ import {
   generateSalt,
   generateSixDigitCode,
   hashOtp,
-  isSixDigitCode
+  isSixDigitCode,
+  constantTimeEqual
 } from "./security.js";
 
 const CODE_TTL_MS = 10 * 60 * 1000;
@@ -147,13 +148,13 @@ async function handleVerify(request, env) {
   const body = await readJson(request);
   if (!isSixDigitCode(body.code)) return json({ error: "Enter the six-digit code from your email." }, 400);
 
+  if (!env.GOOGLE_AUTH?.fetch) {
+    return json({ error: "The secure verification service is awaiting its Google connection. Please try again after setup is complete." }, 503);
+  }
+
   const checked = await challengeRequest(env, user.localId, "verify", { code: body.code, now: Date.now() });
   const result = await checked.json();
   if (!checked.ok) return json({ error: result.error || "That code could not be verified." }, checked.status);
-
-  if (!env.GOOGLE_AUTH?.fetch) {
-    return json({ error: "The secure verification service is awaiting its Google connection. Your code was accepted; request a new code after setup is complete." }, 503);
-  }
 
   const update = await env.GOOGLE_AUTH.fetch(
     `https://identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(env.FIREBASE_PROJECT_ID)}/accounts:update`,
