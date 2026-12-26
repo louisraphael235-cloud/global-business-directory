@@ -12,26 +12,36 @@ import {
 const projectId = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
 const databaseURL = process.env.GBD_DATABASE_URL ||
   (projectId ? `https://${projectId}-default-rtdb.firebaseio.com` : undefined);
-
 if (!getApps().length) {
   initializeApp({ ...(projectId ? { projectId } : {}), ...(databaseURL ? { databaseURL } : {}) });
 }
 const database = getDatabase();
-const staleAfterMs = Number(process.env.PRESENCE_STALE_AFTER_MS) || DEFAULT_STALE_AFTER_MS;
+const staleAfterMs = Math.max(10_000, Number(process.env.PRESENCE_STALE_AFTER_MS) || DEFAULT_STALE_AFTER_MS);
 
-async function recomputeMember(uid) {
+async function recomputeMember(uid, pruneExpired = false) {
   if (!uid || uid.includes("/")) throw new Error("Invalid presence member id.");
-  const memberRef = database.ref(`presence/${uid}`);
   const now = Date.now();
+  const memberRef = database.ref(`presence/${uid}`);
   const result = await memberRef.transaction(current => {
-    if (!current || typeof current !== "object") return current;
-    const next = { ...current };
-    const publicStatus = calculatePublicPresence(next, now, staleAfterMs);
-    if (publicStatus) next.public = publicStatus;
-    else delete next.public;
+    const next = current && typeof current === "object" ? { ...current } : {};
+    if (pruneExpired) {
+      next.connections = pruneStaleConnections(next.connections, now, staleAfterMs);
+      if (!Object.keys(next.connections).length) delete next.connections;
+    }
+    next.publicRevision = (Number(next.publicRevision) || 0) + 1;
     return next;
   }, undefined, false);
-  return result.committed;
+  if (!result.committed) return false;
+
+  const record = result.snapshot.val() || {};
+  const online = Boolean(calculatePublicPresence(record, now, staleAfterMs));
+  const revision = Number(record.publicRevision) || 1;
+  const publicRef = database.ref(`publicPresence/${uid}`);
+  await publicRef.transaction(existing => {
+    if (existing && Number(existing.revision) >= revision) return;
+    return { online, updatedAt: now, revision };
+  }, undefined, false);
+  return true;
 }
 
 const connectionOptions = {
@@ -46,43 +56,24 @@ const settingsOptions = {
 export const refreshPresenceOnConnectionChange = onValueWritten(connectionOptions, async event => {
   await recomputeMember(event.params.uid);
 });
-
 export const refreshPresenceOnPreferenceChange = onValueWritten(settingsOptions, async event => {
   await recomputeMember(event.params.uid);
 });
 
 // Bounded, resumable cleanup: each run examines at most 200 member records.
-// The cursor is stored outside /presence and is inaccessible to clients.
 export const cleanupExpiredPresence = onSchedule("every 1 minutes", async () => {
   const batchSize = 200;
   const cursorRef = database.ref("_presenceMaintenance/cursor");
-  const cursorSnapshot = await cursorRef.get();
-  const cursor = cursorSnapshot.val();
+  const cursor = (await cursorRef.get()).val();
   let query = database.ref("presence").orderByKey();
   if (typeof cursor === "string" && cursor) query = query.startAfter(cursor);
   const snapshot = await query.limitToFirst(batchSize).get();
-  const members = snapshot.val() || {};
-  const entries = Object.entries(members);
+  const entries = Object.entries(snapshot.val() || {});
   if (!entries.length) {
     await cursorRef.remove();
     return;
   }
-
-  const now = Date.now();
-  for (const [uid, record] of entries) {
-    const memberRef = database.ref(`presence/${uid}`);
-    await memberRef.transaction(current => {
-      if (!current || typeof current !== "object") return current;
-      const next = { ...current };
-      next.connections = pruneStaleConnections(next.connections, now, staleAfterMs);
-      if (!Object.keys(next.connections).length) delete next.connections;
-      const publicStatus = calculatePublicPresence(next, now, staleAfterMs);
-      if (publicStatus) next.public = publicStatus;
-      else delete next.public;
-      return next;
-    }, undefined, false);
-  }
-
+  for (const [uid] of entries) await recomputeMember(uid, true);
   if (entries.length < batchSize) await cursorRef.remove();
   else await cursorRef.set(entries[entries.length - 1][0]);
   logger.info("Presence cleanup batch completed", { processed: entries.length });
