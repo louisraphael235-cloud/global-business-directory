@@ -32,19 +32,19 @@ test("Functions maintain public projection from current private state", async ()
   const first = ref(db, "presence/memberA/connections/deviceOne");
   await set(first, { state: "online", lastChanged: Date.now() });
   let snapshot = await waitFor(publicPath, value => value.exists() && value.val()?.online === true);
-  assert.deepEqual(Object.keys(snapshot.val()).sort(), ["online", "updatedAt"]);
+  assert.deepEqual(Object.keys(snapshot.val()).sort(), ["online", "revision", "updatedAt"]);
 
   await set(ref(db, "presence/memberA/settings"), { showOnlineStatus: false });
-  await waitFor(publicPath, value => !value.exists());
+  await waitFor(publicPath, value => value.exists() && value.val()?.online === false);
   await set(ref(db, "presence/memberA/settings"), { showOnlineStatus: true });
   snapshot = await waitFor(publicPath, value => value.exists() && value.val()?.online === true);
-  const beforeDisconnect = snapshot.val().updatedAt;
+  const beforeDisconnect = snapshot.val().revision;
 
   const second = ref(db, "presence/memberA/connections/deviceTwo");
   await set(second, { state: "online", lastChanged: Date.now() });
-  await waitFor(publicPath, value => value.exists() && value.val()?.updatedAt > beforeDisconnect);
+  await waitFor(publicPath, value => value.exists() && value.val()?.revision > beforeDisconnect);
   await remove(first);
   await waitFor(publicPath, value => value.exists() && value.val()?.online === true);
   await remove(second);
-  await waitFor(publicPath, value => !value.exists());
+  await waitFor(publicPath, value => value.exists() && value.val()?.online === false);
 });
