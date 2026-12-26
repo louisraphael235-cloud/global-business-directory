@@ -9,6 +9,7 @@ on:
       - 'database.rules.review-fixture.json'
       - 'firebase.presence-review.json'
       - 'tests/rtdb-presence-review.test.mjs'
+      - 'tests/presence-functions-emulator.test.mjs'
       - 'package.json'
       - '.github/workflows/presence-functions-review.yml'
   pull_request:
@@ -19,6 +20,7 @@ on:
       - 'database.rules.review-fixture.json'
       - 'firebase.presence-review.json'
       - 'tests/rtdb-presence-review.test.mjs'
+      - 'tests/presence-functions-emulator.test.mjs'
       - 'package.json'
       - '.github/workflows/presence-functions-review.yml'
   workflow_dispatch:
