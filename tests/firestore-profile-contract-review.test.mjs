@@ -182,7 +182,7 @@ test("email registration transaction can reserve a username and save private det
       updatedAt: serverTimestamp(), registrationCompleted: true,
       registrationDetails: details,
       profileVisibility: Object.fromEntries(
-        ["primarySchool","secondarySchool","university","profession","professionalQualification","country","city"].map(key => [key, "private"])
+        ["age","primarySchool","secondarySchool","university","profession","professionalQualification","country","city"].map(key => [key, "private"])
       )
     }, { merge: true });
     transaction.set(publicRef, {
