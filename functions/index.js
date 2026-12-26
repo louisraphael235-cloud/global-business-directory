@@ -20,12 +20,13 @@ const staleAfterMs = Math.max(10_000, Number(process.env.PRESENCE_STALE_AFTER_MS
 
 async function recomputeMember(uid, pruneExpired = false) {
   if (!uid || uid.includes("/")) throw new Error("Invalid presence member id.");
-  const now = Date.now();
+  let evaluatedAt = Date.now();
   const memberRef = database.ref(`presence/${uid}`);
   const result = await memberRef.transaction(current => {
+    evaluatedAt = Date.now();
     const next = current && typeof current === "object" ? { ...current } : {};
     if (pruneExpired) {
-      next.connections = pruneStaleConnections(next.connections, now, staleAfterMs);
+      next.connections = pruneStaleConnections(next.connections, evaluatedAt, staleAfterMs);
       if (!Object.keys(next.connections).length) delete next.connections;
     }
     next.publicRevision = (Number(next.publicRevision) || 0) + 1;
@@ -34,12 +35,12 @@ async function recomputeMember(uid, pruneExpired = false) {
   if (!result.committed) return false;
 
   const record = result.snapshot.val() || {};
-  const online = Boolean(calculatePublicPresence(record, now, staleAfterMs));
+  const online = Boolean(calculatePublicPresence(record, evaluatedAt, staleAfterMs));
   const revision = Number(record.publicRevision) || 1;
   const publicRef = database.ref(`publicPresence/${uid}`);
   await publicRef.transaction(existing => {
     if (existing && Number(existing.revision) >= revision) return;
-    return { online, updatedAt: now, revision };
+    return { online, updatedAt: evaluatedAt, revision };
   }, undefined, false);
   return true;
 }
@@ -61,7 +62,12 @@ export const refreshPresenceOnPreferenceChange = onValueWritten(settingsOptions,
 });
 
 // Bounded, resumable cleanup: each run examines at most 200 member records.
-export const cleanupExpiredPresence = onSchedule("every 1 minutes", async () => {
+export const cleanupExpiredPresence = onSchedule({
+  schedule: "every 1 minutes",
+  timeoutSeconds: 120,
+  memory: "256MiB",
+  maxInstances: 1
+}, async () => {
   const batchSize = 200;
   const cursorRef = database.ref("_presenceMaintenance/cursor");
   const cursor = (await cursorRef.get()).val();
