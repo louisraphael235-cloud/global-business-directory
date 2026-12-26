@@ -31,6 +31,12 @@ jobs:
             exit 1
           }
           echo "$FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD" > "$RUNNER_TEMP/gbd-rebuild-service-account.json"
+          DEPLOY_SERVICE_ACCOUNT="$(node -e 'const c=require(process.argv[1]); process.stdout.write(c.client_email || "")' "$RUNNER_TEMP/gbd-rebuild-service-account.json")"
+          echo "GitHub deployment credential identity: $DEPLOY_SERVICE_ACCOUNT"
+          test "$DEPLOY_SERVICE_ACCOUNT" = "gbd-rebuild-github-deploy@gbd-rebuild.iam.gserviceaccount.com" || {
+            echo "::error::The GitHub secret is not the expected GBD review deployment service account."
+            exit 1
+          }
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/gbd-rebuild-service-account.json" >> "$GITHUB_ENV"
       - name: Set up Node.js
         uses: actions/setup-node@v4
