@@ -4,20 +4,21 @@
     ".write": false,
     "presence": {
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || root.child('presenceSettings').child($uid).child('showOnlineStatus').val() === true)",
         "connections": {
+          ".read": "auth != null && auth.uid === $uid",
           "$connectionId": {
             ".write": "auth != null && auth.uid === $uid",
             ".validate": "newData.hasChildren(['state', 'lastChanged']) && newData.numChildren() === 2 && newData.child('state').val() === 'online' && newData.child('lastChanged').isNumber()"
           }
+        },
+        "settings": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['showOnlineStatus']) && newData.numChildren() === 1 && newData.child('showOnlineStatus').isBoolean()"
+        },
+        "public": {
+          ".read": "auth != null"
         }
-      }
-    },
-    "presenceSettings": {
-      "$uid": {
-        ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.uid === $uid",
-        ".validate": "newData.hasChildren(['showOnlineStatus']) && newData.numChildren() === 1 && newData.child('showOnlineStatus').isBoolean()"
       }
     }
   }
