@@ -54,9 +54,11 @@ test("parent presence reads and writes remain denied", async () => {
   await assertFails(get(ref(db, "presence/memberA")));
   await assertFails(set(ref(db, "presence/memberA"), { public: { online: true } }));
 });
-test("connection and preference schemas reject malformed required fields", async () => {
+test("connection and preference schemas reject malformed and extra fields", async () => {
   const db = member("memberA");
   await assertFails(set(ref(db, "presence/memberA/connections/bad-state"), { state: "offline", lastChanged: 123 }));
   await assertFails(set(ref(db, "presence/memberA/connections/bad-time"), { state: "online", lastChanged: "later" }));
+  await assertFails(set(ref(db, "presence/memberA/connections/extra-field"), { state: "online", lastChanged: 123, deviceName: "Phone" }));
   await assertFails(set(ref(db, "presence/memberA/settings"), { showOnlineStatus: "false" }));
+  await assertFails(set(ref(db, "presence/memberA/settings"), { showOnlineStatus: true, privateNote: "extra" }));
 });
