@@ -15,7 +15,7 @@ service cloud.firestore {
     function visibilityValid() {
       let v = request.resource.data.get('profileVisibility', {});
       return v is map
-        && v.keys().hasOnly(['gender','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','religion','hobbies','interests','languages','lifeEvents'])
+        && v.keys().hasOnly(['age','gender','primarySchool','secondarySchool','university','profession','professionalQualification','country','city','company','position','hometown','website','relationshipStatus','religion','hobbies','interests','languages','lifeEvents'])
         && v.values().hasOnly(['public','friends','private']);
     }
     match /users/{uid} {
