@@ -219,7 +219,7 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
   async function emailVerificationRequest(path, user, payload = {}) {
     if (!emailVerificationEndpoint) throw new Error("Email-code verification is not connected in this review preview yet.");
     const token = await user.getIdToken(true);
-    const response = await fetch(emailVerificationEndpoint.replace(/\\/$/, "") + path, {
+    const response = await fetch(emailVerificationEndpoint.replace(/\/$/, "") + path, {
       method: "POST",
       headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
       body: JSON.stringify(payload)
@@ -644,7 +644,7 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
 
   verifyEmailCodeButton.addEventListener("click", async () => {
     const code = emailVerificationCode.value.trim();
-    if (!/^\\d{6}$/.test(code)) { showMessage("Enter the six-digit code from your email.", "error"); return; }
+    if (!/^\d{6}$/.test(code)) { showMessage("Enter the six-digit code from your email.", "error"); return; }
     if (!emailCodeUser) { showMessage("Please sign in again to verify your email.", "error"); return; }
     verifyEmailCodeButton.disabled = true;
     verifyEmailCodeButton.textContent = "Checking code...";
