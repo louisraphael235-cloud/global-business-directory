@@ -89,18 +89,28 @@ button,a,.action,.gold-btn,.submit{ -webkit-tap-highlight-color:transparent}
       <button class="primary" id="nextRegistrationStep" type="button" hidden>Next</button>
       </div>
       <section id="registrationStepTwo" hidden>
-        <h2 style="font-size:20px;margin:8px 0">Step 2 of 2 — Complete your profile</h2>
+        <h2 style="font-size:20px;margin:8px 0">Step 2 of 3 — Optional profile details</h2>
         <p class="phone-note">Add your education, profession and location. These details start private. After registration, you can edit your information and choose what to share from your personal profile.</p>
         <label for="primarySchool">Primary school</label><input id="primarySchool" maxlength="160" autocomplete="off">
         <label for="secondarySchool">Secondary school</label><input id="secondarySchool" maxlength="160" autocomplete="off">
         <label for="university">University / college</label><input id="university" maxlength="160" autocomplete="off">
         <label for="profession">Profession</label><input id="profession" maxlength="120" autocomplete="organization-title">
         <label for="professionalQualification">Professional qualification</label><input id="professionalQualification" maxlength="160" autocomplete="off">
-        <label for="country">Country</label><input id="country" maxlength="100" autocomplete="country-name" required>
-        <label for="city">City</label><input id="city" maxlength="100" autocomplete="address-level2" required>
+        <label for="country">Country</label><input id="country" maxlength="100" autocomplete="country-name">
+        <label for="city">City</label><input id="city" maxlength="100" autocomplete="address-level2">
         <label for="residentialAddress">Residential address</label><input id="residentialAddress" maxlength="300" autocomplete="street-address">
         <p class="phone-note">Your residential address is always private. It is not shared on your public or friends profile.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
+          <button class="text-button" id="skipRegistrationDetails" type="button">Skip</button>
+          <button class="primary" id="nextRegistrationDetails" type="button" style="margin-top:0">Next</button>
+        </div>
         <button class="text-button" id="backRegistrationStep" type="button">← Back to Step 1</button>
+      </section>
+      <section id="registrationStepThree" hidden>
+        <h2 style="font-size:20px;margin:8px 0">Step 3 of 3 — Ready to join GBD</h2>
+        <p class="phone-note">Your account details are ready. Tap Create account to finish registration. We will then ask you to verify your email address.</p>
+        <p class="phone-note">Any optional profile information you skipped can be added later from your profile settings.</p>
+        <button class="text-button" id="backRegistrationDetails" type="button">← Back to optional details</button>
       </section>
       <section id="emailVerificationPanel" hidden aria-live="polite">
         <h2>Verify your email address</h2>
@@ -200,8 +210,12 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
   const dateOfBirth = document.getElementById("dateOfBirth");
   const registrationStepOne = document.getElementById("registrationStepOne");
   const registrationStepTwo = document.getElementById("registrationStepTwo");
+  const registrationStepThree = document.getElementById("registrationStepThree");
   const nextRegistrationStep = document.getElementById("nextRegistrationStep");
+  const nextRegistrationDetails = document.getElementById("nextRegistrationDetails");
+  const skipRegistrationDetails = document.getElementById("skipRegistrationDetails");
   const backRegistrationStep = document.getElementById("backRegistrationStep");
+  const backRegistrationDetails = document.getElementById("backRegistrationDetails");
   let registrationStep = 1;
   let onboardingUser = null;
   let emailRegistrationUser = null;
@@ -253,6 +267,7 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
     emailVerificationPanel.hidden = false;
     registrationStepOne.hidden = true;
     registrationStepTwo.hidden = true;
+    registrationStepThree.hidden = true;
     forgotRow.hidden = true;
     submitButton.hidden = true;
     phoneChoice.hidden = true;
@@ -289,6 +304,7 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
     submitButton.hidden = registering;
     registrationStepOne.hidden = false;
     registrationStepTwo.hidden = true;
+    registrationStepThree.hidden = true;
     registrationStep = 1;
     dateOfBirth.required = registering;
     forgotRow.hidden = registering;
@@ -359,9 +375,29 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
     submitButton.hidden = false;
     registrationStepOne.hidden = true;
     registrationStepTwo.hidden = false;
+    registrationStepThree.hidden = true;
+    submitButton.hidden = true;
     email.required = false; password.required = false; confirmPassword.required = false;
+    message.style.display = "none";
+    registrationStepTwo.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  function showRegistrationConfirmation() {
+    registrationStep = 3;
+    registrationStepOne.hidden = true;
+    registrationStepTwo.hidden = true;
+    registrationStepThree.hidden = false;
+    submitButton.hidden = false;
     submitButton.textContent = "Create account";
     message.style.display = "none";
+    registrationStepThree.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  nextRegistrationDetails.addEventListener("click", showRegistrationConfirmation);
+  skipRegistrationDetails.addEventListener("click", showRegistrationConfirmation);
+  backRegistrationDetails.addEventListener("click", () => {
+    registrationStep = 2;
+    registrationStepThree.hidden = true;
+    registrationStepTwo.hidden = false;
+    submitButton.hidden = true;
     registrationStepTwo.scrollIntoView({behavior:"smooth",block:"start"});
   });
   backRegistrationStep.addEventListener("click", () => {
@@ -369,6 +405,7 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
     submitButton.hidden = mode === "register";
     registrationStepOne.hidden = false;
     registrationStepTwo.hidden = true;
+    registrationStepThree.hidden = true;
     email.required = true; password.required = true; confirmPassword.required = true;
     message.style.display = "none";
     registrationStepOne.scrollIntoView({behavior:"smooth",block:"start"});
@@ -562,8 +599,8 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
     submitButton.disabled = true;
     submitButton.textContent = mode === "register" ? "Creating account..." : "Signing in...";
     try {
-      if (mode === "register" && registrationStep === 1) {
-        nextRegistrationStep.click();
+      if (mode === "register" && registrationStep !== 3) {
+        showMessage("Please complete the registration steps before creating your account.", "error");
         return;
       }
       if (mode === "register") {
@@ -586,9 +623,6 @@ const dobInput=document.getElementById("dateOfBirth");if(dobInput){const today=n
           await updateProfile(registrationUser, { displayName: name });
         }
         const registrationDetails = registrationDetailsFromForm();
-        if (!registrationDetails.country || !registrationDetails.city) {
-          throw new Error("Please enter your country and city to continue.");
-        }
         const profileVisibility = Object.fromEntries(
           ["age","primarySchool","secondarySchool","university","profession","professionalQualification","country","city"].map(key => [key, "private"])
         );
