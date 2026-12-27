@@ -33,8 +33,10 @@ jobs:
             --header "Authorization: Bearer ${CF_API_TOKEN}")"
           worker_id="$(printf '%s' "$response" | jq -er '.result.id')"
           echo "worker_id=$worker_id" >> "$GITHUB_OUTPUT"
+          echo "::notice title=GBD Review Worker ID::$worker_id"
           echo "### Cloudflare review Worker ID" >> "$GITHUB_STEP_SUMMARY"
-          echo "$worker_id" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Copy this ID:** `$worker_id`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Deploy the review Worker only
         uses: cloudflare/wrangler-action@v3
