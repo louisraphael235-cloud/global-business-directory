@@ -21,6 +21,21 @@ jobs:
         with:
           ref: review/email-otp-verification
 
+      - name: Retrieve the review Worker ID
+        id: worker
+        shell: bash
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          response="$(curl --fail --silent --show-error \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/workers/gbd-email-verification-review" \
+            --header "Authorization: Bearer ${CF_API_TOKEN}")"
+          worker_id="$(printf '%s' "$response" | jq -er '.result.id')"
+          echo "worker_id=$worker_id" >> "$GITHUB_OUTPUT"
+          echo "### Cloudflare review Worker ID" >> "$GITHUB_STEP_SUMMARY"
+          echo "$worker_id" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Deploy the review Worker only
         uses: cloudflare/wrangler-action@v3
         with:
