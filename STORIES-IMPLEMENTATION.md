@@ -111,7 +111,7 @@ The owner-approved Stories design has been translated into a data, security, med
 - Square photos: 1:1 (1080 × 1080 px).
 - Landscape photos: 1.91:1 (1080 × 566 px).
 - Preserve the original aspect ratio; never stretch media. Avoid cropping faces or important content. If a deliberate crop is offered, show a crop preview before publishing.
-- For a multi-photo post, show one large photo at a time in a swipeable carousel, with a clear position counter such as 1/15. Support up to 15 photos in one post, with rearranging/removing photos in the composer before publishing.
+- For a multi-photo post, show one large photo at a time in a swipeable carousel, with a clear position counter such as 1/20. Support up to 20 photos in one post, with rearranging/removing photos in the composer before publishing.
 - Tapping the photo opens a larger viewer. Like, Comment, and Share belong to the post as a whole, not separately to each carousel photo.
 - Keep GBD's existing Facebook-style post header, caption, spacing, navigation, and surrounding feed layout.
 
@@ -130,7 +130,7 @@ The owner-approved Stories design has been translated into a data, security, med
 - Current composer accepts up to **4 photos**, JPG/PNG/WebP, **5 MB per photo**.
 - Current composer does not accept video.
 - Current feed renderer limits galleries to 4 images and uses fixed-height cropped thumbnails (`object-fit: cover`), which does not yet meet the approved carousel/preserve-ratio requirement.
-- The implementation target is **up to 15 photos** and **up to 5 videos** per post, subject to a verified media-provider policy and agreed file-size/duration limits. Do not silently reuse the current 4-photo/5-MB image-only configuration for video or Stories.
+- The implementation target is **up to 20 photos** and **up to 5 videos** per post, subject to a verified media-provider policy and agreed file-size/duration limits. Do not silently reuse the current 4-photo/5-MB image-only configuration for video or Stories.
 - Recommended pixel dimensions are display/source guidance, not file-size limits.
 
 This section records the owner's correction and updates the review specification only. It does not change the live feed, upload validation, media provider, Firestore schema, or production.
