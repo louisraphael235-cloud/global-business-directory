@@ -76,3 +76,51 @@ The current review-branch `recordMissedCallInDM()` writes the event message and 
 ## Release boundary
 
 The complete rules text has been received, but no corrected full rules file has yet been published or wired into Firebase deployment configuration. The next implementation step is to create the complete corrected rules file and emulator tests on the isolated review branch, compile and run those tests, review the diff, and request explicit approval before any live Firebase rules publication.
+
+## Finding 3 — an ended, never-accepted call does not prove it was missed
+
+### Confirmed client paths
+
+The current review-branch `messages.html` has three materially different paths that currently converge on `status: "ended"` without `acceptedAt`:
+
+- The caller can end a still-ringing call using `endLiveCall()`. This is a cancellation, not proof that the callee missed it.
+- `acceptLiveCall()` catches media/signaling setup failures and also attempts to write `status: "ended"`. This is a failed setup, not a missed call.
+- The call listener currently treats every `ended && !acceptedAt` call as missed for the callee.
+
+The last rule can therefore create false missed-call history and alerts. The existing event validator's `ended && !acceptedAt` check has the same ambiguity.
+
+### Safe outcome model required before client changes
+
+Do not solve this by simply suppressing all short calls or by trusting a browser to label its own call as missed. Use an explicit server-authoritative outcome:
+
+| Outcome | Meaning | Who may set it |
+|---|---|---|
+| `missed` | The call remained ringing past the configured unanswered timeout and was never accepted | Trusted backend only |
+| `cancelled` | The caller cancelled while the call was still ringing | Caller, subject to rules |
+| `declined` | The callee explicitly rejected the ringing call | Callee, subject to rules |
+| `failed` | Call setup failed before acceptance | The participant reporting the failure, with constrained transition rules |
+| `completed` | The call was accepted and later ended | Existing accepted-call flow, subject to duration validation |
+
+Recommended representation: add a constrained `callOutcome` field to the call document, with the allowed values above, and validate its relationship to `status`, `acceptedAt`, and the authenticated participant in Firestore rules. Keep the existing `status` field for call lifecycle/signaling compatibility. Do not allow a client to set `callOutcome: 'missed'`.
+
+A trusted scheduled backend task should query eligible ringing calls after the unanswered timeout, re-read each candidate transactionally, and set `status: 'ended'` plus `callOutcome: 'missed'` only if it is still ringing and has no `acceptedAt`. The timeout duration must be one documented product setting. The backend must be idempotent and must not overwrite a call that was accepted, declined, cancelled, or failed in the meantime.
+
+### Required client behavior after the schema and backend are approved
+
+- The callee receives a missed-call alert only for `callOutcome === 'missed'`.
+- The caller may receive a “No answer” history entry only for `callOutcome === 'missed'`.
+- `cancelled` creates no missed-call alert; it may create a neutral cancellation history entry if desired.
+- `declined` keeps the existing declined-call wording and must not also create a missed-call alert.
+- `failed` must show a setup-failed message, not a missed-call alert.
+- `completed` remains ordinary completed-call history.
+- Event creation must be deterministic/idempotent per call and audience, and must remain compatible with the dedicated call-event validation.
+
+### Release blockers
+
+1. The existing deployed rules text must be updated narrowly to validate the new outcome field and backend-only missed transition. Do not deploy rules from this proposal.
+2. A trusted backend timeout processor must be implemented and tested; the current client-only listener cannot authoritatively determine that a call timed out.
+3. Add emulator tests for caller cancellation, callee decline, media setup failure, accepted call completion, genuine unanswered timeout, and races where acceptance occurs as the timeout fires.
+4. Update the client listener only after the schema and backend contract are settled.
+5. Confirm the notification history and push pipeline with two test accounts and separate devices.
+
+**Current status:** investigation and design only. No call-ending code, Firestore rules, Cloudflare Worker, or production configuration was changed by this finding.
