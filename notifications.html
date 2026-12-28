@@ -108,7 +108,7 @@ async function refreshNotifications(){
   try{
    const entries=[];
    for(const callDocs of Object.values(callEventDocsByConversation)){
-    for(const callDoc of callDocs){const d=callDoc.data();if(d.callAudienceUid!==activeUser.uid||d.callEvent!==true)continue;const kind=d.callType==="video"?"video":"voice";const title=d.callDirection==="callee"?"Missed "+kind+" call from "+(d.callPeerName||"a member"):(d.callStatus==="declined"?"Your call was declined":"No answer to your "+kind+" call");entries.push(makeEntry("call:"+String(d.callId||callDoc.id)+":"+String(d.callDirection||"member"),"call",title,d.text||"You have a call event.",d.createdAt,"messages.html"));}
+    for(const callDoc of callDocs){const d=callDoc.data();if(d.callAudienceUid!==activeUser.uid||d.callEvent!==true)continue;const kind=d.callType==="video"?"video":"voice";const title=d.callStatus==="declined"?(d.callDirection==="callee"?"You declined a "+kind+" call to "+(d.callPeerName||"a member"):"Your "+kind+" call to "+(d.callPeerName||"a member")+" was declined"):(d.callDirection==="callee"?"Missed "+kind+" call from "+(d.callPeerName||"a member"):"No answer to your "+kind+" call");entries.push(makeEntry("call:"+String(d.callId||callDoc.id)+":"+String(d.callDirection||"member"),"call",title,d.text||"You have a call event.",d.createdAt,"messages.html"));}
    }
    for(const f of followDocs){
     const d=f.data();if(!d.followerId||d.followerId===activeUser.uid)continue;
