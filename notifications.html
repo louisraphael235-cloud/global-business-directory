@@ -54,7 +54,7 @@ body:not([data-theme="dark"]) footer{background:#1C1E21!important;color:#fff!imp
   <link rel="stylesheet" href="/social.css?v=1">
 <link rel="stylesheet" href="/verified-badge.css?v=1">
 </head><body><header><strong>🌐 Global Business Directory</strong><nav><a href="home.html">Home</a><a href="member.html">My Profile</a><a href="messages.html">Messages</a><a href="notifications.html">Notifications</a></nav></header>
-<main><h1>Notifications Centre</h1><p class="muted">See new followers, messages, likes and comments on your posts and business updates.</p><div id="notice" class="notice">Checking your activity…</div><div class="tools" id="notificationTools" hidden><input id="notificationSearch" type="search" placeholder="Search notifications…" aria-label="Search notifications"><select id="notificationFilter" aria-label="Filter notifications"><option value="all">All activity</option><option value="follow">New followers</option><option value="message">Messages</option><option value="like">Likes</option><option value="comment">Comments</option></select><button class="button" id="markAllRead" type="button">Mark all as read</button><button class="button" id="refreshNotifications" type="button">Refresh</button></div><section id="items" class="panel"><div class="empty">Loading activity…</div></section></main>
+<main><h1>Notifications Centre</h1><p class="muted">See new followers, messages, calls, likes and comments on your posts and business updates.</p><div id="notice" class="notice">Checking your activity…</div><div class="tools" id="notificationTools" hidden><input id="notificationSearch" type="search" placeholder="Search notifications…" aria-label="Search notifications"><select id="notificationFilter" aria-label="Filter notifications"><option value="all">All activity</option><option value="follow">New followers</option><option value="message">Messages</option><option value="call">Calls</option><option value="like">Likes</option><option value="comment">Comments</option></select><button class="button" id="markAllRead" type="button">Mark all as read</button><button class="button" id="refreshNotifications" type="button">Refresh</button></div><section id="items" class="panel"><div class="empty">Loading activity…</div></section></main>
 <script type="module">
 import { getApp, getApps, initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
@@ -66,7 +66,7 @@ function addOwnerCheck(el,uid){if(!uid)return;const add=()=>{if(el.querySelector
 function addItem(icon,title,detail,time,href){const row=document.createElement("article");row.className="item";const badge=document.createElement("div");badge.className="symbol";badge.textContent=icon;const body=document.createElement("div");const strong=document.createElement("strong");strong.textContent=title;const p=document.createElement("p");p.textContent=detail;const small=document.createElement("small");small.textContent=time||"Recent activity";body.append(strong,p,small);if(href){const a=document.createElement("a");a.className="button";a.href=href;a.textContent="View";body.append(a)}row.append(badge,body);host.append(row)}
 function timeText(ts){try{return ts?.toDate?ts.toDate().toLocaleString():""}catch{return""}}
 const readKey=userId=>"gbd-notification-read-"+userId;
-let activeUser=null,followDocs=[],conversationDocs=[],postDocs=[],businessDocs=[],businessFollowDocs={},commentDocsByPost={},commentWatcherIds=new Set(),stopWatchers=[],refreshing=false,refreshAgain=false,currentEntries=[];
+let activeUser=null,followDocs=[],conversationDocs=[],postDocs=[],businessDocs=[],businessFollowDocs={},commentDocsByPost={},commentWatcherIds=new Set(),stopWatchers=[],callWatcherStops=new Map(),callEventDocsByConversation={},refreshing=false,refreshAgain=false,currentEntries=[];
 let readIds=new Set();
 const profileNames=new Map();
 function saveReadState(){try{localStorage.setItem(readKey(activeUser.uid),JSON.stringify([...readIds].slice(-1000)));window.dispatchEvent(new Event("gbd-notification-read-state-change"))}catch{}}
@@ -87,7 +87,7 @@ function renderNotifications(entries){
  if(!visible.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=entries.length?"No notifications match your search or filter.":"No notifications yet.";host.append(empty);return}
  for(const e of visible){
   const row=document.createElement("article");row.className="item"+(readIds.has(e.id)?" is-read":" is-unread");row.style.cssText="display:flex;align-items:flex-start;gap:12px;padding:14px;border-bottom:1px solid #E9E1D5;background:"+(readIds.has(e.id)?"#fff":"#F3F0F8");
-  const symbol=document.createElement("div");symbol.className="symbol";symbol.textContent=e.kind==="follow"?"＋":e.kind==="message"?"✉":e.kind==="like"?"♥":"💬";
+  const symbol=document.createElement("div");symbol.className="symbol";symbol.textContent=e.kind==="follow"?"＋":e.kind==="message"?"✉":e.kind==="call"?"☎":e.kind==="like"?"♥":"💬";
   const body=document.createElement("div");body.style.cssText="min-width:0;flex:1";
   const title=document.createElement("strong");title.textContent=e.title;
   const detail=document.createElement("p");detail.textContent=e.detail||"";
@@ -107,6 +107,9 @@ async function refreshNotifications(){
   refreshAgain=false;
   try{
    const entries=[];
+   for(const callDocs of Object.values(callEventDocsByConversation)){
+    for(const callDoc of callDocs){const d=callDoc.data();if(d.callAudienceUid!==activeUser.uid||d.callEvent!==true)continue;const kind=d.callType==="video"?"video":"voice";const title=d.callDirection==="callee"?"Missed "+kind+" call from "+(d.callPeerName||"a member"):(d.callStatus==="declined"?"Your call was declined":"No answer to your "+kind+" call");entries.push(makeEntry("call:"+String(d.callId||callDoc.id)+":"+String(d.callDirection||"member"),"call",title,d.text||"You have a call event.",d.createdAt,"messages.html"));}
+   }
    for(const f of followDocs){
     const d=f.data();if(!d.followerId||d.followerId===activeUser.uid)continue;
     const name=await profileName(d.followerId);
@@ -145,7 +148,7 @@ async function refreshNotifications(){
  }while(refreshAgain);
  refreshing=false;
 }
-function stopNotificationWatchers(){stopWatchers.forEach(stop=>{try{stop()}catch{}});stopWatchers=[];commentWatcherIds=new Set();commentDocsByPost={};businessFollowDocs={};}
+function stopNotificationWatchers(){stopWatchers.forEach(stop=>{try{stop()}catch{}});stopWatchers=[];callWatcherStops.forEach(stop=>{try{stop()}catch{}});callWatcherStops.clear();callEventDocsByConversation={};commentWatcherIds=new Set();commentDocsByPost={};businessFollowDocs={};}
 onAuthStateChanged(auth,user=>{
  stopNotificationWatchers();
  if(!user){location.replace("account.html");return}
@@ -154,7 +157,7 @@ onAuthStateChanged(auth,user=>{
  tools.hidden=false;host.innerHTML='<div class="empty">Loading your notifications…</div>';
  const watch=(q,assign,label)=>stopWatchers.push(onSnapshot(q,snap=>{assign(snap.docs);refreshNotifications()},error=>{console.error(label,error);notice.textContent="Could not sync "+label+": "+error.message;notice.className="notice error"}));
  watch(query(collection(db,"follows"),where("targetId","==",user.uid),where("targetType","==","user")),docs=>{followDocs=docs},"followers");
- watch(query(collection(db,"conversations"),where("participants","array-contains",user.uid)),docs=>{conversationDocs=docs},"messages");
+ watch(query(collection(db,"conversations"),where("participants","array-contains",user.uid)),docs=>{conversationDocs=docs;const live=new Set(docs.map(c=>c.id));for(const [id,stop] of callWatcherStops){if(!live.has(id)){try{stop()}catch{}callWatcherStops.delete(id);delete callEventDocsByConversation[id]}}for(const c of docs){if(callWatcherStops.has(c.id))continue;const stop=onSnapshot(query(collection(db,"conversations",c.id,"messages"),where("callEvent","==",true)),snap=>{callEventDocsByConversation[c.id]=snap.docs;refreshNotifications()},error=>console.warn("Call notification listener failed",c.id,error));callWatcherStops.set(c.id,stop)}},"messages");
  watch(query(collection(db,"posts"),where("authorId","==",user.uid),limit(25)),docs=>{
   postDocs=docs;
   const liveIds=new Set(docs.map(p=>p.id));
@@ -172,7 +175,8 @@ search.addEventListener("input",()=>renderNotifications(currentEntries));
 filter.addEventListener("change",()=>renderNotifications(currentEntries));
 document.getElementById("markAllRead").addEventListener("click",async()=>{
  const idsToMark=[...followDocs.map(d=>"follow:"+d.id),...conversationDocs.map(d=>"message:"+d.id+":"+(d.data().lastMessageAt?.toMillis?.()||"latest"))];
- for(const business of businessDocs)for(const f of(businessFollowDocs[business.id]||[]))idsToMark.push("business-follow:"+f.id);
+ for(const docs of Object.values(callEventDocsByConversation))for(const d of docs){const item=d.data();if(item.callAudienceUid===activeUser?.uid)idsToMark.push("call:"+String(item.callId||d.id)+":"+String(item.callDirection||"member"))}
+  for(const business of businessDocs)for(const f of(businessFollowDocs[business.id]||[]))idsToMark.push("business-follow:"+f.id);
  for(const p of postDocs){const d=p.data();for(const uid of(Array.isArray(d.likes)?d.likes:[]))if(uid!==activeUser?.uid)idsToMark.push("like:"+p.id+":"+uid);for(const comment of(commentDocsByPost[p.id]||[]))if(comment.data().authorId!==activeUser?.uid)idsToMark.push("comment:"+p.id+":"+comment.id)}
  readIds=new Set([...readIds,...idsToMark]);saveReadState();renderNotifications(currentEntries);
 });
