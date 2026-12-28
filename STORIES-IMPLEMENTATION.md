@@ -93,3 +93,39 @@ These are requirements, not deployed rules. The exact Firestore rule syntax must
 ## Current checkpoint
 
 The owner-approved Stories design has been translated into a data, security, media, expiry, UI and test contract. The implementation is not yet active because the repository's Firebase project target conflicts with the newer project identified by the owner, the repository has no Firestore rules source/mapping, and the Stories upload policy is unverified. Do not add client writes or deploy until these are resolved.
+
+
+## 8. Instagram-style photo and video presentation (approved addition)
+
+The Stories and home-feed work should use a clean, Instagram-inspired media presentation without copying Instagram branding.
+
+### Single-media display
+- Portrait photos: 4:5 display ratio (recommended source size 1080 × 1350 px).
+- Square photos: 1:1 (1080 × 1080 px).
+- Landscape photos: 1.91:1 (1080 × 566 px).
+- Vertical video: 9:16 (1080 × 1920 px).
+- Square video: 1:1 (1080 × 1080 px).
+- Preserve the source aspect ratio. Never stretch media.
+- For a single photo, show the complete image by default using `object-fit: contain` or a ratio-aware media frame. Do not crop off faces or important content.
+- If a user deliberately selects a cover crop, show a crop preview before publishing.
+- Provide a full-screen media viewer on tap.
+
+### Multi-photo posts
+- Use a tidy gallery grid with consistent gutters and aligned edges.
+- Keep a predictable layout for 2, 3, and 4 photos; tapping any tile opens the full-screen viewer.
+- Show a small count/position indicator when more than one image is present.
+- Never force every image into the same crop if that would remove important content.
+
+### Stories presentation
+- Use a vertical 9:16 viewer for story photos and videos.
+- Fit portrait media to the screen; use a neutral background for unused space instead of stretching.
+- Keep progress bars, account name, close/menu controls and reply controls clear of the media's important area and device safe areas.
+
+### Verified current home-feed implementation limits (review branch)
+- Current composer accepts up to **4 photos**, JPG/PNG/WebP, **5 MB per photo**.
+- Current composer does not accept video.
+- Current feed renderer limits galleries to 4 images and uses fixed-height cropped thumbnails (`object-fit: cover`), which does not yet meet the new preserve-original-ratio requirement.
+- These current limits differ from the previously discussed broader target of up to 20 images and 5 videos. Do not silently change limits. Before implementation, reconcile the intended attachment count and maximum file size/duration, then update both client validation and trusted upload policy together.
+- The dimensions above are recommended display/source dimensions, not a replacement for the existing per-file upload size limit.
+
+This section updates the approved visual specification only. It does not change the live feed, upload validation, media provider, Firestore schema, or production.
