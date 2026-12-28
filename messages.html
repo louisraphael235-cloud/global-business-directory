@@ -2026,6 +2026,7 @@ body[data-theme="light"] :where(.muted,.hint,.desc,.sub,.meta,.post-date,small){
    button.addEventListener("click",()=>{close();target.click()});
    actions.appendChild(button);
   });
+  const selectButton=document.createElement("button");selectButton.type="button";selectButton.textContent="☑  Select";selectButton.addEventListener("click",()=>{close();document.getElementById("toggleMessageSelection")?.click()});actions.appendChild(selectButton);
   if(!actions.children.length){const empty=document.createElement("div");empty.textContent="No actions available for this message.";empty.style.cssText="padding:14px;color:#cbd0da";actions.appendChild(empty)}
   backdrop.classList.add("open");
  }
