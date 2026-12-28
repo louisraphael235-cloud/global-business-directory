@@ -124,3 +124,24 @@ A trusted scheduled backend task should query eligible ringing calls after the u
 5. Confirm the notification history and push pipeline with two test accounts and separate devices.
 
 **Current status:** investigation and design only. No call-ending code, Firestore rules, Cloudflare Worker, or production configuration was changed by this finding.
+
+## Finding 4 — the existing call-notification Worker is not in this repository
+
+Prior deployment details recovered from the project history:
+
+- Existing Cloudflare Worker: `gbd-call-notifications`
+- Production endpoint: `gbd-call-notifications.louisraphael235.workers.dev`
+- It is deployed directly from the Cloudflare Dashboard; no Git repository is connected.
+- The last recorded deployment was Ready, deployment `63e2f492`.
+- The recorded Worker settings include `GBD_CALL_SUBSCRIPTIONS` and Firebase/VAPID configuration.
+- The last recorded Cloudflare settings showed **no Cron triggers configured**.
+- The only Worker source fragment previously shared in chat was `const PROJECT_ID = "global-business-director-7b2ee";`; the complete current Worker source has not been supplied or recovered.
+- A previous repository search did not find the Worker source or its endpoint implementation in this Git repository.
+
+### Implementation decision
+
+Do not create a replacement Worker, overwrite the production Worker, or guess its current source. The trusted timeout processor cannot be safely implemented as a patch until the existing Worker source and its current authentication/Firestore access pattern are inspected.
+
+The next implementation handoff is to retrieve the complete current code from Cloudflare Dashboard → Workers & Pages → `gbd-call-notifications` → Edit code, together with its current bindings/secrets names and deployment settings. Secret values must not be copied into chat. Once the source is available, build and validate the timeout handler as a review-only change first, then add a scheduled trigger only after the code and security checks are ready.
+
+**Current status:** backend implementation is blocked by unavailable source and the absence of a configured Cron trigger. No Worker code, binding, trigger, or production deployment was changed.
