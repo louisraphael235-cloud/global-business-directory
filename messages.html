@@ -1446,9 +1446,9 @@ function setupPeerPresence(conversation){
 
 
 const pendingIncomingCallIds=new Set();
-async function recordMissedCallInDM(data,id,kind,role){
+async function recordMissedCallInDM(data,id,kind,role,eventStatus="missed"){
  const conversationId=String(data.conversationId||"");
- if(!conversationId||!me?.uid||!["caller","callee"].includes(role))return;
+ if(!conversationId||!me?.uid||!["caller","callee"].includes(role)||!["missed","declined"].includes(eventStatus))return;
  try{
   const audienceUid=role==="caller"?data.callerId:data.calleeId;
   if(audienceUid!==me.uid)return;
@@ -1456,12 +1456,12 @@ async function recordMissedCallInDM(data,id,kind,role){
   const existing=await getDoc(messageRef);
   if(existing.exists())return;
   const peerName=role==="caller"?(data.calleeName||"the recipient"):(data.callerName||"the caller");
-  const text=role==="caller"?"You called "+peerName+" — no answer":"Missed "+kind+" call from "+peerName;
+  const text=eventStatus==="declined"?(role==="caller"?"Your call to "+peerName+" was declined":"You declined the call from "+peerName):(role==="caller"?"You called "+peerName+" — no answer":"Missed "+kind+" call from "+peerName);
   const batch=writeBatch(db);
-  batch.set(messageRef,{senderId:me.uid,senderName:(me.displayName||me.email||"Member").slice(0,100),text,callEvent:true,callAudienceUid:me.uid,callDirection:role,callPeerName:peerName,callType:kind,callStatus:"missed",callId:id,createdAt:serverTimestamp()});
+  batch.set(messageRef,{senderId:me.uid,senderName:(me.displayName||me.email||"Member").slice(0,100),text,callEvent:true,callAudienceUid:me.uid,callDirection:role,callPeerName:peerName,callType:kind,callStatus:eventStatus,callId:id,createdAt:serverTimestamp()});
   batch.update(doc(db,"conversations",conversationId),{lastMessage:"📞 "+text,lastMessageAt:serverTimestamp()});
   await batch.commit();
- }catch(error){console.warn("Missed call could not be added to conversation history:",error)}
+ }catch(error){console.warn("Call event could not be added to conversation history:",error)}
 }
 function showMissedCallAlert(data,id){
  const kind=data.callType==="video"?"video":"voice";
@@ -1485,14 +1485,23 @@ function watchIncomingCalls(){
    const isCaller=data.callerId===me.uid,isCallee=data.calleeId===me.uid;
    if(!isCaller&&!isCallee)return;
    if(data.status==="ended"&&!data.acceptedAt){
-    const created=data.createdAt?.toMillis?.()||0;
-    if(!created||Date.now()-created<30*24*60*60*1000){
-     const kind=data.callType==="video"?"video":"voice";
-     void recordMissedCallInDM(data,id,kind,isCaller?"caller":"callee");
-     if(isCallee)showMissedCallAlert(data,id);
+     const created=data.createdAt?.toMillis?.()||0;
+     if((!created||Date.now()-created<30*24*60*60*1000)&&isCallee){
+      const kind=data.callType==="video"?"video":"voice";
+      showMissedCallAlert(data,id);
+     }
+     pendingIncomingCallIds.delete(id);
+     if(activeCallId===id)stopDirectoryRingtone();
     }
-    pendingIncomingCallIds.delete(id);
-    if(activeCallId===id)stopDirectoryRingtone();
+    if(data.status==="rejected"&&!data.acceptedAt){
+     const created=data.createdAt?.toMillis?.()||0;
+     if(!created||Date.now()-created<30*24*60*60*1000){
+      const kind=data.callType==="video"?"video":"voice";
+      void recordMissedCallInDM(data,id,kind,isCaller?"caller":"callee","declined");
+     }
+     pendingIncomingCallIds.delete(id);
+     if(activeCallId===id)stopDirectoryRingtone();
+    }
    }
    if(isCallee&&change.type==="added"&&data.status==="ringing")pendingIncomingCallIds.add(id);
    if(isCallee&&data.status==="accepted"||isCallee&&data.status==="rejected")pendingIncomingCallIds.delete(id);
