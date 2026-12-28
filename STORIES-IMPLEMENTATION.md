@@ -95,37 +95,42 @@ These are requirements, not deployed rules. The exact Firestore rule syntax must
 The owner-approved Stories design has been translated into a data, security, media, expiry, UI and test contract. The implementation is not yet active because the repository's Firebase project target conflicts with the newer project identified by the owner, the repository has no Firestore rules source/mapping, and the Stories upload policy is unverified. Do not add client writes or deploy until these are resolved.
 
 
-## 8. Instagram-style photo and video presentation (approved addition)
+## 8. Corrected Facebook-style GBD design with Instagram-inspired media components
 
-The Stories and home-feed work should use a clean, Instagram-inspired media presentation without copying Instagram branding.
+**Important design boundary confirmed by the owner:** GBD must NOT become an Instagram clone. Keep the overall GBD/Facebook-style home feed, navigation, composer, Story rail, Story viewer, profiles, and general page layout. Borrow Instagram-inspired presentation only for (a) feed photo structure, (b) feed video structure, and (c) the Like, Comment, and Share action presentation.
 
-### Single-media display
+### Home feed and Stories — Facebook-style
+- Keep the familiar Facebook-style feed: GBD header/navigation, composer, horizontal Stories row, then normal member posts.
+- Stories appear in the familiar Facebook-style cards/tiles/row. The member's own Story appears first as an Add Story tile; other eligible members follow.
+- Tapping a Story opens a Facebook-style Story viewer with account identity, progress, close/next navigation, reply/reaction controls, and owner options/viewer list.
+- Stories remain a distinct feature from feed posts. Do not apply Instagram's profile/feed styling to the rest of GBD.
+- Story media uses a vertical 9:16 canvas (recommended source size 1080 × 1920 px), preserves its aspect ratio, and never stretches. This media dimension does not change the Facebook-style Story interaction design.
+
+### Feed photos — Instagram-inspired media structure only
 - Portrait photos: 4:5 display ratio (recommended source size 1080 × 1350 px).
 - Square photos: 1:1 (1080 × 1080 px).
 - Landscape photos: 1.91:1 (1080 × 566 px).
-- Vertical video: 9:16 (1080 × 1920 px).
-- Square video: 1:1 (1080 × 1080 px).
-- Preserve the source aspect ratio. Never stretch media.
-- For a single photo, show the complete image by default using `object-fit: contain` or a ratio-aware media frame. Do not crop off faces or important content.
-- If a user deliberately selects a cover crop, show a crop preview before publishing.
-- Provide a full-screen media viewer on tap.
+- Preserve the original aspect ratio; never stretch media. Avoid cropping faces or important content. If a deliberate crop is offered, show a crop preview before publishing.
+- For a multi-photo post, show one large photo at a time in a swipeable carousel, with a clear position counter such as 1/15. Support up to 15 photos in one post, with rearranging/removing photos in the composer before publishing.
+- Tapping the photo opens a larger viewer. Like, Comment, and Share belong to the post as a whole, not separately to each carousel photo.
+- Keep GBD's existing Facebook-style post header, caption, spacing, navigation, and surrounding feed layout.
 
-### Multi-photo posts
-- Use a tidy gallery grid with consistent gutters and aligned edges.
-- Keep a predictable layout for 2, 3, and 4 photos; tapping any tile opens the full-screen viewer.
-- Show a small count/position indicator when more than one image is present.
-- Never force every image into the same crop if that would remove important content.
+### Feed videos — Instagram-inspired media structure only
+- Preserve the video's original aspect ratio and never stretch it. Support portrait 4:5, square 1:1, and vertical 9:16 source/display ratios as appropriate.
+- Provide clear play/pause, sound, progress, duration, and fullscreen controls. Do not autoplay with sound.
+- Keep the video inside the existing Facebook-style GBD post card and retain the normal post header and caption.
+- The user's broader attachment target is up to 5 videos per post; confirm final file size and duration caps against the trusted upload provider before enabling uploads.
 
-### Stories presentation
-- Use a vertical 9:16 viewer for story photos and videos.
-- Fit portrait media to the screen; use a neutral background for unused space instead of stretching.
-- Keep progress bars, account name, close/menu controls and reply controls clear of the media's important area and device safe areas.
+### Like, Comment, and Share — limited presentation change
+- Use the clean, compact Instagram-inspired Like, Comment, and Share row and familiar interaction feedback.
+- Keep the counts and existing GBD post context visible. Comments open in a readable thread with replies and reactions.
+- Do not replace GBD's overall Facebook-style post card or navigation with Instagram's interface.
 
 ### Verified current home-feed implementation limits (review branch)
 - Current composer accepts up to **4 photos**, JPG/PNG/WebP, **5 MB per photo**.
 - Current composer does not accept video.
-- Current feed renderer limits galleries to 4 images and uses fixed-height cropped thumbnails (`object-fit: cover`), which does not yet meet the new preserve-original-ratio requirement.
-- These current limits differ from the previously discussed broader target of up to 20 images and 5 videos. Do not silently change limits. Before implementation, reconcile the intended attachment count and maximum file size/duration, then update both client validation and trusted upload policy together.
-- The dimensions above are recommended display/source dimensions, not a replacement for the existing per-file upload size limit.
+- Current feed renderer limits galleries to 4 images and uses fixed-height cropped thumbnails (`object-fit: cover`), which does not yet meet the approved carousel/preserve-ratio requirement.
+- The implementation target is **up to 15 photos** and **up to 5 videos** per post, subject to a verified media-provider policy and agreed file-size/duration limits. Do not silently reuse the current 4-photo/5-MB image-only configuration for video or Stories.
+- Recommended pixel dimensions are display/source guidance, not file-size limits.
 
-This section updates the approved visual specification only. It does not change the live feed, upload validation, media provider, Firestore schema, or production.
+This section records the owner's correction and updates the review specification only. It does not change the live feed, upload validation, media provider, Firestore schema, or production.
