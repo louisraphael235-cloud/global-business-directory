@@ -63,3 +63,22 @@ Seed fixtures with rules disabled. For each pair-sensitive feature test: A block
 4. Trusted backend technology and authoritative block-pair index lifecycle.
 
 After these choices, add denial tests, implement the smallest review-branch rules/backend change, and run Emulator tests plus static checks. No production deployment or modification without separate explicit release approval.
+
+
+## Owner-confirmed policy decisions
+
+The owner has approved the following test expectations:
+
+- Existing conversation/message history remains readable to both existing participants after a block, but new messages are denied in both directions.
+- New calls and call acceptance are denied in both directions; active/ringing calls require trusted backend termination, and new signaling is denied.
+- Posts, comments, and reposts are hidden between the blocked pair; new likes, reactions, comments, reposts, and other interactions are denied. Existing content is not globally deleted.
+- Published Community posts remain visible to logged-out visitors. Signed-in users in a blocked pair cannot read or interact with each other's Community content. Anonymous access cannot evaluate personal block lists; this limitation is accepted.
+- Either user's block is sufficient to apply the pair policy in both directions.
+
+These approvals supersede the corresponding undecided items above. They are product-policy decisions only, not permission to deploy or modify production.
+
+## Remaining architecture decision
+
+Proposed trusted backend default: Firebase Cloud Functions with the Admin SDK in the non-production gbd-rebuild project, using a canonical pair-block index with idempotent block/unblock handlers, retries, audit events, and reconciliation. Before implementation, confirm the backend region, enabled services, and permissions. Never commit Admin credentials or expose them to browser clients.
+
+Next test stage: translate the confirmed policies into emulator denial/allow tests for each direct read/write path, then validate query compatibility and trusted backend lifecycle behavior in review CI only.
