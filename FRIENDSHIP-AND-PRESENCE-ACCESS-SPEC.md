@@ -424,3 +424,59 @@ These decisions supersede earlier statements in this document that these four pr
 ## 20. Remaining architecture decision
 
 The remaining design choice is the trusted backend implementation for the canonical pair-block index and lifecycle handling. Proposed default: Firebase Cloud Functions using the Admin SDK in the non-production gbd-rebuild project, with idempotent handlers, audit records, retries, and reconciliation. No Admin credentials may be placed in browser code or committed to the repository. Confirm the deployment region, required services, and backend permissions before implementation.
+
+## 21. Corrected presence audit and staged emulator test plan
+
+**This section supersedes the stale presence statements in Sections 2, 12, and 13 wherever they describe the current listener or current RTDB read policy.** The current checked-in files on this branch are `presence.js` and `database.rules.json`.
+
+### Verified current behavior
+
+- `presence.js` subscribes only to `presence/{signedInUid}` for the user's own online indicator. It does not subscribe to the `presence` root and does not currently subscribe to other members' presence.
+- `database.rules.json` denies root reads and writes.
+- `presence/{uid}` reads and writes are permitted only when `auth.uid === uid`.
+- `presenceSettings/{uid}` reads and writes are permitted only to that UID.
+- `presenceAccess` denies all client reads and writes.
+- Therefore, a stranger and an accepted friend are both currently denied access to another member's presence. This is intentionally fail-closed; accepted-friend sharing is not implemented.
+- The client reads `showOnlineStatus` to decide whether to publish its own presence. Current cross-user rules do not yet use that setting because cross-user reads are denied altogether.
+- The existing RTDB tests cover owner access, stranger/anonymous denial, root enumeration denial, private settings, client grant-write denial, and denial of a legacy friend grant under the current owner-only policy.
+
+### Phase A — preserve and verify the current fail-closed baseline
+
+Keep these as passing baseline expectations before any rule change:
+
+1. Owner can read and write only their own `presence/{uid}`.
+2. Stranger and unauthenticated user cannot read another user's presence.
+3. An accepted-friend-like seeded grant does not bypass the current owner-only rule.
+4. Root `presence` reads are denied.
+5. Clients cannot read or write `presenceAccess` grants.
+6. Only the owner can read or write their `presenceSettings`.
+7. Another user cannot write the owner's presence or settings.
+
+### Phase B — desired accepted-friend authorization tests (add with the future implementation)
+
+These are **future requirements**, not claims about current behavior. Add tests when the trusted friendship and grant model is implemented:
+
+1. Accepted friend can read target presence when the target's `showOnlineStatus` is true or unset (per the agreed default).
+2. Stranger, mutual follower without an accepted friendship, pending requester, declined requester, and cancelled requester are denied.
+3. Accepted friend is denied immediately when target sets `showOnlineStatus=false`, even if a stale grant exists.
+4. After opt-in is restored, only currently accepted, unblocked friends can read presence.
+5. A grant in `presenceAccess/{viewerUid}/{targetUid}` cannot be forged, edited, or deleted by a client.
+6. Viewer cannot read another viewer's access list; if the client does not need the access list, keep all client reads denied.
+7. A block by either side denies both directions and revokes both grants. A stale grant must not override the authoritative block state.
+8. Unfriend revokes both grants; unblocking does not recreate friendship or grants.
+9. Backend acceptance/retry creates one canonical friendship and exactly two directional grants; duplicate and partial-failure retries are safe.
+10. Suspended/deleted accounts cannot retain or regain presence access.
+11. A user cannot read the root `presence` path even after friend-level access is introduced.
+
+### Rules-engine and lifecycle validation
+
+- Test the exact cross-path RTDB rule expression in the Realtime Database Emulator before adopting it. Verify that the rule can safely check both the viewer's grant and target's online-status preference, and fails closed if either lookup is missing or malformed.
+- Do not assume RTDB rules can query Firestore friendship documents. If the chosen RTDB rule relies on a derived grant, the grant must be written only by trusted backend code and reconciled against authoritative Firestore friendship and block state.
+- Verify grant revocation and opt-out behavior using emulator reads after each state transition, not just by checking database contents.
+- Add backend tests for accept, retry, unfriend, block, unblock, suspension, deletion, and reconciliation. Use Admin SDK test setup only for fixtures; separately test the trusted handler that performs the writes.
+- Add client tests that verify the listener subscribes only to the signed-in user's own presence today, and later only to accepted friends' individual paths; verify unsubscribe and indicator clearing on sign-out, friendship removal, permission denial, and component disposal.
+- Never fall back to a global presence listener after a permission error.
+
+### Implementation gate
+
+Do not change RTDB rules or client presence behavior until Phase A passes and the Phase B test design is implemented against the intended authorization model. All work remains confined to the review branch and local emulators. Production rules, production data, Hosting, Workers, and deployments remain out of scope without separate explicit release approval.
