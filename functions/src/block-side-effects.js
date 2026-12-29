@@ -17,6 +17,21 @@ export async function enforceBlockedPairSideEffects({ firestore, realtime, uidA,
     [`presenceAccess/${uidB}/${uidA}`]: null
   });
 
+  // The current GBD relationship model stores follows with deterministic IDs.
+  // Remove both user-to-user edges; this also prevents a mutual-follow
+  // relationship from surviving a block. Unblocking never recreates them.
+  const followIds = [
+    `${uidA}_user_${uidB}`,
+    `${uidB}_user_${uidA}`
+  ];
+  const followsRemoved = await Promise.all(followIds.map(async followId => {
+    const ref = firestore.doc(`follows/${followId}`);
+    const snapshot = await ref.get();
+    if (!snapshot.exists) return false;
+    await ref.delete();
+    return true;
+  }));
+
   // Query both caller/callee orientations; filter statuses before writing.
   const calls = firestore.collection("calls");
   const [forward, reverse] = await Promise.all([
@@ -35,5 +50,9 @@ export async function enforceBlockedPairSideEffects({ firestore, realtime, uidA,
     })
   ));
 
-  return { presenceGrantsRevoked: 2, callsEnded: ended.length };
+  return {
+    presenceGrantsRevoked: 2,
+    followsRemoved: followsRemoved.filter(Boolean).length,
+    callsEnded: ended.length
+  };
 }
