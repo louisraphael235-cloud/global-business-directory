@@ -23,16 +23,13 @@ jobs:
     if: inputs.confirm_preview == 'yes'
     runs-on: ubuntu-latest
     steps:
-      - name: Check out rebuild branch
+      - name: Check out the branch selected for this manual run
         uses: actions/checkout@v4
-        with:
-          ref: gbd-clean-rebuild-dec15
 
-      - name: Deploy clean rebuild to Firebase Hosting preview only
+      - name: Deploy this branch to Firebase Hosting preview only
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD }}
           projectId: gbd-rebuild
-          entryPoint: clean-rebuild
           channelId: gbd-rebuild-preview
           expires: 7d
