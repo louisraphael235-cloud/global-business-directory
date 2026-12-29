@@ -64,3 +64,20 @@
 19. **Current member public-profile sync is minimal.** The inspected `member.html` writer syncs only userId, username, displayName, profilePhoto, coverPhoto, bio, and updatedAt into `publicProfiles`. The rules permit many additional personal fields in that collection. The current writer does not appear to publish those fields in this path, but any other writer or future code could expose them. Keep the projection allowlist minimal and inspect every writer before deciding the final privacy migration.
 20. **Delete-for-me only sets hiddenFor to true.** The inspected `messages.html` client writes `hiddenFor.<uid> = true`; no unhide action was found in the inspected message action flow. The rules' true-only behavior currently matches the observed delete-for-me writer. Do not broaden it to false until an actual unhide UI/contract is defined.
 
+
+
+## Review rules changes applied — not deployed
+
+The review-only file `firestore.rules.review` now contains four targeted changes:
+
+- **Business resubmission:** an owner may return their own approved business to `pending` only when one or more of the reviewed business identity/detail fields change. The status transition is still not available to an owner from rejected/pending states, and admin approval/rejection remains in the admin-only branch.
+- **Optional post videos:** the post content check now reads `videos` with a default empty list, consistent with `validPostVideos()`. This removes the direct missing-field access for text-only/image-only posts.
+- **Client missed-call events:** client-created call event messages now accept only `declined` and `completed`. Client-authored `missed` events are denied pending trusted backend outcome classification.
+- **Hidden-for:** left unchanged. The inspected UI only sets the caller's own flag to true; no unhide flow was found, so changing the rule would be speculative.
+
+## Remaining blockers before emulator testing/release
+
+- **Public profile privacy:** sensitive personal fields remain in the `publicProfiles` allowlist. A safe migration must first remove private/friends-only values from existing public documents and confirm all profile writers/readers. Do not deploy a restrictive projection rule before migration or profile writes may fail.
+- **Business owner email:** current business creation writes `ownerEmail` into a publicly readable business document. The client writer must stop writing that field and any existing public business documents must be migrated before the field is prohibited in rules.
+- **Business create validation:** no strict allowlist/type validation added yet. It must be built against the actual client payload after the ownerEmail migration is planned.
+- **Emulator:** no Rules Emulator compile or behavior tests have been run. The modified file is an unverified review draft.
