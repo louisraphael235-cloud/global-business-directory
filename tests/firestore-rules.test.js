@@ -180,3 +180,33 @@ test("owner can read their own friends-only profile projection", async () => {
   const db = env.authenticatedContext(ownerUid).firestore();
   await assertSucceeds(getDoc(doc(db, "friendsProfiles", ownerUid)));
 });
+
+
+test("user can add one UID to their own private blockedUsers list", async () => {
+  const db = env.authenticatedContext("private-user").firestore();
+  await assertSucceeds(updateDoc(doc(db, "users", "private-user"), {
+    blockedUsers: ["blocked-target"],
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test("another user cannot read a user's private blockedUsers list", async () => {
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(getDoc(doc(db, "users", "private-user")));
+});
+
+test("another user cannot change someone else's blockedUsers list", async () => {
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(updateDoc(doc(db, "users", "private-user"), {
+    blockedUsers: ["stranger-target"],
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test("user cannot add their own UID to their blockedUsers list", async () => {
+  const db = env.authenticatedContext("private-user").firestore();
+  await assertFails(updateDoc(doc(db, "users", "private-user"), {
+    blockedUsers: ["private-user"],
+    updatedAt: serverTimestamp()
+  }));
+});
