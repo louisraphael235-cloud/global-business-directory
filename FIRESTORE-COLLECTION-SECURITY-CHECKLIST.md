@@ -319,3 +319,5 @@ This checklist consolidates the writer and reader paths documented in `FIRESTORE
 - [ ] Confirm whether directoryCategories needs signed-in reads or public read access.
 
 These are audit findings only. Do not treat the review rules as approved or deployable until fixes, exact writer checks and Emulator tests are complete.
+
+- [ ] **Public discovery blocker:** current `isActiveUser()` requires login, so logged-out visitors cannot read approved businesses/reviews or public feed/profile content. Define the safe anonymous-readable collections/projections needed by the public landing page and allow only approved/public records; do not expose pending or private records.
