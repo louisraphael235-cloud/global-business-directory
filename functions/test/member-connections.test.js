@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { connectionListAccess, isAccountActive, isBlockedBetween, isVisibleConnection } from "../src/member-connections.js";
+import { connectionListAccess, isAccountActive, isBlockedBetween, isVisibleConnection, normalizeConnectionType } from "../src/member-connections.js";
 test("members can view their own connection list", () => { assert.equal(connectionListAccess({ viewerUid: "A", targetUid: "A" }).allowed, true); });
 test("another member needs a mutual follow", () => { assert.equal(connectionListAccess({ viewerUid: "A", targetUid: "B", targetDiscoverable: true }).reason, "mutual-follow-required"); assert.equal(connectionListAccess({ viewerUid: "A", targetUid: "B", targetDiscoverable: true, mutualFollow: true }).allowed, true); });
 test("undiscoverable member lists stay private", () => { assert.equal(connectionListAccess({ viewerUid: "A", targetUid: "B", targetDiscoverable: false, mutualFollow: true }).reason, "not-discoverable"); });
@@ -9,3 +9,5 @@ test("blocked or undiscoverable candidates are hidden", () => { assert.equal(isV
 test("block lookup is bidirectional", () => { assert.equal(isBlockedBetween({ uid: "A", blockedUsers: [] }, { uid: "B", blockedUsers: ["A"] }), true); assert.equal(isBlockedBetween({ uid: "A", blockedUsers: ["B"] }, { uid: "B", blockedUsers: [] }), true); });
 test("account status permits active and legacy accounts but rejects disabled accounts", () => { assert.equal(isAccountActive(false, undefined), true); assert.equal(isAccountActive(true, "active"), true); assert.equal(isAccountActive(true, "disabled"), false); });
 test("candidate account status is enforced independently of discoverability", () => { assert.equal(isAccountActive(true, "disabled") && isVisibleConnection({ ownerUid: "A", candidateUid: "B", owner: { blockedUsers: [] }, candidateProfile: { discoverable: true } }), false); });
+
+test("connection type accepts only followers or following", () => { assert.equal(normalizeConnectionType("followers"), "followers"); assert.equal(normalizeConnectionType("following"), "following"); assert.equal(normalizeConnectionType("other"), null); assert.equal(normalizeConnectionType(undefined), null); });
