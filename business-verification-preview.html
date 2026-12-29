@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#21143D">
+<title>GBD Verification Workflow Preview</title>
+<style>
+:root{--ink:#21143D;--plum:#49365F;--gold:#D8AE55;--paper:#FFF9EF;--muted:#70677B;--line:#E9E1D5;--white:#fff;--good:#176B35;--warn:#785400;--bad:#8B1E16}
+*{box-sizing:border-box}body{margin:0;background:#F4F1F7;color:var(--ink);font:15px/1.55 Arial,Helvetica,sans-serif}header{background:var(--ink);color:white;padding:18px max(18px,calc((100% - 1080px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border:1px solid var(--gold);border-radius:12px;display:grid;place-items:center;color:var(--gold);font-size:22px;font-weight:bold}.brand small{display:block;color:#D9D0E3;font-size:11px}.tag{font-size:11px;letter-spacing:1.3px;text-transform:uppercase;color:var(--gold);font-weight:bold}main{width:min(1000px,94%);margin:28px auto 60px}.intro{margin-bottom:18px}.intro h1{font-size:clamp(26px,4vw,36px);margin:5px 0}.intro p{color:var(--muted);max-width:760px;margin:6px 0}.switch{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.switch button,.btn{border:0;border-radius:9px;padding:11px 15px;font-weight:700;cursor:pointer;min-height:42px}.switch button{background:#E9E3EF;color:var(--ink)}.switch button[aria-pressed=true],.btn.primary{background:var(--plum);color:white}.btn.gold{background:var(--gold);color:var(--ink)}.btn.soft{background:#F1EDF5;color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.55;cursor:not-allowed}.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:clamp(16px,3vw,26px);margin:16px 0;box-shadow:0 5px 22px #21143D0A}.panel h2{font-size:21px;margin:0 0 6px}.muted{color:var(--muted)}.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0}.step{padding:10px;border:1px solid var(--line);border-radius:9px;font-size:12px;color:var(--muted);background:#FCFAFD}.step strong{display:block;color:var(--ink);font-size:13px}.step.current{border-color:var(--gold);background:#FFF9E9}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.field{margin:10px 0}.field.wide{grid-column:1/-1}label{display:block;font-size:13px;font-weight:700;margin-bottom:5px}input,select,textarea{width:100%;padding:11px 12px;border:1px solid #D9D1E0;border-radius:8px;background:white;color:var(--ink);font:inherit}textarea{min-height:90px;resize:vertical}.hint{font-size:12px;color:var(--muted);margin-top:4px}.checklist{display:grid;grid-template-columns:1fr 1fr;gap:10px}.check{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:9px;background:#FCFBFD}.check input{width:auto;margin-top:4px}.check strong{display:block;font-size:13px}.check span{display:block;color:var(--muted);font-size:12px}.notice{padding:12px 14px;border-radius:9px;background:#F2EBDD;color:var(--ink);margin:14px 0}.notice.warn{background:#FFF4D6;color:var(--warn)}.notice.good{background:#E8F5E9;color:var(--good)}.notice.error{background:#FCE8E6;color:var(--bad)}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.status{display:inline-block;padding:4px 9px;border-radius:30px;background:#FFF4D6;color:var(--warn);font-size:12px;font-weight:700}.status.pending{background:#FFF4D6;color:var(--warn)}.status.approved{background:#E8F5E9;color:var(--good)}.status.private{background:#EEE9F4;color:var(--plum)}.review-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(250px,.8fr);gap:16px}.evidence{padding:12px;border:1px solid var(--line);border-radius:9px;margin:9px 0}.evidence h3{font-size:14px;margin:0 0 3px}.evidence p{font-size:12px;color:var(--muted);margin:0}.decision{display:grid;gap:8px}.decision button{width:100%}.hidden{display:none!important}footer{text-align:center;padding:24px;color:var(--muted);font-size:12px}@media(max-width:700px){.steps{grid-template-columns:1fr 1fr}.grid,.checklist,.review-grid{grid-template-columns:1fr}.field.wide{grid-column:auto}header{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="mark">G</div><div><strong>Global Business Directory</strong><small>Verification workflow · design preview</small></div></div><span class="tag">Review branch only</span></header>
+<main>
+<section class="intro"><div class="tag">Business verification</div><h1>A clear, evidence-based verification process</h1><p>Verification is a separate review from approval of a public business listing. Applicants submit business details and supporting evidence. GBD reviews the application first; payment is offered only after approval.</p></section>
+<div class="switch" role="group" aria-label="Choose screen preview"><button type="button" id="ownerTab" aria-pressed="true">Owner application</button><button type="button" id="adminTab" aria-pressed="false">Administrator review</button></div>
+<section id="ownerView">
+<div class="steps"><div class="step current"><strong>1 · Apply</strong>Submit details and evidence</div><div class="step"><strong>2 · GBD review</strong>Evidence is checked</div><div class="step"><strong>3 · Payment</strong>Only after approval</div><div class="step"><strong>4 · Badge</strong>After payment confirmation</div></div>
+<div class="panel"><div class="row"><div><h2>Business verification application</h2><p class="muted">Complete the details carefully. Information and evidence supplied for verification must remain private to the applicant and authorized reviewers.</p></div><span class="status">Not submitted</span></div>
+<div class="notice warn"><strong>Secure submission is not connected in this preview.</strong> Do not upload real identity documents here. The private evidence-storage service and trusted review backend must be connected before applications can be submitted.</div>
+<h3>1. Business identity</h3><div class="grid">
+<div class="field"><label for="legalName">Registered business / legal name</label><input id="legalName" placeholder="Name on official records"></div>
+<div class="field"><label for="tradingName">Trading name (if different)</label><input id="tradingName" placeholder="Public business name"></div>
+<div class="field"><label for="regCountry">Country of registration</label><input id="regCountry" placeholder="Country"></div>
+<div class="field"><label for="regNumber">Registration number</label><input id="regNumber" placeholder="Official registration number"></div>
+<div class="field"><label for="businessType">Business type</label><select id="businessType"><option value="">Choose business type</option><option>Registered company</option><option>Sole proprietor</option><option>Partnership</option><option>Non-profit organization</option><option>Other / locally recognized form</option></select></div>
+<div class="field"><label for="businessWebsite">Official website (optional)</label><input id="businessWebsite" type="url" placeholder="https://"></div>
+</div>
+<h3>2. Responsible representative</h3><div class="grid">
+<div class="field"><label for="repName">Full name</label><input id="repName" placeholder="Representative's full name"></div>
+<div class="field"><label for="repRole">Position / relationship to business</label><input id="repRole" placeholder="Owner, director, authorized representative"></div>
+<div class="field"><label for="repEmail">Contact email</label><input id="repEmail" type="email" placeholder="Business contact email"></div>
+<div class="field"><label for="repPhone">Contact phone</label><input id="repPhone" type="tel" placeholder="Include country code"></div>
+</div>
+<h3>3. Business location</h3><div class="grid">
+<div class="field"><label for="locationCountry">Operating country</label><input id="locationCountry" placeholder="Country"></div>
+<div class="field"><label for="locationCity">City</label><input id="locationCity" placeholder="City"></div>
+<div class="field wide"><label for="publicAddress">Business premises / public business address</label><textarea id="publicAddress" placeholder="Business location only — never enter a private home address unless it is genuinely the public business premises."></textarea><p class="hint">The business address must be a real business location intended for public display or a private verification-only location, clearly identified as such.</p></div>
+</div>
+<h3>4. Supporting evidence checklist</h3><p class="muted">The final evidence list may vary by country and business type. These are examples for the reviewer to assess.</p>
+<div class="checklist">
+<label class="check"><input type="checkbox"><span><strong>Business registration document</strong><span>Certificate or official registry extract, where applicable.</span></span></label>
+<label class="check"><input type="checkbox"><span><strong>Proof of business address</strong><span>Utility bill, lease, or other accepted evidence.</span></span></label>
+<label class="check"><input type="checkbox"><span><strong>Representative authorization</strong><span>Evidence that the applicant can act for this business.</span></span></label>
+<label class="check"><input type="checkbox"><span><strong>Business identity evidence</strong><span>Additional country-appropriate evidence if requested.</span></span></label>
+</div>
+<div class="field wide"><label for="extraNotes">Additional information for GBD (optional)</label><textarea id="extraNotes" placeholder="Explain any differences in names, registration details, or supporting documents."></textarea></div>
+<div class="notice">Your application is reviewed by GBD. GBD may approve it, reject it, or request more information. A submitted application does not guarantee approval.</div>
+<div class="row"><span class="muted">Payment will not be requested at this stage.</span><button class="btn primary" id="previewSubmit" type="button">Preview application checks</button></div><p id="ownerFeedback" class="hint" aria-live="polite"></p>
+</div>
+</section>
+<section id="adminView" class="hidden">
+<div class="panel"><div class="row"><div><h2>Business verification review</h2><p class="muted">Example review card — sample content only, not a live applicant record.</p></div><span class="status pending">Pending review</span></div>
+<div class="review-grid"><div><h3>Applicant summary</h3><p><strong>Business:</strong> Example Global Services Ltd.</p><p><strong>Registration country:</strong> Example country</p><p><strong>Representative:</strong> Authorized business representative</p><p><strong>Business listing:</strong> Already approved for public directory</p><p><strong>Application reference:</strong> PREVIEW-0001</p><h3>Evidence submitted</h3>
+<div class="evidence"><div class="row"><h3>Business registration document</h3><span class="status private">Private evidence</span></div><p>Example file reference · reviewer access only</p></div>
+<div class="evidence"><div class="row"><h3>Proof of business address</h3><span class="status private">Private evidence</span></div><p>Example file reference · reviewer access only</p></div>
+<div class="evidence"><div class="row"><h3>Representative authorization</h3><span class="status private">Private evidence</span></div><p>Not supplied in this sample application</p></div>
+</div>
+<aside><h3>Reviewer checklist</h3><div class="checklist" style="grid-template-columns:1fr"><label class="check"><input type="checkbox"><span><strong>Business identity matches</strong><span>Names and registration details checked.</span></span></label><label class="check"><input type="checkbox"><span><strong>Registration is valid</strong><span>Checked against an appropriate official source.</span></span></label><label class="check"><input type="checkbox"><span><strong>Representative is authorized</strong><span>Authority to act for the business is established.</span></span></label><label class="check"><input type="checkbox"><span><strong>Location evidence is acceptable</strong><span>Public and private address uses are distinguished.</span></span></label></div>
+<div class="notice warn">Payment controls remain locked until an authorized reviewer approves the evidence and the trusted backend records that decision.</div><div class="decision"><button class="btn gold" id="adminApprove" type="button">Preview: approve evidence</button><button class="btn soft" id="adminMore" type="button">Preview: request more information</button><button class="btn soft" id="adminReject" type="button">Preview: reject application</button></div><p id="adminFeedback" class="hint" aria-live="polite"></p></aside></div>
+</div>
+<div class="panel"><h2>After evidence approval</h2><div class="steps"><div class="step"><strong>1 · Approved</strong>GBD reviewer decision recorded</div><div class="step current"><strong>2 · Payment</strong>Payment request becomes available</div><div class="step"><strong>3 · Confirmed</strong>Provider verification on server</div><div class="step"><strong>4 · Verified</strong>Badge activated by trusted backend</div></div><p class="muted">An applicant must never receive a badge merely because a browser says payment succeeded. The backend must confirm the matching transaction, amount, currency, business and payment purpose. Refunds, disputes, suspension or revoked approval must remove the badge.</p></div>
+</section>
+</main>
+<footer>GBD verification workflow preview · No real application data is loaded or saved.</footer>
+<script>
+const ownerTab=document.getElementById("ownerTab"),adminTab=document.getElementById("adminTab"),ownerView=document.getElementById("ownerView"),adminView=document.getElementById("adminView");
+function show(which){const owner=which==="owner";ownerView.classList.toggle("hidden",!owner);adminView.classList.toggle("hidden",owner);ownerTab.setAttribute("aria-pressed",String(owner));adminTab.setAttribute("aria-pressed",String(!owner))}
+ownerTab.addEventListener("click",()=>show("owner"));adminTab.addEventListener("click",()=>show("admin"));
+document.getElementById("previewSubmit").addEventListener("click",()=>{document.getElementById("ownerFeedback").textContent="Preview only: the required fields can be reviewed, but secure submission is disabled until private evidence storage and the trusted backend are connected.";});
+for(const [id,msg] of [["adminApprove","Preview only: this decision is not saved. The real approval action must be handled by the trusted backend."],["adminMore","Preview only: a real request-for-information action needs a private reviewer note and secure status transition."],["adminReject","Preview only: this rejection is not saved. A real decision must be recorded by the trusted backend with an audit trail."]])document.getElementById(id).addEventListener("click",()=>{document.getElementById("adminFeedback").textContent=msg;});
+</script>
+</body>
+</html>
