@@ -137,7 +137,8 @@ This checklist consolidates the writer and reader paths documented in `FIRESTORE
 **Observed use:** settings page creates support reports; Admin review reads and updates status/adminNote/replyHistory.
 
 **Minimum policy**
-- [ ] Authenticated user may create only a report with reporterUid == auth.uid and validated contact/category/subject/message fields.
+- [ ] Authenticated settings-page reports require reporterUid == auth.uid and validated contact/category/subject/message fields.
+- [ ] Public contact form also writes supportReports as a separate guest schema: reporterUid="", contactEmail, category, subject, message (UI max 3,000), relatedBusiness, createdAt and status="New". Allow only this exact guest create shape with strict validation; guest reads/updates/deletes remain denied.
 - [ ] Reporter cannot read or edit the report after submission unless a verified product requirement is introduced.
 - [ ] Admin-only read and moderation updates.
 - [ ] Admin updates are allowlisted to status, adminNote, updatedAt and validated replyHistory entries.
@@ -181,6 +182,16 @@ This checklist consolidates the writer and reader paths documented in `FIRESTORE
 
 **Confirmed integration mismatch:** the client writes missed-call events, but the review rules intentionally deny client-authored missed classification. Migrate this to trusted backend logic or redesign the client flow; do not weaken the rule to conceal the mismatch.
 
+### `reviews/{reviewId}`
+**Observed use:** signed-in members submit pending business reviews; the public directory reads approved reviews; Admin review approves or rejects pending records.
+
+**Minimum policy**
+- [ ] Public reads only approved reviews; Admin reads pending queue.
+- [ ] Create requires userId and reviewerId == auth.uid, deterministic ID `{businessId}_{uid}`, existing business and exact schema.
+- [ ] Validate rating 1–5, comment length (UI minimum 10), status=pending and server timestamp.
+- [ ] Reviewer cannot approve, reject, edit or delete their review; Admin alone may transition pending to approved/rejected.
+- [ ] Do not allow arbitrary updates or client-selected reviewer identity.
+
 ### `calls/{callId}`
 **Observed use:** client creates calls with caller/callee, two participants, voice/video type, ringing status and timestamps; participants update status.
 
@@ -189,7 +200,7 @@ This checklist consolidates the writer and reader paths documented in `FIRESTORE
 - [ ] participants is exactly the caller/callee pair.
 - [ ] callType/status enums and timestamps validated.
 - [ ] Only participants may read.
-- [ ] Status transitions are participant- and state-specific; identity and participant fields immutable.
+- [ ] Status transitions are participant- and state-specific; the callee may reject a ringing call from the shared incoming-call alert; identity and participant fields immutable.
 - [ ] Missed classification is written by trusted backend, not client.
 
 ### `calls/{callId}/signaling/{signalId}`
@@ -277,3 +288,11 @@ This checklist consolidates the writer and reader paths documented in `FIRESTORE
 - `admin/activity.html` and `admin/settings.html` both append `adminActivity` records.
 - `admin/settings.html` uses a hardcoded client-side Admin UID gate and still points to the old Firebase project. Neither fact replaces server-side rules authorization; the project mismatch remains a release blocker.
 - Repository-wide writer inventory is still in progress. The GitHub code-search endpoint returned no matches for the generic SDK search strings in this pass, so this continuation used direct branch file inspection instead. This is not proof that no other writers exist.
+
+
+## 7. Additional confirmed writers from the next source pass
+
+- `index.html` creates deterministic `reviews/{businessId}_{uid}` records with status=pending; `admin/review.html` reads pending reviews and approves/rejects them. The public directory queries only approved reviews.
+- `auth-guard.js` lets the incoming-call recipient reject a ringing call by updating `calls/{callId}` status to rejected and updatedAt.
+- `contact.html` is a public/guest supportReports writer, distinct from the authenticated settings form. Its reporterUid is an empty string for guest submissions and its status is `New`; the guest path needs a narrowly validated create branch, not broad anonymous collection access.
+- These are static source findings. The inventory is still not complete until every remaining page and nested writer is checked.
