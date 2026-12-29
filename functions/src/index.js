@@ -5,6 +5,7 @@ import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { affectedPeers } from "./block-trigger-policy.js";
 import { syncPairFromCurrentDocuments } from "./block-pair-sync.js";
 import { enforceBlockedPairSideEffects } from "./block-side-effects.js";
+import { synchronizeFollowCount } from "./follow-counts.js";
 
 if (getApps().length === 0) initializeApp();
 
@@ -34,4 +35,11 @@ export const synchronizeBlockPairs = onDocumentWritten(
       }
     }));
   }
+);
+
+
+// Keep public aggregate counts in sync without exposing the private follows collection.
+export const synchronizeFollowCounts = onDocumentWritten(
+  { document: "follows/{followId}", region: "us-central1", retry: true },
+  async event => synchronizeFollowCount(db, event.params.followId)
 );
