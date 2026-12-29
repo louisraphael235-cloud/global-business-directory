@@ -482,7 +482,9 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && followId == request.auth.uid + '_' + request.resource.data.targetType + '_' + request.resource.data.targetId
         && ((request.resource.data.targetType == 'user'
-            && exists(/databases/$(database)/documents/users/$(request.resource.data.targetId)))
+            && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && exists(/databases/$(database)/documents/users/$(request.resource.data.targetId))
+            && !isBlockedPair(request.auth.uid, request.resource.data.targetId))
           || (request.resource.data.targetType == 'business'
             && exists(/databases/$(database)/documents/businesses/$(request.resource.data.targetId))
             && get(/databases/$(database)/documents/businesses/$(request.resource.data.targetId)).data.status == 'approved'));
