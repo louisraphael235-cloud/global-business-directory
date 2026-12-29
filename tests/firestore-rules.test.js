@@ -26,6 +26,43 @@ after(async () => {
 beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "publicProfiles", "discoverable-user"), {
+      userId: "discoverable-user",
+      displayName: "Public Test",
+      profilePhoto: "",
+      coverPhoto: "",
+      bio: "Public biography",
+      updatedAt: new Date(),
+      discoverable: true
+    });
+    await setDoc(doc(context.firestore(), "publicProfiles", "private-user"), {
+      userId: "private-user",
+      displayName: "Private Test",
+      profilePhoto: "",
+      coverPhoto: "",
+      bio: "Private biography",
+      updatedAt: new Date(),
+      discoverable: false
+    });
+    await setDoc(doc(context.firestore(), "publicProfiles", "legacy-user"), {
+      userId: "legacy-user",
+      displayName: "Legacy Test",
+      profilePhoto: "",
+      coverPhoto: "",
+      bio: "Legacy biography",
+      updatedAt: new Date(),
+      discoverable: true,
+      residentialAddress: "Private address"
+    });
+    await setDoc(doc(context.firestore(), "users", "private-user"), {
+      uid: "private-user",
+      email: "private@example.test",
+      role: "customer"
+    });
+    await setDoc(doc(context.firestore(), "friendsProfiles", ownerUid), {
+      userId: ownerUid,
+      displayName: "Friends-only projection"
+    });
     await setDoc(doc(context.firestore(), "businesses", "biz-review-001"), {
       ownerId: ownerUid,
       ownerEmail: "owner@example.test",
@@ -106,4 +143,40 @@ test("Admin can moderate listing status without granting a badge", async () => {
     status: "rejected",
     updatedAt: serverTimestamp()
   }));
+});
+
+
+test("discoverable sanitized public profile can be read by another signed-in user", async () => {
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertSucceeds(getDoc(doc(db, "publicProfiles", "discoverable-user")));
+});
+
+test("non-discoverable public profile cannot be read by another user", async () => {
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(getDoc(doc(db, "publicProfiles", "private-user")));
+});
+
+test("legacy public profile containing a private field is not exposed", async () => {
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(getDoc(doc(db, "publicProfiles", "legacy-user")));
+});
+
+test("private user account document cannot be read by another user", async () => {
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(getDoc(doc(db, "users", "private-user")));
+});
+
+test("owner can read their own private user account document", async () => {
+  const db = env.authenticatedContext("private-user").firestore();
+  await assertSucceeds(getDoc(doc(db, "users", "private-user")));
+});
+
+test("friends-only profile projection is not readable by an unrelated user", async () => {
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(getDoc(doc(db, "friendsProfiles", ownerUid)));
+});
+
+test("owner can read their own friends-only profile projection", async () => {
+  const db = env.authenticatedContext(ownerUid).firestore();
+  await assertSucceeds(getDoc(doc(db, "friendsProfiles", ownerUid)));
 });
