@@ -7,3 +7,7 @@ export function affectedPeers(beforeValue, afterValue) {
   const after = new Set(listOrEmpty(afterValue));
   return [...new Set([...before, ...after])].filter(uid => before.has(uid) !== after.has(uid));
 }
+
+export function shouldEnforceBlockedPairSideEffects(state) {
+  return state?.blocked === true;
+}
