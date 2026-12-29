@@ -238,3 +238,33 @@ Static source observations only. No client source, Firebase configuration, Fires
 This is a static comparison of the current review rules file against inspected writers. Findings are not yet applied to `firestore.rules.review`; no tests or deployments were performed.
 
 101. **High — logged-out public discovery is blocked by active-user gate:** current `businesses`, `publicProfiles`, `posts`, `communityPosts`, `directoryCategories`, `reviews` and `siteAnnouncements` reads generally require `isActiveUser()`. That helper requires authentication (except the Admin UID). The product plan requires a public landing/directory before login, and `index.html` queries approved businesses and approved reviews without requiring sign-in. Those public queries will be denied for logged-out visitors. Decide the intended anonymous/public collections and allow only safe public projections/approved records to be read without authentication; keep pending/private records protected. Do not simply make every collection public.
+
+
+## Hardened draft v2 — review-only changes (Dec 29)
+
+A separate branch `review/firestore-rules-hardening-v2` now contains `firestore.rules.review-v2`. The original `firestore.rules.review` and production configuration were not changed.
+
+### Changes made in v2
+- Business creation now validates the observed writer's required fields, allowed keys, basic types/lengths, timestamps, pending status and non-verified initial state.
+- Full `businesses` documents are readable only by their owner and Admin because the existing documents contain `ownerEmail`. This intentionally blocks member/public directory reads until a sanitized `publicBusinesses` projection is implemented and existing data is migrated.
+- Public profile reads are limited to documents containing only the safe public projection fields and marked discoverable. Legacy docs containing personal profile fields remain private to their owner/Admin.
+- Client writes to `friendsProfiles` are disabled and non-owner reads blocked until a trusted writer can enforce per-field Friends visibility.
+- Review submission now checks the exact observed payload, deterministic `{businessId}_{uid}` ID, approved business, author binding, rating 1–5, comment length and server timestamp. Admin can approve/reject only pending reviews.
+- Guest and authenticated support reports now share exact field/type validation, with distinct identity checks for guest versus signed-in submitters.
+- Published site announcements and directory category metadata are readable publicly; draft announcements remain Admin-only.
+- Call transitions to `ended` now require `endedAt == request.time` in the same update.
+- The deny-all catch-all remains in place.
+
+### Important unresolved blockers before any deployment
+1. Implement and migrate a sanitized `publicBusinesses/{businessId}` projection, then update the public directory, homepage, business detail, follow, chat and related readers. Until then, business discovery will be blocked by design.
+2. Migrate existing `publicProfiles` documents that contain private profile fields; old documents will not be visible to other people until sanitized.
+3. Restore Friends-only profile access only after a trusted projection writer and per-field visibility tests exist.
+4. Confirm the actual Admin category/announcement schemas and validate every Admin writer before tightening those Admin-only write branches.
+5. Confirm the actual call UI writes `endedAt` on every ended transition; otherwise the stricter rule will intentionally reject that transition until the writer is corrected.
+6. Move `ownerEmail` out of business documents and update Admin review readers to use private `users/{ownerId}` data, then consider whether owner-only business reads can be broadened through the sanitized projection.
+7. Add abuse controls for anonymous support submissions (for example, a trusted backend with rate limiting). Firestore rules alone do not provide robust per-IP rate limiting.
+8. Resolve the Firebase project mismatch and ensure the reviewed rules are mapped to the intended project only after explicit release approval.
+
+### Validation status
+- A local static delimiter-balance check passed for the v2 text.
+- This is **not** a Firestore Rules compiler check, Emulator test, integration test or security certification. No Emulator tests were run. No Firebase rules were deployed and no production files/settings were changed.
