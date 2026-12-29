@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { affectedPeers } from "../src/index.js";
+import { affectedPeers } from "../src/block-trigger-policy.js";
 
 test("affectedPeers returns only added or removed peers", () => {
   assert.deepEqual(affectedPeers(["A", "B"], ["B", "C"]), ["A", "C"]);
