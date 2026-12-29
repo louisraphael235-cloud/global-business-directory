@@ -1,20 +1,11 @@
-import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAdminApp } from "/firebase-bootstrap.js";
 import { getAuth, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 const ADMIN_UID = "XWHEYBX7B0TMLIAC2UPhghngLZH3";
-const firebaseConfig = {
-  apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
-  authDomain: "global-business-director-7b2ee.firebaseapp.com",
-  projectId: "global-business-director-7b2ee",
-  storageBucket: "global-business-director-7b2ee.firebasestorage.app",
-  messagingSenderId: "733831199717",
-  appId: "1:733831199717:web:c63e396c42e1983373cd0c"
-};
-
 const path = location.pathname;
 if (path !== "/admin/login.html") {
   document.documentElement.classList.add("gbd-admin-pending");
-  const app = getApps().find(item => item.name === "GBD_ADMIN") || initializeApp(firebaseConfig, "GBD_ADMIN");
+  const app = getAdminApp();
   const auth = getAuth(app);
 
   const login = (notice = "") => {
