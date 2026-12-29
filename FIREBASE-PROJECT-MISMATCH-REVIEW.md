@@ -1,41 +1,37 @@
 # Firebase Project Mismatch — Review Branch
 
 ## Status
-Review-only configuration audit. No Firebase command was run, no Firebase project was contacted, and no deployment or data migration was performed.
+
+The owner has confirmed that `gbd-rebuild` is the non-production Firebase project for GBD review and testing. This is a review-branch configuration change only. No Firebase service was contacted, no command was run against Firebase, and no deployment or data migration was performed.
 
 ## Confirmed repository configuration
 
-- `.firebaserc` default project is `global-business-director-7b2ee`.
+- The `.firebaserc` default remains `global-business-director-7b2ee` to preserve the existing production/default target.
+- A separate `.firebaserc` alias named `review` now points to `gbd-rebuild`.
 - `firebase.json` configures Hosting and Realtime Database rules; it does not map Firestore rules.
-- `index.html` public canonical URLs and its Firebase client configuration point to `global-business-director-7b2ee`.
-- `admin/review.html` initializes Firebase directly with project ID `global-business-director-7b2ee`.
-- `firebase.review.json` previously pointed to `firestore.rules.review`, a filename that does not match the reviewed rules file. This review-only config has now been corrected to `firestore.rules.review-v2`.
+- `firebase.review.json` maps Firestore rules to `firestore.rules.review-v2`.
+- `index.html`, `auth-guard.js`, `account.html`, and `admin/review.html` were inspected and contain Firebase configuration for `global-business-director-7b2ee`.
+- The public canonical URLs and structured website URLs in `index.html` also point to the older Hosting domain.
 
-## Candidate rebuild project
+## Important separation
 
-The project details supplied during the GBD rebuild work identify `gbd-rebuild` (project number `976762338288`, Firestore region `nam5`) as the newer rebuild project. The repository itself does not prove that this is the intended target for all review-branch testing or Hosting previews. Treat it as a candidate only until the owner confirms the intended target and which Firebase app credentials should be used.
+The review alias does not change the default project. Future review-only Firebase CLI operations must explicitly select the review alias, for example:
 
-## Why the project must not be switched automatically
+```sh
+firebase --project review --config firebase.review.json use
+```
 
-Changing `.firebaserc`, browser Firebase configuration, Admin configuration, or deployment commands can redirect authentication, Firestore reads/writes, Storage uploads, Hosting and Admin operations to a different project. The old project may still serve the live site. A project ID change alone is not a safe migration.
+For a deployment command, the explicit project and config must also be supplied, and deployment must remain separately gated by owner approval. No deployment is authorized by this audit.
 
-## Required decision before integration
+## Remaining client configuration blocker
 
-Confirm explicitly:
-1. Use `gbd-rebuild` as the non-production Firebase target for this review branch.
-2. Confirm the Web App configuration in that project is the one to use for client-side preview.
-3. Confirm whether the review branch should use only a separate Hosting preview or also a separate Firestore/Storage/Auth test environment.
+The repository contains duplicated browser Firebase configurations. The project ID alone is not enough to safely initialize the new client app. The actual Web App configuration for the Web App registered under `gbd-rebuild` is still required (apiKey, authDomain, storageBucket, messagingSenderId, appId, and any enabled measurement settings). Do not copy or reuse the old project's values.
 
-Until then:
-- Keep `.firebaserc` unchanged.
-- Keep existing production-facing browser Firebase configurations unchanged.
-- Do not deploy Firestore rules, Hosting, Functions, or Storage rules.
-- Do not connect real identity documents, payment records, or applicant data.
-- Use Emulator tests or a confirmed non-production project only after the target is explicitly confirmed.
+Before changing any browser page, inspect every Firebase initialization site and move review-only pages to a shared review config while leaving production pages and canonical URLs unchanged. Authentication, Firestore and Storage must be checked separately in the rebuild project. No live credentials or secrets should be committed.
 
-## Safe review config check
+## Safe review config
 
-The review Firestore config now points to the existing review rules file:
+`firebase.review.json` currently contains only the reviewed Firestore rules mapping:
 
 ```json
 {
@@ -45,4 +41,4 @@ The review Firestore config now points to the existing review rules file:
 }
 ```
 
-This file reference correction does not select a Firebase project and does not deploy anything.
+This config does not deploy Hosting, Storage rules, Functions, or Realtime Database rules. No Firebase CLI command or Firebase service connection was run as part of this change.
