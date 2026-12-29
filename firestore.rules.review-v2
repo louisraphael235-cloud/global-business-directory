@@ -43,9 +43,9 @@ service cloud.firestore {
     }
 
     match /businesses/{businessId} {
-      // The full business document contains ownerEmail; do not expose it to anonymous visitors.
-      allow read: if isActiveUser()
-        && (isAdmin() || resource.data.status == 'approved' || resource.data.ownerId == request.auth.uid);
+      // Full business docs contain ownerEmail. Only the owner and Admin may read them.
+      // Public listing/detail pages must move to a sanitized publicBusinesses projection first.
+      allow read: if isAdmin() || isOwner(resource.data.ownerId);
       allow create: if isActiveUser()
         && request.resource.data.keys().hasAll(['ownerId','ownerEmail','businessName','category','country','city','address','description','offerings','phone','website','status','createdAt','updatedAt'])
         && request.resource.data.keys().hasOnly(['ownerId','ownerEmail','businessName','category','country','city','address','description','offerings','phone','website','status','createdAt','updatedAt','photos','profilePhoto','coverPhoto'])
