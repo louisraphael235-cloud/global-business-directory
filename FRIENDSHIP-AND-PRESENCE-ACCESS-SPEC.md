@@ -271,3 +271,49 @@ These are useful baseline checks, but they do not implement block-aware authoriz
 ### Next audit task
 
 The next remaining area is profile and feed access for blocked users. Inspect public-profile and post read/comment/write paths and determine whether block enforcement is present at the rules boundary or only in client filtering. Then add the results to this specification before designing rules changes.
+
+
+## 15. Profile and feed block-enforcement audit findings
+
+Inspected `publicProfiles`, `friendsProfiles`, `posts` and nested comments/reposts, `communityPosts`, plus the profile and feed readers in `public-member.html`, `members.html`, `home.html`, and `community.html`.
+
+### Public and personal profiles
+
+- `publicProfiles/{uid}` can be read by any signed-in user when the document contains only the approved public projection keys and `discoverable == true`. The read rule does not check either user's block list.
+- The profile page reads the selected public profile and then queries that person's posts. It does not first verify whether the viewer or profile owner has blocked the other.
+- `members.html` queries discoverable public profiles without a block-aware filter. Client-side filtering alone would not be a security boundary.
+- `friendsProfiles/{uid}` is currently fail-closed for other users (owner/Admin get only; list denied; client writes denied). This is safer than exposing private Friends-only fields, but there is no trusted projection writer yet.
+- The profile page also exposes Follow and Message entry points without an observed two-way block check at the page level. Firestore must enforce any relationship actions regardless of UI visibility.
+
+### Main feed, posts, and comments
+
+- `posts/{postId}` allows reads to any active signed-in user. There is no author/block relationship check.
+- `home.html` loads the newest posts globally, supports loading older posts, and can fetch a shared post directly by ID. It does not filter authors against either side's block list.
+- Post comments are readable by any active signed-in user. Any active user can create a comment if the basic author/schema checks pass; the rules do not check whether the commenter and post author have blocked one another.
+- Existing likes and reposts are also not shown to have block-aware rule checks. Repost reads and creates are allowed for active users under the existing schema, without checking the original post author's block list.
+- Post owner edits/deletes and save/like actions are governed by ownership/schema checks but not by block state.
+
+### Community feed
+
+- `communityPosts/{postId}` reads are public for published posts (and Admin). No block check is present.
+- `community.html` loads published community posts for signed-out and signed-in visitors. It offers report and owner-delete controls but no block-aware visibility or interaction policy.
+- The community post model uses `userId` as its author identifier. Rules and any future backend must use this field consistently when checking block relationships.
+
+### Required policy decisions and enforcement
+
+The current app has one directional block list in `users/{uid}.blockedUsers`. For a consistent policy, define a shared helper that treats a pair as blocked when either user's list contains the other. Then enforce it at the Firestore rules boundary and in trusted server operations.
+
+- Public profile discovery/detail: hide or deny profile access when either side has blocked the other, subject to a product decision about whether public profiles remain visible to signed-out visitors.
+- Posts and comments: deny reads and interactions between a blocked pair. Decide separately whether blocking hides the author's posts from the blocker globally or only prevents direct interactions; the safer default is to hide the blocked author's content from the blocker and vice versa.
+- Shared post links: a direct document fetch must obey the same block rule as feed queries.
+- Community posts: define whether this public, signed-out feed intentionally overrides account blocks. If not, signed-in viewers must receive block-aware access; signed-out public visibility cannot evaluate a signed-in user's block list.
+- Follow/message actions: deny new follows or messages if either side has blocked the other, regardless of client controls.
+- Block/unblock must not rewrite ownership or erase existing content/history automatically. Unblocking should not restore follows, friendship, or presence access automatically.
+
+### Important Firestore rules limitation to address in design
+
+A collection query must be provably compatible with its security rule constraints. A rule that performs per-document lookups of both users' block arrays may cause query-wide permission failures or excessive rule document access. Before implementation, test the chosen schema with the actual feed/profile query patterns in the Emulator. Consider a trusted backend-maintained pair/block index if direct per-document lookups are too expensive or make queries impractical. Never replace the check with client-only filtering.
+
+### Next step
+
+Write a complete block-policy enforcement matrix covering presence, friendships, calls, direct messages, profiles, follows, posts, comments, reposts, and community posts. Then add positive and negative Emulator tests for each rule path before modifying production or review app behavior.
