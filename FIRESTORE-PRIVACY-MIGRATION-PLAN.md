@@ -166,3 +166,25 @@ The inspected `account.html` registration helper writes the login email and acco
 The inspected `settings.html` display-name save writes displayName/updatedAt to both `users/{uid}` and `publicProfiles/{uid}`. Its current profile privacy checkbox writes a single `preferences.profileVisible` boolean to the private user document; it does not implement the requested per-field Public/Friends/Only-me controls or populate `friendsProfiles`. Do not treat profile discovery visibility as field-level privacy. The user has asked to defer Settings UI changes, so this review must not alter Settings; it only records this compatibility requirement for the later profile-privacy implementation.
 
 The registration email remains in the private `users/{uid}` record and is not part of the inspected minimal public profile writer. Preserve that separation.
+
+
+## E. Admin review dependency and business write contract (Dec 29)
+
+Before removing legacy `businesses.ownerEmail`, refactor `admin/review.html`: both its pending-listing and pending-verification panels currently display that field. Use an admin-only lookup of `users/{ownerId}.email` (the existing `admin/members.html` page already joins businesses to users by ownerId and reads the email from the user record), or a trusted backend private view. Do not make a new public contact document. The migration sequence must update and test this admin view before removing ownerEmail from new writes and before migrating old records.
+
+Business writer inventory observed in the reviewed pages:
+
+- Owner creation: ownerId, legacy ownerEmail, businessName, category, country, city, address, description, offerings, phone, website, status=pending, createdAt, updatedAt, photos, profilePhoto, coverPhoto.
+- Owner edits: businessName, category, country, city, address, description, offerings, phone, website, photos, profilePhoto, coverPhoto, updatedAt; important changes to an approved listing set status=pending for review.
+- Owner verification request: verificationStatus=pending, verificationRequestedAt, updatedAt.
+- Owner photo management on business detail: profilePhoto, coverPhoto, photos, updatedAt.
+- Admin listing moderation: status=approved/rejected, updatedAt.
+- Admin verification moderation: verified, verificationStatus=approved/rejected, verificationReviewedAt, updatedAt.
+
+The final rules must enforce these as distinct roles/transitions. In particular, owners must never set verified=true or mark their own listing approved. Validate each media field type/array size and all string lengths/types against the actual form constraints before writing exact allowlists; inspect historical documents for additional legacy fields before migration.
+
+**Critical project alignment blocker:** the reviewed `admin/review.html`, `admin/members.html`, and `business.html` client configurations point to Firebase project `global-business-director-7b2ee`, while the proposed rules review config is intended for `gbd-rebuild`. The admin email lookup and business rules must not be rolled out to a project until the client target, rules target, and intended production environment are reconciled. No Firebase project config was changed during this audit.
+
+Keep login email in private `users/{uid}`; do not retain it in publicly readable business records and do not create a publicly readable replacement. The admin-only reader must be validated using the actual intended project and admin UID.
+
+**Status:** business/admin mutation inventory expanded; static review only. No client code, Firestore data, project configuration, emulator, or deployment changes.
