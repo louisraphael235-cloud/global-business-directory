@@ -120,3 +120,15 @@ These observations are static source review only. No Settings or registration co
 36. **Admin email privacy migration must not expose users documents to ordinary members.** The safe direction is to keep login email in `users/{uid}`, allow admin-only reads, and update the admin review page to fetch owner email by ownerId using the existing admin-authorized users read path. Do not create a publicly readable private-business contact document.
 
 Static code review only. No client files, database documents, rules deployment, or project configuration were changed.
+
+
+## Admin review collection and authorization findings — Dec 29 review
+
+37. **Admin activity log writer:** `admin/review.html` appends documents to `adminActivity` with action, details, adminEmail, adminUid and createdAt. The page wraps this write in a catch-and-warn handler, so activity logging failure does not block the underlying moderation action. Rules should allow only the designated admin to create log records and should deny client edits/deletes unless a separately justified retention workflow exists.
+38. **Support reports contain private member information:** the Admin review page reads the entire `supportReports` collection and renders message, contactEmail, reporterUid, relatedBusiness, status and replyHistory. This collection must be admin-readable only; a broad signed-in read would expose private support messages and contact details.
+39. **Support report moderation writes:** the Admin review page updates status, adminNote and updatedAt; appends replyHistory entries containing toEmail, subject, message, sentBy and sentAt; and creates/merges `accountControls/{uid}` to disable website access for an account-closure request. These are privileged admin-only operations. The website account block does not delete the Firebase Authentication account; the page explicitly treats final account deletion as a separate step.
+40. **Admin client checks are not a security boundary:** `admin/review.html` checks the signed-in UID against the designated ADMIN_UID before displaying the dashboard, but Firestore rules must independently enforce admin authorization for every admin collection read/write and moderation transition. Hiding the UI or checking the UID in browser JavaScript is not sufficient.
+41. **Member connections page is read-only in the inspected path:** `member-connections.html` queries `follows` to display followers/following; no follow create/delete writer was found in that page. The follow/unfollow writer must be identified elsewhere before finalizing the follows rule contract.
+42. **Additional project mismatch confirmed:** `admin/review.html` explicitly initializes Firebase with projectId `global-business-director-7b2ee`. This confirms the Admin review page is not configured for the `gbd-rebuild` rules-review target. Do not run the review rules against the page's configured project or change the project target without an explicit environment decision.
+
+These findings are static code observations only. No client files, Firestore data, Firebase configuration, rules deployment, or production environment were changed.
