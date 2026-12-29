@@ -2,20 +2,11 @@ import { initializeApp, getApps } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { canonicalPair, buildBlockPairState } from "./block-policy.js";
+import { affectedPeers } from "./block-trigger-policy.js";
 
 if (getApps().length === 0) initializeApp();
 
 const db = getFirestore();
-
-function listOrEmpty(value) {
-  return Array.isArray(value) ? value.filter(uid => typeof uid === "string" && uid.length > 0 && uid.length <= 128) : [];
-}
-
-export function affectedPeers(beforeValue, afterValue) {
-  const before = new Set(listOrEmpty(beforeValue));
-  const after = new Set(listOrEmpty(afterValue));
-  return [...new Set([...before, ...after])].filter(uid => before.has(uid) !== after.has(uid));
-}
 
 export async function syncPairFromCurrentDocuments(firestore, changedUid, peerUid, now = new Date()) {
   const pair = canonicalPair(changedUid, peerUid);
