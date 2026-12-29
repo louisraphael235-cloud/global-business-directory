@@ -81,3 +81,8 @@ The review-only file `firestore.rules.review` now contains four targeted changes
 - **Business owner email:** current business creation writes `ownerEmail` into a publicly readable business document. The client writer must stop writing that field and any existing public business documents must be migrated before the field is prohibited in rules.
 - **Business create validation:** no strict allowlist/type validation added yet. It must be built against the actual client payload after the ownerEmail migration is planned.
 - **Emulator:** no Rules Emulator compile or behavior tests have been run. The modified file is an unverified review draft.
+
+
+## Privacy migration plan
+
+The staged migration, including profile projection backfill, business owner-email removal, client-writer updates, emulator acceptance tests, and release gates, is documented in `FIRESTORE-PRIVACY-MIGRATION-PLAN.md`. This is a plan only; no migration or client changes have been performed.
