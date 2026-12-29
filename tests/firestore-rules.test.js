@@ -351,6 +351,42 @@ test("user without an account document cannot create a user follow", async () =>
   }));
 });
 
+
+test("follow records cannot be listed by signed-in users", async () => {
+  const db = env.authenticatedContext(ownerUid).firestore();
+  await assertFails(getDoc(doc(db, "follows", ownerUid + "_user_" + strangerUid)));
+});
+test("only the follower can read their own outgoing follow edge", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "follows", ownerUid + "_user_" + strangerUid), {
+      followerId: ownerUid, targetId: strangerUid, targetType: "user", createdAt: new Date()
+    });
+  });
+  const followerDb = env.authenticatedContext(ownerUid).firestore();
+  const strangerDb = env.authenticatedContext(strangerUid).firestore();
+  await assertSucceeds(getDoc(doc(followerDb, "follows", ownerUid + "_user_" + strangerUid)));
+  await assertFails(getDoc(doc(strangerDb, "follows", ownerUid + "_user_" + strangerUid)));
+});
+test("active signed-in users can read public aggregate counts", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "publicConnectionStats", ownerUid), { followersCount: 12, followingCount: 4, updatedAt: new Date() });
+  });
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertSucceeds(getDoc(doc(db, "publicConnectionStats", ownerUid)));
+});
+test("clients cannot create or change public aggregate counts", async () => {
+  const db = env.authenticatedContext(ownerUid).firestore();
+  await assertFails(setDoc(doc(db, "publicConnectionStats", ownerUid), { followersCount: 999, followingCount: 999, updatedAt: serverTimestamp() }));
+});
+test("clients cannot read or change the private follow counter ledger", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "followCountEdges", ownerUid + "_user_" + strangerUid), { followerId: ownerUid, targetId: strangerUid, targetType: "user", active: true });
+  });
+  const db = env.authenticatedContext(ownerUid).firestore();
+  await assertFails(getDoc(doc(db, "followCountEdges", ownerUid + "_user_" + strangerUid)));
+  await assertFails(updateDoc(doc(db, "followCountEdges", ownerUid + "_user_" + strangerUid), { active: false }));
+});
+
 test("unblocked user can read another user's post", async () => {
   const db = env.authenticatedContext("private-user").firestore();
   await assertSucceeds(getDoc(doc(db, "posts", "block-test-post")));
