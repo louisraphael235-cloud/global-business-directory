@@ -826,6 +826,11 @@ service cloud.firestore {
       allow create: if isAdmin() && request.resource.data.adminUid == request.auth.uid;
       allow update, delete: if false;
     }
+    // Private derived index: only trusted Admin SDK backend code may access blockPairs.
+    match /blockPairs/{pairId} {
+      allow read, write: if false;
+    }
+
     match /{document=**} { allow read, write: if false; }
   }
 }
