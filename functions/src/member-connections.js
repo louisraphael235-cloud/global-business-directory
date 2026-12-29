@@ -22,3 +22,7 @@ export function isVisibleConnection({ ownerUid, candidateUid, owner, candidatePr
 export function isAccountActive(controlExists, status) {
   return !controlExists || status === 'active';
 }
+
+export function normalizeConnectionType(type) {
+  return type === 'followers' || type === 'following' ? type : null;
+}
