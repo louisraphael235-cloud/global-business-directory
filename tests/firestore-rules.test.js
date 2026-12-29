@@ -361,6 +361,10 @@ test("follow records cannot be listed by signed-in users", async () => {
   const db = env.authenticatedContext(ownerUid).firestore();
   await assertFails(getDocs(query(collection(db, "follows"), where("followerId", "==", ownerUid))));
 });
+test("signed-in user can check a missing deterministic follow edge", async () => {
+  const db = env.authenticatedContext(ownerUid).firestore();
+  await assertSucceeds(getDoc(doc(db, "follows", ownerUid + "_user_missing-target")));
+});
 test("only the follower can read their own outgoing follow edge", async () => {
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), "follows", ownerUid + "_user_" + strangerUid), {
