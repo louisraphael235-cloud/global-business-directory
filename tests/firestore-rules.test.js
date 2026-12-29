@@ -62,6 +62,26 @@ beforeEach(async () => {
       updatedAt: new Date(),
       blockedUsers: []
     });
+    await setDoc(doc(context.firestore(), "users", ownerUid), {
+      uid: ownerUid, role: "customer", createdAt: new Date(), updatedAt: new Date(), blockedUsers: [strangerUid]
+    });
+    await setDoc(doc(context.firestore(), "users", strangerUid), {
+      uid: strangerUid, role: "customer", createdAt: new Date(), updatedAt: new Date(), blockedUsers: []
+    });
+    await setDoc(doc(context.firestore(), "posts", "block-test-post"), {
+      authorId: ownerUid, authorName: "Owner", authorPhoto: "", text: "Post for block tests",
+      city: "Abuja", country: "Nigeria", area: "", location: "", images: [], likes: [], createdAt: new Date()
+    });
+    await setDoc(doc(context.firestore(), "posts", "block-test-post", "comments", "owner-comment"), {
+      authorId: ownerUid, authorName: "Owner", authorPhoto: "", text: "Owner comment", createdAt: new Date()
+    });
+    await setDoc(doc(context.firestore(), "posts", "block-test-post", "reposts", ownerUid), {
+      authorId: ownerUid, authorName: "Owner", createdAt: new Date()
+    });
+    await setDoc(doc(context.firestore(), "communityPosts", "block-test-community"), {
+      userId: ownerUid, authorName: "Owner", authorPhoto: "", text: "Published community post",
+      imageUrl: "", status: "published", createdAt: new Date(), updatedAt: new Date()
+    });
     await setDoc(doc(context.firestore(), "friendsProfiles", ownerUid), {
       userId: ownerUid,
       displayName: "Friends-only projection"
@@ -252,4 +272,46 @@ test("client cannot modify a trusted pair-block index record", async () => {
     blocked: false,
     updatedAt: serverTimestamp()
   }));
+});
+
+
+test("blocked user cannot read the blocked author's post", async () => {
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(getDoc(doc(db, "posts", "block-test-post")));
+});
+
+test("blocked user cannot add a like to the blocked author's post", async () => {
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(updateDoc(doc(db, "posts", "block-test-post"), { likes: [strangerUid] }));
+});
+
+test("blocked user cannot read comments or reposts on the blocked author's post", async () => {
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(getDoc(doc(db, "posts", "block-test-post", "comments", "owner-comment")));
+  await assertFails(getDoc(doc(db, "posts", "block-test-post", "reposts", ownerUid)));
+});
+
+test("blocked user cannot create a comment or repost on the blocked author's post", async () => {
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(setDoc(doc(db, "posts", "block-test-post", "comments", "new-comment"), {
+    authorId: strangerUid, authorName: "Stranger", authorPhoto: "", text: "Blocked comment", createdAt: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(db, "posts", "block-test-post", "reposts", strangerUid), {
+    authorId: strangerUid, authorName: "Stranger", createdAt: serverTimestamp()
+  }));
+});
+
+test("signed-in blocked user cannot read the blocked author's published Community post", async () => {
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(getDoc(doc(db, "communityPosts", "block-test-community")));
+});
+
+test("signed-out visitor can still read a published Community post", async () => {
+  const db = env.unauthenticatedContext().firestore();
+  await assertSucceeds(getDoc(doc(db, "communityPosts", "block-test-community")));
+});
+
+test("unblocked user can read another user's post", async () => {
+  const db = env.authenticatedContext("private-user").firestore();
+  await assertSucceeds(getDoc(doc(db, "posts", "block-test-post")));
 });
