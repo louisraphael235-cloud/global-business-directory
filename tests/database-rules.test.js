@@ -36,9 +36,9 @@ test("strangers cannot read another user's presence", async () => {
   await assertFails(get(ref(db, "presence/owner-001")));
 });
 
-test("accepted friend with server grant can read presence", async () => {
+test("legacy friend grant cannot bypass the fail-closed owner-only presence policy", async () => {
   const db = env.authenticatedContext("friend-001").database();
-  await assertSucceeds(get(ref(db, "presence/owner-001")));
+  await assertFails(get(ref(db, "presence/owner-001")));
 });
 
 test("owner can read and write own presence", async () => {
