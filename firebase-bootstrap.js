@@ -20,7 +20,7 @@ const isReviewHost = window.location.hostname === REVIEW_HOSTNAME;
 const productionFirebaseConfig = Object.freeze({
   apiKey: "AIzaSyBdPWgxqj_U-POdG6M6uh48Aa08g7nS8IA",
   authDomain: "global-business-director-7b2ee.firebaseapp.com",
-  databaseURL: "https://global-business-director-7b2ee-default-rtdb.firebaseio.com",
+  databaseURL: "https://global-business-director-7b2ee-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "global-business-director-7b2ee",
   storageBucket: "global-business-director-7b2ee.firebasestorage.app",
   messagingSenderId: "733831199717",
