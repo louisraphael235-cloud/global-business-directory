@@ -7,13 +7,10 @@ function makeFirestore(seed) {
   const writes = [];
   const firestore = {
     doc(path) {
-      return {
-        path,
-        async get() {
-          const value = docs[path];
-          return { exists: value !== undefined, data: () => value, get: key => value?.[key] };
-        }
-      };
+      return { path, async get() {
+        const value = docs[path];
+        return { exists: value !== undefined, data: () => value, get: key => value?.[key] };
+      }};
     },
     async runTransaction(callback) {
       const pending = [];
@@ -53,31 +50,22 @@ const stamp = () => "SERVER_TIME";
 test("acceptance atomically creates one canonical friendship and then grants both directions", async () => {
   const { firestore, docs, writes } = makeFirestore(baseSeed());
   const { realtime, updates } = makeRealtime();
-  const result = await acceptFriendRequest({
-    firestore, realtime, requestId: "A_B", actorUid: "B", serverTimestamp: stamp
-  });
+  const result = await acceptFriendRequest({ firestore, realtime, requestId: "A_B", actorUid: "B", serverTimestamp: stamp });
   assert.equal(result.success, true);
   assert.equal(result.pairId, "1_A1_B");
   assert.equal(docs["friendships/1_A1_B"].status, "active");
   assert.equal(docs["friendRequests/A_B"].status, "accepted");
   assert.equal(writes.filter(w => w.path === "friendships/1_A1_B").length, 1);
-  assert.deepEqual(updates, [{
-    "presenceAccess/B/A": true,
-    "presenceAccess/A/B": true
-  }]);
+  assert.deepEqual(updates, [{ "presenceAccess/A/B": true, "presenceAccess/B/A": true }]);
 });
 
 test("retry of an accepted request repairs grants without creating a second friendship", async () => {
   const seed = baseSeed();
   seed["friendRequests/A_B"].status = "accepted";
-  seed["friendships/1_A1_B"] = {
-    memberA: "A", memberB: "B", status: "active"
-  };
+  seed["friendships/1_A1_B"] = { memberA: "A", memberB: "B", status: "active" };
   const { firestore, writes } = makeFirestore(seed);
   const { realtime, updates } = makeRealtime();
-  const result = await acceptFriendRequest({
-    firestore, realtime, requestId: "A_B", actorUid: "B", serverTimestamp: stamp
-  });
+  const result = await acceptFriendRequest({ firestore, realtime, requestId: "A_B", actorUid: "B", serverTimestamp: stamp });
   assert.equal(result.grantsSynchronized, true);
   assert.equal(writes.length, 0);
   assert.equal(updates.length, 1);
@@ -88,10 +76,7 @@ test("either-side block prevents acceptance and creates no grants", async () => 
   seed["users/A"].blockedUsers = ["B"];
   const { firestore, docs } = makeFirestore(seed);
   const { realtime, updates } = makeRealtime();
-  await assert.rejects(
-    acceptFriendRequest({ firestore, realtime, requestId: "A_B", actorUid: "B", serverTimestamp: stamp }),
-    /friend-request-blocked/
-  );
+  await assert.rejects(acceptFriendRequest({ firestore, realtime, requestId: "A_B", actorUid: "B", serverTimestamp: stamp }), /friend-request-blocked/);
   assert.equal(docs["friendships/1_A1_B"], undefined);
   assert.equal(updates.length, 0);
 });
@@ -99,10 +84,7 @@ test("either-side block prevents acceptance and creates no grants", async () => 
 test("only the intended recipient can accept", async () => {
   const { firestore } = makeFirestore(baseSeed());
   const { realtime, updates } = makeRealtime();
-  await assert.rejects(
-    acceptFriendRequest({ firestore, realtime, requestId: "A_B", actorUid: "A", serverTimestamp: stamp }),
-    /friend-request-not-authorized/
-  );
+  await assert.rejects(acceptFriendRequest({ firestore, realtime, requestId: "A_B", actorUid: "A", serverTimestamp: stamp }), /friend-request-not-authorized/);
   assert.equal(updates.length, 0);
 });
 
@@ -113,17 +95,15 @@ test("unfriend revokes both grants before deleting the friendship", async () => 
   const { realtime, updates } = makeRealtime();
   const result = await unfriend({ firestore, realtime, actorUid: "A", targetUid: "B" });
   assert.equal(result.grantsRevoked, true);
-  assert.deepEqual(updates, [{
-    "presenceAccess/A/B": null,
-    "presenceAccess/B/A": null
-  }]);
+  assert.deepEqual(updates, [{ "presenceAccess/A/B": null, "presenceAccess/B/A": null }]);
   assert.equal(docs["friendships/1_A1_B"], undefined);
 });
 
-test("unfriend rejects a nonparticipant", async () => {
+test("unfriend rejects a nonparticipant without revoking anyone's grants", async () => {
   const seed = baseSeed();
-  seed["friendships/1_A1_B"] = { memberA: "A", memberB: "B", status: "active" };
+  seed["friendships/1_A1_C"] = { memberA: "A", memberB: "B", status: "active" };
   const { firestore } = makeFirestore(seed);
-  const { realtime } = makeRealtime();
+  const { realtime, updates } = makeRealtime();
   await assert.rejects(unfriend({ firestore, realtime, actorUid: "C", targetUid: "A" }), /friendship-not-authorized/);
+  assert.equal(updates.length, 0);
 });
