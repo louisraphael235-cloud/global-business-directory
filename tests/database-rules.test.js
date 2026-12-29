@@ -84,3 +84,32 @@ test("clients cannot enumerate the global presence collection", async () => {
   const db = env.authenticatedContext("friend-001").database();
   await assertFails(get(ref(db, "presence")));
 });
+
+
+test("users cannot read another viewer's presence access list", async () => {
+  const db = env.authenticatedContext("intruder-001").database();
+  await assertFails(get(ref(db, "presenceAccess/friend-001")));
+  await assertFails(get(ref(db, "presenceAccess/friend-001/owner-001")));
+});
+
+test("users cannot write another user's presence settings", async () => {
+  const db = env.authenticatedContext("attacker-001").database();
+  await assertFails(set(ref(db, "presenceSettings/owner-001/showOnlineStatus"), false));
+});
+
+test("owner can read and update only their own online-status preference", async () => {
+  const owner = env.authenticatedContext("owner-001").database();
+  await assertSucceeds(get(ref(owner, "presenceSettings/owner-001")));
+  await assertSucceeds(set(ref(owner, "presenceSettings/owner-001"), { showOnlineStatus: false }));
+  await assertFails(get(ref(owner, "presenceSettings/friend-001")));
+});
+
+test("clients cannot write the presence root", async () => {
+  const db = env.authenticatedContext("owner-001").database();
+  await assertFails(set(ref(db, "presence"), { attacker: { state: "online" } }));
+});
+
+test("clients cannot write the presence access root", async () => {
+  const db = env.authenticatedContext("friend-001").database();
+  await assertFails(set(ref(db, "presenceAccess"), { "friend-001": { "owner-001": true } }));
+});
