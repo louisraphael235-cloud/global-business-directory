@@ -9,8 +9,9 @@ export async function acceptFriendRequest({
   firestore, realtime, requestId, actorUid, serverTimestamp
 }) {
   if (!firestore || !realtime || typeof requestId !== "string" || !requestId ||
+      requestId.includes("/") || requestId.length > 128 ||
       typeof actorUid !== "string" || !actorUid || typeof serverTimestamp !== "function") {
-    throw new TypeError("firestore, realtime, requestId, actorUid and serverTimestamp are required");
+    throw new TypeError("firestore, realtime, valid requestId, actorUid and serverTimestamp are required");
   }
 
   const requestRef = firestore.doc(`friendRequests/${requestId}`);
@@ -79,44 +80,49 @@ export async function acceptFriendRequest({
     acceptedPair = pair;
   });
 
-  // A failure here is safe: no grant exists yet. Retrying an accepted request
-  // revalidates authoritative state and repairs the two derived grants.
+  // Rules remain fail-closed if the derived RTDB grant write fails. Retrying an
+  // accepted request revalidates Firestore state and repairs missing grants.
   await realtime.ref().update({
-    [`presenceAccess/${actorUid}/${acceptedPair.memberA === actorUid ? acceptedPair.memberB : acceptedPair.memberA}`]: true,
-    [`presenceAccess/${actorUid === acceptedPair.memberA ? acceptedPair.memberB : acceptedPair.memberA}/${actorUid}`]: true
+    [`presenceAccess/${acceptedPair.memberA}/${acceptedPair.memberB}`]: true,
+    [`presenceAccess/${acceptedPair.memberB}/${acceptedPair.memberA}`]: true
   });
 
   return { success: true, pairId: acceptedPair.pairId, grantsSynchronized: true };
 }
 
 /**
- * Revoke derived access before removing the authoritative friendship. If the
- * Firestore transaction later fails, the result is a safe temporary denial.
+ * Validate membership before touching derived grants. Then revoke grants before
+ * deleting the authoritative friendship, so partial failure causes denial.
  */
-export async function unfriend({
-  firestore, realtime, actorUid, targetUid
-}) {
+export async function unfriend({ firestore, realtime, actorUid, targetUid }) {
   if (!firestore || !realtime || typeof actorUid !== "string" ||
-      typeof targetUid !== "string" || !actorUid || !targetUid || actorUid === targetUid) {
-    throw new TypeError("firestore, realtime and two distinct user IDs are required");
+      typeof targetUid !== "string" || !actorUid || !targetUid ||
+      actorUid.length > 128 || targetUid.length > 128 || actorUid === targetUid) {
+    throw new TypeError("firestore, realtime and two distinct valid user IDs are required");
   }
-  const pair = canonicalPair(actorUid, targetUid);
-  await realtime.ref().update({
-    [`presenceAccess/${actorUid}/${targetUid}`]: null,
-    [`presenceAccess/${targetUid}/${actorUid}`]: null
-  });
 
+  const pair = canonicalPair(actorUid, targetUid);
   const friendshipRef = firestore.doc(`friendships/${pair.pairId}`);
-  await firestore.runTransaction(async transaction => {
-    const friendshipSnap = await transaction.get(friendshipRef);
-    if (!friendshipSnap.exists) return;
-    const friendship = friendshipSnap.data();
+  const validateMembership = async transaction => {
+    const snap = await transaction.get(friendshipRef);
+    if (!snap.exists) throw new Error("friendship-not-found");
+    const friendship = snap.data();
     if (friendship.status !== "active" ||
         ![friendship.memberA, friendship.memberB].includes(actorUid) ||
         ![friendship.memberA, friendship.memberB].includes(targetUid)) {
       throw new Error("friendship-not-authorized");
     }
+  };
+
+  await firestore.runTransaction(validateMembership);
+  await realtime.ref().update({
+    [`presenceAccess/${actorUid}/${targetUid}`]: null,
+    [`presenceAccess/${targetUid}/${actorUid}`]: null
+  });
+  await firestore.runTransaction(async transaction => {
+    await validateMembership(transaction);
     transaction.delete(friendshipRef);
   });
+
   return { success: true, pairId: pair.pairId, grantsRevoked: true };
 }
