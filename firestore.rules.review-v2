@@ -470,8 +470,27 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /publicConnectionStats/{userId} {
+      // Aggregate counts only; connection identities remain private.
+      allow get: if isActiveUser();
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /publicBusinessStats/{businessId} {
+      allow get: if isActiveUser();
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /followCountEdges/{followId} {
+      allow read, write: if false;
+    }
+
     match /follows/{followId} {
-      allow read: if isActiveUser();
+      // A member can check only their own outgoing deterministic follow edge.
+      allow get: if isActiveUser() && resource.data.followerId == request.auth.uid;
+      allow list: if false;
       allow create: if isActiveUser()
         && request.resource.data.keys().hasAll(['followerId','targetId','targetType','createdAt'])
         && request.resource.data.keys().hasOnly(['followerId','targetId','targetType','createdAt'])
