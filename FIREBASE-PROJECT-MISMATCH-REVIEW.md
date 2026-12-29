@@ -15,13 +15,7 @@ The owner has confirmed that `gbd-rebuild` is the non-production Firebase projec
 
 ## Important separation
 
-The review alias does not change the default project. Future review-only Firebase CLI operations must explicitly select the review alias, for example:
-
-```sh
-firebase --project review --config firebase.review.json use
-```
-
-For a deployment command, the explicit project and config must also be supplied, and deployment must remain separately gated by owner approval. No deployment is authorized by this audit.
+The review alias does not change the default project. Future review-only Firebase CLI operations must explicitly select both the review project alias and the review config file. The project alias does not change the default project. Any deployment command must remain separately gated by owner approval; no deployment is authorized by this audit.
 
 ## Remaining client configuration blocker
 
