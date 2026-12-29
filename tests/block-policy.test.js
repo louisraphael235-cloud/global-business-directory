@@ -9,6 +9,7 @@ test("canonicalPair is stable regardless of argument order", () => {
     memberB: "user-b"
   });
   assert.deepEqual(canonicalPair("user-a", "user-b"), canonicalPair("user-b", "user-a"));
+  assert.notEqual(canonicalPair("a", "b__c").pairId, canonicalPair("a__b", "c").pairId);
 });
 
 test("canonicalPair rejects empty, oversized, and identical UIDs", () => {
