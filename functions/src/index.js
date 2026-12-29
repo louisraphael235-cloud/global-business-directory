@@ -7,7 +7,7 @@ import { affectedPeers } from "./block-trigger-policy.js";
 import { syncPairFromCurrentDocuments } from "./block-pair-sync.js";
 import { enforceBlockedPairSideEffects } from "./block-side-effects.js";
 import { synchronizeFollowCount } from "./follow-counts.js";
-import { connectionListAccess, isVisibleConnection } from "./member-connections.js";
+import { connectionListAccess, isAccountActive, isVisibleConnection } from "./member-connections.js";
 
 if (getApps().length === 0) initializeApp();
 
@@ -105,8 +105,10 @@ export const getMemberConnections = onCall(
       db.doc('users/' + targetUid).get(),
       db.doc('publicProfiles/' + targetUid).get()
     ]);
-    if (controlSnap.exists && controlSnap.get('status') !== 'active') throw new HttpsError('permission-denied', 'This account cannot view connections.');
+    if (!isAccountActive(controlSnap.exists, controlSnap.exists ? controlSnap.get('status') : undefined)) throw new HttpsError('permission-denied', 'This account cannot view connections.');
     if (!viewerSnap.exists || !targetSnap.exists) throw new HttpsError('permission-denied', 'The member profile is unavailable.');
+    const targetControlSnap = viewerUid === targetUid ? controlSnap : await db.doc('accountControls/' + targetUid).get();
+    if (!isAccountActive(targetControlSnap.exists, targetControlSnap.exists ? targetControlSnap.get('status') : undefined)) throw new HttpsError('permission-denied', 'This member account is unavailable.');
     const viewerData = viewerSnap.data(), targetData = targetSnap.data();
     let mutualFollow = viewerUid === targetUid;
     if (viewerUid !== targetUid) {
@@ -134,8 +136,8 @@ export const getMemberConnections = onCall(
     const candidateIds = edges.docs.map(edge => type === 'followers' ? edge.get('followerId') : edge.get('targetId')).filter(uid => typeof uid === 'string' && uid && uid !== targetUid);
     const uniqueIds = [...new Set(candidateIds)];
     const rows = await Promise.all(uniqueIds.map(async uid => {
-      const [userSnap, publicSnap] = await Promise.all([db.doc('users/' + uid).get(), db.doc('publicProfiles/' + uid).get()]);
-      if (!userSnap.exists || !publicSnap.exists || publicSnap.get('discoverable') !== true) return null;
+      const [userSnap, publicSnap, controlSnap] = await Promise.all([db.doc('users/' + uid).get(), db.doc('publicProfiles/' + uid).get(), db.doc('accountControls/' + uid).get()]);
+      if (!userSnap.exists || !publicSnap.exists || publicSnap.get('discoverable') !== true || !isAccountActive(controlSnap.exists, controlSnap.exists ? controlSnap.get('status') : undefined)) return null;
       const candidateData = userSnap.data();
       const profile = publicSnap.data();
       if (!isVisibleConnection({ ownerUid: targetUid, candidateUid: uid, owner: targetData, candidateProfile: { ...profile, blockedUsers: candidateData.blockedUsers } })) return null;
