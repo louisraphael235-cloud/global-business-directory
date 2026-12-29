@@ -1,6 +1,6 @@
 import { FieldValue } from "firebase-admin/firestore";
 
-const TERMINAL_CALL_STATES = new Set(["ringing", "active"]);
+const TERMINAL_CALL_STATES = new Set(["ringing", "accepted", "active"]);
 
 /**
  * Trusted cleanup after the source-of-truth block lists confirm a blocked pair.
