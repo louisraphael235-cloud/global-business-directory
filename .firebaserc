@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "global-business-director-7b2ee"
+    "default": "global-business-director-7b2ee",
+    "review": "gbd-rebuild"
   }
 }
