@@ -88,3 +88,53 @@ export const rebuildFollowCountAggregates = onCall(
     };
   }
 );
+
+// Return a visibility-filtered connection list. Admin SDK reads stay behind callable auth checks.
+export const getMemberConnections = onCall(
+  { region: 'us-central1', timeoutSeconds: 60, memory: '256MiB' },
+  async request => {
+    const viewerUid = request.auth?.uid;
+    const targetUid = request.data?.targetId;
+    const type = request.data?.type === 'following' ? 'following' : 'followers';
+    if (!viewerUid) throw new HttpsError('unauthenticated', 'Sign in to view connections.');
+    if (typeof targetUid !== 'string' || !targetUid || targetUid.length > 128) throw new HttpsError('invalid-argument', 'A valid member ID is required.');
+    const [controlSnap, viewerSnap, targetSnap, targetPublicSnap] = await Promise.all([
+      db.doc('accountControls/' + viewerUid).get(),
+      db.doc('users/' + viewerUid).get(),
+      db.doc('users/' + targetUid).get(),
+      db.doc('publicProfiles/' + targetUid).get()
+    ]);
+    if (controlSnap.exists && controlSnap.get('status') !== 'active') throw new HttpsError('permission-denied', 'This account cannot view connections.');
+    if (!viewerSnap.exists || !targetSnap.exists) throw new HttpsError('permission-denied', 'The member profile is unavailable.');
+    const viewerData = viewerSnap.data(), targetData = targetSnap.data();
+    const viewerBlocked = Array.isArray(viewerData.blockedUsers) && viewerData.blockedUsers.includes(targetUid);
+    const targetBlocked = Array.isArray(targetData.blockedUsers) && targetData.blockedUsers.includes(viewerUid);
+    if (viewerBlocked || targetBlocked) throw new HttpsError('permission-denied', 'Connection lists are unavailable.');
+    if (viewerUid !== targetUid) {
+      if (!targetPublicSnap.exists || targetPublicSnap.get('discoverable') !== true) throw new HttpsError('permission-denied', 'This member profile is not discoverable.');
+      const [forward, reverse] = await Promise.all([
+        db.doc('follows/' + viewerUid + '_user_' + targetUid).get(),
+        db.doc('follows/' + targetUid + '_user_' + viewerUid).get()
+      ]);
+      if (!forward.exists || !reverse.exists) throw new HttpsError('permission-denied', 'A mutual follow is required to view this connection list.');
+    }
+    const edgeQuery = type === 'followers'
+      ? db.collection('follows').where('targetId', '==', targetUid).where('targetType', '==', 'user').limit(100)
+      : db.collection('follows').where('followerId', '==', targetUid).where('targetType', '==', 'user').limit(100);
+    const edges = await edgeQuery.get();
+    const candidateIds = edges.docs.map(edge => type === 'followers' ? edge.get('followerId') : edge.get('targetId')).filter(uid => typeof uid === 'string' && uid && uid !== targetUid);
+    const uniqueIds = [...new Set(candidateIds)];
+    const rows = await Promise.all(uniqueIds.map(async uid => {
+      const [userSnap, publicSnap] = await Promise.all([db.doc('users/' + uid).get(), db.doc('publicProfiles/' + uid).get()]);
+      if (!userSnap.exists || !publicSnap.exists || publicSnap.get('discoverable') !== true) return null;
+      const candidateData = userSnap.data();
+      const blockedByOwner = Array.isArray(targetData.blockedUsers) && targetData.blockedUsers.includes(uid);
+      const blockedByCandidate = Array.isArray(candidateData.blockedUsers) && candidateData.blockedUsers.includes(targetUid);
+      if (blockedByOwner || blockedByCandidate) return null;
+      const profile = publicSnap.data();
+      return { uid, displayName: typeof profile.displayName === 'string' ? profile.displayName : 'Member', profilePhoto: typeof profile.profilePhoto === 'string' ? profile.profilePhoto : '', username: typeof profile.username === 'string' ? profile.username : '' };
+    }));
+    const connections = rows.filter(Boolean);
+    return { type, count: connections.length, connections };
+  }
+);
