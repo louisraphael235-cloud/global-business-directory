@@ -33,10 +33,11 @@ function fakeFirestore(callRows) {
   return { firestore, updates };
 }
 
-test("revokes both presence directions and ends only ringing or active calls", async () => {
+test("revokes both presence directions and ends ringing, accepted, or active calls", async () => {
   const rows = [
     { id: "one", callerId: "A", calleeId: "B", status: "ringing" },
-    { id: "two", callerId: "B", calleeId: "A", status: "active" },
+    { id: "two", callerId: "B", calleeId: "A", status: "accepted" },
+    { id: "five", callerId: "A", calleeId: "B", status: "active" },
     { id: "three", callerId: "A", calleeId: "B", status: "ended" },
     { id: "four", callerId: "A", calleeId: "C", status: "active" }
   ];
@@ -53,8 +54,8 @@ test("revokes both presence directions and ends only ringing or active calls", a
     "presenceAccess/B/A": null
   }]);
   assert.equal(result.presenceGrantsRevoked, 2);
-  assert.equal(result.callsEnded, 2);
-  assert.equal(updates.length, 2);
+  assert.equal(result.callsEnded, 3);
+  assert.equal(updates.length, 3);
   assert.ok(updates.every(item => item.data.status === "ended"));
   assert.ok(updates.every(item => item.data.endedReason === "blocked"));
 });
