@@ -4,7 +4,7 @@
     ".write": false,
     "presence": {
       "$uid": {
-        ".read": "auth != null",
+        ".read": "auth != null && (auth.uid === $uid || (root.child('presenceAccess').child(auth.uid).child($uid).exists() && root.child('presenceSettings').child($uid).child('showOnlineStatus').val() !== false))",
         ".write": "auth != null && auth.uid === $uid"
       }
     },
@@ -12,6 +12,12 @@
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "presenceAccess": {
+      "$viewerUid": {
+        ".read": "auth != null && auth.uid === $viewerUid",
+        ".write": false
       }
     }
   }
