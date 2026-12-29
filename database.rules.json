@@ -4,7 +4,9 @@
     ".write": false,
     "presence": {
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || (root.child('presenceAccess').child(auth.uid).child($uid).exists() && root.child('presenceSettings').child($uid).child('showOnlineStatus').val() !== false))",
+        // Fail closed until a trusted, block-aware friendship/presence grant
+        // model is implemented and emulator-tested. Owners retain self access.
+        ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid"
       }
     },
@@ -14,11 +16,11 @@
         ".write": "auth != null && auth.uid === $uid"
       }
     },
+    // Client presence-grant reads/writes are disabled for this stage.
+    // Admin SDK backend cleanup remains able to revoke grants.
     "presenceAccess": {
-      "$viewerUid": {
-        ".read": "auth != null && auth.uid === $viewerUid",
-        ".write": false
-      }
+      ".read": false,
+      ".write": false
     }
   }
 }
