@@ -7,7 +7,7 @@ import { affectedPeers } from "./block-trigger-policy.js";
 import { syncPairFromCurrentDocuments } from "./block-pair-sync.js";
 import { enforceBlockedPairSideEffects } from "./block-side-effects.js";
 import { synchronizeFollowCount } from "./follow-counts.js";
-import { connectionListAccess, isAccountActive, isVisibleConnection } from "./member-connections.js";
+import { connectionListAccess, isAccountActive, isVisibleConnection, normalizeConnectionType } from "./member-connections.js";
 
 if (getApps().length === 0) initializeApp();
 
@@ -96,7 +96,8 @@ export const getMemberConnections = onCall(
   async request => {
     const viewerUid = request.auth?.uid;
     const targetUid = request.data?.targetId;
-    const type = request.data?.type === 'following' ? 'following' : 'followers';
+    const type = normalizeConnectionType(request.data?.type);
+    if (!type) throw new HttpsError('invalid-argument', 'Connection type must be followers or following.');
     if (!viewerUid) throw new HttpsError('unauthenticated', 'Sign in to view connections.');
     if (typeof targetUid !== 'string' || !targetUid || targetUid.length > 128) throw new HttpsError('invalid-argument', 'A valid member ID is required.');
     const [controlSnap, viewerSnap, targetSnap, targetPublicSnap] = await Promise.all([
