@@ -145,3 +145,28 @@ Do not create a replacement Worker, overwrite the production Worker, or guess it
 The next implementation handoff is to retrieve the complete current code from Cloudflare Dashboard → Workers & Pages → `gbd-call-notifications` → Edit code, together with its current bindings/secrets names and deployment settings. Secret values must not be copied into chat. Once the source is available, build and validate the timeout handler as a review-only change first, then add a scheduled trigger only after the code and security checks are ready.
 
 **Current status:** backend implementation is blocked by unavailable source and the absence of a configured Cron trigger. No Worker code, binding, trigger, or production deployment was changed.
+
+
+## Finding 5 — the review branch still targets the legacy Firebase project
+
+A fresh inspection of the exact review-branch configuration confirms:
+
+- `.firebaserc` default project is `global-business-director-7b2ee`.
+- `firebase.json` currently configures Realtime Database rules only; it does not declare a `firestore.rules` file.
+- The review-branch `member.html` Firebase initialization also uses `global-business-director-7b2ee`.
+- The owner has separately identified `gbd-rebuild` as the new Firebase project.
+
+**Decision:** do not change `.firebaserc`, the client Firebase configuration, Firebase Hosting configuration, or deployment mappings as part of the Firestore rules audit. A review-only configuration must explicitly target `gbd-rebuild` and must remain separate from the existing default configuration. Before any emulator or integration test that connects to a Firebase project, verify the selected project ID in the command/configuration and ensure no production deployment command is run.
+
+## Finding 6 — the current call client creates ambiguous missed-call events
+
+A fresh source inspection confirms the client has a `recordMissedCallInDM(..., eventStatus)` helper and records a missed event when a call ends without `acceptedAt`. It also records a `declined` event on the rejected-call path. The call lifecycle code has separate accept and end handlers. This confirms the earlier conclusion: `status == 'ended'` and absence of `acceptedAt` are insufficient evidence of a genuine unanswered timeout.
+
+**Decision:** do not widen Firestore rules to authorize client-generated `missed` events merely because a call is ended and unaccepted. The event must wait for a trusted backend outcome such as `callOutcome == 'missed'`; until that backend contract is implemented and tested, keep genuine missed-call event creation blocked rather than create false history. Preserve the existing declined-call path only if its exact event schema passes the dedicated validation.
+
+## Review checkpoint — configuration and source verification
+
+- Verified the repository's current Firebase default target and the member page's Firebase project ID.
+- Verified that `firebase.json` does not yet map a Firestore rules source file.
+- Verified the client-side call-event helper and its ambiguous ended/unaccepted behavior.
+- No Firebase configuration, client code, Firestore rules, Worker, or production deployment was changed by this audit note.
