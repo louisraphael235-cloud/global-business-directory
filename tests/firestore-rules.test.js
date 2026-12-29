@@ -311,6 +311,46 @@ test("signed-out visitor can still read a published Community post", async () =>
   await assertSucceeds(getDoc(doc(db, "communityPosts", "block-test-community")));
 });
 
+
+test("blocked user cannot follow a user who blocked them", async () => {
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(setDoc(doc(db, "follows", strangerUid + "_user_" + ownerUid), {
+    followerId: strangerUid, targetId: ownerUid, targetType: "user", createdAt: serverTimestamp()
+  }));
+});
+
+test("follow is denied when the target blocked the follower", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "users", ownerUid), { blockedUsers: [] });
+    await updateDoc(doc(context.firestore(), "users", strangerUid), { blockedUsers: [ownerUid] });
+  });
+  const db = env.authenticatedContext(ownerUid).firestore();
+  await assertFails(setDoc(doc(db, "follows", ownerUid + "_user_" + strangerUid), {
+    followerId: ownerUid, targetId: strangerUid, targetType: "user", createdAt: serverTimestamp()
+  }));
+});
+
+test("unblocked user can follow another existing user", async () => {
+  const db = env.authenticatedContext("private-user").firestore();
+  await assertSucceeds(setDoc(doc(db, "follows", "private-user_user_" + strangerUid), {
+    followerId: "private-user", targetId: strangerUid, targetType: "user", createdAt: serverTimestamp()
+  }));
+});
+
+test("user can follow an approved business", async () => {
+  const db = env.authenticatedContext(ownerUid).firestore();
+  await assertSucceeds(setDoc(doc(db, "follows", ownerUid + "_business_biz-review-001"), {
+    followerId: ownerUid, targetId: "biz-review-001", targetType: "business", createdAt: serverTimestamp()
+  }));
+});
+
+test("user without an account document cannot create a user follow", async () => {
+  const db = env.authenticatedContext("missing-user-doc").firestore();
+  await assertFails(setDoc(doc(db, "follows", "missing-user-doc_user_" + strangerUid), {
+    followerId: "missing-user-doc", targetId: strangerUid, targetType: "user", createdAt: serverTimestamp()
+  }));
+});
+
 test("unblocked user can read another user's post", async () => {
   const db = env.authenticatedContext("private-user").firestore();
   await assertSucceeds(getDoc(doc(db, "posts", "block-test-post")));
