@@ -489,7 +489,9 @@ service cloud.firestore {
 
     match /follows/{followId} {
       // A member can check only their own outgoing deterministic follow edge.
-      allow get: if isActiveUser() && resource.data.followerId == request.auth.uid;
+      allow get: if isActiveUser()
+        && (!exists(/databases/$(database)/documents/follows/$(followId))
+          || resource.data.followerId == request.auth.uid);
       allow list: if false;
       allow create: if isActiveUser()
         && request.resource.data.keys().hasAll(['followerId','targetId','targetType','createdAt'])
