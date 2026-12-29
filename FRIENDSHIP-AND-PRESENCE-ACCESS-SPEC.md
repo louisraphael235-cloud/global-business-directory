@@ -172,3 +172,22 @@ Also test RTDB rules with the exact deployed path expressions in the local emula
 - No public display of all users' online status.
 - No client-side authority to create friendships or presence grants.
 - No claim that this specification is already implemented or live.
+
+
+## 12. Additional findings from branch inspection
+
+Further inspection of `firestore.rules.review-v2`, `member-connections.html`, and `members.html` found:
+
+- `users/{uid}` already has a `blockedUsers` array field.
+- The user document update rule permits the owner to change one blocked-user entry per update, limits the array to 500 entries, and prevents adding the owner's own UID.
+- This confirms that a basic block-list data field and constrained owner update path exist. It does **not** by itself prove that every messaging, profile, friend-request, or presence path consistently enforces blocks.
+- The rules helper named `isMutualFriend(uid)` currently checks for two reciprocal `follows` documents. Despite its name, it represents mutual following, not an accepted friendship. Do not use it for presence authorization.
+- `member-connections.html` is a Followers/Following screen backed by the `follows` collection; it is not an accepted-friends screen.
+
+### Required block integration
+
+Before implementation, inspect all usages of `blockedUsers` and verify enforcement across friend requests, messaging, profile visibility, and presence. The trusted friendship backend must check both users' block lists before accepting a request or granting presence access. If either side blocks the other, no friendship presence grant may be created. On a new block, revoke any existing presence grants in both directions and stop relevant listeners. Unblocking must not automatically recreate friendship or presence access; a new valid friendship state is required.
+
+### Corrected design-review checkpoint
+
+The codebase has a block-list field, but the full block enforcement lifecycle has not yet been audited. The accepted-friends-only design remains proposed and unimplemented. The next security task is to trace all `blockedUsers` readers/writers and test whether a block can currently be bypassed through presence or messaging.
