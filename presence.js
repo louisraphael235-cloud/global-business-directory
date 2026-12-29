@@ -28,16 +28,20 @@ export function applyOnlineDot(avatar, online) {
   dot.setAttribute("aria-label", online ? "Online" : "Offline");
 }
 
-export function watchPresence(callback) {
-  const presenceRef = ref(realtime, "presence");
+// The current review rules allow a user to read only their own presence record.
+// Cross-user presence indicators stay offline until trusted, block-aware grants are implemented.
+export function watchPresence(uid, callback) {
+  if (!uid || typeof callback !== "function") return () => {};
+  const presenceRef = ref(realtime, "presence/" + uid);
   return onValue(presenceRef, snapshot => {
-    const value = snapshot.val() || {};
+    const data = snapshot.val() || {};
     const online = new Set();
-    for (const [uid, data] of Object.entries(value)) {
-      if (data && data.connections && Object.keys(data.connections).length) online.add(uid);
-    }
+    if (data.connections && Object.keys(data.connections).length) online.add(uid);
     callback(online);
-  }, error => console.warn("Online status could not be loaded:", error));
+  }, error => {
+    console.warn("Own online status could not be loaded:", error);
+    callback(new Set());
+  });
 }
 
 export async function setOnlineStatusPreference(uid, enabled) {
