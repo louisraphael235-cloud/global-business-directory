@@ -407,3 +407,20 @@ Commits:
 - User fixture correction: `bd12f0aedf815135c6322150318af23022f2074d`
 
 Next checkpoint: wait for the latest review-branch CI run and inspect the Firestore test result. Only after the baseline passes should tests be expanded to message/call/profile/feed resource denial. No Firestore rules or application authorization logic have been changed in this stage.
+
+
+## 19. Owner-confirmed block policy decisions (supersedes earlier pending-decision notes)
+
+The owner has explicitly approved the following product behavior for GBD:
+
+1. **Existing messages:** Both existing participants retain read access to their prior conversation/message history after a block. Neither participant may send new messages to the other.
+2. **Calls:** Neither participant may create or accept calls with the other while the block is active. Active/ringing calls must be ended by a trusted backend handler; new signaling activity is denied.
+3. **Posts and content:** Posts, comments, and reposts are hidden from each other across a blocked pair. New likes, reactions, comments, reposts, and other interactions between the pair are denied. Existing content is not globally deleted.
+4. **Community anonymous access:** Published Community posts remain visible to logged-out visitors. Signed-in viewers in a blocked pair cannot read or interact with the blocked author's Community content. Anonymous visitors cannot be matched to a personal block list; this limitation is intentional and accepted.
+5. **Block direction:** A block by either user applies in both directions for the protected interactions and visibility listed above.
+
+These decisions supersede earlier statements in this document that these four product choices were still awaiting confirmation. They are policy approvals only. They do not authorize production changes, Firebase deployment, or live data modification.
+
+## 20. Remaining architecture decision
+
+The remaining design choice is the trusted backend implementation for the canonical pair-block index and lifecycle handling. Proposed default: Firebase Cloud Functions using the Admin SDK in the non-production gbd-rebuild project, with idempotent handlers, audit records, retries, and reconciliation. No Admin credentials may be placed in browser code or committed to the repository. Confirm the deployment region, required services, and backend permissions before implementation.
