@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from "firebase-admin/app";
-import { getFirestore, FieldPath } from "firebase-admin/firestore";
+import { getFirestore, FieldPath, FieldValue } from "firebase-admin/firestore";
 import { getDatabase } from "firebase-admin/database";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
@@ -8,6 +8,7 @@ import { syncPairFromCurrentDocuments } from "./block-pair-sync.js";
 import { enforceBlockedPairSideEffects } from "./block-side-effects.js";
 import { synchronizeFollowCount } from "./follow-counts.js";
 import { connectionListAccess, isAccountActive, isVisibleConnection, normalizeConnectionType } from "./member-connections.js";
+import { acceptFriendRequest, unfriend } from "./friendship-lifecycle.js";
 
 if (getApps().length === 0) initializeApp();
 
@@ -146,5 +147,59 @@ export const getMemberConnections = onCall(
     }));
     const connections = rows.filter(Boolean);
     return { type, count: connections.length, connections };
+  }
+);
+
+
+// Accept a friend request through trusted backend code only. The recipient must
+// be the authenticated caller; Firestore friendship state remains authoritative.
+export const acceptFriendRequestCallable = onCall(
+  { region: "us-central1", timeoutSeconds: 60, memory: "256MiB" },
+  async request => {
+    const actorUid = request.auth?.uid;
+    if (!actorUid) throw new HttpsError("unauthenticated", "Sign in to accept friend requests.");
+    const requestId = request.data?.requestId;
+    if (typeof requestId !== "string" || !requestId || requestId.includes("/") || requestId.length > 128) {
+      throw new HttpsError("invalid-argument", "A valid friend request ID is required.");
+    }
+    try {
+      return await acceptFriendRequest({
+        firestore: db,
+        realtime,
+        requestId,
+        actorUid,
+        serverTimestamp: () => FieldValue.serverTimestamp()
+      });
+    } catch (error) {
+      const code = error?.message;
+      if (code === "friend-request-not-found") throw new HttpsError("not-found", "Friend request not found.");
+      if (code === "friend-request-not-authorized") throw new HttpsError("permission-denied", "Only the recipient can accept this request.");
+      if (code === "friend-request-not-pending" || code === "accepted-request-without-active-friendship") throw new HttpsError("failed-precondition", "This friend request is no longer available.");
+      if (code === "friend-account-unavailable" || code === "friend-account-inactive" || code === "friend-request-blocked") throw new HttpsError("failed-precondition", "This friendship cannot be created.");
+      if (error instanceof TypeError) throw new HttpsError("invalid-argument", "Invalid friend request details.");
+      throw new HttpsError("internal", "Unable to accept this friend request. Please try again.");
+    }
+  }
+);
+
+// End an accepted friendship. The caller must be one of its two members.
+export const unfriendCallable = onCall(
+  { region: "us-central1", timeoutSeconds: 60, memory: "256MiB" },
+  async request => {
+    const actorUid = request.auth?.uid;
+    if (!actorUid) throw new HttpsError("unauthenticated", "Sign in to manage friendships.");
+    const targetUid = request.data?.targetUid;
+    if (typeof targetUid !== "string" || !targetUid || targetUid.length > 128 || targetUid === actorUid) {
+      throw new HttpsError("invalid-argument", "A valid other member ID is required.");
+    }
+    try {
+      return await unfriend({ firestore: db, realtime, actorUid, targetUid });
+    } catch (error) {
+      const code = error?.message;
+      if (code === "friendship-not-found") throw new HttpsError("not-found", "Friendship not found.");
+      if (code === "friendship-not-authorized") throw new HttpsError("permission-denied", "You are not a member of this friendship.");
+      if (error instanceof TypeError) throw new HttpsError("invalid-argument", "Invalid friendship details.");
+      throw new HttpsError("internal", "Unable to end this friendship. Please try again.");
+    }
   }
 );
