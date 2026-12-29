@@ -156,3 +156,8 @@ These are static source observations on the review branch. No website code, Fire
 54. **Business-follow path still separate:** notification code queries business-follow records, but this pass did not locate the corresponding create/delete writer. Do not infer the business-follow document schema from read-side notification code alone.
 
 No source files or Firebase configuration were modified; only this audit document was updated on the review branch.
+
+
+55. **Business-follow writer located:** `business.html` creates and deletes records in the same `follows` collection using deterministic IDs `{currentUid}_business_{businessId}`. Creation fields are followerId, targetId, targetType=`business` and createdAt=serverTimestamp(). The UI prevents a business owner from following their own business. Rules should require auth.uid==followerId, targetType==business, deterministic ID, an existing target business, and auth.uid != targetBusiness.ownerId; deletion should be limited to the same follower. This is a separate target validation from user follows.
+56. **Follows collection supports two target types:** user follows use `{uid}_user_{targetUid}`; business follows use `{uid}_business_{businessId}`. A single rule can validate the two exact formats with explicit branches, but must not allow arbitrary targetType values or caller-selected IDs that do not match the relationship fields.
+57. **Business follow notification read path confirmed:** `notifications.html` listens for `follows` where targetId is each business ID and targetType is business, then derives new-follower entries locally. This does not create notification documents.
