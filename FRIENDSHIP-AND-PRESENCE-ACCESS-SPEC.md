@@ -317,3 +317,60 @@ A collection query must be provably compatible with its security rule constraint
 ### Next step
 
 Write a complete block-policy enforcement matrix covering presence, friendships, calls, direct messages, profiles, follows, posts, comments, reposts, and community posts. Then add positive and negative Emulator tests for each rule path before modifying production or review app behavior.
+
+
+## 16. Unified block-policy enforcement matrix (design proposal)
+
+**Pair rule:** Treat two accounts as blocked when either account's authoritative block list contains the other UID. A one-sided block is sufficient. The policy applies consistently to browser clients, direct document reads, callable/server endpoints, push delivery, and background jobs. UI filtering is supplementary only.
+
+### Recommended behavior matrix
+
+| GBD feature | When either side has blocked the other | Existing data/history | Enforcement boundary |
+|---|---|---|---|
+| Online presence | No presence visibility in either direction; revoke both grants | Keep each user's own presence; no stale friend indicator | RTDB rules plus trusted grant revocation; opt-out overrides grants |
+| Friend requests | Deny new requests and acceptance; reject pending requests between the pair | Keep request audit/status; do not create friendship | Firestore rules and trusted acceptance handler |
+| Friendship | Do not create or retain active friendship while blocked | Unfriend/revoke access; unblocking does not restore friendship | Trusted backend only |
+| Direct messages | Deny new message sends in either direction | Keep prior conversation/history readable to its existing participants; block new sends | Firestore rules; server-side message/push paths |
+| Calls | Deny creation and acceptance; terminate active/ringing calls when block is added; deny further signaling writes | Keep call metadata for audit; no new call activity | Firestore rules, trusted call termination, push endpoint |
+| Public profile | A signed-in blocked pair cannot view each other's profile, even if discoverable | Profile owner retains their own profile; no deletion | Firestore read authorization; query compatibility tested |
+| Friends-only profile projection | Never grant access to a blocked pair | Keep private projection owner/Admin-only until trusted projection exists | Firestore rules and trusted projection service |
+| Follow/unfollow | Deny new follow creation and follow-state changes that establish a relationship while blocked | Existing follow edges are removed/deactivated when block is applied; unblock does not recreate them | Firestore rules and trusted block handler |
+| Main feed posts | Hide/deny posts authored by either member of the blocked pair to the other signed-in member | Do not delete posts; owner retains ownership and own access | Firestore rules and feed query compatibility tests |
+| Direct/shared post links | Apply the same block check as normal feed reads; direct ID fetch cannot bypass it | Keep the post for other eligible viewers | Firestore document read rule |
+| Comments | Deny reads and new comments between blocked pair; deny comments on the pair's content from the blocked counterpart | Preserve existing comments; do not mass-delete | Firestore rules on parent post and comment path |
+| Likes/reactions | Deny adding or changing reactions across the blocked pair | Existing reactions may be retained as historical records; no new interaction | Firestore rules |
+| Reposts | Deny reading/creating a repost across the blocked pair; check both reposter and original author | Do not delete original content or unrelated reposts | Firestore rules and original-author relationship check |
+| Community posts | Signed-in blocked viewers cannot read or interact with the blocked author's posts | Do not delete published content globally | Firestore rules for authenticated reads/interactions |
+| Signed-out Community visitors | Public published posts remain publicly readable while signed out; no account pair exists to evaluate | Public publication remains unchanged | Explicit limitation: anonymous access cannot apply a personal block relationship |
+| Reports | A user may still report content/account even when blocked; reporting must not expose private data | Keep reports private to reporter/Admin policy | Trusted report workflow and Admin-only reads |
+| Search/discovery | Exclude blocked accounts/content for signed-in viewer | Do not delete account or public record globally | Search endpoint must filter using authoritative block index |
+| Notifications/push | Do not send new relationship, message, call, or presence notifications across blocked pair | Keep historical notifications; suppress new delivery | Trusted notification sender validates current block state |
+
+### Lifecycle rules
+
+1. **Block creation:** validate the target UID, persist the block, then trigger an idempotent trusted handler. The handler revokes presence grants both ways, ends calls, closes pending friend requests, removes/deactivates follow edges, and prevents new messages/interactions. The block record is authoritative immediately; cleanup retries must never temporarily grant access.
+2. **Unblock:** remove only the block relationship. Do not restore follows, friendships, presence grants, pending requests, or subscriptions automatically. Users must initiate new relationship actions.
+3. **Account suspension/deletion:** deny new activity and presence access; revoke relationship grants and notification delivery. Preserve only records required for moderation, legal, or audit purposes.
+4. **Race conditions:** every trusted operation re-checks the current pair-block state immediately before committing. A stale client snapshot or stale access index must not override a newly written block.
+5. **Auditability:** record actor, target, event type, server timestamp, and operation result in a private audit trail. Never expose private block lists to other users.
+
+### Query and data-model requirement
+
+The current `users/{uid}.blockedUsers` array is the existing owner-managed source. Do not add a second client-writable source of truth. For efficient authorization, evaluate a trusted backend-maintained canonical pair index (for example, a deterministic pair document) that is created when either side blocks and removed only when neither side blocks. The index must be written only by trusted backend code, be fail-closed during partial failures, and be reconciled against both users' block lists.
+
+Before adopting that index, test Firestore rules access-call limits and the actual query shapes for home feed pagination, profile posts, member discovery, shared-post direct fetches, comments, reposts, and Community. If a query cannot prove the block condition for every returned document, redesign the query or use a trusted server query; do not weaken the rule or rely on client filtering.
+
+### Decisions held for owner confirmation
+
+This matrix is a recommended safe baseline, not an implemented policy. The following choices need explicit confirmation before code/rules change:
+- Whether prior message history remains readable after a block (recommended: yes, but no new sends).
+- Whether signed-out visitors may continue seeing public Community posts (recommended: yes; signed-in blocked viewers are filtered).
+- Whether posts are hidden globally between the pair or only direct interactions are denied (recommended: hide each other's posts from the blocked pair).
+
+### Required test coverage before implementation
+
+For each feature above, add both directions of the block test (A blocks B and B blocks A), plus the unblocked positive case. Include direct document reads, collection queries, paginated queries, shared-post ID reads, and server/push endpoints. Add race/retry tests for block creation, unblocking, active-call termination, grant revocation, and index reconciliation. Run all tests in the review Emulator/CI only. Do not change live Firebase rules, live data, Hosting, Workers, or production code as part of this stage.
+
+### Checkpoint
+
+The audit and unified policy proposal are documented. No rules, client code, backend, or live services have been changed. Next task: add isolated Emulator tests for the pair-block index and each authorization path, then use the test results to choose a query-compatible rules/backend design.
