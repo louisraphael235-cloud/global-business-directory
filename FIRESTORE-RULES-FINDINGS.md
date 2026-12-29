@@ -97,3 +97,13 @@ The staged migration, including profile projection backfill, business owner-emai
 25. **The current member profile save path only edits displayName and bio.** It writes the private `users/{uid}` record first, then merges the minimal public projection. The reviewed path does not currently write profileVisibility, friendsProfiles or the expanded education/religion/relationship fields. Their complete save/read implementation is not present in this member.html flow and must be found in other pages before final rules are designed.
 
 These are static source observations from the review branch, not runtime or emulator verification. No client files or Firestore data were changed.
+
+
+## Registration and settings profile-path findings — Dec 29 review
+
+26. **Registration writes a minimal public profile.** The inspected `account.html` registration helper writes account data (including the login email) to `users/{uid}`, then reserves a username and creates/merges `publicProfiles/{uid}` with userId, username, displayName, profilePhoto, coverPhoto, bio, and updatedAt. This is another public-profile writer that must remain compatible with any projection allowlist.
+27. **Settings also writes to the public profile.** The inspected `settings.html` display-name save writes displayName and updatedAt to both `users/{uid}` and `publicProfiles/{uid}`. The privacy control writes only `preferences.profileVisible` into the private user document and updates online-status preference. It does not implement the per-field Public/Friends/Only-me visibility controls discussed for the profile fields.
+28. **Do not confuse profile discovery with field-level privacy.** The existing `profileVisible` checkbox is a single profile-discovery preference; it is not a substitute for field-level projections. The requested individual field visibility and friends-only projection require a separate client workflow and data migration. The user has asked to defer settings UI work; this audit only records the current behavior and does not change Settings.
+29. **Registration contact data remains private.** The registration helper stores the authenticated user's email in `users/{uid}`; it does not copy that email into the minimal public profile payload. Keep this separation when tightening rules.
+
+These observations are static source review only. No Settings or registration code was changed.
