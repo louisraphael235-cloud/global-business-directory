@@ -223,3 +223,51 @@ Inspected `messages.html`, `member.html`, `home.html`, `public-member.html`, `me
 ### Next audit task
 
 Trace all call creation/acceptance rules and client paths, then inspect feed/profile access behavior for blocked users. After that, write the complete block-policy enforcement matrix and add emulator tests before modifying any review rules or app code.
+
+
+## 14. Call authorization audit findings
+
+Inspected the call rules in `firestore.rules.review-v2` and call creation, acceptance, rejection, end, and signaling flows in `messages.html`.
+
+### Existing call controls
+
+- A call document must be created by the authenticated caller, with a different callee and exactly those two participants.
+- Both caller and callee must already belong to the referenced conversation.
+- The initial call status must be `ringing`.
+- Only the callee can transition a ringing call to `accepted` or `rejected`.
+- Either participant can end a ringing or accepted call.
+- Signaling reads and writes are restricted to the two call participants, and the offer/answer document IDs are tied to caller/callee roles.
+
+These are useful baseline checks, but they do not implement block-aware authorization.
+
+### Security gaps
+
+1. **Call creation does not check blocks.** A conversation participant can create a ringing call even if either participant has blocked the other. The UI only checks the caller's local block list.
+2. **Call acceptance does not re-check blocks.** The callee can accept a ringing call without a rule-level check of either participant's block list.
+3. **Call signaling does not check blocks or terminal call state.** Participant-only access remains possible for signaling documents even after the call has ended or been rejected, subject to the existing parent-call membership check.
+4. **Incoming-call push is not proof of authorization.** The push endpoint must independently verify the Firebase ID token, call participant relationship, current block state, and call status before sending a notification. A client-side push request must never bypass Firestore rules.
+5. **The call UI is not a security boundary.** Disabling call buttons for the local block state cannot prevent a modified client from writing directly to Firestore if the rules permit it.
+
+### Required call policy
+
+- Reject call creation if either participant has blocked the other.
+- Reject acceptance if either participant has blocked the other since the call was created.
+- Deny new signaling writes once a call is rejected or ended; consider whether signaling reads should also stop after terminal status while preserving any required diagnostics.
+- On block creation, terminate any ringing or active calls between the two users through a trusted backend process. Do not rely on the blocked user's browser remaining open to end the call.
+- Push notification service must verify the same policy server-side before delivery.
+- A block must not automatically delete conversation history unless the product explicitly chooses that behavior.
+
+### Additional test cases
+
+- Caller has blocked callee: call creation denied.
+- Callee has blocked caller: call creation denied.
+- A block is added after ringing but before acceptance: acceptance denied and call closed.
+- A block is added during an active call: trusted backend ends the call and future signaling writes are denied.
+- A participant attempts signaling after rejected/ended status: denied.
+- Non-participant reads or writes call/signaling documents: denied.
+- Caller cannot answer their own call; callee cannot create the caller's offer.
+- Push request for a blocked or terminal call: no notification is sent.
+
+### Next audit task
+
+The next remaining area is profile and feed access for blocked users. Inspect public-profile and post read/comment/write paths and determine whether block enforcement is present at the rules boundary or only in client filtering. Then add the results to this specification before designing rules changes.
