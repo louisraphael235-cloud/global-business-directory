@@ -361,6 +361,24 @@ test("follow records cannot be listed by signed-in users", async () => {
   const db = env.authenticatedContext(ownerUid).firestore();
   await assertFails(getDocs(query(collection(db, "follows"), where("followerId", "==", ownerUid))));
 });
+test("follow creation rejects a forged follower ID", async () => {
+  const db = env.authenticatedContext(ownerUid).firestore();
+  await assertFails(setDoc(doc(db, "follows", strangerUid + "_user_" + ownerUid), {
+    followerId: strangerUid, targetId: ownerUid, targetType: "user", createdAt: serverTimestamp()
+  }));
+});
+test("follow creation rejects self-follow", async () => {
+  const db = env.authenticatedContext(ownerUid).firestore();
+  await assertFails(setDoc(doc(db, "follows", ownerUid + "_user_" + ownerUid), {
+    followerId: ownerUid, targetId: ownerUid, targetType: "user", createdAt: serverTimestamp()
+  }));
+});
+test("follow creation rejects unsupported target types", async () => {
+  const db = env.authenticatedContext(ownerUid).firestore();
+  await assertFails(setDoc(doc(db, "follows", ownerUid + "_page_" + strangerUid), {
+    followerId: ownerUid, targetId: strangerUid, targetType: "page", createdAt: serverTimestamp()
+  }));
+});
 test("follow creation rejects a non-deterministic document ID", async () => {
   const db = env.authenticatedContext(ownerUid).firestore();
   await assertFails(setDoc(doc(db, "follows", ownerUid + "_user_wrong-id"), {
