@@ -43,8 +43,9 @@ service cloud.firestore {
     }
 
     match /businesses/{businessId} {
-      allow read: if isAdmin() || (isSignedIn() && resource.data.ownerId == request.auth.uid)
-        || resource.data.status == 'approved';
+      // The full business document contains ownerEmail; do not expose it to anonymous visitors.
+      allow read: if isActiveUser()
+        && (isAdmin() || resource.data.status == 'approved' || resource.data.ownerId == request.auth.uid);
       allow create: if isActiveUser()
         && request.resource.data.keys().hasAll(['ownerId','ownerEmail','businessName','category','country','city','address','description','offerings','phone','website','status','createdAt','updatedAt'])
         && request.resource.data.keys().hasOnly(['ownerId','ownerEmail','businessName','category','country','city','address','description','offerings','phone','website','status','createdAt','updatedAt','photos','profilePhoto','coverPhoto'])
@@ -192,20 +193,10 @@ service cloud.firestore {
     }
 
     match /friendsProfiles/{userId} {
-      allow get: if isOwner(userId) || isMutualFriend(userId);
+      // Fail closed until a trusted projection process enforces per-field Friends visibility.
+      allow get: if isOwner(userId) || isAdmin();
       allow list: if false;
-      allow create, update: if isOwner(userId)
-        && request.resource.data.userId == userId
-        && request.resource.data.keys().hasOnly([
-          'userId','gender','age','primarySchool','secondarySchool','university','profession',
-          'professionalQualification','country','city','company',
-          'position','hometown','website','relationshipStatus','religion','hobbies','interests',
-          'languages','lifeEvents','customDetails','updatedAt'
-        ])
-        && request.resource.data.updatedAt == request.time
-        && (!('customDetails' in request.resource.data)
-          || (request.resource.data.customDetails is list && request.resource.data.customDetails.size() <= 20));
-      allow delete: if false;
+      allow create, update, delete: if false;
     }
 
     match /publicProfiles/{userId} {
@@ -311,7 +302,7 @@ service cloud.firestore {
         && request.resource.data.subject is string && request.resource.data.subject.size() > 0 && request.resource.data.subject.size() <= 120
         && request.resource.data.message is string && request.resource.data.message.size() > 0 && request.resource.data.message.size() <= 3000
         && request.resource.data.contactEmail is string && request.resource.data.contactEmail.size() <= 254
-        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.reporterUid is string && request.resource.data.reporterUid.size() <= 128
         && request.resource.data.relatedBusiness is string && request.resource.data.relatedBusiness.size() <= 150
         && request.resource.data.createdAt == request.time;
       }
@@ -839,7 +830,7 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
     match /siteAnnouncements/{announcementId} {
-      allow read: if isActiveUser() && (isAdmin() || resource.data.status == 'published');
+      allow read: if isAdmin() || resource.data.status == 'published';
       allow create, update, delete: if isAdmin();
     }
     match /adminActivity/{activityId} {
