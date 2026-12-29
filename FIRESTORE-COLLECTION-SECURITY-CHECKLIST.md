@@ -211,11 +211,29 @@ This checklist consolidates the writer and reader paths documented in `FIRESTORE
 - [ ] Members cannot change their own suspension/closure state or Admin decisions.
 - [ ] Exact control schema and allowed transitions validated.
 
+### `directoryCategories/{categoryId}`
+**Observed use:** Admin settings reads, creates, edits and deletes directory categories with name, description and timestamps.
+
+**Minimum policy**
+- [ ] All reads and writes Admin-only unless a separately verified public category reader needs read-only access.
+- [ ] Validate name <= 60 characters and description <= 180 characters.
+- [ ] Create/update timestamps are server-controlled; members cannot create, edit or delete categories.
+
+### `siteAnnouncements/{announcementId}`
+**Observed use:** Admin settings creates draft/published announcements, toggles publication status and deletes records.
+
+**Minimum policy**
+- [ ] All writes and draft reads Admin-only.
+- [ ] Public reads, if needed, must be limited to published announcements and confirmed against the actual public reader.
+- [ ] Validate title <= 100 characters, message <= 1,500 characters, status in draft/published and server timestamps.
+- [ ] createdBy is informational only; authorization must come from rules, not the email field.
+
 ### `adminActivity/{activityId}`
 **Observed use:** Admin review appends action/details/adminEmail/adminUid/createdAt; logging failure is caught by client.
 
 **Minimum policy**
 - [ ] Admin-only read.
+- [ ] Admin-only append from verified Admin clients; bind adminUid to auth.uid.
 - [ ] Prefer trusted backend writes; if client writes remain, require Admin and bind adminUid to auth.uid.
 - [ ] Validate action/details lengths and timestamp; clients cannot edit/delete existing audit records.
 - [ ] Do not treat client-side logs as tamper-proof audit evidence.
@@ -251,3 +269,11 @@ This checklist consolidates the writer and reader paths documented in `FIRESTORE
 **Still unfinished:** repository-wide writer completeness check; exact comparison against every rule block; Firebase project/config reconciliation; Emulator tests; remediation of identified UI/backend gaps.
 
 **Next task:** continue repository-wide searches for Firestore collection writes and compare the results against this inventory. No rules deployment or production change is authorized by this checklist.
+
+
+## 6. Additional audit findings added after checklist creation
+
+- `admin/settings.html` revealed two additional collections: `directoryCategories` and `siteAnnouncements`; their minimum permissions are documented above.
+- `admin/activity.html` and `admin/settings.html` both append `adminActivity` records.
+- `admin/settings.html` uses a hardcoded client-side Admin UID gate and still points to the old Firebase project. Neither fact replaces server-side rules authorization; the project mismatch remains a release blocker.
+- Repository-wide writer inventory is still in progress. The GitHub code-search endpoint returned no matches for the generic SDK search strings in this pass, so this continuation used direct branch file inspection instead. This is not proof that no other writers exist.
