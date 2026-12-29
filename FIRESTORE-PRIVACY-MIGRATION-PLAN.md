@@ -136,3 +136,24 @@ Run against an explicitly selected emulator/project configuration for `gbd-rebui
 ## E. Separate queued request — registration language selector
 
 The owner requested a compact searchable language selector on the registration screen (not the public home screen), with the chosen language applied across the supported GBD interface and saved for later. The same selector should later be available in Settings so the user can change it. Settings work is explicitly deferred. The owner asked for a text example first and has not approved implementation. This is a separate product task and must not be mixed into the Firestore rules or privacy migration work.
+
+
+## C. Additional client-path findings (reviewed Dec 29)
+
+The initial business-email migration inventory must include **both** business creation entry points:
+
+- `member.html` creates a business record with ownerId, ownerEmail, status, timestamps, business details, and uploaded media URLs.
+- `businesses.html` independently creates a business record with ownerId, ownerEmail, businessName, category, country, city, address, description, offerings, phone, website, status, createdAt, updatedAt, photos, profilePhoto, and coverPhoto. Its edit path updates business fields/media but does not rewrite ownerEmail.
+
+The inspected public `business.html` reader uses approved business identity, description, offerings, public phone/address/location, website and media. No ownerEmail reference was found there. The owner-email removal must still inspect admin screens, notification/email workflows, and every remaining repository writer before deciding whether any private business contact document is needed. Business verification request writers also set `verificationStatus`, `verificationRequestedAt`, and `updatedAt`; include these fields in the final allowlist only with the matching admin transition checks.
+
+The public profile projection has several dependent readers:
+
+- `public-member.html`: displayName, username, city, country, bio, profilePhoto, coverPhoto and verification state.
+- `home.html`: public identity/avatar/verification lookups used by feed and member UI.
+- `messages.html`: member chat contact details, avatars, and member conversation creation.
+- `member.html`: currently writes a minimal public projection (userId, username, displayName, profilePhoto, coverPhoto, bio, updatedAt); the profile edit form inspected here currently saves displayName and bio to `users/{uid}`, then syncs that minimal projection.
+
+The reviewed member flow does not demonstrate the full profileVisibility/friendsProfiles workflow or saving the expanded personal fields. Do not invent a backfill mapping yet. Locate the actual profile editor/registration writers and all remaining readers, then finalize the public/friends/private projection contract. Keep residential address and registration contact details private by default. Preserve public profile fields needed by existing readers until those readers are migrated.
+
+**Status:** inventory expanded; still static review only. No migration, client edit, emulator test, or deployment has occurred.
