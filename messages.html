@@ -1500,7 +1500,6 @@ function watchIncomingCalls(){
      pendingIncomingCallIds.delete(id);
      if(activeCallId===id)stopDirectoryRingtone();
     }
-   }
    if(isCallee&&change.type==="added"&&data.status==="ringing")pendingIncomingCallIds.add(id);
    if(isCallee&&data.status==="accepted"||isCallee&&data.status==="rejected")pendingIncomingCallIds.delete(id);
    if(data.status!=="ringing"||!isCallee||activeCallId||callBusy)return;
