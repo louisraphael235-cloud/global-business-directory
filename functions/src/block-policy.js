@@ -12,7 +12,7 @@ export function canonicalPair(leftUid, rightUid) {
   if (leftUid === rightUid) throw new TypeError("A block pair must contain two distinct UIDs");
   const [memberA, memberB] = [leftUid, rightUid].sort();
   return {
-    pairId: `${memberA}__${memberB}`,
+    pairId: `${memberA.length}_${memberA}${memberB.length}_${memberB}`,
     memberA,
     memberB
   };
