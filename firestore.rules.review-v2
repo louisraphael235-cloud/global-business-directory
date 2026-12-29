@@ -286,9 +286,8 @@ service cloud.firestore {
 
     match /favorites/{favoriteId} {
       allow read: if isOwner(resource.data.userId);
-      allow create: if isActiveUser() && request.resource.data.userId == request.auth.uid;
-      allow update: if isOwner(resource.data.userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isOwner(resource.data.userId);
+      // No verified client writer/schema was located; writes remain denied pending inventory.
+      allow create, update, delete: if false;
     }
 
     match /supportReports/{reportId} {
@@ -437,9 +436,8 @@ service cloud.firestore {
         && request.resource.data.text is string && request.resource.data.text.size() <= 2000
         && request.resource.data.imageUrl is string
         && request.resource.data.status == 'published'        && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
-      allow update: if isActiveUser()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['savedBy'])
-        && validCommunitySavedByChange();
+      // No verified client writer for savedBy was located.
+      allow update: if false;
       allow delete: if isAdmin() || (isActiveUser() && resource.data.userId == request.auth.uid);
     }
 
