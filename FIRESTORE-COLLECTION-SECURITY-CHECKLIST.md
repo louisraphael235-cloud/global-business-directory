@@ -296,3 +296,26 @@ This checklist consolidates the writer and reader paths documented in `FIRESTORE
 - `auth-guard.js` lets the incoming-call recipient reject a ringing call by updating `calls/{callId}` status to rejected and updatedAt.
 - `contact.html` is a public/guest supportReports writer, distinct from the authenticated settings form. Its reporterUid is an empty string for guest submissions and its status is `New`; the guest path needs a narrowly validated create branch, not broad anonymous collection access.
 - These are static source findings. The inventory is still not complete until every remaining page and nested writer is checked.
+
+
+## 8. Proposed-rules gap review (static; not yet applied)
+
+**High priority**
+- [ ] Tighten `reviews` create: exact fields, deterministic `{businessId}_{uid}` ID, existing business, rating 1–5, comment length/type and `createdAt == request.time`; Admin may transition only pending to approved/rejected.
+- [ ] Fix profile privacy architecture: current `publicProfiles` allows sensitive profile fields to be read by all active users without checking `users.profileVisibility`; Firestore rules cannot hide selected fields inside a document. Split public/friends/private projections or use a trusted projection writer.
+- [ ] Bind `friendsProfiles` fields to friends visibility; current owner write rule does not enforce visibility selections.
+- [ ] Resolve guest `contact.html` report: current supportReports create rule requires active login, so the signed-out contact form will be denied. Add a narrow guest create branch or require sign-in in UI.
+- [ ] Tighten business create exact schema, field types, timestamps and initial verification fields; currently only ownerId and pending status are checked.
+
+**Medium priority**
+- [ ] Add `favorites` to collection inventory; current rules allow broad owner writes but no writer was confirmed. Keep denied until schema is verified.
+- [ ] Verify `communityPosts.savedBy` writer before enabling its update branch.
+- [ ] Validate communityReports post existence and postOwnerId relationship; bound reporterName.
+- [ ] Add exact schema and field length/status/timestamp checks to directoryCategories, siteAnnouncements and adminActivity.
+- [ ] Validate supportReports replyHistory nested entries, or move reply writes to trusted backend.
+- [ ] Require endedAt == request.time on every call transition to ended; ensure caller/callee transition branches are explicit.
+- [ ] Review unreadCounts: prevent clients from incrementing another participant's unread counter; use trusted backend for the other participant's count where possible.
+- [ ] Prevent a business owner from following their own business in follows create rule.
+- [ ] Confirm whether directoryCategories needs signed-in reads or public read access.
+
+These are audit findings only. Do not treat the review rules as approved or deployable until fixes, exact writer checks and Emulator tests are complete.
