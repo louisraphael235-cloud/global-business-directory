@@ -4,7 +4,7 @@ import { canonicalPair, isPairBlocked, buildBlockPairState } from "../functions/
 
 test("canonicalPair is stable regardless of argument order", () => {
   assert.deepEqual(canonicalPair("user-b", "user-a"), {
-    pairId: "user-a__user-b",
+    pairId: "6_user-a6_user-b",
     memberA: "user-a",
     memberB: "user-b"
   });
@@ -34,7 +34,7 @@ test("pair state records both blockers and keeps pair identity canonical", () =>
   assert.deepEqual(
     buildBlockPairState("B", ["A"], "A", ["B"], now),
     {
-      pairId: "A__B",
+      pairId: "1_A1_B",
       memberA: "A",
       memberB: "B",
       blocked: true,
