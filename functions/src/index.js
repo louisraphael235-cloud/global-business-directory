@@ -3,7 +3,7 @@ import { getFirestore, FieldPath } from "firebase-admin/firestore";
 import { getDatabase } from "firebase-admin/database";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { affectedPeers } from "./block-trigger-policy.js";
+import { affectedPeers, shouldEnforceBlockedPairSideEffects } from "./block-trigger-policy.js";
 import { syncPairFromCurrentDocuments } from "./block-pair-sync.js";
 import { enforceBlockedPairSideEffects } from "./block-side-effects.js";
 import { synchronizeFollowCount } from "./follow-counts.js";
@@ -27,7 +27,7 @@ export const synchronizeBlockPairs = onDocumentWritten(
       const state = await syncPairFromCurrentDocuments(db, changedUid, peerUid);
       // The sync helper re-reads both current user records, so stale/out-of-order
       // trigger events cannot re-enable access after a newer unblock.
-      if (state.blocked === true) {
+      if (shouldEnforceBlockedPairSideEffects(state)) {
         await enforceBlockedPairSideEffects({
           firestore: db,
           realtime,
