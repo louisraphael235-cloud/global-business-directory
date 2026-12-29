@@ -210,3 +210,43 @@ test("user cannot add their own UID to their blockedUsers list", async () => {
     updatedAt: serverTimestamp()
   }));
 });
+
+
+test("client cannot create a trusted pair-block index record", async () => {
+  const db = env.authenticatedContext("private-user").firestore();
+  await assertFails(setDoc(doc(db, "blockPairs", "private-user_blocked-target"), {
+    memberA: "private-user",
+    memberB: "blocked-target",
+    blocked: true,
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test("client cannot read a trusted pair-block index record", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "blockPairs", "blocked-target_private-user"), {
+      memberA: "blocked-target",
+      memberB: "private-user",
+      blocked: true,
+      updatedAt: new Date()
+    });
+  });
+  const db = env.authenticatedContext("private-user").firestore();
+  await assertFails(getDoc(doc(db, "blockPairs", "blocked-target_private-user")));
+});
+
+test("client cannot modify a trusted pair-block index record", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "blockPairs", "blocked-target_private-user"), {
+      memberA: "blocked-target",
+      memberB: "private-user",
+      blocked: true,
+      updatedAt: new Date()
+    });
+  });
+  const db = env.authenticatedContext("private-user").firestore();
+  await assertFails(updateDoc(doc(db, "blockPairs", "blocked-target_private-user"), {
+    blocked: false,
+    updatedAt: serverTimestamp()
+  }));
+});
