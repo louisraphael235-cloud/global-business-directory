@@ -2,9 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { enforceBlockedPairSideEffects } from "../src/block-side-effects.js";
 
-function fakeFirestore(callRows) {
+function fakeFirestore(callRows, followIds = []) {
   const updates = [];
+  const removedFollows = [];
   const firestore = {
+    doc(path) {
+      const id = path.replace("follows/", "");
+      return {
+        get: async () => ({ exists: followIds.includes(id) }),
+        delete: async () => { removedFollows.push(id); }
+      };
+    },
     collection(name) {
       assert.equal(name, "calls");
       return {
@@ -30,7 +38,7 @@ function fakeFirestore(callRows) {
       };
     }
   };
-  return { firestore, updates };
+  return { firestore, updates, removedFollows };
 }
 
 test("revokes both presence directions and ends ringing, accepted, or active calls", async () => {
@@ -41,7 +49,9 @@ test("revokes both presence directions and ends ringing, accepted, or active cal
     { id: "three", callerId: "A", calleeId: "B", status: "ended" },
     { id: "four", callerId: "A", calleeId: "C", status: "active" }
   ];
-  const { firestore, updates } = fakeFirestore(rows);
+  const { firestore, updates, removedFollows } = fakeFirestore(rows, [
+    "A_user_B", "B_user_A"
+  ]);
   const rootUpdates = [];
   const realtime = { ref: () => ({ update: async value => rootUpdates.push(value) }) };
 
@@ -54,6 +64,8 @@ test("revokes both presence directions and ends ringing, accepted, or active cal
     "presenceAccess/B/A": null
   }]);
   assert.equal(result.presenceGrantsRevoked, 2);
+  assert.equal(result.followsRemoved, 2);
+  assert.deepEqual(removedFollows.sort(), ["A_user_B", "B_user_A"]);
   assert.equal(result.callsEnded, 3);
   assert.equal(updates.length, 3);
   assert.ok(updates.every(item => item.data.status === "ended"));
@@ -65,4 +77,14 @@ test("rejects missing or identical user IDs", async () => {
     enforceBlockedPairSideEffects({ firestore: {}, realtime: {}, uidA: "A", uidB: "A" }),
     /two distinct user IDs/
   );
+});
+
+test("follow cleanup is idempotent when either relationship edge is already absent", async () => {
+  const { firestore, removedFollows } = fakeFirestore([], ["A_user_B"]);
+  const realtime = { ref: () => ({ update: async () => {} }) };
+  const result = await enforceBlockedPairSideEffects({
+    firestore, realtime, uidA: "A", uidB: "B"
+  });
+  assert.equal(result.followsRemoved, 1);
+  assert.deepEqual(removedFollows, ["A_user_B"]);
 });
