@@ -389,3 +389,21 @@ Commit: `7947b20c5a60e1223b981239d72080461660d6c4`.
 These are storage/ownership tests only. They do not yet prove that a block prevents messages, calls, profile reads, feed reads, follows, comments, reposts, or presence access. The new commit did not return a GitHub Actions workflow run, so these four tests are **not yet reported as executed or passed**.
 
 Next: define and test the trusted pair-block index and add expected-denial tests for each protected resource before changing review rules. Keep production and live Firebase services untouched.
+
+
+## 18. Pair-block index client-boundary tests and first test correction
+
+Added three Emulator tests for the proposed trusted `blockPairs/{pairId}` index:
+- Client cannot create a pair-block index record.
+- Client cannot read a pair-block index record.
+- Client cannot modify a pair-block index record.
+
+The test records are seeded only through `withSecurityRulesDisabled`, which simulates trusted test setup; it does not implement or prove a production backend writer. The Admin SDK/backend lifecycle still needs separate tests.
+
+The first CI run for the block-list ownership tests exposed a fixture problem: the seeded `users/private-user` document lacked the immutable `createdAt` field required by the existing user update rule. The test fixture was corrected to include `createdAt`, `updatedAt`, and an empty `blockedUsers` list. The failing run had 18 passing tests and one failed test; do not count that run as a pass.
+
+Commits:
+- Pair-index client-denial tests: `ed601fb88a84339a7fa35dde42999d8fe4eab7b6`
+- User fixture correction: `bd12f0aedf815135c6322150318af23022f2074d`
+
+Next checkpoint: wait for the latest review-branch CI run and inspect the Firestore test result. Only after the baseline passes should tests be expanded to message/call/profile/feed resource denial. No Firestore rules or application authorization logic have been changed in this stage.
