@@ -57,7 +57,10 @@ beforeEach(async () => {
     await setDoc(doc(context.firestore(), "users", "private-user"), {
       uid: "private-user",
       email: "private@example.test",
-      role: "customer"
+      role: "customer",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      blockedUsers: []
     });
     await setDoc(doc(context.firestore(), "friendsProfiles", ownerUid), {
       userId: ownerUid,
