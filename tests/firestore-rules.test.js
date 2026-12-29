@@ -107,6 +107,89 @@ beforeEach(async () => {
   });
 });
 
+
+async function seedBlockedConversation() {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, "conversations", "blocked-conversation"), {
+      businessId: "", businessName: "", customerId: ownerUid, customerName: "Owner",
+      ownerId: strangerUid, ownerName: "Stranger", participants: [ownerUid, strangerUid],
+      lastMessage: "Old message", createdAt: new Date(), lastMessageAt: new Date(),
+      unreadCounts: { [ownerUid]: 0, [strangerUid]: 0 }, typingUsers: []
+    });
+    await setDoc(doc(db, "conversations", "blocked-conversation", "messages", "old-message"), {
+      senderId: ownerUid, senderName: "Owner", text: "Existing message", createdAt: new Date(),
+      deliveredTo: [], readBy: [], savedBy: [], hiddenFor: {}
+    });
+    await setDoc(doc(db, "calls", "blocked-call"), {
+      conversationId: "blocked-conversation", callerId: ownerUid, calleeId: strangerUid,
+      callerName: "Owner", calleeName: "Stranger", participants: [ownerUid, strangerUid],
+      callType: "voice", status: "ended", createdAt: new Date(), endedAt: new Date()
+    });
+    await setDoc(doc(db, "calls", "blocked-call", "signaling", "offer"), {
+      senderId: ownerUid, recipientId: strangerUid, kind: "offer", payload: { sdp: "old" }, createdAt: new Date()
+    });
+  });
+}
+
+test("blocked participant can still read existing conversation and message history", async () => {
+  await seedBlockedConversation();
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertSucceeds(getDoc(doc(db, "conversations", "blocked-conversation")));
+  await assertSucceeds(getDoc(doc(db, "conversations", "blocked-conversation", "messages", "old-message")));
+});
+
+test("new messages are denied in both directions after either participant blocks the other", async () => {
+  await seedBlockedConversation();
+  const strangerDb = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(setDoc(doc(strangerDb, "conversations", "blocked-conversation", "messages", "new-from-stranger"), {
+    senderId: strangerUid, senderName: "Stranger", text: "New message", createdAt: serverTimestamp()
+  }));
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "users", strangerUid), { blockedUsers: [ownerUid] });
+    await updateDoc(doc(context.firestore(), "users", ownerUid), { blockedUsers: [] });
+  });
+  const ownerDb = env.authenticatedContext(ownerUid).firestore();
+  await assertFails(setDoc(doc(ownerDb, "conversations", "blocked-conversation", "messages", "new-from-owner"), {
+    senderId: ownerUid, senderName: "Owner", text: "New message", createdAt: serverTimestamp()
+  }));
+});
+
+test("blocked participants cannot edit, delete-for-everyone, or update message receipts", async () => {
+  await seedBlockedConversation();
+  const db = env.authenticatedContext(ownerUid).firestore();
+  const message = doc(db, "conversations", "blocked-conversation", "messages", "old-message");
+  await assertFails(updateDoc(message, { text: "Edited", edited: true, editedAt: serverTimestamp() }));
+  await assertFails(updateDoc(message, {
+    text: "", mediaUrl: "", mediaType: null, deletedForEveryone: true,
+    deletedBy: ownerUid, deletedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(message, { readBy: [strangerUid] }));
+});
+
+test("blocked participants cannot update conversation typing or unread metadata", async () => {
+  await seedBlockedConversation();
+  const db = env.authenticatedContext(strangerUid).firestore();
+  const conversation = doc(db, "conversations", "blocked-conversation");
+  await assertFails(updateDoc(conversation, { typingUsers: [strangerUid] }));
+  await assertFails(updateDoc(conversation, { unreadCounts: { [strangerUid]: 1 } }));
+});
+
+test("blocked participants can still save and hide an existing message for themselves", async () => {
+  await seedBlockedConversation();
+  const db = env.authenticatedContext(strangerUid).firestore();
+  const message = doc(db, "conversations", "blocked-conversation", "messages", "old-message");
+  await assertSucceeds(updateDoc(message, { savedBy: [strangerUid] }));
+  await assertSucceeds(updateDoc(message, { hiddenFor: { [strangerUid]: true } }));
+});
+
+test("blocked participants retain ended call history but cannot read old signaling", async () => {
+  await seedBlockedConversation();
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertSucceeds(getDoc(doc(db, "calls", "blocked-call")));
+  await assertFails(getDoc(doc(db, "calls", "blocked-call", "signaling", "offer")));
+});
+
 test("business owner can read their own private business record", async () => {
   const db = env.authenticatedContext(ownerUid).firestore();
   await assertSucceeds(getDoc(doc(db, "businesses", "biz-review-001")));
