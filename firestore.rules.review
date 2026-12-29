@@ -51,10 +51,17 @@ service cloud.firestore {
       allow update: if (
         isOwner(resource.data.ownerId)
         && request.resource.data.ownerId == resource.data.ownerId
-        && request.resource.data.status == resource.data.status
+        && (
+          request.resource.data.status == resource.data.status
+          || (resource.data.status == 'approved'
+            && request.resource.data.status == 'pending'
+            && request.resource.data.diff(resource.data).affectedKeys().hasAny([
+              'businessName','category','country','city','address','description','phone','website'
+            ]))
+        )
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'businessName','category','country','city','address','description','offerings','phone','website','photos',
-          'profilePhoto','coverPhoto','updatedAt','verificationStatus','verificationRequestedAt'
+          'profilePhoto','coverPhoto','updatedAt','verificationStatus','verificationRequestedAt','status'
         ])
         && request.resource.data.updatedAt == request.time
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['verificationStatus','verificationRequestedAt'])
@@ -316,7 +323,9 @@ service cloud.firestore {
         && (!('textStyle' in request.resource.data) || request.resource.data.textStyle in ['sunrise','sunset','mint','berry','ocean'])
         && request.resource.data.images is list && request.resource.data.images.size() <= 20
         && validPostVideos()
-        && (request.resource.data.text.size() > 0 || request.resource.data.images.size() > 0 || request.resource.data.videos.size() > 0)
+        && (request.resource.data.text.size() > 0
+          || request.resource.data.images.size() > 0
+          || request.resource.data.get('videos',[]).size() > 0)
         && request.resource.data.city is string && request.resource.data.city.size() <= 100
         && request.resource.data.country is string && request.resource.data.country.size() <= 100
         && request.resource.data.area is string && request.resource.data.area.size() <= 100
@@ -538,7 +547,7 @@ service cloud.firestore {
             && request.resource.data.senderId == request.auth.uid
             && request.resource.data.callAudienceUid == request.auth.uid
             && request.resource.data.callEvent == true
-            && request.resource.data.callStatus in ['missed', 'declined', 'completed']
+            && request.resource.data.callStatus in ['declined', 'completed']
             && request.resource.data.callDirection in ['caller', 'callee']
             && request.resource.data.callType in ['voice', 'video']
             && request.resource.data.senderName is string
@@ -552,11 +561,7 @@ service cloud.firestore {
             && request.resource.data.callId.size() > 0
             && request.resource.data.createdAt == request.time
             && (
-              (request.resource.data.callStatus == 'missed'
-                && get(callPath).data.status == 'ended'
-                && !('acceptedAt' in get(callPath).data)
-                && !('callDurationSeconds' in request.resource.data))
-              || (request.resource.data.callStatus == 'declined'
+              (request.resource.data.callStatus == 'declined'
                 && get(callPath).data.status == 'rejected'
                 && !('callDurationSeconds' in request.resource.data))
               || (request.resource.data.callStatus == 'completed'
