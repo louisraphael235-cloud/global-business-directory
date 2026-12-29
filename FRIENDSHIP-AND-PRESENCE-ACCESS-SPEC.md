@@ -191,3 +191,35 @@ Before implementation, inspect all usages of `blockedUsers` and verify enforceme
 ### Corrected design-review checkpoint
 
 The codebase has a block-list field, but the full block enforcement lifecycle has not yet been audited. The accepted-friends-only design remains proposed and unimplemented. The next security task is to trace all `blockedUsers` readers/writers and test whether a block can currently be bypassed through presence or messaging.
+
+
+## 13. Block-enforcement audit findings (review branch)
+
+Inspected `messages.html`, `member.html`, `home.html`, `public-member.html`, `members.html`, `presence.js`, `database.rules.json`, and the relevant portions of `firestore.rules.review-v2`.
+
+### What is implemented
+
+- The owner can add/remove a UID in their own `users/{uid}.blockedUsers` array through the messaging Safety control.
+- The Firestore user update rule permits a constrained one-entry change to that array, limits its size, and prevents a user from adding their own UID.
+- In `messages.html`, `refreshBlockState()` reads only the current user's own block list and checks whether the current peer is in it.
+- The messaging UI disables the text composer, send, voice-recording, and call controls when the current user has blocked the peer. It also offers an Unblock action.
+
+### Security gaps found
+
+1. **The check is one-directional and client-side.** The messaging page checks whether I blocked the other person. The inspected code does not check whether the other person blocked me.
+2. **The Firestore conversation/message rules do not enforce blocks.** Conversation membership is the main authorization condition for reading and creating messages. The inspected message create/update paths do not check either participant's `blockedUsers` list. A modified client can bypass disabled UI controls if rules continue to permit the operation.
+3. **Calls are not shown to be protected by the block list at the rules boundary.** The inspected messaging code disables call buttons only for the local block state. The relevant call authorization rules and call initiation path still need a separate complete audit.
+4. **Presence is not protected by blocks.** Current RTDB presence rules allow any authenticated user to read an individual user's presence record. No block-aware presence authorization is present.
+5. **Profile and feed enforcement remains unproven.** The inspected public profile and feed paths did not establish consistent block filtering or server-enforced denial. This requires a full targeted audit before implementation.
+
+### Required security behavior
+
+- A block by either participant must prevent new friend requests/acceptance, message sends, and calls according to a consistent server-enforced policy.
+- Existing conversations may remain available for history if that is the chosen product policy, but sending and calling must be denied while a block is active. This product detail should be confirmed before implementation if history access is to change.
+- Presence grants must be revoked in both directions immediately when a block is created.
+- Unblocking must not automatically recreate friendship or presence access.
+- Do not rely on hidden buttons, disabled controls, or client-side block checks as authorization.
+
+### Next audit task
+
+Trace all call creation/acceptance rules and client paths, then inspect feed/profile access behavior for blocked users. After that, write the complete block-policy enforcement matrix and add emulator tests before modifying any review rules or app code.
