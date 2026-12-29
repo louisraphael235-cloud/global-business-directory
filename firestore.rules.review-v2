@@ -573,6 +573,10 @@ service cloud.firestore {
       }
       allow update: if isActiveUser()
         && request.auth.uid in resource.data.participants
+        && (!isBlockedPair(resource.data.participants[0], resource.data.participants[1])
+          || !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'lastMessage','lastMessageAt','unreadCounts','typingUsers'
+          ]))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'lastMessage','lastMessageAt','chatWallpaper','wallpaperUpdatedAt','unreadCounts','typingUsers','archivedBy','mutedBy','pinnedBy'
         ])
@@ -718,7 +722,12 @@ service cloud.firestore {
         allow create: if isConversationMember()
           && !isBlockedPair(get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants[0], get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants[1])
           && (validRegularMessage() || validMissedCallEvent(conversationId));
-        allow update: if isConversationMember() && (
+        allow update: if isConversationMember()
+          && (!isBlockedPair(
+            get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants[0],
+            get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants[1])
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['savedBy','hiddenFor']))
+          && (
           (request.auth.uid != resource.data.senderId
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deliveredTo','readBy'])
             && request.resource.data.get('deliveredTo',[]) is list
@@ -841,7 +850,8 @@ service cloud.firestore {
       match /signaling/{signalId} {
         function parentCall() { return get(/databases/$(database)/documents/calls/$(callId)); }
         function isSignalMember() { return isActiveUser() && request.auth.uid in parentCall().data.participants; }
-        allow read: if isSignalMember();
+        allow read: if isSignalMember()
+          && !isBlockedPair(parentCall().data.callerId, parentCall().data.calleeId);
         allow create: if isSignalMember()
           && !isBlockedPair(parentCall().data.callerId, parentCall().data.calleeId)
           && request.resource.data.keys().hasAll(['senderId','recipientId','kind','createdAt'])
