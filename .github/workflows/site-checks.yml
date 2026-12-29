@@ -39,6 +39,8 @@ jobs:
           java-version: "21"
       - name: Install test dependencies
         run: npm install --no-audit --no-fund
+      - name: Run block policy unit tests
+        run: npm run test:block-policy
       - name: Run isolated Firestore security tests
         run: npm run test:firestore
       - name: Run isolated Realtime Database security tests
