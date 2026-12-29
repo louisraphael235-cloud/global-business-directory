@@ -157,3 +157,12 @@ The public profile projection has several dependent readers:
 The reviewed member flow does not demonstrate the full profileVisibility/friendsProfiles workflow or saving the expanded personal fields. Do not invent a backfill mapping yet. Locate the actual profile editor/registration writers and all remaining readers, then finalize the public/friends/private projection contract. Keep residential address and registration contact details private by default. Preserve public profile fields needed by existing readers until those readers are migrated.
 
 **Status:** inventory expanded; still static review only. No migration, client edit, emulator test, or deployment has occurred.
+
+
+## D. Registration and Settings compatibility checks (Dec 29)
+
+The inspected `account.html` registration helper writes the login email and account fields to `users/{uid}`, then creates/merges a minimal `publicProfiles/{uid}` projection containing userId, username, displayName, profilePhoto, coverPhoto, bio, and updatedAt. Preserve this writer's contract or migrate it deliberately before enforcing a public-profile allowlist.
+
+The inspected `settings.html` display-name save writes displayName/updatedAt to both `users/{uid}` and `publicProfiles/{uid}`. Its current profile privacy checkbox writes a single `preferences.profileVisible` boolean to the private user document; it does not implement the requested per-field Public/Friends/Only-me controls or populate `friendsProfiles`. Do not treat profile discovery visibility as field-level privacy. The user has asked to defer Settings UI changes, so this review must not alter Settings; it only records this compatibility requirement for the later profile-privacy implementation.
+
+The registration email remains in the private `users/{uid}` record and is not part of the inspected minimal public profile writer. Preserve that separation.
