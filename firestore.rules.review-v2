@@ -321,7 +321,7 @@ service cloud.firestore {
     }
 
     match /posts/{postId} {
-      allow read: if isActiveUser();
+      allow read: if isActiveUser() && !isBlockedPair(request.auth.uid, resource.data.authorId);
       function validPostVideos() {
         let videos = request.resource.data.get('videos',[]);
         return videos is list && videos.size() <= 5
@@ -374,10 +374,12 @@ service cloud.firestore {
             && request.resource.data.authorPhoto == get(/databases/$(database)/documents/businesses/$(request.resource.data.businessId)).data.get('profilePhoto','')));
       allow update: if isActiveUser() && (
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+          && !isBlockedPair(request.auth.uid, resource.data.authorId)
           && resource.data.likes is list && request.resource.data.likes is list && request.resource.data.likes.size() <= 10000
           && request.resource.data.likes.toSet().difference(resource.data.likes.toSet()).hasOnly([request.auth.uid])
           && resource.data.likes.toSet().difference(request.resource.data.likes.toSet()).hasOnly([request.auth.uid]))
-        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['savedBy']) && validPostSavedByChange())
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['savedBy'])
+          && !isBlockedPair(request.auth.uid, resource.data.authorId) && validPostSavedByChange())
         || (resource.data.authorId == request.auth.uid
           && request.resource.data.authorId == resource.data.authorId
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','images','city','country','area','location','updatedAt','edited','editedAt'])
@@ -389,8 +391,11 @@ service cloud.firestore {
       allow delete: if isAdmin() || (isActiveUser() && resource.data.authorId == request.auth.uid);
 
       match /comments/{commentId} {
-        allow read: if isActiveUser();
+        allow read: if isActiveUser()
+          && !isBlockedPair(request.auth.uid, resource.data.authorId)
+          && !isBlockedPair(request.auth.uid, get(/databases/$(database)/documents/posts/$(postId)).data.authorId);
         allow create: if isActiveUser()
+          && !isBlockedPair(request.auth.uid, get(/databases/$(database)/documents/posts/$(postId)).data.authorId)
           && request.resource.data.keys().hasAll(['authorId','authorName','authorPhoto','text','createdAt'])
           && request.resource.data.keys().hasOnly(['authorId','authorName','authorPhoto','text','createdAt'])
           && request.resource.data.authorId == request.auth.uid
@@ -399,14 +404,18 @@ service cloud.firestore {
           && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
           && request.resource.data.createdAt == request.time;
         allow update: if isOwner(resource.data.authorId)
+          && !isBlockedPair(request.auth.uid, get(/databases/$(database)/documents/posts/$(postId)).data.authorId)
           && request.resource.data.authorId == resource.data.authorId
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text'])
           && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000;
         allow delete: if isAdmin() || isOwner(resource.data.authorId);
       }
       match /reposts/{userId} {
-        allow read: if isActiveUser();
+        allow read: if isActiveUser()
+          && !isBlockedPair(request.auth.uid, resource.data.authorId)
+          && !isBlockedPair(request.auth.uid, get(/databases/$(database)/documents/posts/$(postId)).data.authorId);
         allow create: if isOwner(userId)
+          && !isBlockedPair(request.auth.uid, get(/databases/$(database)/documents/posts/$(postId)).data.authorId)
           && request.resource.data.keys().hasAll(['authorId','authorName','createdAt'])
           && request.resource.data.keys().hasOnly(['authorId','authorName','createdAt'])
           && request.resource.data.authorId == request.auth.uid
@@ -427,7 +436,9 @@ service cloud.firestore {
           && (newList.toSet().difference(oldList.toSet()).size() == 1
             || oldList.toSet().difference(newList.toSet()).size() == 1);
       }
-      allow read: if isAdmin() || resource.data.status == 'published';
+      // Published Community content remains public to signed-out visitors; signed-in blocked viewers are excluded.
+      allow read: if isAdmin() || (resource.data.status == 'published'
+        && (request.auth == null || !isBlockedPair(request.auth.uid, resource.data.userId)));
       allow create: if isActiveUser()
         && request.resource.data.keys().hasAll(['userId','authorName','authorPhoto','text','imageUrl','status','createdAt','updatedAt'])
         && request.resource.data.keys().hasOnly(['userId','authorName','authorPhoto','text','imageUrl','status','createdAt','updatedAt'])
