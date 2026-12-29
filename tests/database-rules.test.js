@@ -20,8 +20,9 @@ beforeEach(async () => {
   await env.clearDatabase();
   await env.withSecurityRulesDisabled(async context => {
     const db = context.database();
-    await set(ref(db, "presence/owner-001"), { state: "online" });
-    await set(ref(db, "presenceSettings/owner-001"), { visible: true });
+    await set(ref(db, "presence/owner-001"), { connections: { c1: { state: "online" } } });
+    await set(ref(db, "presenceSettings/owner-001"), { showOnlineStatus: true });
+    await set(ref(db, "presenceAccess/friend-001/owner-001"), true);
   });
 });
 
@@ -30,37 +31,56 @@ test("unauthenticated users cannot read presence", async () => {
   await assertFails(get(ref(db, "presence/owner-001")));
 });
 
-test("signed-in users can read presence records", async () => {
+test("strangers cannot read another user's presence", async () => {
   const db = env.authenticatedContext("viewer-001").database();
+  await assertFails(get(ref(db, "presence/owner-001")));
+});
+
+test("accepted friend with server grant can read presence", async () => {
+  const db = env.authenticatedContext("friend-001").database();
   await assertSucceeds(get(ref(db, "presence/owner-001")));
 });
 
-test("a user can write their own presence", async () => {
+test("owner can read and write own presence", async () => {
   const db = env.authenticatedContext("owner-001").database();
-  await assertSucceeds(set(ref(db, "presence/owner-001"), { state: "online" }));
+  await assertSucceeds(get(ref(db, "presence/owner-001")));
+  await assertSucceeds(set(ref(db, "presence/owner-001/state"), "online"));
 });
 
-test("a user cannot write another user's presence", async () => {
+test("users cannot write another user's presence", async () => {
   const db = env.authenticatedContext("attacker-001").database();
-  await assertFails(set(ref(db, "presence/owner-001"), { state: "offline" }));
+  await assertFails(set(ref(db, "presence/owner-001/state"), "offline"));
 });
 
-test("a user can read their own presence settings", async () => {
-  const db = env.authenticatedContext("owner-001").database();
-  await assertSucceeds(get(ref(db, "presenceSettings/owner-001")));
+test("online-status opt-out overrides an existing friend grant", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await set(ref(context.database(), "presenceSettings/owner-001"), { showOnlineStatus: false });
+  });
+  const db = env.authenticatedContext("friend-001").database();
+  await assertFails(get(ref(db, "presence/owner-001")));
 });
 
-test("a user cannot read another user's presence settings", async () => {
-  const db = env.authenticatedContext("viewer-001").database();
-  await assertFails(get(ref(db, "presenceSettings/owner-001")));
+test("friend cannot read presence after their grant is revoked", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await set(ref(context.database(), "presenceAccess/friend-001/owner-001"), null);
+  });
+  const db = env.authenticatedContext("friend-001").database();
+  await assertFails(get(ref(db, "presence/owner-001")));
 });
 
-test("a user can write their own presence settings", async () => {
-  const db = env.authenticatedContext("owner-001").database();
-  await assertSucceeds(set(ref(db, "presenceSettings/owner-001"), { visible: false }));
+test("users can read only their own presence settings", async () => {
+  const owner = env.authenticatedContext("owner-001").database();
+  const stranger = env.authenticatedContext("viewer-001").database();
+  await assertSucceeds(get(ref(owner, "presenceSettings/owner-001")));
+  await assertFails(get(ref(stranger, "presenceSettings/owner-001")));
 });
 
-test("a user cannot write another user's presence settings", async () => {
-  const db = env.authenticatedContext("attacker-001").database();
-  await assertFails(set(ref(db, "presenceSettings/owner-001"), { visible: false }));
+test("clients cannot create or modify presence access grants", async () => {
+  const db = env.authenticatedContext("friend-001").database();
+  await assertFails(set(ref(db, "presenceAccess/friend-001/owner-001"), true));
+});
+
+test("clients cannot enumerate the global presence collection", async () => {
+  const db = env.authenticatedContext("friend-001").database();
+  await assertFails(get(ref(db, "presence")));
 });
