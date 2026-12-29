@@ -374,3 +374,18 @@ For each feature above, add both directions of the block test (A blocks B and B 
 ### Checkpoint
 
 The audit and unified policy proposal are documented. No rules, client code, backend, or live services have been changed. Next task: add isolated Emulator tests for the pair-block index and each authorization path, then use the test results to choose a query-compatible rules/backend design.
+
+
+## 17. Block-list test foundation checkpoint
+
+Added four Firestore Emulator tests to `tests/firestore-rules.test.js`:
+- An owner can add one other UID to their own `blockedUsers` list.
+- Another user cannot read that private list.
+- Another user cannot modify the owner's list.
+- A user cannot add their own UID to their block list.
+
+Commit: `7947b20c5a60e1223b981239d72080461660d6c4`.
+
+These are storage/ownership tests only. They do not yet prove that a block prevents messages, calls, profile reads, feed reads, follows, comments, reposts, or presence access. The new commit did not return a GitHub Actions workflow run, so these four tests are **not yet reported as executed or passed**.
+
+Next: define and test the trusted pair-block index and add expected-denial tests for each protected resource before changing review rules. Keep production and live Firebase services untouched.
