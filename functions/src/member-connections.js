@@ -18,3 +18,7 @@ export function isVisibleConnection({ ownerUid, candidateUid, owner, candidatePr
     (Array.isArray(candidateProfile?.blockedUsers) && candidateProfile.blockedUsers.includes(ownerUid));
   return !blocked && candidateProfile?.discoverable === true;
 }
+
+export function isAccountActive(controlExists, status) {
+  return !controlExists || status === 'active';
+}
