@@ -6,7 +6,7 @@ import {
   assertSucceeds,
   assertFails
 } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, where, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 
 const projectId = "gbd-rebuild";
 const adminUid = "XWHEYBX7B0TMLIAC2UPhghngLZH3";
@@ -353,8 +353,13 @@ test("user without an account document cannot create a user follow", async () =>
 
 
 test("follow records cannot be listed by signed-in users", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "follows", ownerUid + "_user_" + strangerUid), {
+      followerId: ownerUid, targetId: strangerUid, targetType: "user", createdAt: new Date()
+    });
+  });
   const db = env.authenticatedContext(ownerUid).firestore();
-  await assertFails(getDoc(doc(db, "follows", ownerUid + "_user_" + strangerUid)));
+  await assertFails(getDocs(query(collection(db, "follows"), where("followerId", "==", ownerUid))));
 });
 test("only the follower can read their own outgoing follow edge", async () => {
   await env.withSecurityRulesDisabled(async context => {
