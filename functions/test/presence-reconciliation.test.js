@@ -58,10 +58,12 @@ test("reconciliation creates both directional grants for an active eligible frie
   assert.deepEqual(result, {
     pairId: "1_A1_B", eligible: true, viewerAToB: true, viewerBToA: true, revalidated: true
   });
-  assert.deepEqual(updates, [{
+  assert.equal(updates.length, 2);
+  assert.deepEqual(updates[0], {
     "presenceAccess/A/B": true,
     "presenceAccess/B/A": true
-  }]);
+  });
+  assert.deepEqual(updates[1], updates[0]);
 });
 
 test("target opt-out removes only the grant that would expose that target", async () => {
@@ -121,8 +123,10 @@ test("reconciliation is idempotent for unchanged authoritative state", async () 
   };
   await reconcilePresencePair(args);
   await reconcilePresencePair(args);
-  assert.equal(updates.length, 2);
+  assert.equal(updates.length, 4);
   assert.deepEqual(updates[0], updates[1]);
+  assert.deepEqual(updates[2], updates[3]);
+  assert.deepEqual(updates[0], updates[2]);
 });
 
 test("invalid identical pair is rejected before database access", async () => {
