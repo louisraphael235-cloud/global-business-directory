@@ -71,7 +71,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/f
 import { collection, getDocs, query, where, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
 import { getStorage, ref, uploadBytes } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
-import { app, auth, db } from "/firebase-bootstrap.js";
+
 
 const ownerTab=document.getElementById("ownerTab"),adminTab=document.getElementById("adminTab"),ownerView=document.getElementById("ownerView"),adminView=document.getElementById("adminView");
 function show(which){const owner=which==="owner";ownerView.classList.toggle("hidden",!owner);adminView.classList.toggle("hidden",owner);ownerTab.setAttribute("aria-pressed",String(owner));adminTab.setAttribute("aria-pressed",String(!owner))}
@@ -82,10 +82,18 @@ const businessSelect=document.getElementById("businessId");
 const submitButton=document.getElementById("previewSubmit");
 const feedback=document.getElementById("ownerFeedback");
 const uploadProgress=document.getElementById("uploadProgress");
-const functions=getFunctions(app,"us-central1");
-const storage=getStorage(app);
-const submitApplication=httpsCallable(functions,"submitBusinessVerificationApplication");
-const createUploadSlot=httpsCallable(functions,"createBusinessVerificationEvidenceUploadSlot");
+let app=null,auth=null,db=null,functions=null,storage=null,submitApplication=null,createUploadSlot=null;
+const isReviewHost=location.hostname==="gbd-rebuild-preview.pages.dev";
+if(isReviewHost){
+ const firebase=await import("/firebase-bootstrap.js");
+ app=firebase.app;auth=firebase.auth;db=firebase.db;
+ functions=getFunctions(app,"us-central1");storage=getStorage(app);
+ submitApplication=httpsCallable(functions,"submitBusinessVerificationApplication");
+ createUploadSlot=httpsCallable(functions,"createBusinessVerificationEvidenceUploadSlot");
+}else{
+ setNotice(connectionNotice,"Secure verification submissions are available only on the isolated GBD review site. No production Firebase project was initialized or contacted.","error");
+ submitButton.disabled=true;businessSelect.innerHTML='<option value="">Review environment only</option>';
+}
 const evidenceInputs=[
  ["business_registration","evidence_business_registration"],
  ["business_address","evidence_business_address"],
@@ -130,7 +138,7 @@ async function loadBusinesses(user){
  if(!snapshot.size){setNotice(connectionNotice,"No approved business listings were found for this account. A listing must be approved before verification can be requested.","warn");submitButton.disabled=true;}
  else setNotice(connectionNotice,"Secure review environment connected. Select your approved business and complete the application.","good");
 }
-onAuthStateChanged(auth,async user=>{
+if(isReviewHost) onAuthStateChanged(auth,async user=>{
  if(!user){setNotice(connectionNotice,"Please sign in to your GBD account to submit a business verification application.","error");submitButton.disabled=true;businessSelect.innerHTML='<option value="">Sign-in required</option>';return;}
  try{await loadBusinesses(user);}catch(error){setNotice(connectionNotice,"Unable to load your approved business listings: "+error.message,"error");submitButton.disabled=true;}
 });
