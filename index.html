@@ -937,10 +937,10 @@ body.gbd-splash-active{overflow:hidden}
       results.replaceChildren();
 
       try {
-        const approvedQuery = query(collection(db, "businesses"), where("status", "==", "approved"));
+        const approvedQuery = query(collection(db, "publicBusinesses"), where("published", "==", true));
         const snapshot = await getDocs(approvedQuery);
         const businesses = snapshot.docs.map(item => ({ ...item.data(), id: item.id })).filter(b => {
-          const searchable = [b.businessName, b.description, b.category, b.city, b.country, b.address]
+          const searchable = [b.businessName, b.description, b.category, b.city, b.country]
             .filter(Boolean).join(" ").toLowerCase();
           return (!keyword || searchable.includes(keyword))
             && (!city || String(b.city || "").toLowerCase().includes(city))
@@ -1028,7 +1028,6 @@ body.gbd-splash-active{overflow:hidden}
             });
             if (gallery.childElementCount) card.appendChild(gallery);
           }
-          if (b.address) addText(card, "p", "Address/service area: " + b.address, "font-size:13px;margin-top:7px;");
 
           const reviewSection = document.createElement("section");
           reviewSection.style.cssText = "margin-top:18px;padding-top:14px;border-top:1px solid #E9E1D5;";
