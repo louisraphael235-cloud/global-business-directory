@@ -15,6 +15,7 @@ import { connectionListAccess, isAccountActive, isVisibleConnection, normalizeCo
 import { createAcceptFriendRequestHandler, createUnfriendHandler } from "./friendship-callables.js";
 import { createGetDiscoverableMembersHandler } from "./discover-members-callable.js";
 import { createSubmitSupportReportHandler } from "./support-report-callable.js";
+import { createAdminModerationHandler } from "./admin-moderation-callable.js";
 import { reconcilePresenceForMember } from "./presence-preference-reconciliation.js";
 import { presenceVisibilityChanged } from "./presence-preference-policy.js";
 
@@ -433,4 +434,11 @@ export const getDiscoverableMembers = onCall(
 export const submitSupportReport = onCall(
   { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },
   createSubmitSupportReportHandler({ firestore: db, FieldValue, HttpsError })
+);
+
+
+// Admin moderation and its immutable audit record are committed atomically by the trusted backend.
+export const administerModeration = onCall(
+  { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },
+  createAdminModerationHandler({ firestore: db, FieldValue, HttpsError })
 );
