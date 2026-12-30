@@ -30,8 +30,8 @@ export function createSubmitSupportReportHandler({ firestore, FieldValue, HttpsE
     const rawIp = clean(request.rawRequest?.ip) || clean(request.rawRequest?.headers?.["x-forwarded-for"]).split(",")[0].trim();
     if (!rawIp) throw new HttpsError("failed-precondition", "We could not securely verify this request. Please try again.");
     const window = Math.floor(now() / WINDOW_MS);
-    const ipKey = "ip_" + digest(rawIp) + "_" + window;
-    const userKey = uid ? "user_" + digest(uid) + "_" + window : null;
+    const ipKey = "ip_" + digest(rawIp);
+    const userKey = uid ? "user_" + digest(uid) : null;
     const ipRef = firestore.collection("supportRateLimits").doc(ipKey);
     const userRef = userKey ? firestore.collection("supportRateLimits").doc(userKey) : null;
     const reportRef = firestore.collection("supportReports").doc();
