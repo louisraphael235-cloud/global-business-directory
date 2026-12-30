@@ -72,8 +72,11 @@ test("another signed-in user cannot upload or read the owner's evidence", async 
 
 test("only the designated Admin can read private evidence", async () => {
   await seed();
-  const ownerStorage = testEnv.authenticatedContext("owner-123").storage();
-  await assertSucceeds(upload(ownerStorage));
+  // Seed the object with rules disabled so this test isolates Admin read
+  // authorization from the separate owner-upload authorization path.
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await upload(context.storage(), evidencePath());
+  });
   const adminStorage = testEnv.authenticatedContext(ADMIN).storage();
   await assertSucceeds(getBytes(ref(adminStorage, evidencePath())));
 });
@@ -92,12 +95,25 @@ test("owner may replace an evidence category only after GBD requests more inform
   await seed({ status: "pending" });
   const storage = testEnv.authenticatedContext("owner-123").storage();
   await assertSucceeds(upload(storage));
+
+  // A pending application must not permit replacement of an existing object.
   await assertFails(upload(storage, evidencePath(), pdf(4)));
+
   await testEnv.clearStorage();
   await testEnv.clearFirestore();
   await seed({ status: "more_info" });
-  await assertSucceeds(upload(storage));
-  await assertSucceeds(upload(storage, evidencePath(), pdf(4)));
+
+  try {
+    await assertSucceeds(upload(storage));
+  } catch (error) {
+    throw new Error("MORE_INFO_INITIAL_CREATE_FAILED: " + error.message);
+  }
+
+  try {
+    await assertSucceeds(upload(storage, evidencePath(), pdf(4)));
+  } catch (error) {
+    throw new Error("MORE_INFO_REPLACEMENT_FAILED: " + error.message);
+  }
 });
 
 test("upload is denied for an unapproved, deleted, or suspended business", async () => {
