@@ -37,7 +37,8 @@ export function createBusinessVerificationUploadSlotHandler({firestore, Timestam
         if (state.exists) {
           const s = state.data();
           const reserved = s.status === "uploading" && s.expiresAt?.toMillis?.() > now();
-          const resubmittedAfterDecision = status === "pending" && Number(app.get("submissionCount") || 0) > 1;\n          if (reserved || (s.status === "active" && status !== "more_info" && !resubmittedAfterDecision))
+          const resubmittedAfterDecision = status === "pending" && Number(app.get("submissionCount") || 0) > 1;
+          if (reserved || (s.status === "active" && status !== "more_info" && !resubmittedAfterDecision))
             throw new HttpsError("failed-precondition","This evidence category cannot be replaced unless GBD has requested more information.");
         }
         tx.create(slotRef,{slotId,businessId,ownerUid:uid,evidenceType,objectKey,contentType,expectedSizeBytes:d.sizeBytes,previousObjectKey:state.exists ? (state.get("objectKey") || state.get("previousObjectKey") || null) : null,status:"authorized",createdAt:Timestamp.fromMillis(now()),expiresAt});
