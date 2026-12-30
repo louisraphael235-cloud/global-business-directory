@@ -57,10 +57,65 @@ export async function reconcilePresencePair({ firestore, realtime, leftUid, righ
       };
   await realtime.ref().update(grants);
 
+  // Re-read authoritative Firestore state after the derived write. This catches
+  // a block, suspension, deletion or unfriend that committed while the first
+  // read/write sequence was in flight. It narrows the race window but cannot
+  // make Firestore and RTDB atomic; rules must remain fail-closed.
+  const [friendshipAfter, memberAAfter, memberBAfter, controlAAfter, controlBAfter] =
+    await Promise.all([
+      firestore.doc(`friendships/${pair.pairId}`).get(),
+      firestore.doc(`users/${pair.memberA}`).get(),
+      firestore.doc(`users/${pair.memberB}`).get(),
+      firestore.doc(`accountControls/${pair.memberA}`).get(),
+      firestore.doc(`accountControls/${pair.memberB}`).get()
+    ]);
+  const friendshipNow = friendshipAfter.exists ? friendshipAfter.data() : null;
+  const memberANow = memberAAfter.exists ? memberAAfter.data() : null;
+  const memberBNow = memberBAfter.exists ? memberBAfter.data() : null;
+  const stillEligible = Boolean(
+    friendshipNow &&
+    friendshipNow.status === "active" &&
+    friendshipNow.memberA === pair.memberA &&
+    friendshipNow.memberB === pair.memberB &&
+    memberANow && memberBNow &&
+    (!controlAAfter.exists || controlAAfter.get("status") === "active") &&
+    (!controlBAfter.exists || controlBAfter.get("status") === "active") &&
+    !isPairBlocked(pair.memberA, memberANow.blockedUsers, pair.memberB, memberBNow.blockedUsers)
+  );
+
+  if (!stillEligible) {
+    await realtime.ref().update({
+      [`presenceAccess/${pair.memberA}/${pair.memberB}`]: null,
+      [`presenceAccess/${pair.memberB}/${pair.memberA}`]: null
+    });
+    return {
+      pairId: pair.pairId,
+      eligible: false,
+      viewerAToB: false,
+      viewerBToA: false,
+      revokedAfterRevalidation: true
+    };
+  }
+
+  // Re-check each target's privacy preference too. An opt-out during the
+  // first pass must not leave a newly written directional grant behind.
+  const [settingsANow, settingsBNow] = await Promise.all([
+    realtime.ref(`presenceSettings/${pair.memberA}`).get(),
+    realtime.ref(`presenceSettings/${pair.memberB}`).get()
+  ]);
+  const showANow = !settingsANow.exists() || settingsANow.val()?.showOnlineStatus !== false;
+  const showBNow = !settingsBNow.exists() || settingsBNow.val()?.showOnlineStatus !== false;
+  const finalGrants = {
+    [`presenceAccess/${pair.memberA}/${pair.memberB}`]: showBNow ? true : null,
+    [`presenceAccess/${pair.memberB}/${pair.memberA}`]: showANow ? true : null
+  };
+  await realtime.ref().update(finalGrants);
+
   return {
     pairId: pair.pairId,
-    eligible,
-    viewerAToB: eligible && showB,
-    viewerBToA: eligible && showA
+    eligible: true,
+    viewerAToB: showBNow,
+    viewerBToA: showANow,
+    revalidated: true
   };
 }
