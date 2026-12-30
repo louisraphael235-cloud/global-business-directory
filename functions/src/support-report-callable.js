@@ -24,7 +24,7 @@ export function createSubmitSupportReportHandler({ firestore, FieldValue, HttpsE
     if (!CATEGORIES.has(category) || !safeText(subject, 120) || !safeText(message, 3000) ||
         typeof request.data?.contactEmail !== "string" || contactEmail.length > 254 ||
         typeof request.data?.relatedBusiness !== "string" || relatedBusiness.length > 150 ||
-        (contactEmail && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(contactEmail))) {
+        (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail))) {
       throw new HttpsError("invalid-argument", "Please check the report details and try again.");
     }
     const rawIp = clean(request.rawRequest?.ip) || clean(request.rawRequest?.headers?.["x-forwarded-for"]).split(",")[0].trim();
