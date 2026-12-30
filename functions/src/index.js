@@ -8,7 +8,8 @@ import { syncPairFromCurrentDocuments } from "./block-pair-sync.js";
 import { enforceBlockedPairSideEffects } from "./block-side-effects.js";
 import { synchronizeFollowCount } from "./follow-counts.js";
 import { connectionListAccess, isAccountActive, isVisibleConnection, normalizeConnectionType } from "./member-connections.js";
-import { createAcceptFriendRequestHandler, createUnfriendHandler } from "./friendship-callables.js";\nimport { createGetDiscoverableMembersHandler } from "./discover-members-callable.js";
+import { createAcceptFriendRequestHandler, createUnfriendHandler } from "./friendship-callables.js";
+import { createGetDiscoverableMembersHandler } from "./discover-members-callable.js";
 
 if (getApps().length === 0) initializeApp();
 
