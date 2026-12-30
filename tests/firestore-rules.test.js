@@ -94,6 +94,10 @@ beforeEach(async () => {
       userId: ownerUid,
       displayName: "Friends-only projection"
     });
+    await setDoc(doc(context.firestore(), "businessVerificationEvents", "event-review-001"), {
+      eventType: "application_submitted", businessId: "biz-review-001", ownerId: ownerUid,
+      createdAt: new Date()
+    });
     await setDoc(doc(context.firestore(), "businessVerificationApplications", "biz-review-001"), {
       businessId: "biz-review-001", ownerId: ownerUid, status: "pending",
       application: { legalName: "Review Test Ltd.", representativeEmail: "owner@example.test" },
@@ -823,4 +827,16 @@ test("only Admin can enumerate verification applications", async () => {
   await assertFails(getDocs(collection(ownerDb, "businessVerificationApplications")));
   const adminDb = env.authenticatedContext(adminUid).firestore();
   await assertSucceeds(getDocs(collection(adminDb, "businessVerificationApplications")));
+});
+
+
+test("verification audit events are Admin-readable and never client-writable", async () => {
+  const ownerDb = env.authenticatedContext(ownerUid).firestore();
+  await assertFails(getDoc(doc(ownerDb, "businessVerificationEvents", "event-review-001")));
+  await assertFails(setDoc(doc(ownerDb, "businessVerificationEvents", "forged-event"), {
+    eventType: "application_submitted", businessId: "biz-review-001", ownerId: ownerUid
+  }));
+  const adminDb = env.authenticatedContext(adminUid).firestore();
+  await assertSucceeds(getDoc(doc(adminDb, "businessVerificationEvents", "event-review-001")));
+  await assertFails(deleteDoc(doc(adminDb, "businessVerificationEvents", "event-review-001")));
 });
