@@ -5,9 +5,9 @@ import { createBusinessVerificationUploadSlotHandler } from "../src/business-ver
 const OWNER="owner-1", BUSINESS="biz-1";
 class FakeHttpsError extends Error { constructor(code,message){super(message);this.code=code;} }
 const Timestamp={fromMillis:ms=>({toMillis:()=>ms})};
-function fixture({status="pending",ownerId=OWNER,businessStatus="approved",state=null,now=1000}={}) {
+function fixture({status="pending",ownerId=OWNER,businessStatus="approved",state=null,now=1000,submissionCount=1}={}) {
   const docs=new Map([
-    [`businessVerificationApplications/${BUSINESS}`,{businessId:BUSINESS,ownerId,status}],
+    [`businessVerificationApplications/${BUSINESS}`,{businessId:BUSINESS,ownerId,status,submissionCount}],
     [`businesses/${BUSINESS}`,{ownerId,status:businessStatus}]
   ]);
   if(state) docs.set(`businessVerificationApplications/${BUSINESS}/evidenceState/business_registration`,state);
