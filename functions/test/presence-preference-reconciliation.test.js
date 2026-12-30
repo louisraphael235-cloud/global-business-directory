@@ -3,6 +3,12 @@ import assert from "node:assert/strict";
 import { reconcilePresenceForMember } from "../src/presence-preference-reconciliation.js";
 
 function fakeFirestore(rows) {
+  const records = {
+    "users/A": { blockedUsers: [] },
+    "users/M": { blockedUsers: [] },
+    "users/Z": { blockedUsers: [] }
+  };
+  for (const row of rows) records["friendships/" + row.id] = row.data;
   return {
     collection(name) {
       assert.equal(name, "friendships");
@@ -30,8 +36,7 @@ function fakeFirestore(rows) {
     doc(path) {
       return {
         async get() {
-          const row = rows.find(item => path === "friendships/" + item.id);
-          const value = row?.data;
+          const value = records[path];
           return { exists: value !== undefined, data: () => value, get: key => value?.[key] };
         }
       };
@@ -55,25 +60,25 @@ function fakeRealtime(settings = {}) {
   };
 }
 
-test("preference reconciliation processes only active accepted friendships, never follows", async () => {
+test("preference reconciliation processes active friendships in both member directions, never follows", async () => {
   const rows = [
-    { id: "1_A1_B", data: { memberA: "A", memberB: "B", status: "active" } },
-    { id: "1_C1_A", data: { memberA: "C", memberB: "A", status: "active" } },
-    { id: "1_A1_D", data: { memberA: "A", memberB: "D", status: "deleted" } },
+    { id: "1_A1_M", data: { memberA: "A", memberB: "M", status: "active" } },
+    { id: "1_M1_Z", data: { memberA: "M", memberB: "Z", status: "active" } },
+    { id: "1_D1_M", data: { memberA: "D", memberB: "M", status: "deleted" } },
     { id: "1_E1_F", data: { memberA: "E", memberB: "F", status: "active" } }
   ];
   const firestore = fakeFirestore(rows);
-  const realtime = fakeRealtime({ A: { showOnlineStatus: false } });
-  const result = await reconcilePresenceForMember({ firestore, realtime, uid: "A" });
-  assert.deepEqual(result, { uid: "A", friendshipsProcessed: 2 });
+  const realtime = fakeRealtime({ M: { showOnlineStatus: false } });
+  const result = await reconcilePresenceForMember({ firestore, realtime, uid: "M" });
+  assert.deepEqual(result, { uid: "M", friendshipsProcessed: 2 });
   assert.equal(realtime.updates.length, 4);
   assert.deepEqual(realtime.updates[0], {
-    "presenceAccess/A/B": true,
-    "presenceAccess/B/A": null
+    "presenceAccess/A/M": null,
+    "presenceAccess/M/A": true
   });
   assert.deepEqual(realtime.updates[2], {
-    "presenceAccess/A/C": null,
-    "presenceAccess/C/A": true
+    "presenceAccess/M/Z": true,
+    "presenceAccess/Z/M": null
   });
 });
 
