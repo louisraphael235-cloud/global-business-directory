@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { buildPublicBusinessProjection } from "../src/public-business-projection.js";
 
 const valid = () => ({
+  status: "approved",
   businessName: "Example Shop",
   category: "Retail",
   country: "Canada",
