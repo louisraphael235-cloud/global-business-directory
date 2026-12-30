@@ -59,6 +59,22 @@ test("support report updates reject unknown statuses", async () => {
   assert.equal(f.docs.get("supportReports/r1").status, "New");
 });
 
+test("updates Community report and writes audit record atomically", async () => {
+  const f = fixture({ "communityReports/c1": { status: "pending", reporterId: "member-1" } });
+  await make(f)({ auth: { uid: ADMIN }, data: { action: "community-report-update", targetId: "c1", status: "resolved" } });
+  assert.equal(f.docs.get("communityReports/c1").status, "resolved");
+  assert.equal(f.docs.get("communityReports/c1").reviewedBy, ADMIN);
+  assert.ok([...f.docs.keys()].some(key => key.startsWith("adminActivity/")));
+});
+
+test("updates messaging report and rejects invalid status", async () => {
+  const f = fixture({ "reports/m1": { status: "new", reporterId: "member-1" } });
+  await assert.rejects(make(f)({ auth: { uid: ADMIN }, data: { action: "messaging-report-update", targetId: "m1", status: "closed" } }), e => e.code === "invalid-argument");
+  await make(f)({ auth: { uid: ADMIN }, data: { action: "messaging-report-update", targetId: "m1", status: "resolved", adminNote: "Reviewed." } });
+  assert.equal(f.docs.get("reports/m1").status, "resolved");
+  assert.equal(f.docs.get("reports/m1").adminNote, "Reviewed.");
+});
+
 test("account access block requires a matching account-deletion report", async () => {
   const f = fixture({ "supportReports/r1": { subject: "Account deletion request", reporterUid: "member-1", status: "New" } });
   await make(f)({ auth: { uid: ADMIN }, data: { action: "block-deletion-account", targetId: "r1", targetUid: "member-1" } });
