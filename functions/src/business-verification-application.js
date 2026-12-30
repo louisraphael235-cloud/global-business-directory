@@ -58,6 +58,7 @@ export function validateVerificationApplicationDraft(input) {
   }
 
   const normalized = {};
+  normalized.businessType = cleanString(input.businessType);
   for (const [field, maxLength] of Object.entries(FIELD_LIMITS)) {
     const value = cleanString(input[field]);
     if (value.length > maxLength) errors.push("too_long:" + field);
