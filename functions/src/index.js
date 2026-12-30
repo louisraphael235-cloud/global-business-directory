@@ -22,6 +22,7 @@ import { createAdminModerationHandler } from "./admin-moderation-callable.js";
 import { createSubmitBusinessVerificationHandler } from "./business-verification-submit-callable.js";
 import { createReviewBusinessVerificationHandler } from "./business-verification-review-callable.js";
 import { createBusinessVerificationUploadSlotHandler } from "./business-verification-upload-slot-callable.js";
+import { createGetBusinessVerificationEvidenceUrlHandler } from "./business-verification-evidence-url-callable.js";
 import { reconcilePresenceForMember } from "./presence-preference-reconciliation.js";
 import { presenceVisibilityChanged } from "./presence-preference-policy.js";
 
@@ -468,6 +469,12 @@ export const reviewBusinessVerificationApplication = onCall(
 export const createBusinessVerificationEvidenceUploadSlot = onCall(
   { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },
   createBusinessVerificationUploadSlotHandler({ firestore: db, Timestamp, HttpsError })
+);
+
+// Only the designated Admin can obtain a 60-second, read-only link to finalized evidence.
+export const getBusinessVerificationEvidenceUrl = onCall(
+  { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },
+  createGetBusinessVerificationEvidenceUrlHandler({ firestore: db, storage: getStorage(), HttpsError })
 );
 
 
