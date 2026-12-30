@@ -802,7 +802,9 @@ service cloud.firestore {
         && request.resource.data.callerId in get(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)).data.participants
         && request.resource.data.calleeId in get(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)).data.participants;
       allow update: if isCallMember()
-        && (!isBlockedPair(resource.data.callerId, resource.data.calleeId) || request.resource.data.status == 'ended')
+        && (!isBlockedPair(resource.data.callerId, resource.data.calleeId)
+          || (request.resource.data.status == 'ended'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt','endedAt'])))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'status','updatedAt','acceptedAt','callType','rejectedAt','endedAt','durationSeconds'
         ])
