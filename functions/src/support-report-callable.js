@@ -21,7 +21,7 @@ export function createSubmitSupportReportHandler({ firestore, FieldValue, HttpsE
     const message = clean(request.data?.message);
     const contactEmail = clean(request.data?.contactEmail);
     const relatedBusiness = clean(request.data?.relatedBusiness);
-    const allowedKeys = new Set(["category", "subject", "message", "contactEmail", "relatedBusiness"]);
+    const allowedKeys = new Set(["category", "subject", "message", "contactEmail", "relatedBusiness", "reporterUid"]);
     const payloadKeys = Object.keys(request.data || {});
     if (payloadKeys.some(key => !allowedKeys.has(key)) || !CATEGORIES.has(category) || !safeText(subject, 120) || !safeText(message, 3000) ||
         typeof request.data?.contactEmail !== "string" || contactEmail.length > 254 ||
