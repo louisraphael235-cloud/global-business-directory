@@ -116,8 +116,11 @@ test("owner may add and replace evidence after GBD requests more information", a
     });
   });
 
-  await assertSucceeds(upload(storage, addressPath));
-  await assertSucceeds(upload(storage, registrationPath, pdf(4)));
+  // Create a new Storage client after the Firestore review transition so the
+  // next authorization evaluation cannot reuse a stale emulator client state.
+  const refreshedStorage = testEnv.authenticatedContext("owner-123").storage();
+  await assertSucceeds(upload(refreshedStorage, addressPath));
+  await assertSucceeds(upload(refreshedStorage, registrationPath, pdf(4)));
 });
 
 test("upload is denied for an unapproved, deleted, or suspended business", async () => {
