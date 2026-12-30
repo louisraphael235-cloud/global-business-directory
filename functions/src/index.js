@@ -14,6 +14,7 @@ import { buildMessageNotification, buildCallNotification } from "./private-activ
 import { connectionListAccess, isAccountActive, isVisibleConnection, normalizeConnectionType } from "./member-connections.js";
 import { createAcceptFriendRequestHandler, createUnfriendHandler } from "./friendship-callables.js";
 import { createGetDiscoverableMembersHandler } from "./discover-members-callable.js";
+import { createSubmitSupportReportHandler } from "./support-report-callable.js";
 import { reconcilePresenceForMember } from "./presence-preference-reconciliation.js";
 import { presenceVisibilityChanged } from "./presence-preference-policy.js";
 
@@ -425,4 +426,11 @@ export const unfriendCallable = onCall(
 export const getDiscoverableMembers = onCall(
   { region: "us-central1", timeoutSeconds: 60, memory: "256MiB" },
   createGetDiscoverableMembersHandler({ firestore: db, HttpsError })
+);
+
+
+// Public support reports are validated, rate-limited and written only by this trusted callable.
+export const submitSupportReport = onCall(
+  { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },
+  createSubmitSupportReportHandler({ firestore: db, FieldValue, HttpsError })
 );
