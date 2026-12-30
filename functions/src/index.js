@@ -16,6 +16,7 @@ import { createAcceptFriendRequestHandler, createUnfriendHandler } from "./frien
 import { createGetDiscoverableMembersHandler } from "./discover-members-callable.js";
 import { createSubmitSupportReportHandler } from "./support-report-callable.js";
 import { createAdminModerationHandler } from "./admin-moderation-callable.js";
+import { createSubmitBusinessVerificationHandler } from "./business-verification-submit-callable.js";
 import { reconcilePresenceForMember } from "./presence-preference-reconciliation.js";
 import { presenceVisibilityChanged } from "./presence-preference-policy.js";
 
@@ -441,4 +442,11 @@ export const submitSupportReport = onCall(
 export const administerModeration = onCall(
   { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },
   createAdminModerationHandler({ firestore: db, FieldValue, HttpsError })
+);
+
+
+// Owner verification submissions are validated and persisted by trusted backend code only.
+export const submitBusinessVerificationApplication = onCall(
+  { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },
+  createSubmitBusinessVerificationHandler({ firestore: db, FieldValue, HttpsError })
 );
