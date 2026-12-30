@@ -4,17 +4,27 @@ Status: design contract for the isolated review branch. This document does not i
 
 ## 1. Current implementation finding (review branch)
 
-The previous client-side Admin approval action has been disabled. The current `admin/review.html` verification inbox:
-- Lists business records whose `verificationStatus` is `pending`.
-- Shows a non-functional evidence-review preview action and a locked decision action.
-- Does not write approval, rejection, reviewer fields, or `verified`.
-- Displays a notice that trusted evidence review and payment confirmation must be connected first.
+The review branch now contains these trusted backend components:
+- Owner-authenticated application submission callable with validation, ownership/eligibility checks, duplicate-pending protection, resubmission after `more_info` or `rejected`, and an audit event.
+- Owner-authenticated, short-lived upload-slot callable for four evidence categories. Slots bind the owner, business, evidence type, exact immutable object key, expected MIME type/size, and expiry.
+- Private Storage rules permit only the exact authorized create operation. Client reads are limited to finalized evidence owned by the applicant; client overwrite and delete are denied.
+- Storage finalization verifies ownership, application/business state, upload expiry, exact object key, size, MIME type, and PDF/JPEG/PNG signatures; it stores a SHA-256 digest and immutable evidence history.
+- Admin-only review callable records approve, reject, or more-information decisions with audit events. Approval explicitly does not issue a badge.
+- Admin-only evidence-access callable returns a 60-second, read-only signed URL after checking the finalized evidence record and upload slot.
+- Admin review inbox now has evidence-view controls. The popup flow has been adjusted to open synchronously before the callable completes.
 
-The owner flow in `businesses.html` does not submit a verification application. For an approved listing it links to `business-verification-preview.html`. That page is explicitly a static preview: it does not upload evidence, save form data, or record review decisions. It warns users not to upload real identity documents.
+Latest validation status:
+- The earlier upload-slot/finalizer commit passed the full CI workflow.
+- Admin evidence controls and callable commits passed static-site and security CI.
+- Additional Admin evidence URL tests and inline-preview adjustment are in CI; check the latest workflow before treating those newest commits as fully validated.
 
-A pure fail-closed eligibility policy now exists in `functions/src/business-verification-policy.js`, with unit tests in `functions/test/business-verification-policy.test.js`. It evaluates authoritative business, review, and server-created payment-request values supplied by trusted code; it does not read the database, verify a provider transaction, or write a badge.
+Still not connected:
+- The owner-facing page remains a design preview. Its submit button is not wired to the application callable, and its evidence checklist does not upload real files.
+- The Admin review UI is connected to the trusted review callable and evidence URL callable, but end-to-end manual browser testing remains outstanding.
+- No payment initiation, payment-provider webhook/confirmation, payment records, or trusted badge-granting backend is implemented.
+- Provider, fee, currency policy, refund/dispute handling, and receipt requirements remain undecided; do not invent them.
 
-No private evidence-storage/submission service, trusted Admin decision endpoint, payment initiation, provider webhook/confirmation, or badge-granting backend is connected. Payment provider, price, currency, and refund policy remain undecided; do not invent them.
+The legacy `business-verification-evidence.js` module and its tests validate an older metadata-only object-key format. The current upload-slot flow uses `business-verification/{businessId}/{ownerUid}/{evidenceType}/{slotId}`. Confirm the legacy validator is not used by a live callable before deleting or repurposing it; do not treat its old key format as the current upload contract.
 
 ## 2. Required separation of states
 
