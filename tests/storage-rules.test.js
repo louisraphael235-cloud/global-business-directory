@@ -91,29 +91,20 @@ test("uploads are denied when application is not pending or requesting more info
   }
 });
 
-test("owner may replace an evidence category only after GBD requests more information", async () => {
+test("owner cannot replace an evidence category while application is pending", async () => {
   await seed({ status: "pending" });
   const storage = testEnv.authenticatedContext("owner-123").storage();
   await assertSucceeds(upload(storage));
-
-  // A pending application must not permit replacement of an existing object.
   await assertFails(upload(storage, evidencePath(), pdf(4)));
+});
 
-  await testEnv.clearStorage();
-  await testEnv.clearFirestore();
+test("owner may create and replace an evidence category after GBD requests more information", async () => {
+  // This is a separate test so each status starts with fresh emulator state
+  // and a fresh authenticated Storage context.
   await seed({ status: "more_info" });
-
-  try {
-    await assertSucceeds(upload(storage));
-  } catch (error) {
-    throw new Error("MORE_INFO_INITIAL_CREATE_FAILED: " + error.message);
-  }
-
-  try {
-    await assertSucceeds(upload(storage, evidencePath(), pdf(4)));
-  } catch (error) {
-    throw new Error("MORE_INFO_REPLACEMENT_FAILED: " + error.message);
-  }
+  const storage = testEnv.authenticatedContext("owner-123").storage();
+  await assertSucceeds(upload(storage));
+  await assertSucceeds(upload(storage, evidencePath(), pdf(4)));
 });
 
 test("upload is denied for an unapproved, deleted, or suspended business", async () => {
