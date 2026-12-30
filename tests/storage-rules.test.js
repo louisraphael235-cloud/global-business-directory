@@ -52,14 +52,17 @@ test("uploads are denied when application is not pending or requesting more info
   for(const status of ["approved","rejected","withdrawn"]){await testEnv.clearFirestore();await seed({status});await assertFails(upload(testEnv.authenticatedContext("owner-123").storage()));}
 });
 test("a slot cannot be reused to overwrite an existing evidence object",async()=>{
-  await seed(); const storage=testEnv.authenticatedContext("owner-123").storage();
-  await assertSucceeds(upload(storage));
-  await testEnv.withSecurityRulesDisabled(async c=>setDoc(doc(c.firestore(),"businessVerificationUploadSlots/slot-1"),{
-    slotId:"slot-1",businessId:"biz-123",ownerUid:"owner-123",evidenceType:"business_registration",
-    objectKey:objectPath("business_registration","biz-123","slot-1","owner-123"),
-    contentType:"application/pdf",expectedSizeBytes:3,status:"finalized",expiresAt:new Date(Date.now()+600000)
+  // Use a unique business and slot so this test is isolated from emulator object/cache state.
+  const businessId="biz-overwrite-isolation", slotId="slot-overwrite-isolation";
+  await seed({businessId,slotId});
+  const path=objectPath("business_registration",businessId,slotId);
+  const storage=testEnv.authenticatedContext("owner-123").storage();
+  await assertSucceeds(upload(storage,path));
+  await testEnv.withSecurityRulesDisabled(async c=>setDoc(doc(c.firestore(),`businessVerificationUploadSlots/${slotId}`),{
+    slotId,businessId,ownerUid:"owner-123",evidenceType:"business_registration",
+    objectKey:path,contentType:"application/pdf",expectedSizeBytes:3,status:"finalized",expiresAt:new Date(Date.now()+600000)
   }));
-  await assertFails(upload(storage,objectPath(),pdf(3)));
+  await assertFails(upload(storage,path,pdf(3)));
 });
 test("owner may add a different evidence category after GBD requests more information",async()=>{
   const businessId="biz-more-info"; await seed({businessId,status:"more_info"});
