@@ -31,21 +31,21 @@ after(async () => {
   await testEnv?.cleanup();
 });
 
-async function seed({ status = "pending", businessStatus = "approved", ownerId = "owner-123", deletedAt, suspendedAt } = {}) {
+async function seed({ businessId = "biz-123", status = "pending", businessStatus = "approved", ownerId = "owner-123", deletedAt, suspendedAt } = {}) {
   await testEnv.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
-    await setDoc(doc(db, "businessVerificationApplications/biz-123"), {
-      businessId: "biz-123", ownerId, status
+    await setDoc(doc(db, `businessVerificationApplications/${businessId}`), {
+      businessId, ownerId, status
     });
-    await setDoc(doc(db, "businesses/biz-123"), {
+    await setDoc(doc(db, `businesses/${businessId}`), {
       ownerId, status: businessStatus, ...(deletedAt ? { deletedAt } : {}),
       ...(suspendedAt ? { suspendedAt } : {})
     });
   });
 }
 
-const evidencePath = (type = "business_registration") =>
-  `business-verification/biz-123/owner-123/${type}`;
+const evidencePath = (type = "business_registration", businessId = "biz-123") =>
+  `business-verification/${businessId}/owner-123/${type}`;
 const pdf = (size = 3) => new Uint8Array(size).fill(65);
 const upload = (storage, path = evidencePath(), bytes = pdf(), contentType = "application/pdf") =>
   uploadBytes(ref(storage, path), bytes, { contentType });
@@ -92,19 +92,21 @@ test("uploads are denied when application is not pending or requesting more info
 });
 
 test("owner cannot replace an evidence category while application is pending", async () => {
-  await seed({ status: "pending" });
+  const businessId = "biz-replace-pending";
+  await seed({ businessId, status: "pending" });
   const storage = testEnv.authenticatedContext("owner-123").storage();
-  await assertSucceeds(upload(storage));
-  await assertFails(upload(storage, evidencePath(), pdf(4)));
+  await assertSucceeds(upload(storage, evidencePath("business_registration", businessId)));
+  await assertFails(upload(storage, evidencePath("business_registration", businessId), pdf(4)));
 });
 
 test("owner may create and replace an evidence category after GBD requests more information", async () => {
   // This is a separate test so each status starts with fresh emulator state
   // and a fresh authenticated Storage context.
-  await seed({ status: "more_info" });
+  const businessId = "biz-replace-more-info";
+  await seed({ businessId, status: "more_info" });
   const storage = testEnv.authenticatedContext("owner-123").storage();
-  await assertSucceeds(upload(storage));
-  await assertSucceeds(upload(storage, evidencePath(), pdf(4)));
+  await assertSucceeds(upload(storage, evidencePath("business_registration", businessId)));
+  await assertSucceeds(upload(storage, evidencePath("business_registration", businessId), pdf(4)));
 });
 
 test("upload is denied for an unapproved, deleted, or suspended business", async () => {
