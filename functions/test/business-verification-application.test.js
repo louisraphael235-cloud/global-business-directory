@@ -108,3 +108,16 @@ test("does not accept document bytes or arbitrary file metadata", () => {
   assert.ok(result.errors.includes("unexpected_field:fileBytes"));
   assert.ok(result.errors.includes("unexpected_field:documentUrl"));
 });
+
+test("correctly handles whitespace in email addresses and counts phone digits only", () => {
+  const valid = validDraft();
+  valid.representativeEmail = "susan.smith@business.com";
+  valid.representativePhone = "+1 (416) 555-0100";
+  assert.equal(validateVerificationApplicationDraft(valid).valid, true);
+
+  const tooShort = validDraft();
+  tooShort.representativePhone = "1-2-3-4-5-6";
+  const result = validateVerificationApplicationDraft(tooShort);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.includes("invalid:representativePhone"));
+});
