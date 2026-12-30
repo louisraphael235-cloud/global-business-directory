@@ -125,6 +125,18 @@ function validateLocal(data,files){
  }
  return data;
 }
+async function waitForEvidenceFinalization(applicationRef,expectedTypes,timeoutMs=45000){
+ const deadline=Date.now()+timeoutMs;
+ while(Date.now()<deadline){
+  const snapshot=await getDoc(applicationRef);
+  if(snapshot.exists()){
+   const evidence=snapshot.data().evidenceFiles||{};
+   if(expectedTypes.every(type=>typeof evidence[type]?.objectKey==="string"&&evidence[type].objectKey.length>0))return true;
+  }
+  await new Promise(resolve=>setTimeout(resolve,1500));
+ }
+ return false;
+}
 async function loadBusinesses(user){
  if(location.hostname!=="gbd-rebuild-preview.pages.dev"){
   setNotice(connectionNotice,"Secure verification submissions are available only on the isolated GBD review site. No production service was contacted.","error");
@@ -180,8 +192,15 @@ submitButton.addEventListener("click",async()=>{
    completed++;
    setNotice(uploadProgress,"Uploaded "+completed+" of "+files.length+" missing documents. GBD is securely checking each file…","warn");
   }
-  setNotice(uploadProgress,isRecovery?"The missing documents were uploaded. GBD is finalizing them; your existing application remains pending review.":"All selected files were uploaded. GBD's secure service is finalizing the evidence. Your application is pending review; no payment is due now.","good");
-  feedback.textContent=isRecovery?"Evidence upload resumed successfully. Keep this page available while GBD finalizes the documents.":"Application submitted successfully. Keep this page available while GBD finalizes the uploaded documents.";
+  setNotice(uploadProgress,"Uploads completed. Waiting for GBD's secure file checks…","warn");
+  const finalized=await waitForEvidenceFinalization(applicationRef,files.map(([type])=>type));
+  if(finalized){
+   setNotice(uploadProgress,"GBD's secure file checks are complete for the uploaded documents. Your business application is still pending human review; no payment is due now.","good");
+   feedback.textContent="Evidence securely processed. This does not mean the business has been verified; GBD must still review the application.";
+  }else{
+   setNotice(uploadProgress,"The uploads completed, but GBD's secure file checks have not yet confirmed every document. Your application remains pending. You can return later to check or continue any missing evidence.","warn");
+   feedback.textContent="File processing is not yet confirmed. The business has not been verified, and no payment is due now.";
+  }
   submitButton.textContent="Application pending review";
   document.querySelector(".status").textContent="Pending review";
   document.querySelector(".status").className="status pending";
