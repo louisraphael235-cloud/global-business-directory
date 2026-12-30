@@ -542,3 +542,38 @@ test("unblocked user can read another user's post", async () => {
   const db = env.authenticatedContext("private-user").firestore();
   await assertSucceeds(getDoc(doc(db, "posts", "block-test-post")));
 });
+
+
+test("blocked participants cannot create new calls in either direction", async () => {
+  await seedBlockedConversation();
+  const ownerDb = env.authenticatedContext(ownerUid).firestore();
+  const strangerDb = env.authenticatedContext(strangerUid).firestore();
+  const makeCall = (callerId, calleeId) => ({
+    conversationId: "blocked-conversation", callerId, calleeId,
+    callerName: callerId === ownerUid ? "Owner" : "Stranger",
+    calleeName: calleeId === ownerUid ? "Owner" : "Stranger",
+    participants: [ownerUid, strangerUid], callType: "voice",
+    status: "ringing", createdAt: serverTimestamp()
+  });
+  await assertFails(setDoc(doc(ownerDb, "calls", "blocked-new-owner"), makeCall(ownerUid, strangerUid)));
+  await assertFails(setDoc(doc(strangerDb, "calls", "blocked-new-stranger"), makeCall(strangerUid, ownerUid)));
+});
+
+test("blocked participant may end an existing ringing call but cannot alter call details", async () => {
+  await seedBlockedConversation();
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "calls", "blocked-ringing-call"), {
+      conversationId: "blocked-conversation", callerId: ownerUid, calleeId: strangerUid,
+      callerName: "Owner", calleeName: "Stranger", participants: [ownerUid, strangerUid],
+      callType: "voice", status: "ringing", createdAt: new Date()
+    });
+  });
+  const db = env.authenticatedContext(strangerUid).firestore();
+  const call = doc(db, "calls", "blocked-ringing-call");
+  await assertFails(updateDoc(call, {
+    callType: "video", updatedAt: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(call, {
+    status: "ended", updatedAt: serverTimestamp(), endedAt: serverTimestamp()
+  }));
+});
