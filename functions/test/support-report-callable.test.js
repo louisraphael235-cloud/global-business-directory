@@ -54,3 +54,13 @@ test("requires a trustworthy request IP and hides raw IP from report data",async
  await handler({data:valid,rawRequest:{ip:"203.0.113.12"}});
  assert.equal(JSON.stringify(f.reports).includes("203.0.113.12"),false);
 });
+
+test("resets anonymous and account limits in a new 15-minute window",async()=>{
+ const f=fixture();let time=1_000_000;const handler=make(f,()=>time);
+ for(let i=0;i<3;i++) await handler({auth:{uid:"member-window"},data:valid,rawRequest:{ip:"203.0.113.44"}});
+ await assert.rejects(handler({auth:{uid:"member-window"},data:valid,rawRequest:{ip:"203.0.113.44"}}),e=>e.code==="resource-exhausted");
+ time+=15*60*1000;
+ const result=await handler({auth:{uid:"member-window"},data:valid,rawRequest:{ip:"203.0.113.44"}});
+ assert.equal(result.success,true);
+ assert.equal(f.reports.length,4);
+});
