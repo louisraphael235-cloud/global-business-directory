@@ -54,7 +54,7 @@ body:not([data-theme="dark"]) footer{background:#1C1E21!important;color:#fff!imp
   <link rel="stylesheet" href="/social.css?v=1">
 <link rel="stylesheet" href="/verified-badge.css?v=1">
 </head><body><header><strong>🌐 Global Business Directory</strong><nav><a href="home.html">Home</a><a href="member.html">My Profile</a><a href="messages.html">Messages</a><a href="notifications.html">Notifications</a></nav></header>
-<main><h1>Notifications Centre</h1><p class="muted">See new followers, messages, calls, likes and comments on your posts and business updates.</p><div id="notice" class="notice">Checking your activity…</div><div class="tools" id="notificationTools" hidden><input id="notificationSearch" type="search" placeholder="Search notifications…" aria-label="Search notifications"><select id="notificationFilter" aria-label="Filter notifications"><option value="all">All activity</option><option value="follow">New followers</option><option value="message">Messages</option><option value="call">Calls</option><option value="like">Likes</option><option value="comment">Comments</option></select><button class="button" id="markAllRead" type="button">Mark all as read</button><button class="button" id="refreshNotifications" type="button">Refresh</button></div><section id="items" class="panel"><div class="empty">Loading activity…</div></section></main>
+<main><h1>Notifications Centre</h1><p class="muted">See new followers, messages, calls, likes and comments on your posts and business updates.</p><div id="notice" class="notice">Checking your activity…</div><div class="tools" id="notificationTools" hidden><input id="notificationSearch" type="search" placeholder="Search notifications…" aria-label="Search notifications"><select id="notificationFilter" aria-label="Filter notifications"><option value="all">All activity</option><option value="follow">New followers</option><option value="message">Messages</option><option value="call">Calls</option><option value="like">Likes</option><option value="comment">Comments</option><option value="verification">Verification updates</option></select><button class="button" id="markAllRead" type="button">Mark all as read</button><button class="button" id="refreshNotifications" type="button">Refresh</button></div><section id="items" class="panel"><div class="empty">Loading activity…</div></section></main>
 <script type="module">
 import{onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{collection,query,where,doc,onSnapshot,limit,updateDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
@@ -99,20 +99,20 @@ async function refreshNotifications(){
    const entries=[];
    for(const notification of notificationDocs){
     const d=notification.data();
-    if(d.recipientUid!==activeUser.uid||!d.actorUid||!["follow","like","comment","message","call","missed_call","call_declined"].includes(d.type))continue;
-    const actor=d.actorName||"A GBD member";
+    if(d.recipientUid!==activeUser.uid||!["follow","like","comment","message","call","missed_call","call_declined","business_verification"].includes(d.type)||(d.type!=="business_verification"&&!d.actorUid))continue;
+    const actor=d.actorName||(d.type==="business_verification"?"GBD Verification Team":"A GBD member");
     const isPrivateActivity=["message","call","missed_call","call_declined"].includes(d.type);
-    const href=isPrivateActivity?"messages.html":d.type==="follow"?(d.targetType==="business"?"business.html?id="+encodeURIComponent(d.targetId||""):"public-member.html?id="+encodeURIComponent(d.actorUid)):
+    const href=d.type==="business_verification"?"business.html?id="+encodeURIComponent(d.businessId||d.targetId||""):isPrivateActivity?"messages.html":d.type==="follow"?(d.targetType==="business"?"business.html?id="+encodeURIComponent(d.targetId||""):"public-member.html?id="+encodeURIComponent(d.actorUid)):
       (d.targetType==="business"&&d.businessId?"business.html?id="+encodeURIComponent(d.businessId):"home.html?post="+encodeURIComponent(d.targetId||""));
-    const title=d.type==="follow"?(actor+" followed "+(d.targetType==="business"?(d.targetName||"your business"):"you")):
+    const title=d.type==="business_verification"?(d.status==="approved"?"Your business verification application was approved":d.status==="more_info"?"GBD needs more information for your verification":"Your business verification application was rejected"):d.type==="follow"?(actor+" followed "+(d.targetType==="business"?(d.targetName||"your business"):"you")):
       d.type==="like"?(actor+" liked your post"):d.type==="comment"?(actor+" commented on your post"):
       d.type==="message"?(actor+" sent you a message"):d.type==="call"?(actor+" is calling you"):
       d.type==="missed_call"?( "Missed "+(d.callType==="video"?"video":"voice")+" call from "+actor):
       actor+" declined your "+(d.callType==="video"?"video":"voice")+" call";
-    const detail=d.type==="follow"?(d.targetType==="business"?"Your business has a new follower.":"You have a new member follower."):
+    const detail=d.type==="business_verification"?(d.adminNote||"Your verification application has been updated."):d.type==="follow"?(d.targetType==="business"?"Your business has a new follower.":"You have a new member follower."):
       d.type==="like"?"Someone liked your update.":d.type==="comment"?(d.commentText||"They left a comment on your update."):
       d.type==="message"?"Open your inbox to read the message.":d.type==="call"?"Incoming "+(d.callType==="video"?"video":"voice")+" call.":d.type==="missed_call"?"You missed an incoming call.":"The recipient declined the call.";
-    const kind=isPrivateActivity?(d.type==="message"?"message":"call"):d.type;
+    const kind=d.type==="business_verification"?"verification":isPrivateActivity?(d.type==="message"?"message":"call"):d.type;
     entries.push(makeEntry("notification:"+notification.id,kind,title,detail,d.createdAt,href));
     if(d.readAt)readIds.add("notification:"+notification.id);else readIds.delete("notification:"+notification.id);
    }
