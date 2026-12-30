@@ -2,6 +2,7 @@ import { initializeApp, getApps } from "firebase-admin/app";
 import { getFirestore, FieldPath, FieldValue } from "firebase-admin/firestore";
 import { getDatabase } from "firebase-admin/database";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onValueWritten } from "firebase-functions/v2/database";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { affectedPeers, shouldEnforceBlockedPairSideEffects } from "./block-trigger-policy.js";
 import { syncPairFromCurrentDocuments } from "./block-pair-sync.js";
@@ -10,11 +11,26 @@ import { synchronizeFollowCount } from "./follow-counts.js";
 import { connectionListAccess, isAccountActive, isVisibleConnection, normalizeConnectionType } from "./member-connections.js";
 import { createAcceptFriendRequestHandler, createUnfriendHandler } from "./friendship-callables.js";
 import { createGetDiscoverableMembersHandler } from "./discover-members-callable.js";
+import { reconcilePresenceForMember } from "./presence-preference-reconciliation.js";
 
 if (getApps().length === 0) initializeApp();
 
 const db = getFirestore();
 const realtime = getDatabase(undefined, "https://gbd-rebuild-default-rtdb.firebaseio.com");
+
+// Reconcile only accepted friendship edges when a member changes online-status privacy.
+export const synchronizePresencePreference = onValueWritten(
+  { ref: "presenceSettings/{uid}", instance: "gbd-rebuild-default-rtdb", region: "us-central1", retry: true },
+  async event => {
+    const before = event.data?.before?.val() ?? null;
+    const after = event.data?.after?.val() ?? null;
+    const wasVisible = before?.showOnlineStatus !== false;
+    const isVisible = after?.showOnlineStatus !== false;
+    if (wasVisible === isVisible) return;
+    return reconcilePresenceForMember({ firestore: db, realtime, uid: event.params.uid });
+  }
+);
+
 
 export const synchronizeBlockPairs = onDocumentWritten(
   { document: "users/{uid}", region: "us-central1", retry: true },
