@@ -2,17 +2,19 @@
 
 Status: design contract for the isolated review branch. This document does not implement the workflow, change Firestore rules, connect a payment provider, or deploy anything.
 
-## 1. Current implementation finding
+## 1. Current implementation finding (review branch)
 
-The current `admin/review.html` verification action directly updates a business document with:
-- `verified: status === "approved"`
-- `verificationStatus: "approved" | "rejected"`
-- `verificationReviewedAt`
-- `updatedAt`
+The previous client-side Admin approval action has been disabled. The current `admin/review.html` verification inbox:
+- Lists business records whose `verificationStatus` is `pending`.
+- Shows a non-functional evidence-review preview action and a locked decision action.
+- Does not write approval, rejection, reviewer fields, or `verified`.
+- Displays a notice that trusted evidence review and payment confirmation must be connected first.
 
-The action does not check a confirmed payment record. The owner flow in `businesses.html` submits `verificationStatus: "pending"` and `verificationRequestedAt`. Therefore the existing client-side approval action must not be treated as a safe source of public verification.
+The owner flow in `businesses.html` does not submit a verification application. For an approved listing it links to `business-verification-preview.html`. That page is explicitly a static preview: it does not upload evidence, save form data, or record review decisions. It warns users not to upload real identity documents.
 
-No matching payment-status or Paystack-confirmation implementation was found in the reviewed repository search. Payment provider, price, currency, and refund policy remain undecided; do not invent them.
+A pure fail-closed eligibility policy now exists in `functions/src/business-verification-policy.js`, with unit tests in `functions/test/business-verification-policy.test.js`. It evaluates authoritative business, review, and server-created payment-request values supplied by trusted code; it does not read the database, verify a provider transaction, or write a badge.
+
+No private evidence-storage/submission service, trusted Admin decision endpoint, payment initiation, provider webhook/confirmation, or badge-granting backend is connected. Payment provider, price, currency, and refund policy remain undecided; do not invent them.
 
 ## 2. Required separation of states
 
