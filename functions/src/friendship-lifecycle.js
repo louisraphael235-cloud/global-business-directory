@@ -1,5 +1,30 @@
 import { canonicalPair, isPairBlocked } from "./block-policy.js";
 
+async function revokePresencePair(realtime, pair) {
+  await realtime.ref().update({
+    [`presenceAccess/${pair.memberA}/${pair.memberB}`]: null,
+    [`presenceAccess/${pair.memberB}/${pair.memberA}`]: null
+  });
+}
+
+async function assertCurrentFriendshipEligible(firestore, pair) {
+  const [memberASnap, memberBSnap, controlASnap, controlBSnap, friendshipSnap] = await Promise.all([
+    firestore.doc(`users/${pair.memberA}`).get(),
+    firestore.doc(`users/${pair.memberB}`).get(),
+    firestore.doc(`accountControls/${pair.memberA}`).get(),
+    firestore.doc(`accountControls/${pair.memberB}`).get(),
+    firestore.doc(`friendships/${pair.pairId}`).get()
+  ]);
+  if (!memberASnap.exists || !memberBSnap.exists) return "friend-account-unavailable";
+  if ((controlASnap.exists && controlASnap.get("status") !== "active") ||
+      (controlBSnap.exists && controlBSnap.get("status") !== "active")) return "friend-account-inactive";
+  if (isPairBlocked(pair.memberA, memberASnap.get("blockedUsers"), pair.memberB, memberBSnap.get("blockedUsers"))) {
+    return "friend-request-blocked";
+  }
+  if (!friendshipSnap.exists || friendshipSnap.get("status") !== "active") return "friendship-no-longer-active";
+  return null;
+}
+
 /**
  * Trusted friendship lifecycle primitives.
  * Firestore friendships are authoritative; RTDB grants are derived and are
@@ -80,12 +105,19 @@ export async function acceptFriendRequest({
     acceptedPair = pair;
   });
 
-  // Rules remain fail-closed if the derived RTDB grant write fails. Retrying an
-  // accepted request revalidates Firestore state and repairs missing grants.
+  // Grant only after the authoritative write. Immediately re-read current state
+  // after the RTDB write: if a block, suspension, deletion or unfriend raced
+  // with acceptance, revoke the derived grants before returning.
   await realtime.ref().update({
     [`presenceAccess/${acceptedPair.memberA}/${acceptedPair.memberB}`]: true,
     [`presenceAccess/${acceptedPair.memberB}/${acceptedPair.memberA}`]: true
   });
+
+  const invalidReason = await assertCurrentFriendshipEligible(firestore, acceptedPair);
+  if (invalidReason) {
+    await revokePresencePair(realtime, acceptedPair);
+    throw new Error(invalidReason);
+  }
 
   return { success: true, pairId: acceptedPair.pairId, grantsSynchronized: true };
 }
@@ -123,6 +155,8 @@ export async function unfriend({ firestore, realtime, actorUid, targetUid }) {
     await validateMembership(transaction);
     transaction.delete(friendshipRef);
   });
+  // Catch a concurrent retry that re-granted immediately before deletion.
+  await revokePresencePair(realtime, pair);
 
   return { success: true, pairId: pair.pairId, grantsRevoked: true };
 }
