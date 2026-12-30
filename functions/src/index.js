@@ -551,10 +551,22 @@ export const finalizeBusinessVerificationEvidence = onObjectFinalized(
     }
 
     let rejectObject = false;
+    let alreadyFinalized = false;
     await db.runTransaction(async tx => {
       const [slotSnap, appSnap, stateSnap, businessSnap] = await Promise.all([
         tx.get(slotRef), tx.get(appRef), tx.get(stateRef), tx.get(businessRef)
       ]);
+
+      // Cloud Storage finalization events are delivered at least once. A retry
+      // for the same already-finalized object must be a no-op, not a rejection
+      // that deletes the evidence file currently referenced by the application.
+      if (slotSnap.exists &&
+          slotSnap.get("status") === "finalized" &&
+          slotSnap.get("objectKey") === objectKey) {
+        alreadyFinalized = true;
+        return;
+      }
+
       if (!slotSnap.exists || !appSnap.exists || !businessSnap.exists ||
           slotSnap.get("status") !== "authorized" ||
           slotSnap.get("objectKey") !== objectKey || slotSnap.get("businessId") !== businessId ||
@@ -588,6 +600,6 @@ export const finalizeBusinessVerificationEvidence = onObjectFinalized(
       });
       tx.set(appRef.collection("evidenceHistory").doc(slotId), evidence);
     });
-    if (rejectObject) await file.delete({ ignoreNotFound: true });
+    if (rejectObject && !alreadyFinalized) await file.delete({ ignoreNotFound: true });
   }
 );
