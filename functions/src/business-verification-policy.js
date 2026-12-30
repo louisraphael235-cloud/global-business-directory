@@ -1,24 +1,25 @@
 /**
  * Pure, fail-closed verification badge eligibility policy.
  *
- * Inputs must be loaded by trusted server code from authoritative records:
- * - business: the private business document
- * - payment: the provider-confirmed payment record
- * - expectedPayment: the server-created payment request for this business
+ * businessId is the Firestore document ID, not a field assumed to exist in
+ * the business document. All records and expectedPayment must be loaded or
+ * created by trusted server code; never pass browser-supplied payment data.
  *
  * This module does not perform database writes, process webhooks, or grant badges.
  */
-export function isVerificationBadgeEligible({ business, payment, expectedPayment } = {}) {
+export function isVerificationBadgeEligible({ businessId, business, payment, expectedPayment } = {}) {
+  if (typeof businessId !== "string" || businessId.length === 0) return false;
   if (!business || !payment || !expectedPayment) return false;
 
   if (business.status !== "approved") return false;
   if (business.verificationStatus !== "approved") return false;
   if (business.deletedAt || business.suspendedAt) return false;
+  if (typeof business.ownerId !== "string" || business.ownerId.length === 0) return false;
 
-  if (payment.status !== "confirmed") return false;
-  if (payment.purpose !== "business_verification") return false;
-  if (payment.businessId !== business.businessId) return false;
-  if (payment.ownerId !== business.ownerId) return false;
+  // Bind both provider payment and server-created request to the exact listing and owner.
+  if (expectedPayment.businessId !== businessId || expectedPayment.ownerId !== business.ownerId) return false;
+  if (payment.businessId !== businessId || payment.ownerId !== business.ownerId) return false;
+  if (payment.status !== "confirmed" || payment.purpose !== "business_verification") return false;
 
   // Compare against the server-created request, never a client-supplied amount.
   if (!Number.isSafeInteger(expectedPayment.amountMinor) || expectedPayment.amountMinor <= 0) return false;
