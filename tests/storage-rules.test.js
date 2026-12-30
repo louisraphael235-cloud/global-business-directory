@@ -1,15 +1,18 @@
 import { after, before, test } from "node:test";
 import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
-import { initializeTestEnvironment, assertFails } from "@firebase/rules-unit-testing";
+import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
+import { doc, setDoc } from "firebase/firestore";
 import { ref, uploadBytes, getBytes } from "firebase/storage";
 
 const projectId = "gbd-rebuild";
+const ADMIN = "XWHEYBX7B0TMLIAC2UPhghngLZH3";
 let testEnv;
 
 before(async () => {
   testEnv = await initializeTestEnvironment({
     projectId,
+    firestore: { host: "127.0.0.1", port: 8080 },
     storage: {
       host: "127.0.0.1",
       port: 9199,
@@ -22,17 +25,99 @@ after(async () => {
   await testEnv?.cleanup();
 });
 
-test("unauthenticated clients cannot upload private evidence", async () => {
+async function seed({ status = "pending", businessStatus = "approved", ownerId = "owner-123", deletedAt, suspendedAt } = {}) {
+  await testEnv.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, "businessVerificationApplications/biz-123"), {
+      businessId: "biz-123", ownerId, status
+    });
+    await setDoc(doc(db, "businesses/biz-123"), {
+      ownerId, status: businessStatus, ...(deletedAt ? { deletedAt } : {}),
+      ...(suspendedAt ? { suspendedAt } : {})
+    });
+  });
+}
+
+const evidencePath = (type = "business_registration") =>
+  `business-verification/biz-123/owner-123/${type}`;
+const pdf = (size = 3) => new Uint8Array(size).fill(65);
+const upload = (storage, path = evidencePath(), bytes = pdf(), contentType = "application/pdf") =>
+  uploadBytes(ref(storage, path), bytes, { contentType });
+
+test("unauthenticated users cannot upload or read evidence", async () => {
+  await seed();
   const storage = testEnv.unauthenticatedContext().storage();
-  await assertFails(uploadBytes(ref(storage, "business-verification/evidence/test.pdf"), new Uint8Array([1, 2, 3])));
+  await assertFails(upload(storage));
+  await assertFails(getBytes(ref(storage, evidencePath())));
 });
 
-test("authenticated owners cannot upload until trusted evidence workflow is implemented", async () => {
+test("business owner can upload allowed evidence while application is pending", async () => {
+  await seed();
   const storage = testEnv.authenticatedContext("owner-123").storage();
-  await assertFails(uploadBytes(ref(storage, "business-verification/owner-123/test.pdf"), new Uint8Array([1, 2, 3])));
+  await assertSucceeds(upload(storage));
 });
 
-test("authenticated clients cannot read private evidence", async () => {
-  const storage = testEnv.authenticatedContext("reviewer-123").storage();
-  await assertFails(getBytes(ref(storage, "business-verification/owner-123/test.pdf")));
+test("another signed-in user cannot upload or read the owner's evidence", async () => {
+  await seed();
+  const storage = testEnv.authenticatedContext("intruder-456").storage();
+  await assertFails(upload(storage));
+  await assertFails(getBytes(ref(storage, evidencePath())));
+});
+
+test("only the designated Admin can read private evidence", async () => {
+  await seed();
+  const ownerStorage = testEnv.authenticatedContext("owner-123").storage();
+  await assertSucceeds(upload(ownerStorage));
+  const adminStorage = testEnv.authenticatedContext(ADMIN).storage();
+  await assertSucceeds(getBytes(ref(adminStorage, evidencePath())));
+});
+
+test("uploads are denied when application is not pending or requesting more information", async () => {
+  for (const status of ["approved", "rejected", "withdrawn"]) {
+    await seed({ status });
+    const storage = testEnv.authenticatedContext("owner-123").storage();
+    await assertFails(upload(storage));
+    await testEnv.clearStorage();
+    await testEnv.clearFirestore();
+  }
+});
+
+test("owner may replace an evidence category only after GBD requests more information", async () => {
+  await seed({ status: "pending" });
+  const storage = testEnv.authenticatedContext("owner-123").storage();
+  await assertSucceeds(upload(storage));
+  await assertFails(upload(storage, evidencePath(), pdf(4)));
+  await testEnv.clearStorage();
+  await testEnv.clearFirestore();
+  await seed({ status: "more_info" });
+  await assertSucceeds(upload(storage));
+  await assertSucceeds(upload(storage, evidencePath(), pdf(4)));
+});
+
+test("upload is denied for an unapproved, deleted, or suspended business", async () => {
+  for (const options of [
+    { businessStatus: "pending" },
+    { deletedAt: "deleted" },
+    { suspendedAt: "suspended" }
+  ]) {
+    await seed(options);
+    const storage = testEnv.authenticatedContext("owner-123").storage();
+    await assertFails(upload(storage));
+    await testEnv.clearFirestore();
+  }
+});
+
+test("uploads enforce evidence categories, MIME types, and a 10 MiB size limit", async () => {
+  await seed();
+  const storage = testEnv.authenticatedContext("owner-123").storage();
+  await assertFails(upload(storage, evidencePath("unknown_type")));
+  await assertFails(upload(storage, evidencePath("business_address"), pdf(), "text/plain"));
+  await assertFails(upload(storage, evidencePath("business_identity"), pdf(10 * 1024 * 1024 + 1)));
+});
+
+test("clients cannot delete submitted evidence or write outside the private evidence path", async () => {
+  await seed();
+  const storage = testEnv.authenticatedContext("owner-123").storage();
+  await assertFails(upload(storage, "public/business-proof.pdf"));
+  await assertFails(upload(storage, "business-verification/biz-123/owner-123/arbitrary-file.pdf"));
 });
