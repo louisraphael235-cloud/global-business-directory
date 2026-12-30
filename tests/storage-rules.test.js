@@ -27,7 +27,7 @@ async function seed({businessId="biz-123",status="pending",businessStatus="appro
 }
 async function addSlot({businessId="biz-123",slotId,evidenceType,size=3,contentType="application/pdf",ownerUid="owner-123"}){
   await testEnv.withSecurityRulesDisabled(async context=>setDoc(doc(context.firestore(),`businessVerificationUploadSlots/${slotId}`),{
-    slotId,businessId,ownerUid,evidenceType,contentType,expectedSizeBytes:size,status:"authorized",
+    slotId,businessId,ownerUid,evidenceType,objectKey:objectPath(evidenceType,businessId,slotId,ownerUid),contentType,expectedSizeBytes:size,status:"authorized",
     createdAt:new Date(),expiresAt:new Date(Date.now()+600000)
   }));
 }
@@ -56,6 +56,7 @@ test("a slot cannot be reused to overwrite an existing evidence object",async()=
   await assertSucceeds(upload(storage));
   await testEnv.withSecurityRulesDisabled(async c=>setDoc(doc(c.firestore(),"businessVerificationUploadSlots/slot-1"),{
     slotId:"slot-1",businessId:"biz-123",ownerUid:"owner-123",evidenceType:"business_registration",
+    objectKey:objectPath("business_registration","biz-123","slot-1","owner-123"),
     contentType:"application/pdf",expectedSizeBytes:3,status:"finalized",expiresAt:new Date(Date.now()+600000)
   }));
   await assertFails(upload(storage,objectPath(),pdf(3)));
@@ -71,6 +72,7 @@ test("replacement after more_info uses a new immutable object and preserves the 
     await upload(c.storage(),objectPath("business_registration",businessId,"old-slot"));
     await setDoc(doc(c.firestore(),"businessVerificationUploadSlots/old-slot"),{
       slotId:"old-slot",businessId,ownerUid:"owner-123",evidenceType:"business_registration",
+      objectKey:objectPath("business_registration",businessId,"old-slot","owner-123"),
       contentType:"application/pdf",expectedSizeBytes:3,status:"finalized",expiresAt:new Date(Date.now()+600000)
     });
   });
