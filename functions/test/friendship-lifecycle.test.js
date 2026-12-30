@@ -35,11 +35,12 @@ function makeFirestore(seed) {
   return { firestore, docs, writes };
 }
 
-function makeRealtime({ fail = false } = {}) {
+function makeRealtime({ fail = false, onUpdate = null } = {}) {
   const updates = [];
   return {
     realtime: { ref: () => ({ update: async value => {
       updates.push(value);
+      if (onUpdate) await onUpdate(value);
       if (fail) throw new Error("rtdb-unavailable");
     }}) },
     updates
@@ -158,7 +159,10 @@ test("unfriend revokes both grants before deleting the friendship", async () => 
   const { realtime, updates } = makeRealtime();
   const result = await unfriend({ firestore, realtime, actorUid: "A", targetUid: "B" });
   assert.equal(result.grantsRevoked, true);
-  assert.deepEqual(updates, [{ "presenceAccess/A/B": null, "presenceAccess/B/A": null }]);
+  assert.deepEqual(updates, [
+    { "presenceAccess/A/B": null, "presenceAccess/B/A": null },
+    { "presenceAccess/A/B": null, "presenceAccess/B/A": null }
+  ]);
   assert.equal(docs["friendships/1_A1_B"], undefined);
 });
 
@@ -169,4 +173,29 @@ test("nonparticipant unfriend is rejected without revoking anyone's grants", asy
   const { realtime, updates } = makeRealtime();
   await assert.rejects(unfriend({ firestore, realtime, actorUid: "C", targetUid: "A" }), /friendship-not-authorized/);
   assert.equal(updates.length, 0);
+});
+
+test("block racing after friendship commit is detected and both derived grants are revoked", async () => {
+  const { firestore, docs } = makeFirestore(baseSeed());
+  const { realtime, updates } = makeRealtime({
+    onUpdate: async value => {
+      if (Object.values(value).some(entry => entry === true)) docs["users/A"].blockedUsers = ["B"];
+    }
+  });
+  await assert.rejects(accept(firestore, realtime), /friend-request-blocked/);
+  assert.deepEqual(updates, [
+    { "presenceAccess/A/B": true, "presenceAccess/B/A": true },
+    { "presenceAccess/A/B": null, "presenceAccess/B/A": null }
+  ]);
+});
+
+test("unfriend performs a final idempotent grant revocation after removing friendship", async () => {
+  const seed = baseSeed();
+  seed["friendships/1_A1_B"] = { memberA: "A", memberB: "B", status: "active" };
+  const { firestore, docs } = makeFirestore(seed);
+  const { realtime, updates } = makeRealtime();
+  await unfriend({ firestore, realtime, actorUid: "A", targetUid: "B" });
+  assert.equal(docs["friendships/1_A1_B"], undefined);
+  assert.equal(updates.length, 2);
+  assert.ok(updates.every(update => update["presenceAccess/A/B"] === null && update["presenceAccess/B/A"] === null));
 });
