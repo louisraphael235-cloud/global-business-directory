@@ -22,7 +22,7 @@ export function createBusinessVerificationUploadSlotHandler({firestore, Timestam
     const stateRef = appRef.collection("evidenceState").doc(evidenceType);
     const slotId = makeId(), slotRef = firestore.collection("businessVerificationUploadSlots").doc(slotId);
     const expiresAtMs = now() + 10 * 60 * 1000, expiresAt = Timestamp.fromMillis(expiresAtMs);
-    const objectKey = `business-verification/${businessId}/${uid}/${evidenceType}/${slotId}.${extension}`;
+    const objectKey = `business-verification/${businessId}/${uid}/${evidenceType}/${slotId}`;
 
     try {
       await firestore.runTransaction(async tx => {
