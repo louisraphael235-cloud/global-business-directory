@@ -38,11 +38,20 @@ function makeFirestore(seed) {
 function makeRealtime({ fail = false, onUpdate = null, settings = {} } = {}) {
   const updates = [];
   return {
-    realtime: { ref: () => ({ update: async value => {
-      updates.push(value);
-      if (onUpdate) await onUpdate(value);
-      if (fail) throw new Error("rtdb-unavailable");
-    }}) },
+    realtime: {
+      ref: path => path ? ({
+        get: async () => {
+          const value = settings[path.replace("presenceSettings/", "")];
+          return { exists: () => value !== undefined, val: () => value };
+        }
+      }) : ({
+        update: async value => {
+          updates.push(value);
+          if (onUpdate) await onUpdate(value);
+          if (fail) throw new Error("rtdb-unavailable");
+        }
+      })
+    },
     updates
   };
 }
@@ -65,7 +74,10 @@ test("acceptance atomically creates one canonical friendship and then grants bot
   assert.equal(docs["friendships/1_A1_B"].status, "active");
   assert.equal(docs["friendRequests/A_B"].status, "accepted");
   assert.equal(writes.filter(w => w.path === "friendships/1_A1_B").length, 1);
-  assert.deepEqual(updates, [\n    { "presenceAccess/A/B": true, "presenceAccess/B/A": true },\n    { "presenceAccess/A/B": true, "presenceAccess/B/A": true }\n  ]);
+  assert.deepEqual(updates, [
+    { "presenceAccess/A/B": true, "presenceAccess/B/A": true },
+    { "presenceAccess/A/B": true, "presenceAccess/B/A": true }
+  ]);
 });
 
 test("retry of an accepted request repairs grants without creating a second friendship", async () => {
@@ -153,7 +165,10 @@ test("RTDB grant failure leaves accepted Firestore state retryable", async () =>
   const retry = makeRealtime();
   const result = await accept(firestore, retry.realtime);
   assert.equal(result.grantsSynchronized, true);
-  assert.deepEqual(retry.updates, [\n    { "presenceAccess/A/B": true, "presenceAccess/B/A": true },\n    { "presenceAccess/A/B": true, "presenceAccess/B/A": true }\n  ]);
+  assert.deepEqual(retry.updates, [
+    { "presenceAccess/A/B": true, "presenceAccess/B/A": true },
+    { "presenceAccess/A/B": true, "presenceAccess/B/A": true }
+  ]);
 });
 
 test("accepted request without an active friendship cannot recreate friendship or grants", async () => {
