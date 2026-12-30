@@ -46,7 +46,11 @@ test("submits a validated application for the authenticated owner and audits it"
   assert.equal(app.ownerId, OWNER);
   assert.equal(app.status, "pending");
   assert.equal(app.application.legalName, "Example Global Services Ltd.");
-  assert.ok([...f.docs.keys()].some(key => key.startsWith("adminActivity/")));
+  const events = [...f.docs.entries()].filter(([key]) => key.startsWith("businessVerificationEvents/"));
+  assert.equal(events.length, 1);
+  assert.equal(events[0][1].eventType, "application_submitted");
+  assert.equal(events[0][1].ownerId, OWNER);
+  assert.equal([...f.docs.keys()].some(key => key.startsWith("adminActivity/")), false);
 });
 
 test("requires authentication and rejects an owner mismatch", async () => {
