@@ -24,6 +24,7 @@ export function createReviewBusinessVerificationHandler({ firestore, FieldValue,
     const applicationRef = firestore.collection("businessVerificationApplications").doc(businessId);
     const eventRef = firestore.collection("businessVerificationEvents").doc();
     const activityRef = firestore.collection("adminActivity").doc();
+    const notificationRef = firestore.collection("notifications").doc();
     const now = FieldValue.serverTimestamp();
 
     try {
@@ -61,6 +62,20 @@ export function createReviewBusinessVerificationHandler({ firestore, FieldValue,
           details: businessId + " · " + decision,
           adminUid: request.auth.uid,
           adminEmail: clean(request.auth.token?.email) || "Administrator",
+          createdAt: now
+        });
+        const notificationNote = adminNote || (decision === "approved"
+          ? "Your application passed GBD initial review. Payment and final badge activation are separate steps."
+          : "Please check your verification application for the latest review update.");
+        tx.create(notificationRef, {
+          recipientUid: application.ownerId,
+          type: "business_verification",
+          status: decision,
+          targetType: "business",
+          targetId: businessId,
+          businessId,
+          actorName: "GBD Verification Team",
+          adminNote: notificationNote,
           createdAt: now
         });
       });
