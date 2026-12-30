@@ -105,30 +105,24 @@ async function refreshNotifications(){
   refreshAgain=false;
   try{
    const entries=[];
-   for(const callDocs of Object.values(callEventDocsByConversation)){
-    for(const callDoc of callDocs){const d=callDoc.data();if(d.callAudienceUid!==activeUser.uid||d.callEvent!==true)continue;const kind=d.callType==="video"?"video":"voice";const title=d.callStatus==="declined"?(d.callDirection==="callee"?"You declined a "+kind+" call to "+(d.callPeerName||"a member"):"Your "+kind+" call to "+(d.callPeerName||"a member")+" was declined"):(d.callDirection==="callee"?"Missed "+kind+" call from "+(d.callPeerName||"a member"):"No answer to your "+kind+" call");entries.push(makeEntry("call:"+String(d.callId||callDoc.id)+":"+String(d.callDirection||"member"),"call",title,d.text||"You have a call event.",d.createdAt,"messages.html"));}
-   }
    for(const notification of notificationDocs){
     const d=notification.data();
-    if(d.recipientUid!==activeUser.uid||!d.actorUid||!["follow","like","comment"].includes(d.type))continue;
+    if(d.recipientUid!==activeUser.uid||!d.actorUid||!["follow","like","comment","message","call","missed_call","call_declined"].includes(d.type))continue;
     const actor=d.actorName||"A GBD member";
-    const href=d.type==="follow"?(d.targetType==="business"?"business.html?id="+encodeURIComponent(d.targetId||""):"public-member.html?id="+encodeURIComponent(d.actorUid)):
+    const isPrivateActivity=["message","call","missed_call","call_declined"].includes(d.type);
+    const href=isPrivateActivity?"messages.html":d.type==="follow"?(d.targetType==="business"?"business.html?id="+encodeURIComponent(d.targetId||""):"public-member.html?id="+encodeURIComponent(d.actorUid)):
       (d.targetType==="business"&&d.businessId?"business.html?id="+encodeURIComponent(d.businessId):"home.html?post="+encodeURIComponent(d.targetId||""));
     const title=d.type==="follow"?(actor+" followed "+(d.targetType==="business"?(d.targetName||"your business"):"you")):
-      d.type==="like"?(actor+" liked your post"):(actor+" commented on your post");
+      d.type==="like"?(actor+" liked your post"):d.type==="comment"?(actor+" commented on your post"):
+      d.type==="message"?(actor+" sent you a message"):d.type==="call"?(actor+" is calling you"):
+      d.type==="missed_call"?( "Missed "+(d.callType==="video"?"video":"voice")+" call from "+actor):
+      actor+" declined your "+(d.callType==="video"?"video":"voice")+" call";
     const detail=d.type==="follow"?(d.targetType==="business"?"Your business has a new follower.":"You have a new member follower."):
-      d.type==="like"?"Someone liked your update.":(d.commentText||"They left a comment on your update.");
-    entries.push(makeEntry("notification:"+notification.id,d.type,title,detail,d.createdAt,href));
+      d.type==="like"?"Someone liked your update.":d.type==="comment"?(d.commentText||"They left a comment on your update."):
+      d.type==="message"?"Open your inbox to read the message.":d.type==="call"?"Incoming "+(d.callType==="video"?"video":"voice")+" call.":d.type==="missed_call"?"You missed an incoming call.":"The recipient declined the call.";
+    const kind=isPrivateActivity?(d.type==="message"?"message":"call"):d.type;
+    entries.push(makeEntry("notification:"+notification.id,kind,title,detail,d.createdAt,href));
     if(d.readAt)readIds.add("notification:"+notification.id);else readIds.delete("notification:"+notification.id);
-   }
-   for(const c of conversationDocs){
-    const d=c.data(),unreadCount=Number(d.unreadCounts?.[activeUser.uid]||0);
-    // The Alerts centre lists new messages, not every conversation's last message.
-    if(!d.lastMessage||unreadCount<=0)continue;
-    const isMember=d.conversationType==="member";
-    const other=d.customerId===activeUser.uid?(d.ownerName||"Member"):(d.customerName||"Customer");
-    const name=isMember?other:(d.businessName||other);
-    entries.push(makeEntry("message:"+c.id+":"+(d.lastMessageAt?.toMillis?.()||"latest"),"message","Message from "+name,d.lastMessage,d.lastMessageAt,"messages.html"));
    }
    const authoredPosts=postDocs.slice(0,25);
    const commentGroups=authoredPosts.map(p=>({post:p,comments:commentDocsByPost[p.id]||[]}));
