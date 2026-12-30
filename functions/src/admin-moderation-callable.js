@@ -1,6 +1,6 @@
 const ADMIN_UID = "XWHEYBX7B0TMLIAC2UPhghngLZH3";
 const REPORT_STATUSES = new Set(["New", "Reviewing", "Resolved"]);
-const ACTIONS = new Set(["business-status", "review-status", "support-report-update", "block-deletion-account"]);
+const ACTIONS = new Set(["business-status", "review-status", "support-report-update", "community-report-update", "messaging-report-update", "block-deletion-account"]);
 
 function clean(value) { return typeof value === "string" ? value.trim() : ""; }
 
@@ -19,6 +19,8 @@ export function createAdminModerationHandler({ firestore, FieldValue, HttpsError
     const businessRef = firestore.collection("businesses").doc(targetId);
     const reviewRef = firestore.collection("reviews").doc(targetId);
     const reportRef = firestore.collection("supportReports").doc(targetId);
+    const communityReportRef = firestore.collection("communityReports").doc(targetId);
+    const messagingReportRef = firestore.collection("reports").doc(targetId);
     const activityRef = firestore.collection("adminActivity").doc();
     const now = FieldValue.serverTimestamp();
 
@@ -46,7 +48,22 @@ export function createAdminModerationHandler({ firestore, FieldValue, HttpsError
         if (!snap.exists) throw new HttpsError("not-found", "Support report not found.");
         tx.update(reportRef, { status, adminNote, updatedAt: now });
         details = targetId + " · " + status;
-      } else {
+      } else if (action === "community-report-update") {
+        const status = clean(data.status);
+        if (!["pending", "reviewing", "resolved", "dismissed"].includes(status)) throw new HttpsError("invalid-argument", "Invalid Community report status.");
+        const snap = await tx.get(communityReportRef);
+        if (!snap.exists) throw new HttpsError("not-found", "Community report not found.");
+        tx.update(communityReportRef, { status, reviewedAt: now, reviewedBy: request.auth.uid });
+        details = targetId + " · " + status;
+      } else if (action === "messaging-report-update") {
+        const status = clean(data.status);
+        const adminNote = typeof data.adminNote === "string" ? data.adminNote.trim() : "";
+        if (!["new", "reviewing", "resolved", "dismissed"].includes(status) || adminNote.length > 1000) throw new HttpsError("invalid-argument", "Invalid messaging report update.");
+        const snap = await tx.get(messagingReportRef);
+        if (!snap.exists) throw new HttpsError("not-found", "Messaging report not found.");
+        tx.update(messagingReportRef, { status, adminNote, updatedAt: now });
+        details = targetId + " · " + status;
+      } else if (action === "block-deletion-account") {
         const targetUid = clean(data.targetUid);
         if (!targetUid || targetUid === ADMIN_UID || targetUid.length > 128) throw new HttpsError("invalid-argument", "Invalid account identifier.");
         const note = "Website access blocked by administrator pending final account closure. Shared content is preserved; Firebase sign-in account has not been deleted.";
