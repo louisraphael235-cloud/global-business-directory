@@ -194,13 +194,13 @@ body[data-theme="light"] .post-date,body[data-theme="light"] .hint{color:#65676B
 </div>
 <script type="module">
 import{onAuthStateChanged,signOut,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import{collection,addDoc,getDocs,query,where,orderBy,limit,startAfter,doc,getDoc,updateDoc,setDoc,deleteDoc,arrayUnion,arrayRemove,serverTimestamp,onSnapshot}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";import{watchPresence,applyOnlineDot}from"/presence.js";import{auth,db}from"/firebase-bootstrap.js";
+import{collection,addDoc,getDocs,query,where,orderBy,limit,startAfter,doc,getDoc,updateDoc,setDoc,deleteDoc,arrayUnion,arrayRemove,serverTimestamp,onSnapshot}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";import{watchPresence,applyOnlineDot}from"/presence.js";import{auth,db}from"/firebase-bootstrap.js";import{appendVerifiedBadge}from"/verification-badge.js";
 try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Local sign-in persistence unavailable; using Firebase default.",error)}
 let user=null,memberProfile={},onlineMembers=new Set(),stopPresenceWatch=null;
 const $=id=>document.getElementById(id);
 function setStatus(el,msg,error=false){el.textContent=msg;el.className="status"+(error?" error":"")}
 function safeImage(url){return typeof url==="string"&&url.startsWith("https://res.cloudinary.com/")?url:""}
-function initials(name){return(String(name||"M").trim().charAt(0)||"M").toUpperCase()}function addVerifiedCheck(target,uid){return}
+function initials(name){return(String(name||"M").trim().charAt(0)||"M").toUpperCase()}async function addVerifiedCheck(target,uid){if(!target||typeof uid!=="string"||!uid)return;try{const status=await getDoc(doc(db,"publicVerificationStatus",uid));if(status.exists())appendVerifiedBadge(target,status.data())}catch(error){console.warn("Could not load trusted GBD verification status.",error)}}
 function avatar(el,name,url){el.replaceChildren();const src=safeImage(url);if(src){const img=document.createElement("img");img.src=src;img.alt="";el.appendChild(img)}else el.textContent=initials(name)}
 function timeLabel(value){const date=value?.toDate?value.toDate():null;if(!date)return"Just now";return date.toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}
 function renderPost(item){const data=item.data(),card=document.createElement("article");card.className="panel feed-card";
