@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from "firebase-admin/app";
-import { getFirestore, FieldPath, FieldValue } from "firebase-admin/firestore";
+import { getFirestore, FieldPath, FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getDatabase } from "firebase-admin/database";
 import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onValueWritten } from "firebase-functions/v2/database";
@@ -464,5 +464,5 @@ export const reviewBusinessVerificationApplication = onCall(
 // Owners obtain a short-lived, one-time slot before uploading private verification evidence.
 export const createBusinessVerificationEvidenceUploadSlot = onCall(
   { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },
-  createBusinessVerificationUploadSlotHandler({ firestore: db, Timestamp: (await import("firebase-admin/firestore")).Timestamp, HttpsError })
+  createBusinessVerificationUploadSlotHandler({ firestore: db, Timestamp, HttpsError })
 );
