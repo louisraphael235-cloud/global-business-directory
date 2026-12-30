@@ -41,7 +41,8 @@ export function createGetDiscoverableMembersHandler({ firestore, HttpsError }) {
 
     const viewerBlocks = Array.isArray(viewerSnap.get("blockedUsers")) ? viewerSnap.get("blockedUsers") : [];
     const members = [];
-    let lastReturnedId = null;\n    for (let i = 0; i < ids.length; i++) {
+    let lastReturnedId = null;
+    for (let i = 0; i < ids.length; i++) {
       const user = userSnaps[i], control = controlSnaps[i], profile = page.docs.find(doc => doc.id === ids[i])?.data();
       if (!user?.exists || !isAccountActive(control?.exists, control?.exists ? control.get("status") : undefined)) continue;
       const candidateBlocks = Array.isArray(user.get("blockedUsers")) ? user.get("blockedUsers") : [];
@@ -53,9 +54,7 @@ export function createGetDiscoverableMembersHandler({ firestore, HttpsError }) {
         displayName: typeof profile.displayName === "string" ? profile.displayName.slice(0, 120) : "Member",
         username: typeof profile.username === "string" ? profile.username.slice(0, 40) : "",
         profilePhoto: typeof profile.profilePhoto === "string" && profile.profilePhoto.startsWith("https://res.cloudinary.com/") ? profile.profilePhoto : "",
-        bio: typeof profile.bio === "string" ? profile.bio.slice(0, 280) : "",
-        city: typeof profile.city === "string" ? profile.city.slice(0, 80) : "",
-        country: typeof profile.country === "string" ? profile.country.slice(0, 80) : ""
+        bio: typeof profile.bio === "string" ? profile.bio.slice(0, 280) : ""
       });
       if (members.length === PAGE_SIZE) { lastReturnedId = ids[i]; break; }
     }
