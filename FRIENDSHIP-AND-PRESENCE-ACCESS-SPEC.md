@@ -12,11 +12,13 @@ The current codebase has follow records, but inspection did not find a separate 
 
 ## 2. Current technical risks
 
-1. `presence.js` currently subscribes to the individual `/presence/{uid}` path passed to `watchPresence`; it does not subscribe to the global `/presence` collection. Confirm and document all call sites before changing the listener design.
-2. `database.rules.json` denies root reads and also denies cross-user reads of individual `/presence/{uid}` records. The current client listener is therefore suitable only for the signed-in user's own presence; it cannot display friends' status.
+1. `presence.js` subscribes to the individual `/presence/{uid}` path passed to `watchPresence`; it does not subscribe to the global `/presence` collection.
+2. `database.rules.json` denies root reads and cross-user reads of individual `/presence/{uid}` records. The current listener can therefore read only the signed-in user's own presence.
 3. The current rules are fail-closed for cross-user presence. Accepted-friend access is not implemented yet, which is safer than exposing presence to strangers.
-4. Existing follows are not proof of an accepted friendship.
-5. The current `showOnlineStatus` preference is read by the publishing client. Client-side hiding alone is not a sufficient security boundary.
+4. Call-site audit found inconsistent `watchPresence` usage: `home.html` and `messages.html` pass the signed-in UID and therefore observe only their own presence; `members.html` and `member.html` call `watchPresence` without the required UID, so the function returns a no-op unsubscribe and never supplies online data. These pages must not be described as having working friend/member presence.
+5. `messages.html` renders online indicators for conversation peers and followed people while its listener observes only the current user's UID. Those indicators cannot be treated as reliable peer-presence data under the current rules.
+6. Existing follows are not proof of an accepted friendship; `messages.html`'s followed-people shortcut must not become a presence authorization source.
+7. The current `showOnlineStatus` preference is read by the publishing client. Client-side hiding alone is not a sufficient security boundary.
 
 ## 3. Proposed data model
 
