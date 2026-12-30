@@ -19,7 +19,7 @@ function fakeFirestore(seed) {
   };
 }
 
-function fakeRealtime(settings = {}) {
+function fakeRealtime(settings = {}, onUpdate = () => {}) {
   const updates = [];
   return {
     updates,
@@ -36,7 +36,7 @@ function fakeRealtime(settings = {}) {
             }
           };
         }
-        return { update: async value => updates.push(value) };
+        return { update: async value => { updates.push(value); await onUpdate(value, updates.length); } };
       }
     }
   };
@@ -56,7 +56,7 @@ test("reconciliation creates both directional grants for an active eligible frie
     firestore: fakeFirestore(activeSeed()), realtime, leftUid: "A", rightUid: "B"
   });
   assert.deepEqual(result, {
-    pairId: "1_A1_B", eligible: true, viewerAToB: true, viewerBToA: true
+    pairId: "1_A1_B", eligible: true, viewerAToB: true, viewerBToA: true, revalidated: true
   });
   assert.deepEqual(updates, [{
     "presenceAccess/A/B": true,
@@ -131,4 +131,20 @@ test("invalid identical pair is rejected before database access", async () => {
     reconcilePresencePair({ firestore: fakeFirestore(activeSeed()), realtime, leftUid: "A", rightUid: "A" }),
     TypeError
   );
+});
+
+test("a block committed during the initial grant write is caught by post-write revalidation", async () => {
+  const seed = activeSeed();
+  const { realtime, updates } = fakeRealtime({}, async (_value, count) => {
+    if (count === 1) seed["users/B"].blockedUsers = ["A"];
+  });
+  const result = await reconcilePresencePair({
+    firestore: fakeFirestore(seed), realtime, leftUid: "A", rightUid: "B"
+  });
+  assert.equal(result.eligible, false);
+  assert.equal(result.revokedAfterRevalidation, true);
+  assert.deepEqual(updates[1], {
+    "presenceAccess/A/B": null,
+    "presenceAccess/B/A": null
+  });
 });
