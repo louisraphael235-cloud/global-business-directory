@@ -75,7 +75,7 @@ test("unfriend callable rejects unauthenticated and malformed requests", async()
   assert.equal(f.updates.length,0);
 });
 test("unfriend callable rejects a nonparticipant without touching grants", async()=>{
-  const f=fixture({"friendships/1_A1_B":{memberA:"A",memberB:"B",status:"active"}});
+  const f=fixture({"friendships/1_A1_C":{memberA:"A",memberB:"C",status:"active"}});
   const handler=createUnfriendHandler(deps(f));
   await assert.rejects(handler({auth:{uid:"C"},data:{targetUid:"A"}}), e=>e.code==="permission-denied");
   assert.equal(f.updates.length,0);
