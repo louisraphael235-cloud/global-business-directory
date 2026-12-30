@@ -1,77 +1,51 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    function signedIn() {
-      return request.auth != null;
-    }
-
+    function signedIn() { return request.auth != null; }
     function isAdmin() {
       return signedIn() && request.auth.uid == 'XWHEYBX7B0TMLIAC2UPhghngLZH3';
     }
-
     function application(businessId) {
       return firestore.get(/databases/(default)/documents/businessVerificationApplications/$(businessId)).data;
     }
-
     function business(businessId) {
       return firestore.get(/databases/(default)/documents/businesses/$(businessId)).data;
     }
-
-    function ownerCanAccess(businessId, ownerUid) {
+    function slot(slotId) {
+      return firestore.get(/databases/(default)/documents/businessVerificationUploadSlots/$(slotId)).data;
+    }
+    function validUploadSlot(businessId, ownerUid, evidenceType, slotId) {
       return signedIn()
         && request.auth.uid == ownerUid
+        && slot(slotId).businessId == businessId
+        && slot(slotId).ownerUid == ownerUid
+        && slot(slotId).evidenceType == evidenceType
+        && slot(slotId).status == 'authorized'
+        && slot(slotId).expiresAt > request.time
+        && slot(slotId).expectedSizeBytes == request.resource.size
+        && slot(slotId).contentType == request.resource.contentType
         && application(businessId).businessId == businessId
-        && application(businessId).ownerId == ownerUid;
-    }
-
-    function applicationAcceptsEvidence(businessId, ownerUid) {
-      return ownerCanAccess(businessId, ownerUid)
-        && application(businessId).status in ['pending', 'more_info']
+        && application(businessId).ownerId == ownerUid
+        && application(businessId).status in ['pending','more_info']
         && business(businessId).ownerId == ownerUid
         && business(businessId).status == 'approved'
         && !('deletedAt' in business(businessId))
-        && !('suspendedAt' in business(businessId));
-    }
-
-    function validEvidenceUpload() {
-      return request.resource.size > 0
+        && !('suspendedAt' in business(businessId))
+        && request.resource.size > 0
         && request.resource.size <= 10 * 1024 * 1024
-        && request.resource.contentType in [
-          'application/pdf',
-          'image/jpeg',
-          'image/png'
-        ];
+        && request.resource.contentType in ['application/pdf','image/jpeg','image/png'];
     }
 
-    // One fixed object per evidence category prevents unlimited arbitrary
-    // filenames. Owners may create evidence while review is pending, and
-    // replace an existing category only after GBD requests more information.
-    match /business-verification/{businessId}/{ownerUid}/{evidenceType} {
-      function validEvidenceType() {
-        return evidenceType in [
-          'business_registration',
-          'business_address',
-          'representative_authorization',
-          'business_identity'
-        ];
-      }
-
-      allow read: if isAdmin() || ownerCanAccess(businessId, ownerUid);
-
+    // Every upload is a unique object authorized by a short-lived backend slot.
+    // Clients cannot overwrite or delete evidence; replacement creates a new version.
+    match /business-verification/{businessId}/{ownerUid}/{evidenceType}/{slotId} {
       allow create: if resource == null
-        && validEvidenceType()
-        && applicationAcceptsEvidence(businessId, ownerUid)
-        && validEvidenceUpload();
-
-      allow update: if resource != null
-        && validEvidenceType()
-        && applicationAcceptsEvidence(businessId, ownerUid)
-        && application(businessId).status == 'more_info'
-        && validEvidenceUpload();
-
-      // Evidence is retained for the review/audit trail. Deletion is Admin
-      // SDK-only until a documented retention and withdrawal policy exists.
-      allow delete: if false;
+        && evidenceType in ['business_registration','business_address','representative_authorization','business_identity']
+        && validUploadSlot(businessId, ownerUid, evidenceType, slotId);
+      allow read: if isAdmin()
+        || (signedIn() && request.auth.uid == ownerUid
+          && application(businessId).ownerId == ownerUid);
+      allow update, delete: if false;
     }
 
     match /{allPaths=**} {
