@@ -1,13 +1,14 @@
 import { initializeApp, getApps } from "firebase-admin/app";
 import { getFirestore, FieldPath, FieldValue } from "firebase-admin/firestore";
 import { getDatabase } from "firebase-admin/database";
-import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onValueWritten } from "firebase-functions/v2/database";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { affectedPeers, shouldEnforceBlockedPairSideEffects } from "./block-trigger-policy.js";
 import { syncPairFromCurrentDocuments } from "./block-pair-sync.js";
 import { enforceBlockedPairSideEffects } from "./block-side-effects.js";
 import { synchronizeFollowCount } from "./follow-counts.js";
+import { buildFollowNotification, isActiveNotificationAccount, isBlockedFollowPair } from "./follow-notifications.js";
 import { connectionListAccess, isAccountActive, isVisibleConnection, normalizeConnectionType } from "./member-connections.js";
 import { createAcceptFriendRequestHandler, createUnfriendHandler } from "./friendship-callables.js";
 import { createGetDiscoverableMembersHandler } from "./discover-members-callable.js";
@@ -63,6 +64,60 @@ export const synchronizeFollowCounts = onDocumentWritten(
   async event => synchronizeFollowCount(db, event.params.followId)
 );
 
+
+// Create a recipient-scoped follow notification from the trusted follow edge.
+export const createFollowNotification = onDocumentCreated(
+  { document: "follows/{followId}", region: "us-central1", retry: true },
+  async event => {
+    const follow = event.data?.data();
+    if (!follow || typeof follow.followerId !== "string" || typeof follow.targetId !== "string") return;
+    const actorUid = follow.followerId;
+    let recipientUid = follow.targetId;
+    let business = null;
+    if (follow.targetType === "business") {
+      const businessSnap = await db.doc("businesses/" + follow.targetId).get();
+      if (!businessSnap.exists) return;
+      business = businessSnap.data();
+      recipientUid = business.ownerId;
+    } else if (follow.targetType !== "user") {
+      return;
+    }
+    if (typeof recipientUid !== "string" || !recipientUid || actorUid === recipientUid) return;
+
+    const [actorSnap, recipientSnap, actorControl, recipientControl, actorProfileSnap] = await Promise.all([
+      db.doc("users/" + actorUid).get(),
+      db.doc("users/" + recipientUid).get(),
+      db.doc("accountControls/" + actorUid).get(),
+      db.doc("accountControls/" + recipientUid).get(),
+      db.doc("publicProfiles/" + actorUid).get()
+    ]);
+    if (!actorSnap.exists || !recipientSnap.exists ||
+        !isActiveNotificationAccount(actorControl.exists, actorControl.exists ? actorControl.get("status") : undefined) ||
+        !isActiveNotificationAccount(recipientControl.exists, recipientControl.exists ? recipientControl.get("status") : undefined)) return;
+
+    const actorData = actorSnap.data(), recipientData = recipientSnap.data();
+    if (isBlockedFollowPair(actorUid, actorData.blockedUsers, recipientUid, recipientData.blockedUsers)) return;
+    const notification = buildFollowNotification({
+      follow,
+      followId: event.params.followId,
+      business,
+      actorUid,
+      recipientUid,
+      actorProfile: actorProfileSnap.exists ? actorProfileSnap.data() : null,
+      createdAt: FieldValue.serverTimestamp()
+    });
+    if (!notification) return;
+
+    const notificationRef = db.doc("notifications/follow_" + event.params.followId);
+    try {
+      await notificationRef.create(notification);
+    } catch (error) {
+      // Firestore create is idempotent across retried trigger deliveries.
+      if (error?.code === 6 || error?.code === "already-exists") return;
+      throw error;
+    }
+  }
+);
 
 // One-time/admin repair: backfill historical follows and reconcile stale counter-ledger rows.
 // Transactions compare each edge with its current document, so retries and concurrent trigger
