@@ -688,3 +688,23 @@ test("private registration details can be saved by the owner but not read by ano
   const strangerDb = env.authenticatedContext(strangerUid).firestore();
   await assertFails(getDoc(doc(strangerDb, "users", "private-registration-owner")));
 });
+
+test("residential address and date of birth cannot be made public through profile visibility", async () => {
+  const db = env.authenticatedContext("private-visibility-owner").firestore();
+  await assertFails(setDoc(doc(db, "users", "private-visibility-owner"), {
+    uid: "private-visibility-owner",
+    email: "owner@example.test",
+    displayName: "Private Visibility Owner",
+    role: "customer",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    registrationDetails: {
+      residentialAddress: "Private residential address",
+      dateOfBirth: "1990-01-01"
+    },
+    profileVisibility: {
+      residentialAddress: "public",
+      dateOfBirth: "public"
+    }
+  }));
+});
