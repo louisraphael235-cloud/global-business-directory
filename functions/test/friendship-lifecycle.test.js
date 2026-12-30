@@ -35,7 +35,7 @@ function makeFirestore(seed) {
   return { firestore, docs, writes };
 }
 
-function makeRealtime({ fail = false, onUpdate = null } = {}) {
+function makeRealtime({ fail = false, onUpdate = null, settings = {} } = {}) {
   const updates = [];
   return {
     realtime: { ref: () => ({ update: async value => {
@@ -65,7 +65,7 @@ test("acceptance atomically creates one canonical friendship and then grants bot
   assert.equal(docs["friendships/1_A1_B"].status, "active");
   assert.equal(docs["friendRequests/A_B"].status, "accepted");
   assert.equal(writes.filter(w => w.path === "friendships/1_A1_B").length, 1);
-  assert.deepEqual(updates, [{ "presenceAccess/A/B": true, "presenceAccess/B/A": true }]);
+  assert.deepEqual(updates, [\n    { "presenceAccess/A/B": true, "presenceAccess/B/A": true },\n    { "presenceAccess/A/B": true, "presenceAccess/B/A": true }\n  ]);
 });
 
 test("retry of an accepted request repairs grants without creating a second friendship", async () => {
@@ -77,7 +77,21 @@ test("retry of an accepted request repairs grants without creating a second frie
   const result = await accept(firestore, realtime);
   assert.equal(result.grantsSynchronized, true);
   assert.equal(writes.length, 0);
-  assert.equal(updates.length, 1);
+  assert.equal(updates.length, 2);
+});
+
+test("acceptance respects each member's showOnlineStatus preference", async () => {
+  const { firestore } = makeFirestore(baseSeed());
+  const { realtime, updates } = makeRealtime({
+    settings: { A: { showOnlineStatus: false } }
+  });
+  const result = await accept(firestore, realtime);
+  assert.equal(result.viewerAToB, true);
+  assert.equal(result.viewerBToA, false);
+  assert.deepEqual(updates, [
+    { "presenceAccess/A/B": true, "presenceAccess/B/A": null },
+    { "presenceAccess/A/B": true, "presenceAccess/B/A": null }
+  ]);
 });
 
 test("either-side block prevents acceptance and creates no grants", async () => {
@@ -139,7 +153,7 @@ test("RTDB grant failure leaves accepted Firestore state retryable", async () =>
   const retry = makeRealtime();
   const result = await accept(firestore, retry.realtime);
   assert.equal(result.grantsSynchronized, true);
-  assert.deepEqual(retry.updates, [{ "presenceAccess/A/B": true, "presenceAccess/B/A": true }]);
+  assert.deepEqual(retry.updates, [\n    { "presenceAccess/A/B": true, "presenceAccess/B/A": true },\n    { "presenceAccess/A/B": true, "presenceAccess/B/A": true }\n  ]);
 });
 
 test("accepted request without an active friendship cannot recreate friendship or grants", async () => {
