@@ -64,7 +64,7 @@ function addOwnerCheck(el,uid){return}
 function addItem(icon,title,detail,time,href){const row=document.createElement("article");row.className="item";const badge=document.createElement("div");badge.className="symbol";badge.textContent=icon;const body=document.createElement("div");const strong=document.createElement("strong");strong.textContent=title;const p=document.createElement("p");p.textContent=detail;const small=document.createElement("small");small.textContent=time||"Recent activity";body.append(strong,p,small);if(href){const a=document.createElement("a");a.className="button";a.href=href;a.textContent="View";body.append(a)}row.append(badge,body);host.append(row)}
 function timeText(ts){try{return ts?.toDate?ts.toDate().toLocaleString():""}catch{return""}}
 const readKey=userId=>"gbd-notification-read-"+userId;
-let activeUser=null,notificationDocs=[],followDocs=[],conversationDocs=[],postDocs=[],businessDocs=[],businessFollowDocs={},commentDocsByPost={},commentWatcherIds=new Set(),stopWatchers=[],callWatcherStops=new Map(),callEventDocsByConversation={},refreshing=false,refreshAgain=false,currentEntries=[];
+let activeUser=null,notificationDocs=[],stopWatchers=[],refreshing=false,refreshAgain=false,currentEntries=[];
 let readIds=new Set();
 const profileNames=new Map();
 function saveReadState(){try{localStorage.setItem(readKey(activeUser.uid),JSON.stringify([...readIds].slice(-1000)));window.dispatchEvent(new Event("gbd-notification-read-state-change"))}catch{}}
@@ -124,21 +124,13 @@ async function refreshNotifications(){
     entries.push(makeEntry("notification:"+notification.id,kind,title,detail,d.createdAt,href));
     if(d.readAt)readIds.add("notification:"+notification.id);else readIds.delete("notification:"+notification.id);
    }
-   const authoredPosts=postDocs.slice(0,25);
-   const commentGroups=authoredPosts.map(p=>({post:p,comments:commentDocsByPost[p.id]||[]}));
-
-   for(const business of businessDocs){
-    const followers=businessFollowDocs[business.id]||[];
-    for(const f of followers){const d=f.data();if(!d.followerId||d.followerId===activeUser.uid)continue;const name=await profileName(d.followerId);entries.push(makeEntry("business-follow:"+f.id,"follow",name+" followed "+(business.data().businessName||"your business"),"Your business has a new follower.",d.createdAt,"business.html?id="+encodeURIComponent(business.id)))}
-   }
-
    entries.sort((a,b)=>(b.time?.toMillis?.()||0)-(a.time?.toMillis?.()||0));
    currentEntries=entries;renderNotifications(currentEntries);tools.hidden=false;
   }catch(error){notice.textContent="Could not load notifications: "+(error.message||"Please try again.");notice.className="notice error";host.replaceChildren();const p=document.createElement("p");p.className="empty";p.textContent="Please refresh the page or check your connection.";host.append(p)}
  }while(refreshAgain);
  refreshing=false;
 }
-function stopNotificationWatchers(){stopWatchers.forEach(stop=>{try{stop()}catch{}});stopWatchers=[];notificationDocs=[];callWatcherStops.forEach(stop=>{try{stop()}catch{}});callWatcherStops.clear();callEventDocsByConversation={};commentWatcherIds=new Set();commentDocsByPost={};businessFollowDocs={};}
+function stopNotificationWatchers(){stopWatchers.forEach(stop=>{try{stop()}catch{}});stopWatchers=[];notificationDocs=[];}
 onAuthStateChanged(auth,user=>{
  stopNotificationWatchers();
  if(!user){location.replace("account.html");return}
@@ -147,25 +139,14 @@ onAuthStateChanged(auth,user=>{
  tools.hidden=false;host.innerHTML='<div class="empty">Loading your notifications…</div>';
  const watch=(q,assign,label)=>stopWatchers.push(onSnapshot(q,snap=>{assign(snap.docs);refreshNotifications()},error=>{console.error(label,error);notice.textContent="Could not sync "+label+": "+error.message;notice.className="notice error"}));
  watch(query(collection(db,"notifications"),where("recipientUid","==",user.uid),limit(100)),docs=>{notificationDocs=docs},"notifications");
- watch(query(collection(db,"conversations"),where("participants","array-contains",user.uid)),docs=>{conversationDocs=docs;const live=new Set(docs.map(c=>c.id));for(const [id,stop] of callWatcherStops){if(!live.has(id)){try{stop()}catch{}callWatcherStops.delete(id);delete callEventDocsByConversation[id]}}for(const c of docs){if(callWatcherStops.has(c.id))continue;const stop=onSnapshot(query(collection(db,"conversations",c.id,"messages"),where("callEvent","==",true)),snap=>{callEventDocsByConversation[c.id]=snap.docs;refreshNotifications()},error=>console.warn("Call notification listener failed",c.id,error));callWatcherStops.set(c.id,stop)}},"messages");
- watch(query(collection(db,"posts"),where("authorId","==",user.uid),limit(25)),docs=>{
-  postDocs=docs;
-  const liveIds=new Set(docs.map(p=>p.id));
-  for(const p of docs){if(commentWatcherIds.has(p.id))continue;commentWatcherIds.add(p.id);stopWatchers.push(onSnapshot(collection(db,"posts",p.id,"comments"),snap=>{commentDocsByPost[p.id]=snap.docs;refreshNotifications()},error=>console.warn("Comment notification listener failed",p.id,error)))}
-  Object.keys(commentDocsByPost).forEach(id=>{if(!liveIds.has(id))delete commentDocsByPost[id]});
-  refreshNotifications();
- },"your posts");
+
 
 });
 search.addEventListener("input",()=>renderNotifications(currentEntries));
 filter.addEventListener("change",()=>renderNotifications(currentEntries));
 document.getElementById("markAllRead").addEventListener("click",async()=>{
- const idsToMark=[...conversationDocs.map(d=>"message:"+d.id+":"+(d.data().lastMessageAt?.toMillis?.()||"latest"))];
  for(const n of notificationDocs){if(!n.data().readAt){try{await updateDoc(doc(db,"notifications",n.id),{readAt:serverTimestamp()})}catch(error){console.warn("Could not mark notification read",n.id,error)}}}
- for(const docs of Object.values(callEventDocsByConversation))for(const d of docs){const item=d.data();if(item.callAudienceUid===activeUser?.uid)idsToMark.push("call:"+String(item.callId||d.id)+":"+String(item.callDirection||"member"))}
-
- for(const p of postDocs){const d=p.data();for(const uid of(Array.isArray(d.likes)?d.likes:[]))if(uid!==activeUser?.uid)idsToMark.push("like:"+p.id+":"+uid);for(const comment of(commentDocsByPost[p.id]||[]))if(comment.data().authorId!==activeUser?.uid)idsToMark.push("comment:"+p.id+":"+comment.id)}
- readIds=new Set([...readIds,...idsToMark]);saveReadState();renderNotifications(currentEntries);
+ renderNotifications(currentEntries);
 });
 document.getElementById("refreshNotifications").addEventListener("click",()=>location.reload());</script><script id="gbd-unified-mobile-navigation-script">(()=>{const links=[{href:"home.html",label:"Home",icon:"⌂",match:["home.html"]},{href:"members.html",label:"Discover",icon:"◎",match:["members.html","public-member.html","member-connections.html"]},{href:"home.html#postText",label:"Create",icon:"+",match:[]},{href:"messages.html",label:"Messages",icon:"✉",match:["messages.html"]},{href:"member.html",label:"Profile",icon:"●",match:["member.html"]},{href:"settings.html",label:"Settings",icon:"⚙",match:["settings.html"]}];const nav=document.createElement("nav");nav.className="gbd-mobile-nav";nav.setAttribute("aria-label","Main navigation");const page=location.pathname.split("/").pop()||"index.html";links.forEach(item=>{const a=document.createElement("a");a.href=item.href;const icon=document.createElement("span");icon.className="gbd-nav-icon";icon.setAttribute("aria-hidden","true");icon.textContent=item.icon;const label=document.createElement("span");label.textContent=item.label;a.append(icon,label);if(item.match.includes(page))a.setAttribute("aria-current","page");if(item.label==="Create")a.addEventListener("click",event=>{const field=document.getElementById("postText");if(field){event.preventDefault();field.scrollIntoView({behavior:"smooth",block:"center"});field.focus({preventScroll:true})}});nav.append(a)});document.body.append(nav);if(typeof updateMobileMessagesBadge==="function")updateMobileMessagesBadge()})();</script>
 <script id="gbd-private-page-bfcache-guard">(()=>{window.addEventListener("pagehide",()=>{document.body.dataset.authenticated="false";document.body.style.visibility="hidden"});window.addEventListener("pageshow",event=>{if(event.persisted)location.reload()})})();</script>
