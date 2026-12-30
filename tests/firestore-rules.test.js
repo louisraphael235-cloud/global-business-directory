@@ -144,7 +144,6 @@ beforeEach(async () => {
     });
     });
   });
-});
 
 
 async function seedBlockedConversation() {
