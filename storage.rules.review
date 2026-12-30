@@ -44,7 +44,8 @@ service firebase.storage {
         && validUploadSlot(businessId, ownerUid, evidenceType, slotId);
       allow read: if isAdmin()
         || (signedIn() && request.auth.uid == ownerUid
-          && application(businessId).ownerId == ownerUid);
+          && application(businessId).ownerId == ownerUid
+          && slot(slotId).status == 'finalized');
       allow update, delete: if false;
     }
 
