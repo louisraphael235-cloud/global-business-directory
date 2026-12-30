@@ -198,6 +198,26 @@ test("blocked participants retain ended call history but cannot read old signali
   await assertFails(getDoc(doc(db, "calls", "blocked-call", "signaling", "offer")));
 });
 
+test("new signaling is denied after a call has ended or been rejected", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    for (const [id, status] of [["ended-signal-call", "ended"], ["rejected-signal-call", "rejected"]]) {
+      await setDoc(doc(db, "calls", id), {
+        conversationId: "signal-conversation", callerId: ownerUid, calleeId: strangerUid,
+        callerName: "Owner", calleeName: "Stranger", participants: [ownerUid, strangerUid],
+        callType: "voice", status, createdAt: new Date()
+      });
+    }
+  });
+  const db = env.authenticatedContext(ownerUid).firestore();
+  for (const id of ["ended-signal-call", "rejected-signal-call"]) {
+    await assertFails(setDoc(doc(db, "calls", id, "signaling", "late-offer"), {
+      senderId: ownerUid, recipientId: strangerUid, kind: "offer",
+      payload: { sdp: "late" }, createdAt: serverTimestamp()
+    }));
+  }
+});
+
 test("business owner can read their own private business record", async () => {
   const db = env.authenticatedContext(ownerUid).firestore();
   await assertSucceeds(getDoc(doc(db, "businesses", "biz-review-001")));
