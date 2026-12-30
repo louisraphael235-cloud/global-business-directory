@@ -62,6 +62,10 @@ export const synchronizePublicBusinessProjection = onDocumentWritten(
       return;
     }
 
+    const existingProjection = await publicRef.get();
+    if (existingProjection.exists && existingProjection.get("publishedAt")) {
+      projection.publishedAt = existingProjection.get("publishedAt");
+    }
     await publicRef.set(projection);
   }
 );
