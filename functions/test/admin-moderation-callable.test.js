@@ -20,13 +20,15 @@ function fixture(seed = {}) {
         },
         update(ref, value) { writes.push(["update", ref.key, value]); },
         set(ref, value, options) { writes.push(["set", ref.key, value, options]); },
-        create(ref, value) { writes.push(["create", ref.key, value]); }
+        create(ref, value) { writes.push(["create", ref.key, value]); },
+        delete(ref) { writes.push(["delete", ref.key]); }
       };
       await callback(tx);
       for (const [kind, key, value] of writes) {
         if (kind === "update") docs.set(key, { ...docs.get(key), ...value });
         else if (kind === "set") docs.set(key, { ...(docs.get(key) || {}), ...value });
-        else docs.set(key, value);
+        else if (kind === "create") docs.set(key, value);
+        else if (kind === "delete") docs.delete(key);
       }
     }
   };
@@ -81,4 +83,31 @@ test("account access block requires a matching account-deletion report", async (
   assert.equal(f.docs.get("accountControls/member-1").status, "disabled");
   assert.equal(f.docs.get("supportReports/r1").status, "Reviewing");
   assert.ok([...f.docs.keys()].some(key => key.startsWith("adminActivity/")));
+});
+
+test("community post removal and audit record are atomic", async () => {
+  const f = fixture({ "communityPosts/p1": { userId: "member-1" } });
+  await make(f)({ auth: { uid: ADMIN }, data: { action: "community-post-delete", targetId: "p1" } });
+  assert.equal(f.docs.has("communityPosts/p1"), false);
+  assert.ok([...f.docs.keys()].some(key => key.startsWith("adminActivity/")));
+});
+
+test("account access changes are trusted and audited", async () => {
+  const f = fixture();
+  await make(f)({ auth: { uid: ADMIN }, data: { action: "account-access", targetId: "member-1", status: "disabled" } });
+  assert.equal(f.docs.get("accountControls/member-1").status, "disabled");
+  assert.ok([...f.docs.keys()].some(key => key.startsWith("adminActivity/")));
+});
+
+test("category create validates input and writes audit", async () => {
+  const f = fixture();
+  await make(f)({ auth: { uid: ADMIN }, data: { action: "category-create", targetId: "cat1", name: "Food", description: "Places to eat" } });
+  assert.equal(f.docs.get("directoryCategories/cat1").name, "Food");
+  assert.ok([...f.docs.keys()].some(key => key.startsWith("adminActivity/")));
+});
+
+test("announcement create rejects invalid publication status", async () => {
+  const f = fixture();
+  await assert.rejects(make(f)({ auth: { uid: ADMIN }, data: { action: "announcement-create", targetId: "a1", title: "News", message: "Hello", status: "live" } }), e => e.code === "invalid-argument");
+  assert.equal(f.docs.has("siteAnnouncements/a1"), false);
 });
