@@ -41,6 +41,8 @@ test("approval updates application and creates private event and Admin activity 
   assert.equal(result.status, "approved");
   assert.equal(result.badgeIssued, false);
   assert.equal(f.docs.get("businessVerificationApplications/biz-1").reviewedBy, ADMIN);
+  assert.equal([...f.docs.keys()].some(k => k.startsWith("publicVerificationStatus/")), false);
+  assert.equal([...f.docs.keys()].some(k => k.startsWith("businesses/")), false);
   assert.ok([...f.docs.keys()].some(k => k.startsWith("businessVerificationEvents/")));
   assert.ok([...f.docs.keys()].some(k => k.startsWith("adminActivity/")));
   const notice = [...f.docs.entries()].find(([k]) => k.startsWith("notifications/"))?.[1];
