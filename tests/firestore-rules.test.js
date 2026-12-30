@@ -384,6 +384,23 @@ test("client cannot modify a trusted pair-block index record", async () => {
 });
 
 
+test("post owner can edit text with the required edited flag and timestamp", async () => {
+  const db = env.authenticatedContext(ownerUid).firestore();
+  await assertSucceeds(updateDoc(doc(db, "posts", "block-test-post"), {
+    text: "Updated by the post owner",
+    edited: true,
+    editedAt: serverTimestamp()
+  }));
+});
+
+test("post owner cannot edit without the required edited flag", async () => {
+  const db = env.authenticatedContext(ownerUid).firestore();
+  await assertFails(updateDoc(doc(db, "posts", "block-test-post"), {
+    text: "Updated without edit marker",
+    editedAt: serverTimestamp()
+  }));
+});
+
 test("blocked user cannot read the blocked author's post", async () => {
   const db = env.authenticatedContext(strangerUid).firestore();
   await assertFails(getDoc(doc(db, "posts", "block-test-post")));
