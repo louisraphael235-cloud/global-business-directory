@@ -1,4 +1,4 @@
-/* Instagram-inspired verified badge for GBD */
+/* Facebook-style verified badge for GBD: blue scalloped seal with one white check. */
 .verified-check{
   position:relative!important;
   display:inline-grid!important;
@@ -13,7 +13,7 @@
   border:0!important;
   border-radius:0!important;
   padding:0!important;
-  background:#3897F0!important;
+  background:#1877F2!important;
   color:transparent!important;
   font-size:0!important;
   line-height:0!important;
