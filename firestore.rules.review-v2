@@ -36,6 +36,13 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /publicBusinesses/{businessId} {
+      // Public directory documents are sanitized by trusted Admin SDK code.
+      // Clients may read published projections but may never create, edit, or delete them.
+      allow read: if resource.data.published == true;
+      allow create, update, delete: if false;
+    }
+
     match /businesses/{businessId} {
       // Full business docs contain ownerEmail. Only the owner and Admin may read them.
       // Public listing/detail pages must move to a sanitized publicBusinesses projection first.
