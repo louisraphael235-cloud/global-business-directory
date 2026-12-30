@@ -271,10 +271,31 @@ test("owner can submit a verification request as pending", async () => {
   }));
 });
 
-test("Admin can moderate listing status without granting a badge", async () => {
+test("Admin cannot moderate listing status directly from a client", async () => {
   const db = env.authenticatedContext(adminUid).firestore();
-  await assertSucceeds(updateDoc(doc(db, "businesses", "biz-review-001"), {
+  await assertFails(updateDoc(doc(db, "businesses", "biz-review-001"), {
     status: "rejected",
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test("Admin client cannot create audit records directly", async () => {
+  const db = env.authenticatedContext(adminUid).firestore();
+  await assertFails(setDoc(doc(db, "adminActivity", "client-forged"), {
+    action: "Forged moderation",
+    details: "client",
+    adminUid,
+    createdAt: serverTimestamp()
+  }));
+});
+
+test("Admin client cannot write account controls directly", async () => {
+  const db = env.authenticatedContext(adminUid).firestore();
+  await assertFails(setDoc(doc(db, "accountControls", strangerUid), {
+    uid: strangerUid,
+    status: "disabled",
+    reason: "client attempt",
+    disabledBy: adminUid,
     updatedAt: serverTimestamp()
   }));
 });
