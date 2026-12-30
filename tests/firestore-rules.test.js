@@ -859,10 +859,15 @@ test("public verification projection exposes only approved minimal status to act
     });
   });
   const memberDb = env.authenticatedContext("verification-viewer").firestore();
+  const publicDb = env.unauthenticatedContext().firestore();
   await assertSucceeds(getDoc(doc(memberDb, "publicVerificationStatus", "verified-member")));
+  await assertSucceeds(getDoc(doc(publicDb, "publicVerificationStatus", "verified-member")));
   await assertFails(getDoc(doc(memberDb, "publicVerificationStatus", "pending-member")));
+  await assertFails(getDoc(doc(publicDb, "publicVerificationStatus", "pending-member")));
   await assertFails(getDoc(doc(memberDb, "publicVerificationStatus", "leaky-member")));
+  await assertFails(getDoc(doc(publicDb, "publicVerificationStatus", "leaky-member")));
   await assertFails(getDocs(collection(memberDb, "publicVerificationStatus")));
+  await assertFails(getDocs(collection(publicDb, "publicVerificationStatus")));
 });
 
 test("clients including Admin browser sessions cannot write public verification status", async () => {
