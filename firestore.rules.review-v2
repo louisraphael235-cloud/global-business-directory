@@ -850,6 +850,7 @@ service cloud.firestore {
         allow read: if isSignalMember()
           && !isBlockedPair(parentCall().data.callerId, parentCall().data.calleeId);
         allow create: if isSignalMember()
+          && parentCall().data.status in ['ringing','accepted']
           && !isBlockedPair(parentCall().data.callerId, parentCall().data.calleeId)
           && request.resource.data.keys().hasAll(['senderId','recipientId','kind','createdAt'])
           && request.resource.data.keys().hasOnly(['senderId','recipientId','kind','payload','reason','createdAt'])
