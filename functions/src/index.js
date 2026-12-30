@@ -12,6 +12,7 @@ import { connectionListAccess, isAccountActive, isVisibleConnection, normalizeCo
 import { createAcceptFriendRequestHandler, createUnfriendHandler } from "./friendship-callables.js";
 import { createGetDiscoverableMembersHandler } from "./discover-members-callable.js";
 import { reconcilePresenceForMember } from "./presence-preference-reconciliation.js";
+import { presenceVisibilityChanged } from "./presence-preference-policy.js";
 
 if (getApps().length === 0) initializeApp();
 
@@ -24,9 +25,7 @@ export const synchronizePresencePreference = onValueWritten(
   async event => {
     const before = event.data?.before?.val() ?? null;
     const after = event.data?.after?.val() ?? null;
-    const wasVisible = before?.showOnlineStatus !== false;
-    const isVisible = after?.showOnlineStatus !== false;
-    if (wasVisible === isVisible) return;
+    if (!presenceVisibilityChanged(before, after)) return;
     return reconcilePresenceForMember({ firestore: db, realtime, uid: event.params.uid });
   }
 );
