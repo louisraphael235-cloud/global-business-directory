@@ -945,12 +945,11 @@ body.gbd-splash-active{overflow:hidden}
             && (!city || String(b.city || "").toLowerCase().includes(city))
             && (!country || String(b.country || "").toLowerCase().includes(country))
             && (!category || String(b.category || "").toLowerCase() === category)
-            && (!withPhotos || (Array.isArray(b.photos) && b.photos.length > 0) || Boolean(b.coverPhoto) || Boolean(b.profilePhoto))
-;
+            && (!withPhotos || (Array.isArray(b.photos) && b.photos.length > 0) || Boolean(b.coverPhoto) || Boolean(b.profilePhoto));
         });
 
         if (sortMode === "name") businesses.sort((a,b) => String(a.businessName || "").localeCompare(String(b.businessName || "")));
-        if (sortMode === "newest") businesses.sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+        if (sortMode === "newest") businesses.sort((a,b) => (b.publishedAt?.toMillis?.() || 0) - (a.publishedAt?.toMillis?.() || 0));
 
         if (!businesses.length) {
           message.textContent = snapshot.empty
