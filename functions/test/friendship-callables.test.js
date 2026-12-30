@@ -24,7 +24,9 @@ function fixture(seed = {}) {
       return result;
     }
   };
-  const realtime={ref:()=>({update:async v=>updates.push(v)})};
+  const realtime={ref:path=>path?({
+    get:async()=>({exists:()=>false,val:()=>undefined})
+  }):({update:async v=>updates.push(v)})};
   const FieldValue={serverTimestamp:()=>"SERVER_TIME"};
   return {docs,updates,firestore,realtime,FieldValue};
 }
