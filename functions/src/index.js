@@ -487,8 +487,39 @@ export const finalizeBusinessVerificationEvidence = onObjectFinalized(
     const stateRef = appRef.collection("evidenceState").doc(evidenceType);
     const bucket = getStorage().bucket(object.bucket);
     const file = bucket.file(objectKey);
-    const [bytes] = await file.download();
     const contentType = object.contentType || "";
+    const preflightSizeBytes = Number(object.size || 0);
+
+    // Reject unauthorized, stale, or mismatched objects before downloading their bytes.
+    // The transaction below repeats these checks after hashing to protect against races.
+    const [preflightSlot, preflightApp, preflightState, preflightBusiness] = await Promise.all([
+      slotRef.get(), appRef.get(), stateRef.get(), businessRef.get()
+    ]);
+    const preflightTimeMs = Date.parse(event.time || new Date().toISOString());
+    const preflightExpiryMs = preflightSlot.get("expiresAt")?.toMillis?.();
+    const preflightValid =
+      preflightSlot.exists && preflightApp.exists && preflightBusiness.exists &&
+      preflightSlot.get("status") === "authorized" &&
+      preflightSlot.get("objectKey") === objectKey &&
+      preflightSlot.get("businessId") === businessId &&
+      preflightSlot.get("ownerUid") === ownerUid &&
+      preflightSlot.get("evidenceType") === evidenceType &&
+      preflightState.exists && preflightState.get("slotId") === slotId &&
+      preflightApp.get("ownerId") === ownerUid &&
+      ["pending", "more_info"].includes(preflightApp.get("status")) &&
+      preflightBusiness.get("ownerId") === ownerUid &&
+      preflightBusiness.get("status") === "approved" &&
+      !preflightBusiness.get("deletedAt") && !preflightBusiness.get("suspendedAt") &&
+      Number.isSafeInteger(preflightSizeBytes) && preflightSizeBytes > 0 && preflightSizeBytes <= 10 * 1024 * 1024 &&
+      preflightSlot.get("expectedSizeBytes") === preflightSizeBytes &&
+      preflightSlot.get("contentType") === contentType &&
+      Number.isFinite(preflightExpiryMs) && preflightExpiryMs > preflightTimeMs;
+    if (!preflightValid) {
+      await file.delete({ ignoreNotFound: true });
+      return;
+    }
+
+    const [bytes] = await file.download();
     const signatureValid =
       (contentType === "application/pdf" && bytes.subarray(0, 5).toString("ascii") === "%PDF-") ||
       (contentType === "image/jpeg" && bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) ||
@@ -524,7 +555,10 @@ export const finalizeBusinessVerificationEvidence = onObjectFinalized(
           stateSnap.get("slotId") !== slotId || appSnap.get("ownerId") !== ownerUid ||
           appSnap.get("status") !== "pending" && appSnap.get("status") !== "more_info" ||
           businessSnap.get("ownerId") !== ownerUid || businessSnap.get("status") !== "approved" ||
-          businessSnap.get("deletedAt") || businessSnap.get("suspendedAt")) return;
+          businessSnap.get("deletedAt") || businessSnap.get("suspendedAt")) {
+        rejectObject = true;
+        return;
+      }
       const slot = slotSnap.data();
       const finalizedAtMs = Date.parse(event.time || new Date().toISOString());
       const expiredAtUpload = slot.expiresAt?.toMillis?.() <= finalizedAtMs;
