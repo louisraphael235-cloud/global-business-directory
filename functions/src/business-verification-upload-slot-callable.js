@@ -40,8 +40,8 @@ export function createBusinessVerificationUploadSlotHandler({firestore, Timestam
           if (reserved || (s.status === "active" && status !== "more_info"))
             throw new HttpsError("failed-precondition","This evidence category cannot be replaced unless GBD has requested more information.");
         }
-        tx.create(slotRef,{slotId,businessId,ownerUid:uid,evidenceType,objectKey,contentType,expectedSizeBytes:d.sizeBytes,previousObjectKey:state.exists && state.get("status") === "active" ? state.get("objectKey") : null,status:"authorized",createdAt:Timestamp.fromMillis(now()),expiresAt});
-        tx.set(stateRef,{status:"uploading",slotId,expiresAt,updatedAt:Timestamp.fromMillis(now())});
+        tx.create(slotRef,{slotId,businessId,ownerUid:uid,evidenceType,objectKey,contentType,expectedSizeBytes:d.sizeBytes,previousObjectKey:state.exists ? (state.get("objectKey") || state.get("previousObjectKey") || null) : null,status:"authorized",createdAt:Timestamp.fromMillis(now()),expiresAt});
+        tx.set(stateRef,{status:"uploading",slotId,expiresAt,previousObjectKey:state.exists ? (state.get("objectKey") || state.get("previousObjectKey") || null) : null,updatedAt:Timestamp.fromMillis(now())});
       });
       return {success:true,slotId,objectKey,contentType,maxBytes:MAX,expiresAtMs};
     } catch (error) {
