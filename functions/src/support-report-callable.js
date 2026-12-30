@@ -41,12 +41,11 @@ export function createSubmitSupportReportHandler({ firestore, FieldValue, HttpsE
       await firestore.runTransaction(async tx => {
         const ipSnap = await tx.get(ipRef);
         const userSnap = userRef ? await tx.get(userRef) : null;
-        if ((ipSnap.exists && ipSnap.get("count") >= IP_LIMIT) ||
-            (userSnap?.exists && userSnap.get("count") >= USER_LIMIT)) {
-          throw new HttpsError("resource-exhausted", "Too many reports have been submitted. Please wait and try again later.");
-        }
         const ipCount = ipSnap.exists && ipSnap.get("window") === window ? ipSnap.get("count") : 0;
         const userCount = userSnap?.exists && userSnap.get("window") === window ? userSnap.get("count") : 0;
+        if (ipCount >= IP_LIMIT || userCount >= USER_LIMIT) {
+          throw new HttpsError("resource-exhausted", "Too many reports have been submitted. Please wait and try again later.");
+        }
         tx.set(ipRef, { count: ipCount + 1, window, expiresAt: new Date((window + 2) * WINDOW_MS) });
         if (userRef) tx.set(userRef, { count: userCount + 1, window, expiresAt: new Date((window + 2) * WINDOW_MS) });
         tx.create(reportRef, {
