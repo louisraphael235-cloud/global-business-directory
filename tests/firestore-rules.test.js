@@ -626,3 +626,39 @@ test("blocked user cannot save the blocked author's post", async () => {
     savedBy: [strangerUid]
   }));
 });
+
+test("public profile rejects private email, phone, and residential address fields", async () => {
+  const db = env.authenticatedContext("privacy-owner").firestore();
+  await assertFails(setDoc(doc(db, "publicProfiles", "privacy-owner"), {
+    userId: "privacy-owner",
+    displayName: "Privacy Test",
+    profilePhoto: "",
+    coverPhoto: "",
+    bio: "",
+    updatedAt: serverTimestamp(),
+    discoverable: true,
+    email: "private@example.test",
+    phoneNumber: "+15555550123",
+    residentialAddress: "123 Private Street"
+  }));
+});
+
+test("public profile rejects private registration details and visibility maps", async () => {
+  const db = env.authenticatedContext("privacy-owner-2").firestore();
+  await assertFails(setDoc(doc(db, "publicProfiles", "privacy-owner-2"), {
+    userId: "privacy-owner-2",
+    displayName: "Privacy Test",
+    profilePhoto: "",
+    coverPhoto: "",
+    bio: "",
+    updatedAt: serverTimestamp(),
+    discoverable: true,
+    registrationDetails: { residentialAddress: "Private address", religion: "Private value" },
+    profileVisibility: { residentialAddress: "public", religion: "private" }
+  }));
+});
+
+test("a user cannot list private user account documents", async () => {
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(getDocs(collection(db, "users")));
+});
