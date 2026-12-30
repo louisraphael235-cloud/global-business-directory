@@ -43,7 +43,7 @@ jobs:
         run: npm run test:block-policy
       - name: Install review Cloud Functions dependencies
         run: npm install --prefix functions --no-audit --no-fund
-      - name: Run block trigger policy tests
+      - name: Run Cloud Functions unit tests
         run: npm test --prefix functions
       - name: Run isolated Firestore security tests
         run: npm run test:firestore
