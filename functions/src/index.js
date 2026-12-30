@@ -25,11 +25,47 @@ import { createBusinessVerificationUploadSlotHandler } from "./business-verifica
 import { createGetBusinessVerificationEvidenceUrlHandler } from "./business-verification-evidence-url-callable.js";
 import { reconcilePresenceForMember } from "./presence-preference-reconciliation.js";
 import { presenceVisibilityChanged } from "./presence-preference-policy.js";
+import { buildPublicBusinessProjection } from "./public-business-projection.js";
 
 if (getApps().length === 0) initializeApp();
 
 const db = getFirestore();
 const realtime = getDatabase(undefined, "https://gbd-rebuild-default-rtdb.firebaseio.com");
+
+// Publish only an allowlisted projection of approved business listings.
+// Re-read the source document on every event so delayed/retried events cannot
+// republish a listing after it has been rejected, suspended, or deleted.
+export const synchronizePublicBusinessProjection = onDocumentWritten(
+  { document: "businesses/{businessId}", region: "us-central1", retry: true },
+  async event => {
+    const businessId = event.params.businessId;
+    const publicRef = db.doc("publicBusinesses/" + businessId);
+    const sourceRef = db.doc("businesses/" + businessId);
+    const current = await sourceRef.get();
+
+    if (!current.exists) {
+      await publicRef.delete().catch(error => {
+        if (error.code !== 5 && error.code !== "not-found") throw error;
+      });
+      return;
+    }
+
+    const projection = buildPublicBusinessProjection({
+      businessId,
+      business: current.data(),
+      now: FieldValue.serverTimestamp()
+    });
+    if (!projection) {
+      await publicRef.delete().catch(error => {
+        if (error.code !== 5 && error.code !== "not-found") throw error;
+      });
+      return;
+    }
+
+    await publicRef.set(projection);
+  }
+);
+
 
 // Reconcile only accepted friendship edges when a member changes online-status privacy.
 export const synchronizePresencePreference = onValueWritten(
