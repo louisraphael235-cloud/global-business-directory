@@ -1,6 +1,5 @@
 import { validateVerificationApplicationDraft } from "./business-verification-application.js";
 
-const ADMIN_UID = "XWHEYBX7B0TMLIAC2UPhghngLZH3";
 const clean = value => typeof value === "string" ? value.trim() : "";
 
 export function createSubmitBusinessVerificationHandler({ firestore, FieldValue, HttpsError }) {
@@ -23,7 +22,7 @@ export function createSubmitBusinessVerificationHandler({ firestore, FieldValue,
 
     const businessRef = firestore.collection("businesses").doc(businessId);
     const applicationRef = firestore.collection("businessVerificationApplications").doc(businessId);
-    const activityRef = firestore.collection("adminActivity").doc();
+    const eventRef = firestore.collection("businessVerificationEvents").doc();
     const now = FieldValue.serverTimestamp();
 
     try {
@@ -50,11 +49,11 @@ export function createSubmitBusinessVerificationHandler({ firestore, FieldValue,
           status: "pending", submissionCount: previousSubmissionCount + 1,
           submittedAt: now, updatedAt: now
         });
-        tx.create(activityRef, {
-          action: "business-verification-submitted",
-          details: businessId + " · application submitted",
-          adminUid: uid,
-          adminEmail: clean(request.auth.token?.email) || "Business owner",
+        tx.create(eventRef, {
+          eventType: "application_submitted",
+          businessId,
+          ownerId: uid,
+          submissionCount: previousSubmissionCount + 1,
           createdAt: now
         });
       });
