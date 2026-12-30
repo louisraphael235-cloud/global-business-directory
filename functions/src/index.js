@@ -8,7 +8,7 @@ import { syncPairFromCurrentDocuments } from "./block-pair-sync.js";
 import { enforceBlockedPairSideEffects } from "./block-side-effects.js";
 import { synchronizeFollowCount } from "./follow-counts.js";
 import { connectionListAccess, isAccountActive, isVisibleConnection, normalizeConnectionType } from "./member-connections.js";
-import { createAcceptFriendRequestHandler, createUnfriendHandler } from "./friendship-callables.js";
+import { createAcceptFriendRequestHandler, createUnfriendHandler } from "./friendship-callables.js";\nimport { createGetDiscoverableMembersHandler } from "./discover-members-callable.js";
 
 if (getApps().length === 0) initializeApp();
 
@@ -160,4 +160,12 @@ export const acceptFriendRequestCallable = onCall(
 export const unfriendCallable = onCall(
   { region: "us-central1", timeoutSeconds: 60, memory: "256MiB" },
   createUnfriendHandler({ firestore: db, realtime, HttpsError })
+);
+
+
+// Trusted, paginated member discovery. Block filtering is performed with Admin SDK reads,
+// never by trusting client-side filtering or broad client Firestore queries.
+export const getDiscoverableMembers = onCall(
+  { region: "us-central1", timeoutSeconds: 60, memory: "256MiB" },
+  createGetDiscoverableMembersHandler({ firestore: db, HttpsError })
 );
