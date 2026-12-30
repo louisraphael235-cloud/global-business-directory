@@ -483,6 +483,7 @@ export const finalizeBusinessVerificationEvidence = onObjectFinalized(
     const [, businessId, ownerUid, evidenceType, slotId] = parts;
     const slotRef = db.doc("businessVerificationUploadSlots/" + slotId);
     const appRef = db.doc("businessVerificationApplications/" + businessId);
+    const businessRef = db.doc("businesses/" + businessId);
     const stateRef = appRef.collection("evidenceState").doc(evidenceType);
     const bucket = getStorage().bucket(object.bucket);
     const file = bucket.file(objectKey);
@@ -511,15 +512,25 @@ export const finalizeBusinessVerificationEvidence = onObjectFinalized(
       return;
     }
 
+    let rejectObject = false;
     await db.runTransaction(async tx => {
-      const [slotSnap, appSnap, stateSnap] = await Promise.all([tx.get(slotRef), tx.get(appRef), tx.get(stateRef)]);
-      if (!slotSnap.exists || !appSnap.exists || slotSnap.get("status") !== "authorized" ||
+      const [slotSnap, appSnap, stateSnap, businessSnap] = await Promise.all([
+        tx.get(slotRef), tx.get(appRef), tx.get(stateRef), tx.get(businessRef)
+      ]);
+      if (!slotSnap.exists || !appSnap.exists || !businessSnap.exists ||
+          slotSnap.get("status") !== "authorized" ||
           slotSnap.get("objectKey") !== objectKey || slotSnap.get("businessId") !== businessId ||
           slotSnap.get("ownerUid") !== ownerUid || slotSnap.get("evidenceType") !== evidenceType ||
-          stateSnap.get("slotId") !== slotId || appSnap.get("ownerId") !== ownerUid) return;
+          stateSnap.get("slotId") !== slotId || appSnap.get("ownerId") !== ownerUid ||
+          appSnap.get("status") !== "pending" && appSnap.get("status") !== "more_info" ||
+          businessSnap.get("ownerId") !== ownerUid || businessSnap.get("status") !== "approved" ||
+          businessSnap.get("deletedAt") || businessSnap.get("suspendedAt")) return;
       const slot = slotSnap.data();
-      if (slot.expectedSizeBytes !== sizeBytes || slot.contentType !== contentType) {
-        tx.update(slotRef, { status: "rejected", rejectionReason: "metadata_mismatch", finalizedAt: FieldValue.serverTimestamp() });
+      const finalizedAtMs = Date.parse(event.time || new Date().toISOString());
+      const expiredAtUpload = slot.expiresAt?.toMillis?.() <= finalizedAtMs;
+      if (expiredAtUpload || slot.expectedSizeBytes !== sizeBytes || slot.contentType !== contentType) {
+        rejectObject = true;
+        tx.update(slotRef, { status: "rejected", rejectionReason: expiredAtUpload ? "upload_slot_expired" : "metadata_mismatch", finalizedAt: FieldValue.serverTimestamp() });
         const previousObjectKey = slot.previousObjectKey;
         tx.set(stateRef, previousObjectKey
           ? { status: "active", objectKey: previousObjectKey, updatedAt: FieldValue.serverTimestamp() }
@@ -536,5 +547,6 @@ export const finalizeBusinessVerificationEvidence = onObjectFinalized(
       });
       tx.set(appRef.collection("evidenceHistory").doc(slotId), evidence);
     });
+    if (rejectObject) await file.delete({ ignoreNotFound: true });
   }
 );
