@@ -72,16 +72,6 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
         && request.resource.data.status in ['approved','rejected']
         && request.resource.data.updatedAt == request.time
-      ) || (
-        isAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'verified','verificationStatus','verificationReviewedAt','updatedAt'
-        ])
-        && request.resource.data.verificationStatus in ['approved','rejected']
-        && request.resource.data.verified is bool
-        && request.resource.data.updatedAt == request.time
-        && ((request.resource.data.verificationStatus == 'approved' && request.resource.data.verified == true)
-          || (request.resource.data.verificationStatus == 'rejected' && request.resource.data.verified == false))
       );
       allow delete: if false;
     }
