@@ -199,3 +199,32 @@ test("unfriend performs a final idempotent grant revocation after removing frien
   assert.equal(updates.length, 2);
   assert.ok(updates.every(update => update["presenceAccess/A/B"] === null && update["presenceAccess/B/A"] === null));
 });
+
+
+test("account suspension racing after friendship commit revokes both derived grants", async () => {
+  const { firestore, docs } = makeFirestore(baseSeed());
+  const { realtime, updates } = makeRealtime({
+    onUpdate: async value => {
+      if (Object.values(value).some(entry => entry === true)) docs["accountControls/B"] = { status: "suspended" };
+    }
+  });
+  await assert.rejects(accept(firestore, realtime), /friend-account-inactive/);
+  assert.deepEqual(updates, [
+    { "presenceAccess/A/B": true, "presenceAccess/B/A": true },
+    { "presenceAccess/A/B": null, "presenceAccess/B/A": null }
+  ]);
+});
+
+test("friendship removal racing after grant write is detected and grants are revoked", async () => {
+  const { firestore, docs } = makeFirestore(baseSeed());
+  const { realtime, updates } = makeRealtime({
+    onUpdate: async value => {
+      if (Object.values(value).some(entry => entry === true)) delete docs["friendships/1_A1_B"];
+    }
+  });
+  await assert.rejects(accept(firestore, realtime), /friendship-no-longer-active/);
+  assert.deepEqual(updates, [
+    { "presenceAccess/A/B": true, "presenceAccess/B/A": true },
+    { "presenceAccess/A/B": null, "presenceAccess/B/A": null }
+  ]);
+});
