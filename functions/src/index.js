@@ -18,6 +18,7 @@ import { createSubmitSupportReportHandler } from "./support-report-callable.js";
 import { createAdminModerationHandler } from "./admin-moderation-callable.js";
 import { createSubmitBusinessVerificationHandler } from "./business-verification-submit-callable.js";
 import { createReviewBusinessVerificationHandler } from "./business-verification-review-callable.js";
+import { createBusinessVerificationUploadSlotHandler } from "./business-verification-upload-slot-callable.js";
 import { reconcilePresenceForMember } from "./presence-preference-reconciliation.js";
 import { presenceVisibilityChanged } from "./presence-preference-policy.js";
 
@@ -457,4 +458,11 @@ export const submitBusinessVerificationApplication = onCall(
 export const reviewBusinessVerificationApplication = onCall(
   { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },
   createReviewBusinessVerificationHandler({ firestore: db, FieldValue, HttpsError })
+);
+
+
+// Owners obtain a short-lived, one-time slot before uploading private verification evidence.
+export const createBusinessVerificationEvidenceUploadSlot = onCall(
+  { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },
+  createBusinessVerificationUploadSlotHandler({ firestore: db, Timestamp: (await import("firebase-admin/firestore")).Timestamp, HttpsError })
 );
