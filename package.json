@@ -6,7 +6,8 @@
     "test:firestore": "firebase emulators:exec --only firestore --project gbd-rebuild --config firebase.emulator.review.json \"node --test tests/firestore-rules.test.js\"",
     "test:database": "firebase emulators:exec --only database --project gbd-rebuild --config firebase.emulator.review.json \"node --test tests/database-rules.test.js\"",
     "test:auth": "firebase emulators:exec --only auth --project gbd-rebuild --config firebase.emulator.review.json \"node --test tests/auth-emulator.test.js\"",
-    "test:block-policy": "node --test tests/block-policy.test.js"
+    "test:block-policy": "node --test tests/block-policy.test.js",
+    "test:release": "npm run test:firestore && npm run test:database && npm run test:auth && npm run test:block-policy"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
