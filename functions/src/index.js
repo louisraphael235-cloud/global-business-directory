@@ -17,6 +17,7 @@ import { createGetDiscoverableMembersHandler } from "./discover-members-callable
 import { createSubmitSupportReportHandler } from "./support-report-callable.js";
 import { createAdminModerationHandler } from "./admin-moderation-callable.js";
 import { createSubmitBusinessVerificationHandler } from "./business-verification-submit-callable.js";
+import { createReviewBusinessVerificationHandler } from "./business-verification-review-callable.js";
 import { reconcilePresenceForMember } from "./presence-preference-reconciliation.js";
 import { presenceVisibilityChanged } from "./presence-preference-policy.js";
 
@@ -449,4 +450,11 @@ export const administerModeration = onCall(
 export const submitBusinessVerificationApplication = onCall(
   { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },
   createSubmitBusinessVerificationHandler({ firestore: db, FieldValue, HttpsError })
+);
+
+
+// Admin-only business verification decisions are audited atomically; approval alone never issues a badge.
+export const reviewBusinessVerificationApplication = onCall(
+  { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },
+  createReviewBusinessVerificationHandler({ firestore: db, FieldValue, HttpsError })
 );
