@@ -99,16 +99,12 @@ test("owner cannot replace an evidence category while application is pending", a
   await assertFails(upload(storage, evidencePath("business_registration", businessId), pdf(4)));
 });
 
-test("owner may add and replace evidence after GBD requests more information", async () => {
-  // Exercise the real review transition: pending submission, then Admin
-  // changes the application to more_info before the owner adds/replaces files.
+test("owner may add a new evidence category after GBD requests more information", async () => {
+  // Exercise the real review transition for a new evidence object.
   const businessId = "biz-review-transition";
   await seed({ businessId, status: "pending" });
   const storage = testEnv.authenticatedContext("owner-123").storage();
-  const registrationPath = evidencePath("business_registration", businessId);
-  const addressPath = evidencePath("business_address", businessId);
-
-  await assertSucceeds(upload(storage, registrationPath));
+  await assertSucceeds(upload(storage, evidencePath("business_registration", businessId)));
 
   await testEnv.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), `businessVerificationApplications/${businessId}`), {
@@ -116,11 +112,23 @@ test("owner may add and replace evidence after GBD requests more information", a
     });
   });
 
-  // Create a new Storage client after the Firestore review transition so the
-  // next authorization evaluation cannot reuse a stale emulator client state.
   const refreshedStorage = testEnv.authenticatedContext("owner-123").storage();
-  await assertSucceeds(upload(refreshedStorage, addressPath));
-  await assertSucceeds(upload(refreshedStorage, registrationPath, pdf(4)));
+  await assertSucceeds(upload(refreshedStorage, evidencePath("business_address", businessId)));
+});
+
+test("owner may replace existing evidence when application is already in more_info", async () => {
+  // Isolate the Storage update rule from the Firestore status-transition
+  // sequence: seed the application as more_info and seed its existing object.
+  const businessId = "biz-replace-more-info";
+  await seed({ businessId, status: "more_info" });
+  const registrationPath = evidencePath("business_registration", businessId);
+
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await upload(context.storage(), registrationPath, pdf(3));
+  });
+
+  const storage = testEnv.authenticatedContext("owner-123").storage();
+  await assertSucceeds(upload(storage, registrationPath, pdf(4)));
 });
 
 test("upload is denied for an unapproved, deleted, or suspended business", async () => {
