@@ -50,7 +50,7 @@ test("discovery returns only allowlisted sanitized public fields",async()=>{
   const docs={"users/A":{blockedUsers:[]},"users/B":{blockedUsers:[]},"publicProfiles/B":profile("Visible")};
   const f=fixture(docs,[{id:"B",data:docs["publicProfiles/B"]}]);
   const result=await createGetDiscoverableMembersHandler(deps(f))({auth:{uid:"A"},data:{}});
-  assert.deepEqual(Object.keys(result.members[0]).sort(),["bio","city","country","displayName","profilePhoto","uid","username"]);
+  assert.deepEqual(Object.keys(result.members[0]).sort(),["bio","displayName","profilePhoto","uid","username"]);
   assert.equal(JSON.stringify(result).includes("secret@example.com"),false);
 });
 
