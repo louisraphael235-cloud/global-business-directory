@@ -1,7 +1,7 @@
 import { initializeApp, getApps } from "firebase-admin/app";
 import { getFirestore, FieldPath, FieldValue } from "firebase-admin/firestore";
 import { getDatabase } from "firebase-admin/database";
-import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onValueWritten } from "firebase-functions/v2/database";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { affectedPeers, shouldEnforceBlockedPairSideEffects } from "./block-trigger-policy.js";
@@ -113,6 +113,99 @@ export const createFollowNotification = onDocumentCreated(
       await notificationRef.create(notification);
     } catch (error) {
       // Firestore create is idempotent across retried trigger deliveries.
+      if (error?.code === 6 || error?.code === "already-exists") return;
+      throw error;
+    }
+  }
+);
+
+
+
+// Create recipient-scoped post-like notifications only for newly added likes.
+export const createPostLikeNotifications = onDocumentUpdated(
+  { document: "posts/{postId}", region: "us-central1", retry: true },
+  async event => {
+    const before = event.data?.before?.data();
+    const after = event.data?.after?.data();
+    if (!before || !after || !Array.isArray(after.likes)) return;
+    const oldLikes = new Set(Array.isArray(before.likes) ? before.likes : []);
+    const added = [...new Set(after.likes.filter(uid => typeof uid === "string" && uid && !oldLikes.has(uid)))];
+    if (!added.length) return;
+    const postId = event.params.postId;
+    let recipientUid = after.authorId;
+    let targetType = after.authorType === "business" ? "business" : "post";
+    if (targetType === "business") {
+      if (typeof after.businessId !== "string" || !after.businessId) return;
+      const businessSnap = await db.doc("businesses/" + after.businessId).get();
+      if (!businessSnap.exists || businessSnap.get("status") !== "approved") return;
+      recipientUid = businessSnap.get("ownerId");
+    }
+    if (typeof recipientUid !== "string" || !recipientUid) return;
+    await Promise.all(added.filter(uid => uid !== recipientUid).map(async actorUid => {
+      const [actorSnap, recipientSnap, actorControl, recipientControl, actorProfile] = await Promise.all([
+        db.doc("users/" + actorUid).get(), db.doc("users/" + recipientUid).get(),
+        db.doc("accountControls/" + actorUid).get(), db.doc("accountControls/" + recipientUid).get(),
+        db.doc("publicProfiles/" + actorUid).get()
+      ]);
+      if (!actorSnap.exists || !recipientSnap.exists ||
+          !isActiveNotificationAccount(actorControl.exists, actorControl.exists ? actorControl.get("status") : undefined) ||
+          !isActiveNotificationAccount(recipientControl.exists, recipientControl.exists ? recipientControl.get("status") : undefined)) return;
+      if (isBlockedFollowPair(actorUid, actorSnap.get("blockedUsers"), recipientUid, recipientSnap.get("blockedUsers"))) return;
+      const notificationRef = db.doc("notifications/like_" + postId + "_" + actorUid);
+      try {
+        await notificationRef.create({
+          recipientUid, actorUid,
+          actorName: actorProfile.exists && typeof actorProfile.get("displayName") === "string" ? actorProfile.get("displayName").slice(0, 100) : "A GBD member",
+          type: "like", targetType, targetId: postId,
+          ...(targetType === "business" ? { businessId: after.businessId } : {}),
+          createdAt: FieldValue.serverTimestamp(), readAt: null, schemaVersion: 1
+        });
+      } catch (error) {
+        if (error?.code === 6 || error?.code === "already-exists") return;
+        throw error;
+      }
+    }));
+  }
+);
+
+// Create recipient-scoped notifications when a new comment is added to a post.
+export const createPostCommentNotification = onDocumentCreated(
+  { document: "posts/{postId}/comments/{commentId}", region: "us-central1", retry: true },
+  async event => {
+    const comment = event.data?.data();
+    if (!comment || typeof comment.authorId !== "string" || !comment.authorId) return;
+    const postSnap = await db.doc("posts/" + event.params.postId).get();
+    if (!postSnap.exists) return;
+    const post = postSnap.data();
+    let recipientUid = post.authorId;
+    let targetType = post.authorType === "business" ? "business" : "post";
+    if (targetType === "business") {
+      if (typeof post.businessId !== "string" || !post.businessId) return;
+      const businessSnap = await db.doc("businesses/" + post.businessId).get();
+      if (!businessSnap.exists || businessSnap.get("status") !== "approved") return;
+      recipientUid = businessSnap.get("ownerId");
+    }
+    const actorUid = comment.authorId;
+    if (typeof recipientUid !== "string" || !recipientUid || actorUid === recipientUid) return;
+    const [actorSnap, recipientSnap, actorControl, recipientControl, actorProfile] = await Promise.all([
+      db.doc("users/" + actorUid).get(), db.doc("users/" + recipientUid).get(),
+      db.doc("accountControls/" + actorUid).get(), db.doc("accountControls/" + recipientUid).get(),
+      db.doc("publicProfiles/" + actorUid).get()
+    ]);
+    if (!actorSnap.exists || !recipientSnap.exists ||
+        !isActiveNotificationAccount(actorControl.exists, actorControl.exists ? actorControl.get("status") : undefined) ||
+        !isActiveNotificationAccount(recipientControl.exists, recipientControl.exists ? recipientControl.get("status") : undefined)) return;
+    if (isBlockedFollowPair(actorUid, actorSnap.get("blockedUsers"), recipientUid, recipientSnap.get("blockedUsers"))) return;
+    const notificationRef = db.doc("notifications/comment_" + event.params.postId + "_" + event.params.commentId);
+    try {
+      await notificationRef.create({
+        recipientUid, actorUid,
+        actorName: actorProfile.exists && typeof actorProfile.get("displayName") === "string" ? actorProfile.get("displayName").slice(0, 100) : "A GBD member",
+        type: "comment", targetType, targetId: event.params.postId,
+        commentText: typeof comment.text === "string" ? comment.text.slice(0, 200) : "",
+        createdAt: FieldValue.serverTimestamp(), readAt: null, schemaVersion: 1
+      });
+    } catch (error) {
       if (error?.code === 6 || error?.code === "already-exists") return;
       throw error;
     }
