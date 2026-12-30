@@ -6,7 +6,7 @@ import {
   assertSucceeds,
   assertFails
 } from "@firebase/rules-unit-testing";
-import { collection, doc, getDoc, getDocs, query, where, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, where, setDoc, updateDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
 
 const projectId = "gbd-rebuild";
 const adminUid = "XWHEYBX7B0TMLIAC2UPhghngLZH3";
@@ -576,4 +576,24 @@ test("blocked participant may end an existing ringing call but cannot alter call
   await assertSucceeds(updateDoc(call, {
     status: "ended", updatedAt: serverTimestamp(), endedAt: serverTimestamp()
   }));
+});
+
+
+test("blocked comment and repost owners cannot edit comments but can remove their own content", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, "posts", "block-test-post", "comments", "stranger-comment"), {
+      authorId: strangerUid, authorName: "Stranger", authorPhoto: "",
+      text: "Comment created before block", createdAt: new Date()
+    });
+    await setDoc(doc(db, "posts", "block-test-post", "reposts", strangerUid), {
+      authorId: strangerUid, authorName: "Stranger", createdAt: new Date()
+    });
+  });
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(updateDoc(doc(db, "posts", "block-test-post", "comments", "stranger-comment"), {
+    text: "Attempted edit after block"
+  }));
+  await assertSucceeds(deleteDoc(doc(db, "posts", "block-test-post", "comments", "stranger-comment")));
+  await assertSucceeds(deleteDoc(doc(db, "posts", "block-test-post", "reposts", strangerUid)));
 });
