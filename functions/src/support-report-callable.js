@@ -45,8 +45,10 @@ export function createSubmitSupportReportHandler({ firestore, FieldValue, HttpsE
             (userSnap?.exists && userSnap.get("count") >= USER_LIMIT)) {
           throw new HttpsError("resource-exhausted", "Too many reports have been submitted. Please wait and try again later.");
         }
-        tx.set(ipRef, { count: (ipSnap.exists ? ipSnap.get("count") : 0) + 1, window, expiresAt: new Date((window + 2) * WINDOW_MS) });
-        if (userRef) tx.set(userRef, { count: (userSnap.exists ? userSnap.get("count") : 0) + 1, window, expiresAt: new Date((window + 2) * WINDOW_MS) });
+        const ipCount = ipSnap.exists && ipSnap.get("window") === window ? ipSnap.get("count") : 0;
+        const userCount = userSnap?.exists && userSnap.get("window") === window ? userSnap.get("count") : 0;
+        tx.set(ipRef, { count: ipCount + 1, window, expiresAt: new Date((window + 2) * WINDOW_MS) });
+        if (userRef) tx.set(userRef, { count: userCount + 1, window, expiresAt: new Date((window + 2) * WINDOW_MS) });
         tx.create(reportRef, {
           category, subject, message, contactEmail, reporterUid: uid,
           relatedBusiness, createdAt: FieldValue.serverTimestamp(), status: "New"
