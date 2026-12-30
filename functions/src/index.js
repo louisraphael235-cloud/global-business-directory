@@ -553,6 +553,9 @@ export const finalizeBusinessVerificationEvidence = onObjectFinalized(
     let rejectObject = false;
     let alreadyFinalized = false;
     await db.runTransaction(async tx => {
+      // Firestore may retry this callback; reset per-attempt outcome flags.
+      rejectObject = false;
+      alreadyFinalized = false;
       const [slotSnap, appSnap, stateSnap, businessSnap] = await Promise.all([
         tx.get(slotRef), tx.get(appRef), tx.get(stateRef), tx.get(businessRef)
       ]);
