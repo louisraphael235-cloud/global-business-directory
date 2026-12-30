@@ -573,6 +573,10 @@ test("blocked participant may end an existing ringing call but cannot alter call
   await assertFails(updateDoc(call, {
     callType: "video", updatedAt: serverTimestamp()
   }));
+  await assertFails(updateDoc(call, {
+    status: "ended", callType: "video",
+    updatedAt: serverTimestamp(), endedAt: serverTimestamp()
+  }));
   await assertSucceeds(updateDoc(call, {
     status: "ended", updatedAt: serverTimestamp(), endedAt: serverTimestamp()
   }));
