@@ -34,6 +34,7 @@ test("discovery excludes blocks in both directions and disabled accounts",async(
     "users/B":{blockedUsers:[]},
     "users/C":{blockedUsers:["A"]},
     "users/D":{blockedUsers:[]},
+    "users/E":{blockedUsers:[]},
     "accountControls/D":{status:"disabled"},
     "publicProfiles/B":profile("Blocked by viewer"),
     "publicProfiles/C":profile("Blocked viewer"),
