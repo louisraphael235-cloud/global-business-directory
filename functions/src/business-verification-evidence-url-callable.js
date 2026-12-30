@@ -46,7 +46,7 @@ export function createGetBusinessVerificationEvidenceUrlHandler({ firestore, sto
       const expiresAt = now() + 60 * 1000;
       const [url] = await storage.bucket().file(objectKey).getSignedUrl({
         version: "v4", action: "read", expires: expiresAt,
-        responseDisposition: "attachment"
+        responseDisposition: "inline"
       });
       return { success: true, url, expiresAt };
     } catch {
