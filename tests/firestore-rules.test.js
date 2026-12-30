@@ -68,6 +68,14 @@ beforeEach(async () => {
     await setDoc(doc(context.firestore(), "users", strangerUid), {
       uid: strangerUid, role: "customer", createdAt: new Date(), updatedAt: new Date(), blockedUsers: []
     });
+    await setDoc(doc(context.firestore(), "publicProfiles", ownerUid), {
+      userId: ownerUid, displayName: "Blocked Owner", profilePhoto: "", coverPhoto: "",
+      bio: "Block test profile", updatedAt: new Date(), discoverable: true
+    });
+    await setDoc(doc(context.firestore(), "publicProfiles", strangerUid), {
+      userId: strangerUid, displayName: "Blocked Stranger", profilePhoto: "", coverPhoto: "",
+      bio: "Reverse block test profile", updatedAt: new Date(), discoverable: true
+    });
     await setDoc(doc(context.firestore(), "posts", "block-test-post"), {
       authorId: ownerUid, authorName: "Owner", authorPhoto: "", text: "Post for block tests",
       city: "Abuja", country: "Nigeria", area: "", location: "", images: [], likes: [], createdAt: new Date()
@@ -255,6 +263,24 @@ test("Admin can moderate listing status without granting a badge", async () => {
 test("discoverable sanitized public profile can be read by another signed-in user", async () => {
   const db = env.authenticatedContext(strangerUid).firestore();
   await assertSucceeds(getDoc(doc(db, "publicProfiles", "discoverable-user")));
+});
+
+test("user cannot read a discoverable profile of someone who blocked them", async () => {
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(getDoc(doc(db, "publicProfiles", ownerUid)));
+});
+
+test("user cannot read a discoverable profile of someone they blocked", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "users", strangerUid), { blockedUsers: [ownerUid] });
+  });
+  const db = env.authenticatedContext(ownerUid).firestore();
+  await assertFails(getDoc(doc(db, "publicProfiles", strangerUid)));
+});
+
+test("profile owner can still read their own discoverable profile despite a block", async () => {
+  const db = env.authenticatedContext(ownerUid).firestore();
+  await assertSucceeds(getDoc(doc(db, "publicProfiles", ownerUid)));
 });
 
 test("non-discoverable public profile cannot be read by another user", async () => {
