@@ -995,7 +995,7 @@ body.gbd-splash-active{overflow:hidden}
           profileTitle.style.cssText = "display:inline-block;color:#21143D;text-decoration:none;";
           const profileHeading = document.createElement("h3");
           profileHeading.textContent = b.businessName || "Business listing";
-          if (b.verified === true) { const badge = document.createElement("span"); badge.className = "verified-check"; badge.textContent = "✓"; badge.setAttribute("role", "img"); badge.setAttribute("aria-label", "Verified business"); profileHeading.appendChild(badge); }
+          // Do not trust a client-visible verified field for business badges.
           profileHeading.style.cssText = "font-size:19px;margin-bottom:4px;";
           profileTitle.appendChild(profileHeading);
           card.appendChild(profileTitle);
