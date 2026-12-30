@@ -56,6 +56,8 @@ test("permits replacement only after GBD requests more information",async()=>{
   await assert.rejects(fixture({state:active,status:"pending"}).handler(request()),e=>e.code==="failed-precondition");
   const f=fixture({state:active,status:"more_info"});
   assert.equal((await f.handler(request())).success,true);
+  const resubmitted=fixture({state:active,status:"pending",submissionCount:2});
+  assert.equal((await resubmitted.handler(request())).success,true);
 });
 
 test("rejects invalid evidence type, MIME type and oversized uploads",async()=>{
