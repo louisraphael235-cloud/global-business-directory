@@ -20,6 +20,7 @@ service firebase.storage {
         && slot(slotId).businessId == businessId
         && slot(slotId).ownerUid == ownerUid
         && slot(slotId).evidenceType == evidenceType
+        && slot(slotId).objectKey == 'business-verification/' + businessId + '/' + ownerUid + '/' + evidenceType + '/' + slotId
         && slot(slotId).status == 'authorized'
         && slot(slotId).expiresAt > request.time
         && slot(slotId).expectedSizeBytes == request.resource.size
