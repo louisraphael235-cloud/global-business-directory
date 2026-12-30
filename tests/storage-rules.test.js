@@ -1,4 +1,4 @@
-import { after, before, test } from "node:test";
+import { after, before, beforeEach, test } from "node:test";
 import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
@@ -19,6 +19,12 @@ before(async () => {
       rules: await readFile("storage.rules.review", "utf8")
     }
   });
+});
+
+beforeEach(async () => {
+  // Prevent objects/documents from one test affecting the next test.
+  await testEnv.clearStorage();
+  await testEnv.clearFirestore();
 });
 
 after(async () => {
