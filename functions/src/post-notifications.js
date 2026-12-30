@@ -9,8 +9,7 @@ export function resolvePostNotificationRecipient(post, business = null) {
   if (!post || typeof post.authorId !== "string" || !post.authorId) return null;
   if (post.authorType !== "business") return { recipientUid: post.authorId, targetType: "post" };
   if (typeof post.businessId !== "string" || !post.businessId ||
-      !business || business.ownerId !== post.authorId && typeof business.ownerId !== "string" ||
-      business.status !== "approved" || typeof business.ownerId !== "string" || !business.ownerId) return null;
+      !business || business.status !== "approved" || typeof business.ownerId !== "string" || !business.ownerId) return null;
   return { recipientUid: business.ownerId, targetType: "business", businessId: post.businessId };
 }
 
