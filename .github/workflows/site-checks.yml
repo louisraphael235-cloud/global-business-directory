@@ -41,6 +41,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Run block policy unit tests
         run: npm run test:block-policy
+      - name: Run verification badge unit tests
+        run: npm run test:verification-badge
       - name: Install review Cloud Functions dependencies
         run: npm install --prefix functions --no-audit --no-fund
       - name: Run Cloud Functions unit tests
