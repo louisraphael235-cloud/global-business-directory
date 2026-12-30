@@ -86,8 +86,8 @@ test("uploads are denied when application is not pending or requesting more info
     await seed({ status });
     const storage = testEnv.authenticatedContext("owner-123").storage();
     await assertFails(upload(storage));
-    await testEnv.clearStorage();
-    await testEnv.clearFirestore();
+    // seed() overwrites the same documents for the next status. Keep emulator
+    // state intact within this test; beforeEach performs the single reset.
   }
 });
 
