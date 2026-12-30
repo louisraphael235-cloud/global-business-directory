@@ -78,12 +78,12 @@ export function validateVerificationApplicationDraft(input) {
   }
 
   if (normalized.representativeEmail &&
-      !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalized.representativeEmail)) {
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized.representativeEmail)) {
     errors.push("invalid:representativeEmail");
   }
 
   if (normalized.representativePhone) {
-    const digits = normalized.representativePhone.replace(/\\D/g, "");
+    const digits = normalized.representativePhone.replace(/\D/g, "");
     if (digits.length < 7 || digits.length > 20) errors.push("invalid:representativePhone");
   }
 
