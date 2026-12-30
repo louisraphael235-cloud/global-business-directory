@@ -847,6 +847,11 @@ service cloud.firestore {
       allow read: if isAdmin() || resource.data.status == 'published';
       allow create, update, delete: if isAdmin();
     }
+    // Private append-only verification audit events; never mixed with Admin actions.
+    match /businessVerificationEvents/{eventId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
+    }
     match /adminActivity/{activityId} {
       allow read: if isAdmin();
       // Audit records are written by Admin SDK in the same transaction as moderation.
