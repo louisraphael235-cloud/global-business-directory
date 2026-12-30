@@ -1,8 +1,11 @@
 import { initializeApp, getApps } from "firebase-admin/app";
+import { getStorage } from "firebase-admin/storage";
+import { createHash } from "node:crypto";
 import { getFirestore, FieldPath, FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getDatabase } from "firebase-admin/database";
 import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onValueWritten } from "firebase-functions/v2/database";
+import { onObjectFinalized } from "firebase-functions/v2/storage";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { affectedPeers, shouldEnforceBlockedPairSideEffects } from "./block-trigger-policy.js";
 import { syncPairFromCurrentDocuments } from "./block-pair-sync.js";
@@ -465,4 +468,73 @@ export const reviewBusinessVerificationApplication = onCall(
 export const createBusinessVerificationEvidenceUploadSlot = onCall(
   { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },
   createBusinessVerificationUploadSlotHandler({ firestore: db, Timestamp, HttpsError })
+);
+
+
+// Verify uploaded evidence bytes and atomically activate the immutable version.
+// The upload remains private; only an opaque object key and checksum are stored in Firestore.
+export const finalizeBusinessVerificationEvidence = onObjectFinalized(
+  { region: "us-central1", retry: true },
+  async event => {
+    const object = event.data;
+    const objectKey = object.name || "";
+    const parts = objectKey.split("/");
+    if (parts.length !== 5 || parts[0] !== "business-verification") return;
+    const [, businessId, ownerUid, evidenceType, slotId] = parts;
+    const slotRef = db.doc("businessVerificationUploadSlots/" + slotId);
+    const appRef = db.doc("businessVerificationApplications/" + businessId);
+    const stateRef = appRef.collection("evidenceState").doc(evidenceType);
+    const bucket = getStorage().bucket(object.bucket);
+    const file = bucket.file(objectKey);
+    const [bytes] = await file.download();
+    const contentType = object.contentType || "";
+    const signatureValid =
+      (contentType === "application/pdf" && bytes.subarray(0, 5).toString("ascii") === "%PDF-") ||
+      (contentType === "image/jpeg" && bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) ||
+      (contentType === "image/png" && bytes.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10])));
+    const sizeBytes = Number(object.size || bytes.length);
+    const sha256 = createHash("sha256").update(bytes).digest("hex");
+
+    if (!signatureValid || sizeBytes < 1 || sizeBytes > 10 * 1024 * 1024) {
+      await db.runTransaction(async tx => {
+        const [slotSnap, stateSnap] = await Promise.all([tx.get(slotRef), tx.get(stateRef)]);
+        if (!slotSnap.exists || slotSnap.get("objectKey") !== objectKey) return;
+        tx.update(slotRef, { status: "rejected", rejectionReason: "invalid_file_signature_or_size", finalizedAt: FieldValue.serverTimestamp() });
+        if (stateSnap.exists && stateSnap.get("slotId") === slotId) {
+          const previousObjectKey = slotSnap.get("previousObjectKey");
+          tx.set(stateRef, previousObjectKey
+            ? { status: "active", objectKey: previousObjectKey, updatedAt: FieldValue.serverTimestamp() }
+            : { status: "failed", slotId: null, updatedAt: FieldValue.serverTimestamp() });
+        }
+      });
+      await file.delete({ ignoreNotFound: true });
+      return;
+    }
+
+    await db.runTransaction(async tx => {
+      const [slotSnap, appSnap, stateSnap] = await Promise.all([tx.get(slotRef), tx.get(appRef), tx.get(stateRef)]);
+      if (!slotSnap.exists || !appSnap.exists || slotSnap.get("status") !== "authorized" ||
+          slotSnap.get("objectKey") !== objectKey || slotSnap.get("businessId") !== businessId ||
+          slotSnap.get("ownerUid") !== ownerUid || slotSnap.get("evidenceType") !== evidenceType ||
+          stateSnap.get("slotId") !== slotId || appSnap.get("ownerId") !== ownerUid) return;
+      const slot = slotSnap.data();
+      if (slot.expectedSizeBytes !== sizeBytes || slot.contentType !== contentType) {
+        tx.update(slotRef, { status: "rejected", rejectionReason: "metadata_mismatch", finalizedAt: FieldValue.serverTimestamp() });
+        const previousObjectKey = slot.previousObjectKey;
+        tx.set(stateRef, previousObjectKey
+          ? { status: "active", objectKey: previousObjectKey, updatedAt: FieldValue.serverTimestamp() }
+          : { status: "failed", slotId: null, updatedAt: FieldValue.serverTimestamp() });
+        return;
+      }
+      const evidence = { objectKey, contentType, sizeBytes, sha256, slotId, uploadedAt: FieldValue.serverTimestamp() };
+      tx.update(slotRef, { status: "finalized", sha256, finalizedAt: FieldValue.serverTimestamp() });
+      tx.set(stateRef, { status: "active", objectKey, slotId, contentType, sizeBytes, sha256, updatedAt: FieldValue.serverTimestamp() });
+      tx.update(appRef, { ["evidenceFiles." + evidenceType]: evidence, updatedAt: FieldValue.serverTimestamp() });
+      tx.create(db.collection("businessVerificationEvents").doc(), {
+        eventType: "evidence_uploaded", businessId, ownerId: ownerUid, evidenceType, slotId, sha256,
+        createdAt: FieldValue.serverTimestamp()
+      });
+      tx.set(appRef.collection("evidenceHistory").doc(slotId), evidence);
+    });
+  }
 );
