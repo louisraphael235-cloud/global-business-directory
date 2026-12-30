@@ -28,13 +28,6 @@ service cloud.firestore {
           && (uidB in get(userA).data.get('blockedUsers', [] )
             || uidA in get(userB).data.get('blockedUsers', [])));
     }
-    function isMutualFriend(uid) {
-      return isActiveUser()
-        && request.auth.uid != uid
-        && exists(/databases/$(database)/documents/follows/$(request.auth.uid + '_user_' + uid))
-        && exists(/databases/$(database)/documents/follows/$(uid + '_user_' + request.auth.uid));
-    }
-
     match /accountControls/{userId} {
       allow get: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
       allow list: if isAdmin();
