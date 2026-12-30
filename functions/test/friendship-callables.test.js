@@ -90,7 +90,7 @@ test("unfriend callable succeeds for a friendship member", async()=>{
   assert.equal(f.docs["friendships/1_A1_B"],undefined);
 });
 test("unexpected backend failures are returned as internal errors", async()=>{
-  const f=fixture(base()); f.realtime.ref=()=>({update:async()=>{throw new Error("offline");}});
+  const f=fixture(base()); f.realtime.ref=path=>path?({get:async()=>({exists:()=>false,val:()=>undefined})}):({update:async()=>{throw new Error("offline");}});
   const handler=createAcceptFriendRequestHandler(deps(f));
   await assert.rejects(handler({auth:{uid:"B"},data:{requestId:"A_B"}}), e=>e.code==="internal");
 });
