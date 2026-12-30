@@ -196,7 +196,9 @@ service cloud.firestore {
     match /publicProfiles/{userId} {
       // Legacy documents with personal fields stay private until migrated to separate projections.
       allow read: if isOwner(userId) || isAdmin()
-        || (resource.data.keys().hasOnly(['userId','displayName','profilePhoto','coverPhoto','photos','bio','updatedAt','username','discoverable'])
+        || (isActiveUser()
+          && !isBlockedPair(request.auth.uid, userId)
+          && resource.data.keys().hasOnly(['userId','displayName','profilePhoto','coverPhoto','photos','bio','updatedAt','username','discoverable'])
           && resource.data.get('discoverable',false) == true);
       allow create, update: if isOwner(userId)
         && request.resource.data.keys().hasOnly([
