@@ -850,6 +850,13 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    // Upload-slot records are private authorization metadata used by Storage rules.
+    // Owners may read only their own known slot; clients cannot create or mutate slots.
+    match /businessVerificationUploadSlots/{slotId} {
+      allow get: if isAdmin() || (isActiveUser() && resource.data.ownerUid == request.auth.uid);
+      allow list, create, update, delete: if false;
+    }
+
     match /directoryCategories/{categoryId} {
       allow read: if true;
       allow create, update, delete: if isAdmin();
