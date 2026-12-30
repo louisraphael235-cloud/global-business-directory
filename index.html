@@ -686,7 +686,7 @@ body.gbd-splash-active{overflow:hidden}
         </div>
         <div class="directory-search-options">
           <label><input type="checkbox" id="withPhotos"> Listings with photos</label>
-          <label><input type="checkbox" id="withContact"> Listings with contact details</label>
+          
         </div>
         <div class="directory-search-actions"><button type="submit">Search businesses</button><button type="reset" style="background:#F0EAF7;color:#21143D;">Clear filters</button></div>
         <p class="directory-search-message" id="searchMessage" role="status" aria-live="polite">Enter a search or choose a category to discover approved businesses.</p>
@@ -903,7 +903,7 @@ body.gbd-splash-active{overflow:hidden}
         summary.textContent = "★ " + average.toFixed(1) + " out of 5 · " + reviews.length + (reviews.length === 1 ? " review" : " reviews");
         summary.style.cssText = "font-weight:bold;color:#9A742B;margin:0 0 8px;";
         host.appendChild(summary);
-        reviews.sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)).forEach(item => {
+        reviews.sort((a,b) => (b.publishedAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)).forEach(item => {
           const row = document.createElement("div");
           row.style.cssText = "padding:9px 0;border-top:1px solid #F0EAE1;";
           const name = document.createElement("strong");
@@ -931,7 +931,6 @@ body.gbd-splash-active{overflow:hidden}
       const country = document.getElementById("countryFilter").value.trim().toLowerCase();
       const sortMode = document.getElementById("sortResults").value;
       const withPhotos = document.getElementById("withPhotos").checked;
-      const withContact = document.getElementById("withContact").checked;
 
       message.textContent = "Searching approved businesses...";
       results.replaceChildren();
@@ -947,7 +946,7 @@ body.gbd-splash-active{overflow:hidden}
             && (!country || String(b.country || "").toLowerCase().includes(country))
             && (!category || String(b.category || "").toLowerCase() === category)
             && (!withPhotos || (Array.isArray(b.photos) && b.photos.length > 0) || Boolean(b.coverPhoto) || Boolean(b.profilePhoto))
-            && (!withContact || Boolean(b.phone || b.website));
+;
         });
 
         if (sortMode === "name") businesses.sort((a,b) => String(a.businessName || "").localeCompare(String(b.businessName || "")));
