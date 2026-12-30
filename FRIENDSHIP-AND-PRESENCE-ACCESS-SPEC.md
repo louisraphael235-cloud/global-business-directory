@@ -12,9 +12,9 @@ The current codebase has follow records, but inspection did not find a separate 
 
 ## 2. Current technical risks
 
-1. `presence.js` currently subscribes to the entire `/presence` collection.
-2. `database.rules.json` denies root reads but permits authenticated reads of individual `/presence/{uid}` records. Therefore the root listener is incompatible with the current rules and should fail.
-3. Any authenticated user can currently read another individual user's presence record, which is broader than the confirmed accepted-friends-only policy.
+1. `presence.js` currently subscribes to the individual `/presence/{uid}` path passed to `watchPresence`; it does not subscribe to the global `/presence` collection. Confirm and document all call sites before changing the listener design.
+2. `database.rules.json` denies root reads and also denies cross-user reads of individual `/presence/{uid}` records. The current client listener is therefore suitable only for the signed-in user's own presence; it cannot display friends' status.
+3. The current rules are fail-closed for cross-user presence. Accepted-friend access is not implemented yet, which is safer than exposing presence to strangers.
 4. Existing follows are not proof of an accepted friendship.
 5. The current `showOnlineStatus` preference is read by the publishing client. Client-side hiding alone is not a sufficient security boundary.
 
