@@ -708,3 +708,50 @@ test("residential address and date of birth cannot be made public through profil
     }
   }));
 });
+
+test("notification records are readable only by their recipient", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "notifications", "follow_test"), {
+      recipientUid: "notification-recipient",
+      actorUid: "notification-actor",
+      actorName: "Test Actor",
+      type: "follow",
+      targetType: "user",
+      targetId: "notification-recipient",
+      createdAt: new Date(),
+      readAt: null,
+      schemaVersion: 1
+    });
+  });
+  const recipientDb = env.authenticatedContext("notification-recipient").firestore();
+  const ownQuery = query(collection(recipientDb, "notifications"), where("recipientUid", "==", "notification-recipient"));
+  await assertSucceeds(getDocs(ownQuery));
+  const strangerDb = env.authenticatedContext("notification-stranger").firestore();
+  const strangerQuery = query(collection(strangerDb, "notifications"), where("recipientUid", "==", "notification-recipient"));
+  await assertFails(getDocs(strangerQuery));
+  await assertFails(getDoc(doc(strangerDb, "notifications", "follow_test")));
+});
+
+test("only the recipient can update notification readAt and clients cannot create notifications", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "notifications", "follow_read_test"), {
+      recipientUid: "notification-reader",
+      actorUid: "notification-actor",
+      actorName: "Test Actor",
+      type: "follow",
+      targetType: "user",
+      targetId: "notification-reader",
+      createdAt: new Date(),
+      readAt: null,
+      schemaVersion: 1
+    });
+  });
+  const recipientDb = env.authenticatedContext("notification-reader").firestore();
+  await assertSucceeds(updateDoc(doc(recipientDb, "notifications", "follow_read_test"), { readAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(recipientDb, "notifications", "follow_read_test"), { actorName: "Forged Actor" }));
+  await assertFails(setDoc(doc(recipientDb, "notifications", "forged"), {
+    recipientUid: "notification-reader", actorUid: "attacker", type: "follow"
+  }));
+  const strangerDb = env.authenticatedContext("notification-stranger-2").firestore();
+  await assertFails(updateDoc(doc(strangerDb, "notifications", "follow_read_test"), { readAt: serverTimestamp() }));
+});
