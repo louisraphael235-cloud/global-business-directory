@@ -7,6 +7,8 @@ test("message notification contains no message body or private profile fields", 
   assert.deepEqual(n,{recipientUid:"b",actorUid:"a",actorName:"Alex",type:"message",targetType:"conversation",targetId:"c",createdAt:"SERVER_TIMESTAMP",readAt:null,schemaVersion:1});
   assert.equal("text" in n,false);
   assert.equal(buildMessageNotification({actorUid:"b",recipientUid:"b",conversationId:"c",createdAt:1}),null);
+  assert.equal(buildMessageNotification({actorUid:"a",recipientUid:"b",conversationId:"nested/path",createdAt:1}),null);
+  assert.equal(buildMessageNotification({actorUid:"a",recipientUid:"b",conversationId:"c",actorName:"x".repeat(140),createdAt:1}).actorName.length,100);
 });
 
 test("call event notifications are minimal and validated", () => {
