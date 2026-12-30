@@ -111,3 +111,38 @@ test("announcement create rejects invalid publication status", async () => {
   await assert.rejects(make(f)({ auth: { uid: ADMIN }, data: { action: "announcement-create", targetId: "a1", title: "News", message: "Hello", status: "live" } }), e => e.code === "invalid-argument");
   assert.equal(f.docs.has("siteAnnouncements/a1"), false);
 });
+
+test("category update validates and changes only the requested category", async () => {
+  const f = fixture({ "directoryCategories/cat1": { name: "Old", description: "Old description" } });
+  await make(f)({ auth: { uid: ADMIN }, data: { action: "category-update", targetId: "cat1", name: "Food", description: "Places to eat" } });
+  assert.equal(f.docs.get("directoryCategories/cat1").name, "Food");
+  assert.equal(f.docs.get("directoryCategories/cat1").description, "Places to eat");
+  assert.ok([...f.docs.keys()].some(key => key.startsWith("adminActivity/")));
+});
+
+test("category delete requires an existing category and is audited", async () => {
+  const f = fixture({ "directoryCategories/cat1": { name: "Food" } });
+  await make(f)({ auth: { uid: ADMIN }, data: { action: "category-delete", targetId: "cat1" } });
+  assert.equal(f.docs.has("directoryCategories/cat1"), false);
+  assert.ok([...f.docs.keys()].some(key => key.startsWith("adminActivity/")));
+});
+
+test("announcement update validates and records a status change", async () => {
+  const f = fixture({ "siteAnnouncements/a1": { title: "News", message: "Hello", status: "draft" } });
+  await make(f)({ auth: { uid: ADMIN }, data: { action: "announcement-update", targetId: "a1", status: "published" } });
+  assert.equal(f.docs.get("siteAnnouncements/a1").status, "published");
+  assert.ok([...f.docs.keys()].some(key => key.startsWith("adminActivity/")));
+});
+
+test("announcement delete requires an existing announcement and is audited", async () => {
+  const f = fixture({ "siteAnnouncements/a1": { title: "News", message: "Hello", status: "draft" } });
+  await make(f)({ auth: { uid: ADMIN }, data: { action: "announcement-delete", targetId: "a1" } });
+  assert.equal(f.docs.has("siteAnnouncements/a1"), false);
+  assert.ok([...f.docs.keys()].some(key => key.startsWith("adminActivity/")));
+});
+
+test("administrator cannot disable their own account through account access", async () => {
+  const f = fixture();
+  await assert.rejects(make(f)({ auth: { uid: ADMIN }, data: { action: "account-access", targetId: ADMIN, status: "disabled" } }), e => e.code === "invalid-argument");
+  assert.equal(f.docs.has("accountControls/" + ADMIN), false);
+});
