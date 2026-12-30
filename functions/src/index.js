@@ -502,6 +502,15 @@ export const finalizeBusinessVerificationEvidence = onObjectFinalized(
     const [preflightSlot, preflightApp, preflightState, preflightBusiness] = await Promise.all([
       slotRef.get(), appRef.get(), stateRef.get(), businessRef.get()
     ]);
+    // Storage events are at-least-once. Check finalized state before the
+    // preflight rejection path, otherwise a harmless retry could delete the
+    // exact evidence object already referenced by the application.
+    if (preflightSlot.exists &&
+        preflightSlot.get("status") === "finalized" &&
+        preflightSlot.get("objectKey") === objectKey) {
+      return;
+    }
+
     const preflightTimeMs = Date.parse(event.time || new Date().toISOString());
     const preflightExpiryMs = preflightSlot.get("expiresAt")?.toMillis?.();
     const preflightValid =
