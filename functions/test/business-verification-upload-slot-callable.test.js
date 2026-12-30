@@ -35,7 +35,7 @@ const request=(data={},uid=OWNER)=>({auth:uid?{uid}:null,data:{businessId:BUSINE
 test("authorizes a unique private upload slot for the owning business",async()=>{
   const f=fixture(); const result=await f.handler(request());
   assert.equal(result.success,true);
-  assert.equal(result.objectKey,"business-verification/biz-1/owner-1/business_registration/slot-unique.pdf");
+  assert.equal(result.objectKey,"business-verification/biz-1/owner-1/business_registration/slot-unique");
   assert.equal(f.docs.get("businessVerificationUploadSlots/slot-unique").status,"authorized");
   assert.equal(f.docs.get("businessVerificationApplications/biz-1/evidenceState/business_registration").status,"uploading");
 });
