@@ -9,6 +9,7 @@ import { syncPairFromCurrentDocuments } from "./block-pair-sync.js";
 import { enforceBlockedPairSideEffects } from "./block-side-effects.js";
 import { synchronizeFollowCount } from "./follow-counts.js";
 import { buildFollowNotification, isActiveNotificationAccount, isBlockedFollowPair } from "./follow-notifications.js";
+import { newlyAddedLikeActors, resolvePostNotificationRecipient, buildPostActivityNotification } from "./post-notifications.js";
 import { connectionListAccess, isAccountActive, isVisibleConnection, normalizeConnectionType } from "./member-connections.js";
 import { createAcceptFriendRequestHandler, createUnfriendHandler } from "./friendship-callables.js";
 import { createGetDiscoverableMembersHandler } from "./discover-members-callable.js";
@@ -128,19 +129,20 @@ export const createPostLikeNotifications = onDocumentUpdated(
     const before = event.data?.before?.data();
     const after = event.data?.after?.data();
     if (!before || !after || !Array.isArray(after.likes)) return;
-    const oldLikes = new Set(Array.isArray(before.likes) ? before.likes : []);
-    const added = [...new Set(after.likes.filter(uid => typeof uid === "string" && uid && !oldLikes.has(uid)))];
+    const added = newlyAddedLikeActors(before.likes, after.likes);
     if (!added.length) return;
     const postId = event.params.postId;
-    let recipientUid = after.authorId;
+    let business = null;
     let targetType = after.authorType === "business" ? "business" : "post";
     if (targetType === "business") {
       if (typeof after.businessId !== "string" || !after.businessId) return;
       const businessSnap = await db.doc("businesses/" + after.businessId).get();
       if (!businessSnap.exists || businessSnap.get("status") !== "approved") return;
-      recipientUid = businessSnap.get("ownerId");
+      business = businessSnap.data();
     }
-    if (typeof recipientUid !== "string" || !recipientUid) return;
+    const target = resolvePostNotificationRecipient(after, business);
+    if (!target) return;
+    const recipientUid = target.recipientUid;
     await Promise.all(added.filter(uid => uid !== recipientUid).map(async actorUid => {
       const [actorSnap, recipientSnap, actorControl, recipientControl, actorProfile] = await Promise.all([
         db.doc("users/" + actorUid).get(), db.doc("users/" + recipientUid).get(),
@@ -153,13 +155,14 @@ export const createPostLikeNotifications = onDocumentUpdated(
       if (isBlockedFollowPair(actorUid, actorSnap.get("blockedUsers"), recipientUid, recipientSnap.get("blockedUsers"))) return;
       const notificationRef = db.doc("notifications/like_" + postId + "_" + actorUid);
       try {
-        await notificationRef.create({
-          recipientUid, actorUid,
-          actorName: actorProfile.exists && typeof actorProfile.get("displayName") === "string" ? actorProfile.get("displayName").slice(0, 100) : "A GBD member",
-          type: "like", targetType, targetId: postId,
-          ...(targetType === "business" ? { businessId: after.businessId } : {}),
-          createdAt: FieldValue.serverTimestamp(), readAt: null, schemaVersion: 1
+        const notification = buildPostActivityNotification({
+          type: "like", recipientUid, actorUid, targetId: postId, targetType,
+          businessId: target.businessId,
+          actorName: actorProfile.exists ? actorProfile.get("displayName") : "",
+          createdAt: FieldValue.serverTimestamp()
         });
+        if (!notification) return;
+        await notificationRef.create(notification);
       } catch (error) {
         if (error?.code === 6 || error?.code === "already-exists") return;
         throw error;
@@ -177,16 +180,19 @@ export const createPostCommentNotification = onDocumentCreated(
     const postSnap = await db.doc("posts/" + event.params.postId).get();
     if (!postSnap.exists) return;
     const post = postSnap.data();
-    let recipientUid = post.authorId;
+    let business = null;
     let targetType = post.authorType === "business" ? "business" : "post";
     if (targetType === "business") {
       if (typeof post.businessId !== "string" || !post.businessId) return;
       const businessSnap = await db.doc("businesses/" + post.businessId).get();
       if (!businessSnap.exists || businessSnap.get("status") !== "approved") return;
-      recipientUid = businessSnap.get("ownerId");
+      business = businessSnap.data();
     }
+    const target = resolvePostNotificationRecipient(post, business);
+    if (!target) return;
+    const recipientUid = target.recipientUid;
     const actorUid = comment.authorId;
-    if (typeof recipientUid !== "string" || !recipientUid || actorUid === recipientUid) return;
+    if (actorUid === recipientUid) return;
     const [actorSnap, recipientSnap, actorControl, recipientControl, actorProfile] = await Promise.all([
       db.doc("users/" + actorUid).get(), db.doc("users/" + recipientUid).get(),
       db.doc("accountControls/" + actorUid).get(), db.doc("accountControls/" + recipientUid).get(),
@@ -198,13 +204,15 @@ export const createPostCommentNotification = onDocumentCreated(
     if (isBlockedFollowPair(actorUid, actorSnap.get("blockedUsers"), recipientUid, recipientSnap.get("blockedUsers"))) return;
     const notificationRef = db.doc("notifications/comment_" + event.params.postId + "_" + event.params.commentId);
     try {
-      await notificationRef.create({
-        recipientUid, actorUid,
-        actorName: actorProfile.exists && typeof actorProfile.get("displayName") === "string" ? actorProfile.get("displayName").slice(0, 100) : "A GBD member",
-        type: "comment", targetType, targetId: event.params.postId,
-        commentText: typeof comment.text === "string" ? comment.text.slice(0, 200) : "",
-        createdAt: FieldValue.serverTimestamp(), readAt: null, schemaVersion: 1
+      const notification = buildPostActivityNotification({
+        type: "comment", recipientUid, actorUid, targetId: event.params.postId, targetType,
+        businessId: target.businessId,
+        actorName: actorProfile.exists ? actorProfile.get("displayName") : "",
+        commentText: comment.text,
+        createdAt: FieldValue.serverTimestamp()
       });
+      if (!notification) return;
+      await notificationRef.create(notification);
     } catch (error) {
       if (error?.code === 6 || error?.code === "already-exists") return;
       throw error;
