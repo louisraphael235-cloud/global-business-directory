@@ -94,6 +94,11 @@ beforeEach(async () => {
       userId: ownerUid,
       displayName: "Friends-only projection"
     });
+    await setDoc(doc(context.firestore(), "businessVerificationApplications", "biz-review-001"), {
+      businessId: "biz-review-001", ownerId: ownerUid, status: "pending",
+      application: { legalName: "Review Test Ltd.", representativeEmail: "owner@example.test" },
+      submittedAt: new Date()
+    });
     await setDoc(doc(context.firestore(), "businesses", "biz-review-001"), {
       ownerId: ownerUid,
       ownerEmail: "owner@example.test",
@@ -795,4 +800,27 @@ test("only the recipient can update notification readAt and clients cannot creat
   }));
   const strangerDb = env.authenticatedContext("notification-stranger-2").firestore();
   await assertFails(updateDoc(doc(strangerDb, "notifications", "follow_read_test"), { readAt: serverTimestamp() }));
+});
+
+
+test("business owner can read only their own verification application", async () => {
+  const ownerDb = env.authenticatedContext(ownerUid).firestore();
+  await assertSucceeds(getDoc(doc(ownerDb, "businessVerificationApplications", "biz-review-001")));
+  const strangerDb = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(getDoc(doc(strangerDb, "businessVerificationApplications", "biz-review-001")));
+});
+
+test("verification applications cannot be written directly by owners or Admin clients", async () => {
+  const ownerDb = env.authenticatedContext(ownerUid).firestore();
+  await assertFails(updateDoc(doc(ownerDb, "businessVerificationApplications", "biz-review-001"), { status: "approved" }));
+  await assertFails(deleteDoc(doc(ownerDb, "businessVerificationApplications", "biz-review-001")));
+  const adminDb = env.authenticatedContext(adminUid).firestore();
+  await assertFails(updateDoc(doc(adminDb, "businessVerificationApplications", "biz-review-001"), { status: "approved" }));
+});
+
+test("only Admin can enumerate verification applications", async () => {
+  const ownerDb = env.authenticatedContext(ownerUid).firestore();
+  await assertFails(getDocs(collection(ownerDb, "businessVerificationApplications")));
+  const adminDb = env.authenticatedContext(adminUid).firestore();
+  await assertSucceeds(getDocs(collection(adminDb, "businessVerificationApplications")));
 });
