@@ -94,7 +94,7 @@ import{onAuthStateChanged}from"https://www.gstatic.com/firebasejs/11.10.0/fireba
 import{auth,db}from"/firebase-bootstrap.js";let currentUser=null,currentBusiness=null,activePhoto=null;const CLOUD="xx3luuyj",PRESET="gbd_business_photos";
 const $=id=>document.getElementById(id),businessId=new URLSearchParams(location.search).get("id");
 function safeImage(url){if(typeof url!=="string")return"";try{const u=new URL(url);return u.protocol==="https:"&&u.hostname==="res.cloudinary.com"?url:""}catch{return""}}
-function addOwnerCheck(el,uid){if(uid!=="XWHEYBX7B0TMLIAC2UPhghngLZH3")return;const b=document.createElement("span");b.className="verified-check";b.textContent="✓";b.setAttribute("role","img");b.setAttribute("aria-label","Verified owner");b.style.cssText="display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;vertical-align:middle;border-radius:50%;background:#1877F2;color:#fff;font:700 11px/1 Arial,sans-serif";el.appendChild(b)}
+function addOwnerCheck(el,uid){return}
 function addInfo(host,label,value){if(!value)return;const row=document.createElement("div");row.className="info-row";const key=document.createElement("div");key.className="info-label";key.textContent=label;const val=document.createElement("div");val.className="info-value";val.textContent=value;row.append(key,val);host.appendChild(row)}
 function addButton(host,label,url,kind){if(!url)return;const a=document.createElement("a");a.className="action"+(kind==="secondary"?" secondary":" outline");a.textContent=label;a.href=url;if(url.startsWith("https://")||url.startsWith("http://")){a.target="_blank";a.rel="noopener noreferrer"}host.appendChild(a)}
 function phoneDigits(value){return String(value||"").replace(/[^0-9]/g,"")}
