@@ -41,7 +41,7 @@ export function createGetDiscoverableMembersHandler({ firestore, HttpsError }) {
 
     const viewerBlocks = Array.isArray(viewerSnap.get("blockedUsers")) ? viewerSnap.get("blockedUsers") : [];
     const members = [];
-    for (let i = 0; i < ids.length; i++) {
+    let lastReturnedId = null;\n    for (let i = 0; i < ids.length; i++) {
       const user = userSnaps[i], control = controlSnaps[i], profile = page.docs.find(doc => doc.id === ids[i])?.data();
       if (!user?.exists || !isAccountActive(control?.exists, control?.exists ? control.get("status") : undefined)) continue;
       const candidateBlocks = Array.isArray(user.get("blockedUsers")) ? user.get("blockedUsers") : [];
@@ -57,12 +57,12 @@ export function createGetDiscoverableMembersHandler({ firestore, HttpsError }) {
         city: typeof profile.city === "string" ? profile.city.slice(0, 80) : "",
         country: typeof profile.country === "string" ? profile.country.slice(0, 80) : ""
       });
-      if (members.length >= PAGE_SIZE) break;
+      if (members.length === PAGE_SIZE) { lastReturnedId = ids[i]; break; }
     }
 
     return {
       members,
-      nextCursor: page.size === SCAN_SIZE ? page.docs[page.docs.length - 1].id : null
+      nextCursor: lastReturnedId || (page.size === SCAN_SIZE ? page.docs[page.docs.length - 1].id : null)
     };
   };
 }
