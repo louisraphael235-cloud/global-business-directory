@@ -662,3 +662,29 @@ test("a user cannot list private user account documents", async () => {
   const db = env.authenticatedContext(strangerUid).firestore();
   await assertFails(getDocs(collection(db, "users")));
 });
+
+test("private registration details can be saved by the owner but not read by another user", async () => {
+  const ownerDb = env.authenticatedContext("private-registration-owner").firestore();
+  await assertSucceeds(setDoc(doc(ownerDb, "users", "private-registration-owner"), {
+    uid: "private-registration-owner",
+    email: "private@example.test",
+    displayName: "Private Owner",
+    phoneNumber: "+15555550123",
+    authMethod: "phone",
+    role: "customer",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    registrationCompleted: true,
+    registrationDetails: {
+      residentialAddress: "Private residential address",
+      religion: "Private preference",
+      primarySchool: "Example Primary"
+    },
+    profileVisibility: {
+      primarySchool: "private",
+      religion: "private"
+    }
+  }));
+  const strangerDb = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(getDoc(doc(strangerDb, "users", "private-registration-owner")));
+});
