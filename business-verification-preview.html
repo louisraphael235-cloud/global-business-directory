@@ -136,7 +136,7 @@ async function loadBusinesses(user){
   const d=item.data();const option=document.createElement("option");option.value=item.id;option.textContent=d.name||d.businessName||item.id;businessSelect.append(option);
  }
  if(!snapshot.size){setNotice(connectionNotice,"No approved business listings were found for this account. A listing must be approved before verification can be requested.","warn");submitButton.disabled=true;}
- else setNotice(connectionNotice,"Secure review environment connected. Select your approved business and complete the application.","good");
+ else {const requestedBusiness=new URLSearchParams(location.search).get("businessId");if(requestedBusiness&&[...businessSelect.options].some(option=>option.value===requestedBusiness))businessSelect.value=requestedBusiness;setNotice(connectionNotice,"Secure review environment connected. Select your approved business and complete the application.","good");}
 }
 if(isReviewHost) onAuthStateChanged(auth,async user=>{
  if(!user){setNotice(connectionNotice,"Please sign in to your GBD account to submit a business verification application.","error");submitButton.disabled=true;businessSelect.innerHTML='<option value="">Sign-in required</option>';return;}
