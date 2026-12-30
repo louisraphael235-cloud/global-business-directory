@@ -228,3 +228,15 @@ test("friendship removal racing after grant write is detected and grants are rev
     { "presenceAccess/A/B": null, "presenceAccess/B/A": null }
   ]);
 });
+
+
+test("retry of an accepted friendship after either-side block cannot restore presence grants", async () => {
+  const seed = baseSeed();
+  seed["friendRequests/A_B"].status = "accepted";
+  seed["friendships/1_A1_B"] = { memberA: "A", memberB: "B", status: "active" };
+  seed["users/B"].blockedUsers = ["A"];
+  const { firestore } = makeFirestore(seed);
+  const { realtime, updates } = makeRealtime();
+  await assert.rejects(accept(firestore, realtime), /friend-request-blocked/);
+  assert.equal(updates.length, 0);
+});
