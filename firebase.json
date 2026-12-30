@@ -6,7 +6,16 @@
     "public": ".",
     "ignore": [
       "firebase.json",
+      "firebase*.json",
       ".firebaserc",
+      "database.rules.json",
+      "**/*.rules*",
+      "package*.json",
+      "**/*.md",
+      "functions/**",
+      "tests/**",
+      "scripts/**",
+      "education-service/**",
       "**/.*",
       "**/node_modules/**"
     ],
