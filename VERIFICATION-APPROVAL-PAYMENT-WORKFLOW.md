@@ -13,18 +13,24 @@ The review branch now contains these trusted backend components:
 - Admin-only evidence-access callable returns a 60-second, read-only signed URL after checking the finalized evidence record and upload slot.
 - Admin review inbox now has evidence-view controls. The popup flow has been adjusted to open synchronously before the callable completes.
 
+Owner application page status:
+- The owner-facing page is now connected on the review branch. It loads the signed-in owner's approved business listings, submits the application through the trusted callable, requests short-lived evidence upload slots, and uploads selected PDF/JPEG/PNG files to private Storage.
+- The page supports recovery of a pending application by preserving already-finalized evidence and requesting slots only for missing evidence categories.
+- After upload, the page polls the owner's application document for server-side evidence finalization. It distinguishes upload completion from successful secure file checks and clearly states that a finalized evidence upload is not a verification approval or badge.
+- Firebase initialization is restricted to the explicit review hostname for the owner page; other hosts are not allowed to submit through this review flow.
+
 Latest validation status:
 - The earlier upload-slot/finalizer commit passed the full CI workflow.
-- Admin evidence controls and callable commits passed static-site and security CI.
-- Additional Admin evidence URL tests and inline-preview adjustment are in CI; check the latest workflow before treating those newest commits as fully validated.
+- The Admin evidence controls and callable tests passed their earlier CI run.
+- The current at-least-once Storage event retry hardening is committed on the review branch. The newest CI run is still in progress; do not treat that correction as fully validated until it completes.
+- Manual end-to-end browser testing against the non-production Firebase project remains outstanding.
 
 Still not connected:
-- The owner-facing page remains a design preview. Its submit button is not wired to the application callable, and its evidence checklist does not upload real files.
-- The Admin review UI is connected to the trusted review callable and evidence URL callable, but end-to-end manual browser testing remains outstanding.
 - No payment initiation, payment-provider webhook/confirmation, payment records, or trusted badge-granting backend is implemented.
 - Provider, fee, currency policy, refund/dispute handling, and receipt requirements remain undecided; do not invent them.
+- The owner and Admin flows have not yet been manually exercised end-to-end in a browser against the review project.
 
-The legacy `business-verification-evidence.js` module and its tests validate an older metadata-only object-key format. The current upload-slot flow uses `business-verification/{businessId}/{ownerUid}/{evidenceType}/{slotId}`. Confirm the legacy validator is not used by a live callable before deleting or repurposing it; do not treat its old key format as the current upload contract.
+The legacy `business-verification-evidence.js` module validates an older metadata-only object-key format under `verification-evidence/{id}/...`; the current upload-slot flow uses `business-verification/{businessId}/{ownerUid}/{evidenceType}/{slotId}`. The current Functions entry point does not import that legacy validator. Keep it clearly classified as legacy and do not treat its old key format as the current upload contract.
 
 ## 2. Required separation of states
 
