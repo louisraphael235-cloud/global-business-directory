@@ -110,11 +110,15 @@ async function refreshNotifications(){
    }
    for(const notification of notificationDocs){
     const d=notification.data();
-    if(d.type!=="follow"||d.recipientUid!==activeUser.uid||!d.actorUid)continue;
-    const targetLabel=d.targetType==="business"?(d.targetName||"your business"):"you";
-    const title=(d.actorName||"A GBD member")+" followed "+targetLabel;
-    const href=d.targetType==="business"?"business.html?id="+encodeURIComponent(d.targetId||""):"public-member.html?id="+encodeURIComponent(d.actorUid);
-    entries.push(makeEntry("notification:"+notification.id,"follow",title,d.targetType==="business"?"Your business has a new follower.":"You have a new member follower.",d.createdAt,href));
+    if(d.recipientUid!==activeUser.uid||!d.actorUid||!["follow","like","comment"].includes(d.type))continue;
+    const actor=d.actorName||"A GBD member";
+    const href=d.type==="follow"?(d.targetType==="business"?"business.html?id="+encodeURIComponent(d.targetId||""):"public-member.html?id="+encodeURIComponent(d.actorUid)):
+      (d.targetType==="business"&&d.businessId?"business.html?id="+encodeURIComponent(d.businessId):"home.html?post="+encodeURIComponent(d.targetId||""));
+    const title=d.type==="follow"?(actor+" followed "+(d.targetType==="business"?(d.targetName||"your business"):"you")):
+      d.type==="like"?(actor+" liked your post"):(actor+" commented on your post");
+    const detail=d.type==="follow"?(d.targetType==="business"?"Your business has a new follower.":"You have a new member follower."):
+      d.type==="like"?"Someone liked your update.":(d.commentText||"They left a comment on your update.");
+    entries.push(makeEntry("notification:"+notification.id,d.type,title,detail,d.createdAt,href));
     if(d.readAt)readIds.add("notification:"+notification.id);else readIds.delete("notification:"+notification.id);
    }
    for(const c of conversationDocs){
@@ -128,22 +132,12 @@ async function refreshNotifications(){
    }
    const authoredPosts=postDocs.slice(0,25);
    const commentGroups=authoredPosts.map(p=>({post:p,comments:commentDocsByPost[p.id]||[]}));
-   for(const p of authoredPosts){
-    const d=p.data(),postHref=d.authorType==="business"&&d.businessId?"business.html?id="+encodeURIComponent(d.businessId):"home.html?post="+encodeURIComponent(p.id);
-    const likes=Array.isArray(d.likes)?d.likes.filter(uid=>uid&&uid!==activeUser.uid).slice(0,15):[];
-    for(const uid of likes){const name=await profileName(uid);entries.push(makeEntry("like:"+p.id+":"+uid,"like",name+" liked your post","Someone liked your update.",d.createdAt,postHref))}
-   }
+
    for(const business of businessDocs){
     const followers=businessFollowDocs[business.id]||[];
     for(const f of followers){const d=f.data();if(!d.followerId||d.followerId===activeUser.uid)continue;const name=await profileName(d.followerId);entries.push(makeEntry("business-follow:"+f.id,"follow",name+" followed "+(business.data().businessName||"your business"),"Your business has a new follower.",d.createdAt,"business.html?id="+encodeURIComponent(business.id)))}
    }
-   for(const group of commentGroups){
-    const p=group.post,d=p.data(),postHref=d.authorType==="business"&&d.businessId?"business.html?id="+encodeURIComponent(d.businessId):"home.html?post="+encodeURIComponent(p.id);
-    for(const comment of (Array.isArray(group.comments)?group.comments:[])){
-     const item=comment.data();if(!item.authorId||item.authorId===activeUser.uid)continue;
-     entries.push(makeEntry("comment:"+p.id+":"+comment.id,"comment",(item.authorName||"A member")+" commented on your post",item.text||"They left a comment on your update.",item.createdAt,postHref));
-    }
-   }
+
    entries.sort((a,b)=>(b.time?.toMillis?.()||0)-(a.time?.toMillis?.()||0));
    currentEntries=entries;renderNotifications(currentEntries);tools.hidden=false;
   }catch(error){notice.textContent="Could not load notifications: "+(error.message||"Please try again.");notice.className="notice error";host.replaceChildren();const p=document.createElement("p");p.className="empty";p.textContent="Please refresh the page or check your connection.";host.append(p)}
