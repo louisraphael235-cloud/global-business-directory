@@ -830,6 +830,17 @@ service cloud.firestore {
       }
     }
 
+    // Public badge projection contains no identity evidence or application details.
+    // Only trusted Admin SDK services may create, change, or remove verification status.
+    match /publicVerificationStatus/{uid} {
+      allow get: if isActiveUser()
+        && resource.data.keys().hasOnly(['status','source'])
+        && resource.data.status == 'verified'
+        && resource.data.source == 'gbd-verification';
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
     // Verification applications contain private business and representative details.
     // Owners may fetch only their own known application; only Admin may enumerate the queue.
     // All writes are performed by trusted Cloud Functions, never directly by clients.
