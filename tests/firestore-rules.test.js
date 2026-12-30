@@ -120,6 +120,27 @@ beforeEach(async () => {
       verificationStatus: "pending",
       createdAt: new Date(),
       updatedAt: new Date()
+    await setDoc(doc(context.firestore(), "publicBusinesses", "public-shop-001"), {
+      businessId: "public-shop-001",
+      businessName: "Public Shop",
+      category: "Retail",
+      country: "Canada",
+      city: "Toronto",
+      description: "A public business directory listing.",
+      offerings: ["Goods"],
+      profilePhoto: "",
+      coverPhoto: "",
+      photos: [],
+      published: true,
+      publishedAt: new Date(),
+      updatedAt: new Date()
+    });
+    await setDoc(doc(context.firestore(), "publicBusinesses", "unpublished-shop-001"), {
+      businessId: "unpublished-shop-001",
+      businessName: "Unpublished Shop",
+      category: "Retail",
+      published: false
+    });
     });
   });
 });
@@ -225,6 +246,29 @@ test("new signaling is denied after a call has ended or been rejected", async ()
       payload: { sdp: "late" }, createdAt: serverTimestamp()
     }));
   }
+});
+
+
+test("anonymous visitors can read only published sanitized business projections", async () => {
+  const db = env.unauthenticatedContext().firestore();
+  const publicDoc = await assertSucceeds(getDoc(doc(db, "publicBusinesses", "public-shop-001")));
+  assert.equal(publicDoc.data().businessName, "Public Shop");
+  await assertFails(getDoc(doc(db, "publicBusinesses", "unpublished-shop-001")));
+});
+
+test("clients cannot create, edit, or delete public business projections", async () => {
+  const ownerDb = env.authenticatedContext(ownerUid).firestore();
+  const projection = doc(ownerDb, "publicBusinesses", "public-shop-001");
+  await assertFails(setDoc(doc(ownerDb, "publicBusinesses", "forged-shop"), {
+    businessName: "Forged", category: "Retail", published: true
+  }));
+  await assertFails(updateDoc(projection, { businessName: "Changed by owner" }));
+  await assertFails(deleteDoc(projection));
+
+  const adminDb = env.authenticatedContext(adminUid).firestore();
+  await assertFails(updateDoc(doc(adminDb, "publicBusinesses", "public-shop-001"), {
+    published: false
+  }));
 });
 
 test("business owner can read their own private business record", async () => {
