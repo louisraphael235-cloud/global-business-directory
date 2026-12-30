@@ -1,0 +1,11 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Fail closed until the trusted business-verification evidence workflow,
+    // reviewer authorization, ownership checks, and Storage Emulator tests exist.
+    // Do not loosen this rule for client uploads without those safeguards.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
