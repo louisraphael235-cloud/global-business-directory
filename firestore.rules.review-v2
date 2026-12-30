@@ -287,24 +287,8 @@ service cloud.firestore {
     }
 
     match /supportReports/{reportId} {
-      function validSupportReport() {
-        return request.resource.data.keys().hasAll(['category','subject','message','contactEmail','reporterUid','relatedBusiness','createdAt','status'])
-          && request.resource.data.keys().hasOnly(['category','subject','message','contactEmail','reporterUid','relatedBusiness','createdAt','status'])
-        && request.resource.data.category in [
-          'Fake or suspicious business','Incorrect business information','Account or sign-in problem',
-          'Broken button or website error','Inappropriate content','Suggestion or feedback','Other'
-        ]
-        && request.resource.data.subject is string && request.resource.data.subject.size() > 0 && request.resource.data.subject.size() <= 120
-        && request.resource.data.message is string && request.resource.data.message.size() > 0 && request.resource.data.message.size() <= 3000
-        && request.resource.data.contactEmail is string && request.resource.data.contactEmail.size() <= 254
-        && request.resource.data.reporterUid is string && request.resource.data.reporterUid.size() <= 128
-        && request.resource.data.relatedBusiness is string && request.resource.data.relatedBusiness.size() <= 150
-        && request.resource.data.createdAt == request.time;
-      }
-      allow create: if validSupportReport()
-        && request.resource.data.status == 'New'
-        && ((isActiveUser() && request.resource.data.reporterUid == request.auth.uid)
-          || (!isSignedIn() && request.resource.data.reporterUid == ''));
+      // Reports are created only by the trusted rate-limited callable.
+      allow create: if false;
       allow read: if isAdmin();
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','adminNote','updatedAt','replyHistory'])
