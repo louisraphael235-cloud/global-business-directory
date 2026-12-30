@@ -840,3 +840,40 @@ test("verification audit events are Admin-readable and never client-writable", a
   await assertSucceeds(getDoc(doc(adminDb, "businessVerificationEvents", "event-review-001")));
   await assertFails(deleteDoc(doc(adminDb, "businessVerificationEvents", "event-review-001")));
 });
+
+
+test("public verification projection exposes only approved minimal status to active signed-in members", async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "publicVerificationStatus", "verified-member"), {
+      status: "verified",
+      source: "gbd-verification"
+    });
+    await setDoc(doc(context.firestore(), "publicVerificationStatus", "pending-member"), {
+      status: "pending",
+      source: "gbd-verification"
+    });
+    await setDoc(doc(context.firestore(), "publicVerificationStatus", "leaky-member"), {
+      status: "verified",
+      source: "gbd-verification",
+      legalName: "Private Legal Name"
+    });
+  });
+  const memberDb = env.authenticatedContext("verification-viewer").firestore();
+  await assertSucceeds(getDoc(doc(memberDb, "publicVerificationStatus", "verified-member")));
+  await assertFails(getDoc(doc(memberDb, "publicVerificationStatus", "pending-member")));
+  await assertFails(getDoc(doc(memberDb, "publicVerificationStatus", "leaky-member")));
+  await assertFails(getDocs(collection(memberDb, "publicVerificationStatus")));
+});
+
+test("clients including Admin browser sessions cannot write public verification status", async () => {
+  const ownerDb = env.authenticatedContext("verification-owner").firestore();
+  await assertFails(setDoc(doc(ownerDb, "publicVerificationStatus", "verification-owner"), {
+    status: "verified",
+    source: "gbd-verification"
+  }));
+  const adminDb = env.authenticatedContext(adminUid).firestore();
+  await assertFails(setDoc(doc(adminDb, "publicVerificationStatus", adminUid), {
+    status: "verified",
+    source: "gbd-verification"
+  }));
+});
