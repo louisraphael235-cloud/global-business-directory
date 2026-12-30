@@ -597,3 +597,11 @@ test("blocked comment and repost owners cannot edit comments but can remove thei
   await assertSucceeds(deleteDoc(doc(db, "posts", "block-test-post", "comments", "stranger-comment")));
   await assertSucceeds(deleteDoc(doc(db, "posts", "block-test-post", "reposts", strangerUid)));
 });
+
+
+test("blocked user cannot save the blocked author's post", async () => {
+  const db = env.authenticatedContext(strangerUid).firestore();
+  await assertFails(updateDoc(doc(db, "posts", "block-test-post"), {
+    savedBy: [strangerUid]
+  }));
+});
