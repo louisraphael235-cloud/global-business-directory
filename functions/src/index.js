@@ -10,6 +10,7 @@ import { enforceBlockedPairSideEffects } from "./block-side-effects.js";
 import { synchronizeFollowCount } from "./follow-counts.js";
 import { buildFollowNotification, isActiveNotificationAccount, isBlockedFollowPair } from "./follow-notifications.js";
 import { newlyAddedLikeActors, resolvePostNotificationRecipient, buildPostActivityNotification } from "./post-notifications.js";
+import { buildMessageNotification, buildCallNotification } from "./private-activity-notifications.js";
 import { connectionListAccess, isAccountActive, isVisibleConnection, normalizeConnectionType } from "./member-connections.js";
 import { createAcceptFriendRequestHandler, createUnfriendHandler } from "./friendship-callables.js";
 import { createGetDiscoverableMembersHandler } from "./discover-members-callable.js";
@@ -213,6 +214,90 @@ export const createPostCommentNotification = onDocumentCreated(
       });
       if (!notification) return;
       await notificationRef.create(notification);
+    } catch (error) {
+      if (error?.code === 6 || error?.code === "already-exists") return;
+      throw error;
+    }
+  }
+);
+
+// Create private message notifications from trusted conversation message writes.
+// Message text/media is deliberately excluded from the notification payload.
+export const createPrivateMessageNotification = onDocumentCreated(
+  { document: "conversations/{conversationId}/messages/{messageId}", region: "us-central1", retry: true },
+  async event => {
+    const message = event.data?.data();
+    if (!message || message.callEvent === true || typeof message.senderId !== "string" || !message.senderId) return;
+    const conversationSnap = await db.doc("conversations/" + event.params.conversationId).get();
+    if (!conversationSnap.exists) return;
+    const participants = conversationSnap.get("participants");
+    if (!Array.isArray(participants) || participants.length !== 2 ||
+        !participants.includes(message.senderId)) return;
+    const recipientUid = participants.find(uid => uid !== message.senderId);
+    if (typeof recipientUid !== "string" || !recipientUid) return;
+    const [actorSnap, recipientSnap, actorControl, recipientControl, actorProfile] = await Promise.all([
+      db.doc("users/" + message.senderId).get(), db.doc("users/" + recipientUid).get(),
+      db.doc("accountControls/" + message.senderId).get(), db.doc("accountControls/" + recipientUid).get(),
+      db.doc("publicProfiles/" + message.senderId).get()
+    ]);
+    if (!actorSnap.exists || !recipientSnap.exists ||
+        !isActiveNotificationAccount(actorControl.exists, actorControl.exists ? actorControl.get("status") : undefined) ||
+        !isActiveNotificationAccount(recipientControl.exists, recipientControl.exists ? recipientControl.get("status") : undefined) ||
+        isBlockedFollowPair(message.senderId, actorSnap.get("blockedUsers"), recipientUid, recipientSnap.get("blockedUsers"))) return;
+    const notification = buildMessageNotification({
+      actorUid: message.senderId, recipientUid, conversationId: event.params.conversationId,
+      actorName: actorProfile.exists ? actorProfile.get("displayName") : message.senderName,
+      createdAt: FieldValue.serverTimestamp()
+    });
+    if (!notification) return;
+    try {
+      await db.doc("notifications/message_" + event.params.conversationId + "_" + event.params.messageId).create(notification);
+    } catch (error) {
+      if (error?.code === 6 || error?.code === "already-exists") return;
+      throw error;
+    }
+  }
+);
+
+// Call notifications are emitted only for incoming ringing calls and terminal outcomes
+// that occur before acceptance. No signaling payload, SDP, ICE, or message body is copied.
+export const createPrivateCallNotifications = onDocumentWritten(
+  { document: "calls/{callId}", region: "us-central1", retry: true },
+  async event => {
+    const before = event.data?.before?.exists ? event.data.before.data() : null;
+    const after = event.data?.after?.exists ? event.data.after.data() : null;
+    if (!after || !Array.isArray(after.participants) || after.participants.length !== 2 ||
+        typeof after.callerId !== "string" || typeof after.calleeId !== "string" ||
+        after.callerId === after.calleeId || !after.participants.includes(after.callerId) ||
+        !after.participants.includes(after.calleeId) || typeof after.conversationId !== "string") return;
+
+    let type, actorUid, recipientUid, actorName;
+    if (!before && after.status === "ringing") {
+      type = "call"; actorUid = after.callerId; recipientUid = after.calleeId; actorName = after.callerName;
+    } else if (before?.status === "ringing" && after.status === "rejected") {
+      type = "call_declined"; actorUid = after.calleeId; recipientUid = after.callerId; actorName = after.calleeName;
+    } else if (before?.status === "ringing" && after.status === "ended") {
+      type = "missed_call"; actorUid = after.callerId; recipientUid = after.calleeId; actorName = after.callerName;
+    } else {
+      return;
+    }
+
+    const [actorSnap, recipientSnap, actorControl, recipientControl] = await Promise.all([
+      db.doc("users/" + actorUid).get(), db.doc("users/" + recipientUid).get(),
+      db.doc("accountControls/" + actorUid).get(), db.doc("accountControls/" + recipientUid).get()
+    ]);
+    if (!actorSnap.exists || !recipientSnap.exists ||
+        !isActiveNotificationAccount(actorControl.exists, actorControl.exists ? actorControl.get("status") : undefined) ||
+        !isActiveNotificationAccount(recipientControl.exists, recipientControl.exists ? recipientControl.get("status") : undefined) ||
+        isBlockedFollowPair(actorUid, actorSnap.get("blockedUsers"), recipientUid, recipientSnap.get("blockedUsers"))) return;
+    const notification = buildCallNotification({
+      type, actorUid, recipientUid, callId: event.params.callId,
+      conversationId: after.conversationId, actorName,
+      callType: after.callType, createdAt: FieldValue.serverTimestamp()
+    });
+    if (!notification) return;
+    try {
+      await db.doc("notifications/call_" + event.params.callId + "_" + type).create(notification);
     } catch (error) {
       if (error?.code === 6 || error?.code === "already-exists") return;
       throw error;
