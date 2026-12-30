@@ -58,11 +58,13 @@ service firebase.storage {
 
       allow read: if isAdmin() || ownerCanAccess(businessId, ownerUid);
 
-      allow create: if validEvidenceType()
+      allow create: if resource == null
+        && validEvidenceType()
         && applicationAcceptsEvidence(businessId, ownerUid)
         && validEvidenceUpload();
 
-      allow update: if validEvidenceType()
+      allow update: if resource != null
+        && validEvidenceType()
         && applicationAcceptsEvidence(businessId, ownerUid)
         && application(businessId).status == 'more_info'
         && validEvidenceUpload();
