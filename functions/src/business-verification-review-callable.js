@@ -75,7 +75,7 @@ export function createReviewBusinessVerificationHandler({ firestore, FieldValue,
           targetId: businessId,
           businessId,
           actorName: "GBD Verification Team",
-          adminNote: notificationNote,
+          message: notificationNote,
           createdAt: now
         });
       });
