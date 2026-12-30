@@ -120,6 +120,7 @@ beforeEach(async () => {
       verificationStatus: "pending",
       createdAt: new Date(),
       updatedAt: new Date()
+    });
     await setDoc(doc(context.firestore(), "publicBusinesses", "public-shop-001"), {
       businessId: "public-shop-001",
       businessName: "Public Shop",
