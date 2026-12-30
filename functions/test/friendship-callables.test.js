@@ -81,7 +81,7 @@ test("unfriend callable rejects a nonparticipant without touching grants", async
   assert.equal(f.updates.length,0);
 });
 test("unfriend callable succeeds for a friendship member", async()=>{
-  const f=fixture({"friendships/1_A1_C":{memberA:"A",memberB:"B",status:"active"}});
+  const f=fixture({"friendships/1_A1_B":{memberA:"A",memberB:"B",status:"active"}});
   const handler=createUnfriendHandler(deps(f));
   const result=await handler({auth:{uid:"A"},data:{targetUid:"B"}});
   assert.equal(result.success,true);
