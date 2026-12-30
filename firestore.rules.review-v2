@@ -833,8 +833,9 @@ service cloud.firestore {
     // Public badge projection contains no identity evidence or application details.
     // Only trusted Admin SDK services may create, change, or remove verification status.
     match /publicVerificationStatus/{uid} {
-      allow get: if isActiveUser()
-        && resource.data.keys().hasOnly(['status','source'])
+      // This projection contains only a verified flag and fixed source marker, so public
+      // profile badges can render for logged-out visitors without exposing private evidence.
+      allow get: if resource.data.keys().hasOnly(['status','source'])
         && resource.data.status == 'verified'
         && resource.data.source == 'gbd-verification';
       allow list: if false;
