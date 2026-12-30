@@ -53,7 +53,12 @@ test("uploads are denied when application is not pending or requesting more info
 });
 test("a slot cannot be reused to overwrite an existing evidence object",async()=>{
   await seed(); const storage=testEnv.authenticatedContext("owner-123").storage();
-  await assertSucceeds(upload(storage)); await assertFails(upload(storage,objectPath(),pdf(3)));
+  await assertSucceeds(upload(storage));
+  await testEnv.withSecurityRulesDisabled(async c=>setDoc(doc(c.firestore(),"businessVerificationUploadSlots/slot-1"),{
+    slotId:"slot-1",businessId:"biz-123",ownerUid:"owner-123",evidenceType:"business_registration",
+    contentType:"application/pdf",expectedSizeBytes:3,status:"finalized",expiresAt:new Date(Date.now()+600000)
+  }));
+  await assertFails(upload(storage,objectPath(),pdf(3)));
 });
 test("owner may add a different evidence category after GBD requests more information",async()=>{
   const businessId="biz-more-info"; await seed({businessId,status:"more_info"});
@@ -62,7 +67,13 @@ test("owner may add a different evidence category after GBD requests more inform
 });
 test("replacement after more_info uses a new immutable object and preserves the previous version",async()=>{
   const businessId="biz-replace"; await seed({businessId,status:"more_info"});
-  await testEnv.withSecurityRulesDisabled(async c=>upload(c.storage(),objectPath("business_registration",businessId,"old-slot")));
+  await testEnv.withSecurityRulesDisabled(async c=>{
+    await upload(c.storage(),objectPath("business_registration",businessId,"old-slot"));
+    await setDoc(doc(c.firestore(),"businessVerificationUploadSlots/old-slot"),{
+      slotId:"old-slot",businessId,ownerUid:"owner-123",evidenceType:"business_registration",
+      contentType:"application/pdf",expectedSizeBytes:3,status:"finalized",expiresAt:new Date(Date.now()+600000)
+    });
+  });
   await addSlot({businessId,slotId:"new-slot",evidenceType:"business_registration"});
   const storage=testEnv.authenticatedContext("owner-123").storage();
   await assertSucceeds(upload(storage,objectPath("business_registration",businessId,"new-slot"),pdf(3)));
