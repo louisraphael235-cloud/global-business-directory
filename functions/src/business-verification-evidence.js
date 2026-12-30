@@ -43,7 +43,7 @@ export function validatePrivateEvidenceMetadata(input) {
   const objectKey = typeof input.objectKey === "string"
     ? input.objectKey.trim() : "";
   // Require a server-generated opaque key under the private evidence prefix.
-  if (!/^verification-evidence\/[A-Za-z0-9_-]{1,128}\/[A-Za-z0-9_-]{16,128}$/.test(objectKey)) {
+  if (!/^verification-evidence\/[A-Za-z0-9_-]{1,128}\/[A-Za-z0-9_-]{16,128}\.(pdf|jpg|jpeg|png|webp)$/i.test(objectKey)) {
     errors.push("invalid:objectKey");
   }
 
