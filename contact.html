@@ -82,7 +82,7 @@ let reportInFlight=false;const reportMessageField=document.getElementById("messa
     message:report.message,
     contact_email:report.contactEmail||"Not provided",
     related_business:report.relatedBusiness||"Not provided",
-    reporter_uid:report.reporterUid||"Guest"
+    reporter_uid:auth.currentUser?.uid||"Guest"
    },"HJCBdcNqEt46bsG0S");
   }catch(emailError){
    console.error("Support email notification failed:",emailError);
