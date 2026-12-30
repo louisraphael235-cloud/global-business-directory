@@ -1,4 +1,5 @@
 import { canonicalPair, isPairBlocked } from "./block-policy.js";
+import { reconcilePresencePair } from "./presence-reconciliation.js";
 
 async function revokePresencePair(realtime, pair) {
   await realtime.ref().update({
@@ -105,21 +106,27 @@ export async function acceptFriendRequest({
     acceptedPair = pair;
   });
 
-  // Grant only after the authoritative write. Immediately re-read current state
-  // after the RTDB write: if a block, suspension, deletion or unfriend raced
-  // with acceptance, revoke the derived grants before returning.
-  await realtime.ref().update({
-    [`presenceAccess/${acceptedPair.memberA}/${acceptedPair.memberB}`]: true,
-    [`presenceAccess/${acceptedPair.memberB}/${acceptedPair.memberA}`]: true
+  // Derive directional grants from the current friendship, block/account state,
+  // and each member's live showOnlineStatus preference. The reconciler revalidates
+  // after writing, so acceptance cannot blindly override a privacy opt-out.
+  const presence = await reconcilePresencePair({
+    firestore,
+    realtime,
+    leftUid: acceptedPair.memberA,
+    rightUid: acceptedPair.memberB
   });
-
-  const invalidReason = await assertCurrentFriendshipEligible(firestore, acceptedPair);
-  if (invalidReason) {
-    await revokePresencePair(realtime, acceptedPair);
-    throw new Error(invalidReason);
+  if (!presence.eligible) {
+    const invalidReason = await assertCurrentFriendshipEligible(firestore, acceptedPair);
+    throw new Error(invalidReason || "friendship-no-longer-active");
   }
 
-  return { success: true, pairId: acceptedPair.pairId, grantsSynchronized: true };
+  return {
+    success: true,
+    pairId: acceptedPair.pairId,
+    grantsSynchronized: true,
+    viewerAToB: presence.viewerAToB,
+    viewerBToA: presence.viewerBToA
+  };
 }
 
 /**
