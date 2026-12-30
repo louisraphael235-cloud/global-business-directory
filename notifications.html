@@ -77,7 +77,7 @@ function renderNotifications(entries){
  if(!visible.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=entries.length?"No notifications match your search or filter.":"No notifications yet.";host.append(empty);return}
  for(const e of visible){
   const row=document.createElement("article");row.className="item"+(readIds.has(e.id)?" is-read":" is-unread");row.style.cssText="display:flex;align-items:flex-start;gap:12px;padding:14px;border-bottom:1px solid #E9E1D5;background:"+(readIds.has(e.id)?"#fff":"#F3F0F8");
-  const symbol=document.createElement("div");symbol.className="symbol";symbol.textContent=e.kind==="follow"?"＋":e.kind==="message"?"✉":e.kind==="call"?"☎":e.kind==="like"?"♥":"💬";
+  const symbol=document.createElement("div");symbol.className="symbol";symbol.textContent=e.kind==="verification"?"✓":e.kind==="follow"?"＋":e.kind==="message"?"✉":e.kind==="call"?"☎":e.kind==="like"?"♥":"💬";
   const body=document.createElement("div");body.style.cssText="min-width:0;flex:1";
   const title=document.createElement("strong");title.textContent=e.title;
   const detail=document.createElement("p");detail.textContent=e.detail||"";
