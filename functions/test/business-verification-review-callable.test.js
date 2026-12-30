@@ -47,6 +47,7 @@ test("approval updates application and creates private event and Admin activity 
   assert.equal(notice?.recipientUid, "owner-1");
   assert.equal(notice?.type, "business_verification");
   assert.equal(notice?.status, "approved");
+  assert.match(notice?.message || "", /initial review/i);
 });
 
 test("rejection and more-information decisions require an audit note", async () => {
