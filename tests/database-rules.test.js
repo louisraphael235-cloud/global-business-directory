@@ -52,7 +52,7 @@ test("users cannot write another user's presence", async () => {
   await assertFails(set(ref(db, "presence/owner-001/state"), "offline"));
 });
 
-test("online-status opt-out overrides an existing friend grant", async () => {
+test("friend presence stays denied under fail-closed rules when the owner opts out", async () => {
   await env.withSecurityRulesDisabled(async context => {
     await set(ref(context.database(), "presenceSettings/owner-001"), { showOnlineStatus: false });
   });
