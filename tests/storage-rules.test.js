@@ -99,14 +99,25 @@ test("owner cannot replace an evidence category while application is pending", a
   await assertFails(upload(storage, evidencePath("business_registration", businessId), pdf(4)));
 });
 
-test("owner may create and replace an evidence category after GBD requests more information", async () => {
-  // This is a separate test so each status starts with fresh emulator state
-  // and a fresh authenticated Storage context.
-  const businessId = "biz-replace-more-info";
-  await seed({ businessId, status: "more_info" });
+test("owner may add and replace evidence after GBD requests more information", async () => {
+  // Exercise the real review transition: pending submission, then Admin
+  // changes the application to more_info before the owner adds/replaces files.
+  const businessId = "biz-review-transition";
+  await seed({ businessId, status: "pending" });
   const storage = testEnv.authenticatedContext("owner-123").storage();
-  await assertSucceeds(upload(storage, evidencePath("business_registration", businessId)));
-  await assertSucceeds(upload(storage, evidencePath("business_registration", businessId), pdf(4)));
+  const registrationPath = evidencePath("business_registration", businessId);
+  const addressPath = evidencePath("business_address", businessId);
+
+  await assertSucceeds(upload(storage, registrationPath));
+
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), `businessVerificationApplications/${businessId}`), {
+      businessId, ownerId: "owner-123", status: "more_info"
+    });
+  });
+
+  await assertSucceeds(upload(storage, addressPath));
+  await assertSucceeds(upload(storage, registrationPath, pdf(4)));
 });
 
 test("upload is denied for an unapproved, deleted, or suspended business", async () => {
