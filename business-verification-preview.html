@@ -147,32 +147,48 @@ submitButton.addEventListener("click",async()=>{
  if(submitButton.disabled)return;
  submitButton.disabled=true;submitButton.textContent="Submitting securely…";feedback.textContent="";
  try{
-  const files=evidenceInputs.map(([type,id])=>[type,document.getElementById(id).files[0]]).filter(([,file])=>file);
-  const data=validateLocal(applicationData(),files);
+  const selectedFiles=evidenceInputs.map(([type,id])=>[type,document.getElementById(id).files[0]]).filter(([,file])=>file);
   const businessId=businessSelect.value;
-  const existing=await getDoc(doc(db,"businessVerificationApplications",businessId));
-  if(existing.exists()&&!["more_info","rejected"].includes(existing.data().status)){
-   throw new Error("An application is already "+existing.data().status+". You cannot submit another while it is being reviewed or after approval.");
+  if(!businessId)throw new Error("Choose an approved business listing first.");
+  const applicationRef=doc(db,"businessVerificationApplications",businessId);
+  const existing=await getDoc(applicationRef);
+  let files=selectedFiles;
+  let isRecovery=false;
+  if(existing.exists()&&existing.data().status==="pending"){
+   isRecovery=true;
+   const uploaded=existing.data().evidenceFiles||{};
+   files=selectedFiles.filter(([type])=>!uploaded[type]?.objectKey);
+   if(!files.length)throw new Error("This application is already pending. No missing evidence category was selected. Choose a document category that has not uploaded successfully, then retry.");
+   for(const [type,file] of files){
+    if(!["application/pdf","image/jpeg","image/png"].includes(file.type))throw new Error(type.replaceAll("_"," ")+": choose a PDF, JPEG or PNG file.");
+    if(file.size<1||file.size>10*1024*1024)throw new Error(type.replaceAll("_"," ")+": file must be no larger than 10 MiB.");
+   }
+   setNotice(uploadProgress,"Resuming your existing application. Already finalized evidence will be kept; only missing categories will be uploaded.","warn");
+  }else{
+   const data=validateLocal(applicationData(),files);
+   if(existing.exists()&&!["more_info","rejected"].includes(existing.data().status)){
+    throw new Error("An application is already "+existing.data().status+". You cannot submit another while it is being reviewed or after approval.");
+   }
+   const submitted=await submitApplication({businessId,application:data});
+   if(!submitted.data?.success)throw new Error("The application could not be submitted.");
+   setNotice(uploadProgress,"Application submitted. Uploading your private evidence documents…","warn");
   }
-  const submitted=await submitApplication({businessId,application:data});
-  if(!submitted.data?.success)throw new Error("The application could not be submitted.");
-  setNotice(uploadProgress,"Application submitted. Uploading your private evidence documents…","warn");
   let completed=0;
   for(const [evidenceType,file] of files){
    const slot=await createUploadSlot({businessId,evidenceType,contentType:file.type,sizeBytes:file.size});
    await uploadBytes(ref(storage,slot.data.objectKey),file,{contentType:file.type,customMetadata:{uploadSlotId:slot.data.slotId}});
    completed++;
-   setNotice(uploadProgress,"Uploaded "+completed+" of "+files.length+" documents. GBD is securely checking each file…","warn");
+   setNotice(uploadProgress,"Uploaded "+completed+" of "+files.length+" missing documents. GBD is securely checking each file…","warn");
   }
-  setNotice(uploadProgress,"All selected files were uploaded. GBD's secure service is finalizing the evidence. Your application is pending review; no payment is due now.","good");
-  feedback.textContent="Application submitted successfully. Keep this page available while GBD finalizes the uploaded documents.";
-  submitButton.textContent="Application submitted";
+  setNotice(uploadProgress,isRecovery?"The missing documents were uploaded. GBD is finalizing them; your existing application remains pending review.":"All selected files were uploaded. GBD's secure service is finalizing the evidence. Your application is pending review; no payment is due now.","good");
+  feedback.textContent=isRecovery?"Evidence upload resumed successfully. Keep this page available while GBD finalizes the documents.":"Application submitted successfully. Keep this page available while GBD finalizes the uploaded documents.";
+  submitButton.textContent="Application pending review";
   document.querySelector(".status").textContent="Pending review";
   document.querySelector(".status").className="status pending";
  }catch(error){
   setNotice(uploadProgress,error.message||"Submission failed. Please try again.","error");
-  feedback.textContent="Your application could not be completed. If some documents uploaded, they remain private; contact GBD support before retrying.";
-  submitButton.disabled=false;submitButton.textContent="Retry submission";
+  feedback.textContent="Your application has not been marked complete. If a document is still being processed, wait for its upload slot to expire before retrying that category.";
+  submitButton.disabled=false;submitButton.textContent="Retry / continue upload";
  }
 });
 </script>
