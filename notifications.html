@@ -57,14 +57,14 @@ body:not([data-theme="dark"]) footer{background:#1C1E21!important;color:#fff!imp
 <main><h1>Notifications Centre</h1><p class="muted">See new followers, messages, calls, likes and comments on your posts and business updates.</p><div id="notice" class="notice">Checking your activity…</div><div class="tools" id="notificationTools" hidden><input id="notificationSearch" type="search" placeholder="Search notifications…" aria-label="Search notifications"><select id="notificationFilter" aria-label="Filter notifications"><option value="all">All activity</option><option value="follow">New followers</option><option value="message">Messages</option><option value="call">Calls</option><option value="like">Likes</option><option value="comment">Comments</option></select><button class="button" id="markAllRead" type="button">Mark all as read</button><button class="button" id="refreshNotifications" type="button">Refresh</button></div><section id="items" class="panel"><div class="empty">Loading activity…</div></section></main>
 <script type="module">
 import{onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import{collection,query,where,getDocs,doc,getDoc,onSnapshot,limit}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import{collection,query,where,doc,getDoc,onSnapshot,limit,updateDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import{auth,db}from"/firebase-bootstrap.js";const notice=document.getElementById("notice"),host=document.getElementById("items"),tools=document.getElementById("notificationTools"),search=document.getElementById("notificationSearch"),filter=document.getElementById("notificationFilter");
 try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn("Local sign-in persistence unavailable; using Firebase default.",error)}
 function addOwnerCheck(el,uid){return}
 function addItem(icon,title,detail,time,href){const row=document.createElement("article");row.className="item";const badge=document.createElement("div");badge.className="symbol";badge.textContent=icon;const body=document.createElement("div");const strong=document.createElement("strong");strong.textContent=title;const p=document.createElement("p");p.textContent=detail;const small=document.createElement("small");small.textContent=time||"Recent activity";body.append(strong,p,small);if(href){const a=document.createElement("a");a.className="button";a.href=href;a.textContent="View";body.append(a)}row.append(badge,body);host.append(row)}
 function timeText(ts){try{return ts?.toDate?ts.toDate().toLocaleString():""}catch{return""}}
 const readKey=userId=>"gbd-notification-read-"+userId;
-let activeUser=null,followDocs=[],conversationDocs=[],postDocs=[],businessDocs=[],businessFollowDocs={},commentDocsByPost={},commentWatcherIds=new Set(),stopWatchers=[],callWatcherStops=new Map(),callEventDocsByConversation={},refreshing=false,refreshAgain=false,currentEntries=[];
+let activeUser=null,notificationDocs=[],followDocs=[],conversationDocs=[],postDocs=[],businessDocs=[],businessFollowDocs={},commentDocsByPost={},commentWatcherIds=new Set(),stopWatchers=[],callWatcherStops=new Map(),callEventDocsByConversation={},refreshing=false,refreshAgain=false,currentEntries=[];
 let readIds=new Set();
 const profileNames=new Map();
 function saveReadState(){try{localStorage.setItem(readKey(activeUser.uid),JSON.stringify([...readIds].slice(-1000)));window.dispatchEvent(new Event("gbd-notification-read-state-change"))}catch{}}
@@ -93,7 +93,7 @@ function renderNotifications(entries){
   body.append(title,detail,small);
   const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;align-items:center;flex-wrap:wrap";
   if(e.href){const a=document.createElement("a");a.className="button";a.href=e.href;a.textContent="View";a.addEventListener("click",()=>{readIds.add(e.id);saveReadState()});actions.append(a)}
-  if(!readIds.has(e.id)){const mark=document.createElement("button");mark.type="button";mark.className="button";mark.textContent="Mark read";mark.addEventListener("click",()=>{readIds.add(e.id);saveReadState();renderNotifications(entries)});actions.append(mark)}
+  if(!readIds.has(e.id)){const mark=document.createElement("button");mark.type="button";mark.className="button";mark.textContent="Mark read";mark.addEventListener("click",async()=>{readIds.add(e.id);if(e.id.startsWith("notification:")){const id=e.id.slice("notification:".length);try{await updateDoc(doc(db,"notifications",id),{readAt:serverTimestamp()})}catch(error){readIds.delete(e.id);notice.textContent="Could not mark this notification as read: "+error.message;notice.className="notice error";return}}saveReadState();renderNotifications(entries)});actions.append(mark)}
   row.append(symbol,body,actions);host.append(row);
  }
 }
@@ -108,10 +108,14 @@ async function refreshNotifications(){
    for(const callDocs of Object.values(callEventDocsByConversation)){
     for(const callDoc of callDocs){const d=callDoc.data();if(d.callAudienceUid!==activeUser.uid||d.callEvent!==true)continue;const kind=d.callType==="video"?"video":"voice";const title=d.callStatus==="declined"?(d.callDirection==="callee"?"You declined a "+kind+" call to "+(d.callPeerName||"a member"):"Your "+kind+" call to "+(d.callPeerName||"a member")+" was declined"):(d.callDirection==="callee"?"Missed "+kind+" call from "+(d.callPeerName||"a member"):"No answer to your "+kind+" call");entries.push(makeEntry("call:"+String(d.callId||callDoc.id)+":"+String(d.callDirection||"member"),"call",title,d.text||"You have a call event.",d.createdAt,"messages.html"));}
    }
-   for(const f of followDocs){
-    const d=f.data();if(!d.followerId||d.followerId===activeUser.uid)continue;
-    const name=await profileName(d.followerId);
-    entries.push(makeEntry("follow:"+f.id,"follow",name+" followed you","You have a new member follower.",d.createdAt,"public-member.html?id="+encodeURIComponent(d.followerId)));
+   for(const notification of notificationDocs){
+    const d=notification.data();
+    if(d.type!=="follow"||d.recipientUid!==activeUser.uid||!d.actorUid)continue;
+    const targetLabel=d.targetType==="business"?(d.targetName||"your business"):"you";
+    const title=(d.actorName||"A GBD member")+" followed "+targetLabel;
+    const href=d.targetType==="business"?"business.html?id="+encodeURIComponent(d.targetId||""):"public-member.html?id="+encodeURIComponent(d.actorUid);
+    entries.push(makeEntry("notification:"+notification.id,"follow",title,d.targetType==="business"?"Your business has a new follower.":"You have a new member follower.",d.createdAt,href));
+    if(d.readAt)readIds.add("notification:"+notification.id);else readIds.delete("notification:"+notification.id);
    }
    for(const c of conversationDocs){
     const d=c.data(),unreadCount=Number(d.unreadCounts?.[activeUser.uid]||0);
@@ -146,7 +150,7 @@ async function refreshNotifications(){
  }while(refreshAgain);
  refreshing=false;
 }
-function stopNotificationWatchers(){stopWatchers.forEach(stop=>{try{stop()}catch{}});stopWatchers=[];callWatcherStops.forEach(stop=>{try{stop()}catch{}});callWatcherStops.clear();callEventDocsByConversation={};commentWatcherIds=new Set();commentDocsByPost={};businessFollowDocs={};}
+function stopNotificationWatchers(){stopWatchers.forEach(stop=>{try{stop()}catch{}});stopWatchers=[];notificationDocs=[];callWatcherStops.forEach(stop=>{try{stop()}catch{}});callWatcherStops.clear();callEventDocsByConversation={};commentWatcherIds=new Set();commentDocsByPost={};businessFollowDocs={};}
 onAuthStateChanged(auth,user=>{
  stopNotificationWatchers();
  if(!user){location.replace("account.html");return}
@@ -154,7 +158,7 @@ onAuthStateChanged(auth,user=>{
  try{readIds=new Set(JSON.parse(localStorage.getItem(readKey(user.uid))||"[]"))}catch{readIds=new Set()}
  tools.hidden=false;host.innerHTML='<div class="empty">Loading your notifications…</div>';
  const watch=(q,assign,label)=>stopWatchers.push(onSnapshot(q,snap=>{assign(snap.docs);refreshNotifications()},error=>{console.error(label,error);notice.textContent="Could not sync "+label+": "+error.message;notice.className="notice error"}));
- watch(query(collection(db,"follows"),where("targetId","==",user.uid),where("targetType","==","user")),docs=>{followDocs=docs},"followers");
+ watch(query(collection(db,"notifications"),where("recipientUid","==",user.uid),limit(100)),docs=>{notificationDocs=docs},"notifications");
  watch(query(collection(db,"conversations"),where("participants","array-contains",user.uid)),docs=>{conversationDocs=docs;const live=new Set(docs.map(c=>c.id));for(const [id,stop] of callWatcherStops){if(!live.has(id)){try{stop()}catch{}callWatcherStops.delete(id);delete callEventDocsByConversation[id]}}for(const c of docs){if(callWatcherStops.has(c.id))continue;const stop=onSnapshot(query(collection(db,"conversations",c.id,"messages"),where("callEvent","==",true)),snap=>{callEventDocsByConversation[c.id]=snap.docs;refreshNotifications()},error=>console.warn("Call notification listener failed",c.id,error));callWatcherStops.set(c.id,stop)}},"messages");
  watch(query(collection(db,"posts"),where("authorId","==",user.uid),limit(25)),docs=>{
   postDocs=docs;
@@ -163,18 +167,15 @@ onAuthStateChanged(auth,user=>{
   Object.keys(commentDocsByPost).forEach(id=>{if(!liveIds.has(id))delete commentDocsByPost[id]});
   refreshNotifications();
  },"your posts");
- watch(query(collection(db,"businesses"),where("ownerId","==",user.uid)),docs=>{
-  businessDocs=docs;
-  for(const business of docs){if(businessFollowDocs[business.id]!==undefined)continue;businessFollowDocs[business.id]=[];stopWatchers.push(onSnapshot(query(collection(db,"follows"),where("targetId","==",business.id),where("targetType","==","business")),snap=>{businessFollowDocs[business.id]=snap.docs;refreshNotifications()},error=>console.warn("Business follower notifications unavailable",business.id,error)))}
-  refreshNotifications();
- },"your businesses");
+
 });
 search.addEventListener("input",()=>renderNotifications(currentEntries));
 filter.addEventListener("change",()=>renderNotifications(currentEntries));
 document.getElementById("markAllRead").addEventListener("click",async()=>{
- const idsToMark=[...followDocs.map(d=>"follow:"+d.id),...conversationDocs.map(d=>"message:"+d.id+":"+(d.data().lastMessageAt?.toMillis?.()||"latest"))];
+ const idsToMark=[...conversationDocs.map(d=>"message:"+d.id+":"+(d.data().lastMessageAt?.toMillis?.()||"latest"))];
+ for(const n of notificationDocs){if(!n.data().readAt){try{await updateDoc(doc(db,"notifications",n.id),{readAt:serverTimestamp()})}catch(error){console.warn("Could not mark notification read",n.id,error)}}}
  for(const docs of Object.values(callEventDocsByConversation))for(const d of docs){const item=d.data();if(item.callAudienceUid===activeUser?.uid)idsToMark.push("call:"+String(item.callId||d.id)+":"+String(item.callDirection||"member"))}
-  for(const business of businessDocs)for(const f of(businessFollowDocs[business.id]||[]))idsToMark.push("business-follow:"+f.id);
+
  for(const p of postDocs){const d=p.data();for(const uid of(Array.isArray(d.likes)?d.likes:[]))if(uid!==activeUser?.uid)idsToMark.push("like:"+p.id+":"+uid);for(const comment of(commentDocsByPost[p.id]||[]))if(comment.data().authorId!==activeUser?.uid)idsToMark.push("comment:"+p.id+":"+comment.id)}
  readIds=new Set([...readIds,...idsToMark]);saveReadState();renderNotifications(currentEntries);
 });
