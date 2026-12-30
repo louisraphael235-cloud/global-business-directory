@@ -1,5 +1,8 @@
 {
   "firestore": {
     "rules": "firestore.rules.review-v2"
+  },
+  "storage": {
+    "rules": "storage.rules.review"
   }
 }
