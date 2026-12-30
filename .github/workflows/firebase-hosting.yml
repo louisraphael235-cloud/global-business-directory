@@ -1,10 +1,12 @@
 name: Deploy to Firebase Hosting
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
+    inputs:
+      confirm_live_deploy:
+        description: "Type DEPLOY-GBD-PRODUCTION only after explicit release approval"
+        required: true
+        type: string
 
 concurrency:
   group: firebase-hosting-live
@@ -17,6 +19,7 @@ permissions:
 
 jobs:
   build_and_deploy:
+    if: ${{ inputs.confirm_live_deploy == 'DEPLOY-GBD-PRODUCTION' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
