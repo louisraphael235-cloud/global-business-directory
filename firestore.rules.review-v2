@@ -31,18 +31,8 @@ service cloud.firestore {
     match /accountControls/{userId} {
       allow get: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
       allow list: if isAdmin();
-      allow create, update: if isAdmin()
-        && request.resource.data.uid == userId
-        && request.resource.data.keys().hasAll(['uid','status','reason','disabledBy','updatedAt'])
-        && request.resource.data.keys().hasOnly(['uid','status','reason','disabledAt','disabledBy','updatedAt'])
-        && request.resource.data.status in ['active','disabled']
-        && request.resource.data.reason is string
-        && request.resource.data.reason.size() <= 300
-        && request.resource.data.disabledBy == request.auth.uid
-        && request.resource.data.updatedAt == request.time
-        && (!('disabledAt' in request.resource.data)
-          || request.resource.data.disabledAt == null
-          || request.resource.data.disabledAt == request.time);
+      // Account-control writes are trusted-backend only; Admin SDK bypasses client rules.
+      allow create, update, delete: if false;
       allow delete: if false;
     }
 
@@ -91,11 +81,6 @@ service cloud.firestore {
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['verificationStatus','verificationRequestedAt'])
           || (request.resource.data.verificationStatus == 'pending'
             && request.resource.data.verificationRequestedAt == request.time))
-      ) || (
-        isAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
-        && request.resource.data.status in ['approved','rejected']
-        && request.resource.data.updatedAt == request.time
       );
       allow delete: if false;
     }
@@ -273,10 +258,8 @@ service cloud.firestore {
         && request.resource.data.comment is string && request.resource.data.comment.size() >= 10 && request.resource.data.comment.size() <= 2000
         && request.resource.data.status == 'pending'
         && request.resource.data.createdAt == request.time;
-      allow update: if isAdmin()
-        && resource.data.status == 'pending'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && request.resource.data.status in ['approved','rejected'];
+      // Review decisions are made by the trusted Admin callable only.
+      allow update: if false;
       allow delete: if false;
     }
 
@@ -290,12 +273,8 @@ service cloud.firestore {
       // Reports are created only by the trusted rate-limited callable.
       allow create: if false;
       allow read: if isAdmin();
-      allow update: if isAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','adminNote','updatedAt','replyHistory'])
-        && (!('status' in request.resource.data) || request.resource.data.status in ['New','Reviewing','Resolved'])
-        && (!('adminNote' in request.resource.data) || request.resource.data.adminNote is string)
-        && (!('replyHistory' in request.resource.data) || request.resource.data.replyHistory is list)
-        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
+      // Status, notes and reply history require trusted backend handling.
+      allow update: if false;
       allow delete: if false;
     }
 
@@ -866,7 +845,8 @@ service cloud.firestore {
     }
     match /adminActivity/{activityId} {
       allow read: if isAdmin();
-      allow create: if isAdmin() && request.resource.data.adminUid == request.auth.uid;
+      // Audit records are written by Admin SDK in the same transaction as moderation.
+      allow create: if false;
       allow update, delete: if false;
     }
     // Private derived index: only trusted Admin SDK backend code may access blockPairs.
