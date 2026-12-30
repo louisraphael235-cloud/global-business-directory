@@ -109,7 +109,7 @@ async function refreshNotifications(){
       d.type==="message"?(actor+" sent you a message"):d.type==="call"?(actor+" is calling you"):
       d.type==="missed_call"?( "Missed "+(d.callType==="video"?"video":"voice")+" call from "+actor):
       actor+" declined your "+(d.callType==="video"?"video":"voice")+" call";
-    const detail=d.type==="business_verification"?(d.adminNote||"Your verification application has been updated."):d.type==="follow"?(d.targetType==="business"?"Your business has a new follower.":"You have a new member follower."):
+    const detail=d.type==="business_verification"?(d.message||"Your verification application has been updated."):d.type==="follow"?(d.targetType==="business"?"Your business has a new follower.":"You have a new member follower."):
       d.type==="like"?"Someone liked your update.":d.type==="comment"?(d.commentText||"They left a comment on your update."):
       d.type==="message"?"Open your inbox to read the message.":d.type==="call"?"Incoming "+(d.callType==="video"?"video":"voice")+" call.":d.type==="missed_call"?"You missed an incoming call.":"The recipient declined the call.";
     const kind=d.type==="business_verification"?"verification":isPrivateActivity?(d.type==="message"?"message":"call"):d.type;
