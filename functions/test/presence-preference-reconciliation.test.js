@@ -72,11 +72,13 @@ test("preference reconciliation processes active friendships in both member dire
   const result = await reconcilePresenceForMember({ firestore, realtime, uid: "M" });
   assert.deepEqual(result, { uid: "M", friendshipsProcessed: 2 });
   assert.equal(realtime.updates.length, 4);
-  const grants = realtime.updates.filter(update => update["presenceAccess/A/M"] !== undefined || update["presenceAccess/M/Z"] !== undefined);
-  assert.deepEqual(grants, [
-    { "presenceAccess/M/Z": true, "presenceAccess/Z/M": null },
-    { "presenceAccess/A/M": null, "presenceAccess/M/A": true }
-  ]);
+  const finalState = Object.assign({}, ...realtime.updates);
+  assert.deepEqual(finalState, {
+    "presenceAccess/M/Z": true,
+    "presenceAccess/Z/M": null,
+    "presenceAccess/A/M": null,
+    "presenceAccess/M/A": true
+  });
 });
 
 test("invalid member UID is rejected before database access", async () => {
