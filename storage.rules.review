@@ -1,9 +1,77 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // Fail closed until the trusted business-verification evidence workflow,
-    // reviewer authorization, ownership checks, and Storage Emulator tests exist.
-    // Do not loosen this rule for client uploads without those safeguards.
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.uid == 'XWHEYBX7B0TMLIAC2UPhghngLZH3';
+    }
+
+    function application(businessId) {
+      return firestore.get(/databases/(default)/documents/businessVerificationApplications/$(businessId)).data;
+    }
+
+    function business(businessId) {
+      return firestore.get(/databases/(default)/documents/businesses/$(businessId)).data;
+    }
+
+    function ownerCanAccess(businessId, ownerUid) {
+      return signedIn()
+        && request.auth.uid == ownerUid
+        && application(businessId).businessId == businessId
+        && application(businessId).ownerId == ownerUid;
+    }
+
+    function applicationAcceptsEvidence(businessId, ownerUid) {
+      return ownerCanAccess(businessId, ownerUid)
+        && application(businessId).status in ['pending', 'more_info']
+        && business(businessId).ownerId == ownerUid
+        && business(businessId).status == 'approved'
+        && !('deletedAt' in business(businessId))
+        && !('suspendedAt' in business(businessId));
+    }
+
+    function validEvidenceUpload() {
+      return request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType in [
+          'application/pdf',
+          'image/jpeg',
+          'image/png'
+        ];
+    }
+
+    // One fixed object per evidence category prevents unlimited arbitrary
+    // filenames. Owners may create evidence while review is pending, and
+    // replace an existing category only after GBD requests more information.
+    match /business-verification/{businessId}/{ownerUid}/{evidenceType} {
+      function validEvidenceType() {
+        return evidenceType in [
+          'business_registration',
+          'business_address',
+          'representative_authorization',
+          'business_identity'
+        ];
+      }
+
+      allow read: if isAdmin() || ownerCanAccess(businessId, ownerUid);
+
+      allow create: if validEvidenceType()
+        && applicationAcceptsEvidence(businessId, ownerUid)
+        && validEvidenceUpload();
+
+      allow update: if validEvidenceType()
+        && applicationAcceptsEvidence(businessId, ownerUid)
+        && application(businessId).status == 'more_info'
+        && validEvidenceUpload();
+
+      // Evidence is retained for the review/audit trail. Deletion is Admin
+      // SDK-only until a documented retention and withdrawal policy exists.
+      allow delete: if false;
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }
