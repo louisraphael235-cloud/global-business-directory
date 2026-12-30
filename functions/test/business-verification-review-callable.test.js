@@ -43,6 +43,10 @@ test("approval updates application and creates private event and Admin activity 
   assert.equal(f.docs.get("businessVerificationApplications/biz-1").reviewedBy, ADMIN);
   assert.ok([...f.docs.keys()].some(k => k.startsWith("businessVerificationEvents/")));
   assert.ok([...f.docs.keys()].some(k => k.startsWith("adminActivity/")));
+  const notice = [...f.docs.entries()].find(([k]) => k.startsWith("notifications/"))?.[1];
+  assert.equal(notice?.recipientUid, "owner-1");
+  assert.equal(notice?.type, "business_verification");
+  assert.equal(notice?.status, "approved");
 });
 
 test("rejection and more-information decisions require an audit note", async () => {
