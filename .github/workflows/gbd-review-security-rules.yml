@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   deploy-review-rules:
-    if: ${{ github.ref == 'refs/heads/review/firestore-rules-hardening-v2' && inputs.confirm_review_rules == 'DEPLOY-GBD-REVIEW-RULES' }}
+    if: ${{ inputs.confirm_review_rules == 'DEPLOY-GBD-REVIEW-RULES' }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out the dedicated review branch
