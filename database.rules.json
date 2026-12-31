@@ -4,8 +4,6 @@
     ".write": false,
     "presence": {
       "$uid": {
-        // Fail closed until a trusted, block-aware friendship/presence grant
-        // model is implemented and emulator-tested. Owners retain self access.
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid"
       }
@@ -16,8 +14,6 @@
         ".write": "auth != null && auth.uid === $uid"
       }
     },
-    // Client presence-grant reads/writes are disabled for this stage.
-    // Admin SDK backend cleanup remains able to revoke grants.
     "presenceAccess": {
       ".read": false,
       ".write": false
