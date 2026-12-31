@@ -1,0 +1,54 @@
+name: Deploy GBD Review Security Rules (Manual Only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_review_rules:
+        description: "Type DEPLOY-GBD-REVIEW-RULES to deploy security rules to gbd-rebuild only"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gbd-review-security-rules
+  cancel-in-progress: false
+
+jobs:
+  deploy-review-rules:
+    if: ${{ github.ref == 'refs/heads/review/firestore-rules-hardening-v2' && inputs.confirm_review_rules == 'DEPLOY-GBD-REVIEW-RULES' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the dedicated review branch
+        uses: actions/checkout@v4
+        with:
+          ref: review/firestore-rules-hardening-v2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Verify review project and rules configuration
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const aliases = JSON.parse(fs.readFileSync('.firebaserc', 'utf8')).projects;
+          const config = JSON.parse(fs.readFileSync('firebase.emulator.review.json', 'utf8'));
+          if (aliases.review !== 'gbd-rebuild') throw new Error('Review alias is not gbd-rebuild.');
+          if (config.firestore?.rules !== 'firestore.rules.review-v2') throw new Error('Unexpected Firestore rules file.');
+          if (config.database?.rules !== 'database.rules.json') throw new Error('Unexpected Realtime Database rules file.');
+          if (config.storage?.rules !== 'storage.rules.review') throw new Error('Unexpected Storage rules file.');
+          console.log('Verified review-only project and all three review rules files.');
+          NODE
+
+      - name: Deploy Firestore, Realtime Database and Storage rules to review project only
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          npx --yes firebase-tools@14.12.1 deploy \
+            --only firestore:rules,database,storage \
+            --project gbd-rebuild \
+            --config firebase.emulator.review.json
