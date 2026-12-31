@@ -44,6 +44,25 @@ jobs:
           console.log('Verified review-only project and all three review rules files.');
           NODE
 
+      - name: Validate review service-account secret without printing it
+        env:
+          FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD" ]; then
+            echo "Required review service-account secret is missing or empty."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD" | node --input-type=module -e '
+            let raw = "";
+            for await (const chunk of process.stdin) raw += chunk;
+            const account = JSON.parse(raw);
+            if (account.project_id !== "gbd-rebuild") throw new Error("Service account belongs to a different Firebase project.");
+            if (!account.client_email || !account.private_key) throw new Error("Service account JSON is incomplete.");
+            console.log("Review service-account JSON is present and targets gbd-rebuild.");
+          '
+
       - name: Deploy Firestore, Realtime Database and Storage rules to review project only
         env:
           FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD }}
