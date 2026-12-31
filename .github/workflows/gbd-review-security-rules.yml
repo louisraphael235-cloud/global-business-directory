@@ -1,0 +1,80 @@
+name: Deploy GBD Review Security Rules (Manual Only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_review_rules:
+        description: "Type DEPLOY-GBD-REVIEW-RULES to deploy security rules to gbd-rebuild only"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gbd-review-security-rules
+  cancel-in-progress: false
+
+jobs:
+  deploy-review-rules:
+    if: ${{ github.ref == 'refs/heads/review/firestore-rules-hardening-v2' && inputs.confirm_review_rules == 'DEPLOY-GBD-REVIEW-RULES' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the dedicated review branch
+        uses: actions/checkout@v4
+        with:
+          ref: review/firestore-rules-hardening-v2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Verify review project and rules configuration
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const aliases = JSON.parse(fs.readFileSync('.firebaserc', 'utf8')).projects;
+          const config = JSON.parse(fs.readFileSync('firebase.emulator.review.json', 'utf8'));
+          if (aliases.review !== 'gbd-rebuild') throw new Error('Review alias is not gbd-rebuild.');
+          if (config.firestore?.rules !== 'firestore.rules.review-v2') throw new Error('Unexpected Firestore rules file.');
+          if (config.database?.rules !== 'database.rules.json') throw new Error('Unexpected Realtime Database rules file.');
+          if (config.storage?.rules !== 'storage.rules.review') throw new Error('Unexpected Storage rules file.');
+          console.log('Verified review-only project and all three review rules files.');
+          NODE
+
+      - name: Validate review service-account secret without printing it
+        env:
+          FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD" ]; then
+            echo "Required review service-account secret is missing or empty."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD" | node --input-type=module -e '
+            let raw = "";
+            for await (const chunk of process.stdin) raw += chunk;
+            const account = JSON.parse(raw);
+            if (account.project_id !== "gbd-rebuild") throw new Error("Service account belongs to a different Firebase project.");
+            if (!account.client_email || !account.private_key) throw new Error("Service account JSON is incomplete.");
+            console.log("Review service-account JSON is present and targets gbd-rebuild.");
+          '
+
+      - name: Deploy Firestore, Realtime Database and Storage rules to review project only
+        env:
+          FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          credentials="$RUNNER_TEMP/gbd-rebuild-service-account.json"
+          trap 'rm -f "$credentials"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD" > "$credentials"
+          chmod 600 "$credentials"
+          export GOOGLE_APPLICATION_CREDENTIALS="$credentials"
+          npx --yes firebase-tools@14.12.1 deploy \
+            --only firestore:rules,database,storage \
+            --project gbd-rebuild \
+            --config firebase.emulator.review.json
