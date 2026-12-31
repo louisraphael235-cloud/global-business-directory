@@ -46,8 +46,15 @@ jobs:
 
       - name: Deploy Firestore, Realtime Database and Storage rules to review project only
         env:
-          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD }}
+        shell: bash
         run: |
+          set -euo pipefail
+          credentials="$RUNNER_TEMP/gbd-rebuild-service-account.json"
+          trap 'rm -f "$credentials"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD" > "$credentials"
+          chmod 600 "$credentials"
+          export GOOGLE_APPLICATION_CREDENTIALS="$credentials"
           npx --yes firebase-tools@14.12.1 deploy \
             --only firestore:rules,database,storage \
             --project gbd-rebuild \
