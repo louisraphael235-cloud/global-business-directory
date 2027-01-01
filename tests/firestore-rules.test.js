@@ -221,6 +221,27 @@ test("blocked participants can still save and hide an existing message for thems
   await assertSucceeds(updateDoc(message, { hiddenFor: { [strangerUid]: true } }));
 });
 
+test("a participant can unhide a message for themselves without changing the other participant's view", async () => {
+  await seedBlockedConversation();
+  const strangerDb = env.authenticatedContext(strangerUid).firestore();
+  const ownerDb = env.authenticatedContext(ownerUid).firestore();
+  const strangerMessage = doc(strangerDb, "conversations", "blocked-conversation", "messages", "old-message");
+  const ownerMessage = doc(ownerDb, "conversations", "blocked-conversation", "messages", "old-message");
+  await assertSucceeds(updateDoc(strangerMessage, { hiddenFor: { [strangerUid]: true } }));
+  await assertSucceeds(updateDoc(strangerMessage, { hiddenFor: { [strangerUid]: false } }));
+  await assertSucceeds(getDoc(ownerMessage));
+});
+
+test("a participant cannot change the other participant's hiddenFor flag", async () => {
+  await seedBlockedConversation();
+  const strangerDb = env.authenticatedContext(strangerUid).firestore();
+  const strangerMessage = doc(strangerDb, "conversations", "blocked-conversation", "messages", "old-message");
+  await assertSucceeds(updateDoc(strangerMessage, { hiddenFor: { [strangerUid]: true } }));
+  const ownerDb = env.authenticatedContext(ownerUid).firestore();
+  const ownerMessage = doc(ownerDb, "conversations", "blocked-conversation", "messages", "old-message");
+  await assertFails(updateDoc(ownerMessage, { hiddenFor: { [strangerUid]: false, [ownerUid]: true } }));
+});
+
 test("blocked participants retain ended call history but cannot read old signaling", async () => {
   await seedBlockedConversation();
   const db = env.authenticatedContext(strangerUid).firestore();
