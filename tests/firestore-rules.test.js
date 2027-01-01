@@ -971,3 +971,17 @@ test("clients including Admin browser sessions cannot write public verification 
     source: "gbd-verification"
   }));
 });
+
+
+test("a participant cannot remove or replace the other participant's saved-message marker", async () => {
+  await seedBlockedConversation();
+  const strangerDb = env.authenticatedContext(strangerUid).firestore();
+  const strangerMessage = doc(strangerDb, "conversations", "blocked-conversation", "messages", "old-message");
+  await assertSucceeds(updateDoc(strangerMessage, { savedBy: [strangerUid] }));
+
+  const ownerDb = env.authenticatedContext(ownerUid).firestore();
+  const ownerMessage = doc(ownerDb, "conversations", "blocked-conversation", "messages", "old-message");
+  await assertFails(updateDoc(ownerMessage, { savedBy: [] }));
+  await assertFails(updateDoc(ownerMessage, { savedBy: [ownerUid] }));
+  await assertSucceeds(getDoc(ownerMessage));
+});
