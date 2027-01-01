@@ -828,6 +828,57 @@ test("private registration details can be saved by the owner but not read by ano
   await assertFails(getDoc(doc(strangerDb, "users", "private-registration-owner")));
 });
 
+test("new user account accepts valid email sign-up fields", async () => {
+  const uid = "create-valid-email-user";
+  const db = env.authenticatedContext(uid).firestore();
+  await assertSucceeds(setDoc(doc(db, "users", uid), {
+    uid, email: "valid@example.test", displayName: "Valid User",
+    role: "customer", authMethod: "email",
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    registrationCompleted: false
+  }));
+});
+
+test("new user account rejects a non-string phone number", async () => {
+  const uid = "create-invalid-phone-user";
+  const db = env.authenticatedContext(uid).firestore();
+  await assertFails(setDoc(doc(db, "users", uid), {
+    uid, email: "valid@example.test", displayName: "Valid User",
+    role: "customer", phoneNumber: 123456,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+});
+
+test("new user account rejects an unsupported authentication method", async () => {
+  const uid = "create-invalid-auth-user";
+  const db = env.authenticatedContext(uid).firestore();
+  await assertFails(setDoc(doc(db, "users", uid), {
+    uid, email: "valid@example.test", displayName: "Valid User",
+    role: "customer", authMethod: "passwordless-admin",
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+});
+
+test("new user account rejects a non-boolean registration completion value", async () => {
+  const uid = "create-invalid-registration-user";
+  const db = env.authenticatedContext(uid).firestore();
+  await assertFails(setDoc(doc(db, "users", uid), {
+    uid, email: "valid@example.test", displayName: "Valid User",
+    role: "customer", registrationCompleted: "yes",
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+});
+
+test("new user account rejects non-string email and display name", async () => {
+  const uid = "create-invalid-identity-user";
+  const db = env.authenticatedContext(uid).firestore();
+  await assertFails(setDoc(doc(db, "users", uid), {
+    uid, email: 123, displayName: false,
+    role: "customer",
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+});
+
 test("residential address and date of birth cannot be made public through profile visibility", async () => {
   const db = env.authenticatedContext("private-visibility-owner").firestore();
   await assertFails(setDoc(doc(db, "users", "private-visibility-owner"), {
