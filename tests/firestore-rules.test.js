@@ -262,6 +262,10 @@ test("blocked participants retain ended call history but cannot read old signali
 
 async function seedActiveSignalingCall(id = "schema-signal-call") {
   await env.withSecurityRulesDisabled(async context => {
+    // The shared fixture blocks this pair; clear that state so signaling schema tests
+    // exercise payload validation rather than the separate block-enforcement policy.
+    await setDoc(doc(context.firestore(), "users", ownerUid), { blockedUsers: [] }, { merge: true });
+    await setDoc(doc(context.firestore(), "users", strangerUid), { blockedUsers: [] }, { merge: true });
     await setDoc(doc(context.firestore(), "calls", id), {
       conversationId: "signal-conversation", callerId: ownerUid, calleeId: strangerUid,
       callerName: "Owner", calleeName: "Stranger", participants: [ownerUid, strangerUid],
