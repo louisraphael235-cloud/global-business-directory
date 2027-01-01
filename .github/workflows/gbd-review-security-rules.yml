@@ -75,6 +75,6 @@ jobs:
           chmod 600 "$credentials"
           export GOOGLE_APPLICATION_CREDENTIALS="$credentials"
           npx --yes firebase-tools@14.12.0 deploy \
-            --only firestore:rules,database,storage \
+            --only firestore:rules,firestore:indexes,database,storage \
             --project gbd-rebuild \
             --config firebase.emulator.review.json
