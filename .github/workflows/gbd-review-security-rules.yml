@@ -39,9 +39,22 @@ jobs:
           const config = JSON.parse(fs.readFileSync('firebase.emulator.review.json', 'utf8'));
           if (aliases.review !== 'gbd-rebuild') throw new Error('Review alias is not gbd-rebuild.');
           if (config.firestore?.rules !== 'firestore.rules.review-v2') throw new Error('Unexpected Firestore rules file.');
+          if (config.firestore?.indexes !== 'firestore.indexes.review.json') throw new Error('Unexpected Firestore indexes file.');
+          const indexes = JSON.parse(fs.readFileSync(config.firestore.indexes, 'utf8'));
+          const hasIndex = (secondField, secondOrder) => indexes.indexes?.some(index =>
+            index.collectionGroup === 'notifications' &&
+            index.queryScope === 'COLLECTION' &&
+            index.fields?.length === 2 &&
+            index.fields[0].fieldPath === 'recipientUid' &&
+            index.fields[0].order === 'ASCENDING' &&
+            index.fields[1].fieldPath === secondField &&
+            index.fields[1].order === secondOrder
+          );
+          if (!hasIndex('createdAt', 'DESCENDING')) throw new Error('Missing notification pagination index.');
+          if (!hasIndex('readAt', 'ASCENDING')) throw new Error('Missing unread notification badge index.');
           if (config.database?.rules !== 'database.rules.json') throw new Error('Unexpected Realtime Database rules file.');
           if (config.storage?.rules !== 'storage.rules.review') throw new Error('Unexpected Storage rules file.');
-          console.log('Verified review-only project and all three review rules files.');
+          console.log('Verified review-only project, all rules files, and both notification indexes.');
           NODE
 
       - name: Validate review service-account secret without printing it
