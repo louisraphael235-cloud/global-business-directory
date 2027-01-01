@@ -1068,5 +1068,5 @@ test("profile updates reject a non-string cover photo", async () => {
 test("profile updates reject more than 20 gallery photos", async () => {
   await seedProfileUpdateAccount();
   const db = env.authenticatedContext("profile-update-owner").firestore();
-  await assertFails(updateDoc(doc(db, "users", "profile-update-owner"), { photos: Array.from({ length: 21 }, (_, i) => "https://example.test/" + i), updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, "users", "profile-update-owner"), { photos: Array.from({ length: 11 }, (_, i) => "https://example.test/" + i), updatedAt: serverTimestamp() }));
 });
