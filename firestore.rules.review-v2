@@ -38,6 +38,41 @@ service cloud.firestore {
         && (photos.size() < 9 || validMemberPhotoUrl(photos[8]))
         && (photos.size() < 10 || validMemberPhotoUrl(photos[9]));
     }
+    // Each offering is stored as a display string (name|price|description).
+    // Validate every permitted entry to prevent malformed or oversized list values.
+    function validBusinessOfferings(offerings) {
+      return offerings is list && offerings.size() <= 30
+        && (offerings.size() <= 0 || (offerings[0] is string && offerings[0].size() > 0 && offerings[0].size() <= 500))
+        && (offerings.size() <= 1 || (offerings[1] is string && offerings[1].size() > 0 && offerings[1].size() <= 500))
+        && (offerings.size() <= 2 || (offerings[2] is string && offerings[2].size() > 0 && offerings[2].size() <= 500))
+        && (offerings.size() <= 3 || (offerings[3] is string && offerings[3].size() > 0 && offerings[3].size() <= 500))
+        && (offerings.size() <= 4 || (offerings[4] is string && offerings[4].size() > 0 && offerings[4].size() <= 500))
+        && (offerings.size() <= 5 || (offerings[5] is string && offerings[5].size() > 0 && offerings[5].size() <= 500))
+        && (offerings.size() <= 6 || (offerings[6] is string && offerings[6].size() > 0 && offerings[6].size() <= 500))
+        && (offerings.size() <= 7 || (offerings[7] is string && offerings[7].size() > 0 && offerings[7].size() <= 500))
+        && (offerings.size() <= 8 || (offerings[8] is string && offerings[8].size() > 0 && offerings[8].size() <= 500))
+        && (offerings.size() <= 9 || (offerings[9] is string && offerings[9].size() > 0 && offerings[9].size() <= 500))
+        && (offerings.size() <= 10 || (offerings[10] is string && offerings[10].size() > 0 && offerings[10].size() <= 500))
+        && (offerings.size() <= 11 || (offerings[11] is string && offerings[11].size() > 0 && offerings[11].size() <= 500))
+        && (offerings.size() <= 12 || (offerings[12] is string && offerings[12].size() > 0 && offerings[12].size() <= 500))
+        && (offerings.size() <= 13 || (offerings[13] is string && offerings[13].size() > 0 && offerings[13].size() <= 500))
+        && (offerings.size() <= 14 || (offerings[14] is string && offerings[14].size() > 0 && offerings[14].size() <= 500))
+        && (offerings.size() <= 15 || (offerings[15] is string && offerings[15].size() > 0 && offerings[15].size() <= 500))
+        && (offerings.size() <= 16 || (offerings[16] is string && offerings[16].size() > 0 && offerings[16].size() <= 500))
+        && (offerings.size() <= 17 || (offerings[17] is string && offerings[17].size() > 0 && offerings[17].size() <= 500))
+        && (offerings.size() <= 18 || (offerings[18] is string && offerings[18].size() > 0 && offerings[18].size() <= 500))
+        && (offerings.size() <= 19 || (offerings[19] is string && offerings[19].size() > 0 && offerings[19].size() <= 500))
+        && (offerings.size() <= 20 || (offerings[20] is string && offerings[20].size() > 0 && offerings[20].size() <= 500))
+        && (offerings.size() <= 21 || (offerings[21] is string && offerings[21].size() > 0 && offerings[21].size() <= 500))
+        && (offerings.size() <= 22 || (offerings[22] is string && offerings[22].size() > 0 && offerings[22].size() <= 500))
+        && (offerings.size() <= 23 || (offerings[23] is string && offerings[23].size() > 0 && offerings[23].size() <= 500))
+        && (offerings.size() <= 24 || (offerings[24] is string && offerings[24].size() > 0 && offerings[24].size() <= 500))
+        && (offerings.size() <= 25 || (offerings[25] is string && offerings[25].size() > 0 && offerings[25].size() <= 500))
+        && (offerings.size() <= 26 || (offerings[26] is string && offerings[26].size() > 0 && offerings[26].size() <= 500))
+        && (offerings.size() <= 27 || (offerings[27] is string && offerings[27].size() > 0 && offerings[27].size() <= 500))
+        && (offerings.size() <= 28 || (offerings[28] is string && offerings[28].size() > 0 && offerings[28].size() <= 500))
+        && (offerings.size() <= 29 || (offerings[29] is string && offerings[29].size() > 0 && offerings[29].size() <= 500));
+    }
     // Validate business profile values on every client update, not only at creation.
     function validBusinessProfileFields() {
       return request.resource.data.businessName is string
@@ -103,7 +138,7 @@ service cloud.firestore {
         && request.resource.data.city is string && request.resource.data.city.size() <= 100
         && request.resource.data.address is string && request.resource.data.address.size() <= 250
         && request.resource.data.description is string && request.resource.data.description.size() >= 25 && request.resource.data.description.size() <= 3000
-        && request.resource.data.offerings is list && request.resource.data.offerings.size() <= 30
+        && validBusinessOfferings(request.resource.data.offerings)
         && request.resource.data.phone is string && request.resource.data.phone.size() <= 40
         && request.resource.data.website is string && request.resource.data.website.size() <= 220
         && request.resource.data.status == 'pending'
