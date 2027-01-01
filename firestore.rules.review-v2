@@ -90,8 +90,7 @@ service cloud.firestore {
         && request.resource.data.description is string
         && request.resource.data.description.size() >= 25
         && request.resource.data.description.size() <= 3000
-        && request.resource.data.offerings is list
-        && request.resource.data.offerings.size() <= 30
+        && validBusinessOfferings(request.resource.data.offerings)
         && request.resource.data.phone is string
         && request.resource.data.phone.size() <= 40
         && request.resource.data.website is string
