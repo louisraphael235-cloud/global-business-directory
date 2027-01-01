@@ -670,7 +670,7 @@ service cloud.firestore {
           return oldHidden is map && newHidden is map
             && newHidden.diff(oldHidden).affectedKeys().hasOnly([request.auth.uid])
             && newHidden.diff(oldHidden).affectedKeys().size() == 1
-            && newHidden.get(request.auth.uid,false) == true;
+            && newHidden.get(request.auth.uid,false) is bool;
         }
         allow read: if isConversationMember();
         allow create: if isConversationMember()
