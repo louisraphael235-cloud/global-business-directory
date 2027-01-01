@@ -147,6 +147,12 @@ service cloud.firestore {
         ])
         && request.resource.data.updatedAt == request.time
         && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 500))
+        && (!('phoneNumber' in request.resource.data) || (request.resource.data.phoneNumber is string && request.resource.data.phoneNumber.size() <= 32))
+        && (!('authMethod' in request.resource.data) || request.resource.data.authMethod in ['email','google','phone'])
+        && (!('registrationCompleted' in request.resource.data) || request.resource.data.registrationCompleted is bool)
+        && (!('profilePhoto' in request.resource.data) || (request.resource.data.profilePhoto is string && request.resource.data.profilePhoto.size() <= 2048))
+        && (!('coverPhoto' in request.resource.data) || (request.resource.data.coverPhoto is string && request.resource.data.coverPhoto.size() <= 2048))
+        && (!('photos' in request.resource.data) || (request.resource.data.photos is list && request.resource.data.photos.size() <= 10))
         && validRegistrationDetails() && validProfileVisibility()
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['blockedUsers'])
           || (request.resource.data.get('blockedUsers',[]) is list
