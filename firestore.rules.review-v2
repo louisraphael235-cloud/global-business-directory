@@ -85,9 +85,9 @@ service cloud.firestore {
         && request.resource.data.status == 'pending'
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
-        && (!('photos' in request.resource.data) || validMemberPhotoList(request.resource.data.photos) || request.resource.data.photos == resource.data.get('photos',[]))
-        && (!('profilePhoto' in request.resource.data) || request.resource.data.profilePhoto is string)
-        && (!('coverPhoto' in request.resource.data) || request.resource.data.coverPhoto is string)
+        && (!('photos' in request.resource.data) || validMemberPhotoList(request.resource.data.photos))
+        && (!('profilePhoto' in request.resource.data) || validMemberPhotoUrl(request.resource.data.profilePhoto))
+        && (!('coverPhoto' in request.resource.data) || validMemberPhotoUrl(request.resource.data.coverPhoto))
         && (!('verified' in request.resource.data) || request.resource.data.verified == false)
         && (!('verificationStatus' in request.resource.data) || request.resource.data.verificationStatus in ['not_requested','pending']);
       allow update: if (
@@ -106,6 +106,9 @@ service cloud.firestore {
           'profilePhoto','coverPhoto','updatedAt','verificationStatus','verificationRequestedAt','status'
         ])
         && request.resource.data.updatedAt == request.time
+        && (!('profilePhoto' in request.resource.data) || validMemberPhotoUrl(request.resource.data.profilePhoto) || request.resource.data.profilePhoto == resource.data.get('profilePhoto',''))
+        && (!('coverPhoto' in request.resource.data) || validMemberPhotoUrl(request.resource.data.coverPhoto) || request.resource.data.coverPhoto == resource.data.get('coverPhoto',''))
+        && (!('photos' in request.resource.data) || validMemberPhotoList(request.resource.data.photos) || request.resource.data.photos == resource.data.get('photos',[]))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['verificationStatus','verificationRequestedAt'])
           || (request.resource.data.verificationStatus == 'pending'
             && request.resource.data.verificationRequestedAt == request.time))
