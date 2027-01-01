@@ -313,6 +313,34 @@ test("unrelated signed-in user cannot read a private business record", async () 
   await assertFails(getDoc(doc(db, "businesses", "biz-review-001")));
 });
 
+test("business owner cannot add external profile or gallery photo URLs", async () => {
+  const db = env.authenticatedContext(ownerUid).firestore();
+  const business = doc(db, "businesses", "biz-review-001");
+  await assertFails(updateDoc(business, {
+    profilePhoto: "https://attacker.example.test/profile.jpg",
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(business, {
+    coverPhoto: "https://attacker.example.test/cover.jpg",
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(business, {
+    photos: ["https://attacker.example.test/gallery.jpg"],
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test("business owner can update business photos with approved Cloudinary URLs", async () => {
+  const db = env.authenticatedContext(ownerUid).firestore();
+  const photo = "https://res.cloudinary.com/xx3luuyj/image/upload/v1234567890/global-business-directory/businesses/shop.jpg";
+  await assertSucceeds(updateDoc(doc(db, "businesses", "biz-review-001"), {
+    profilePhoto: photo,
+    coverPhoto: photo,
+    photos: [photo],
+    updatedAt: serverTimestamp()
+  }));
+});
+
 test("owner cannot set verified=true directly", async () => {
   const db = env.authenticatedContext(ownerUid).firestore();
   await assertFails(updateDoc(doc(db, "businesses", "biz-review-001"), {
