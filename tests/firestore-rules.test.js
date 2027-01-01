@@ -221,6 +221,17 @@ test("blocked participants can still save and hide an existing message for thems
   await assertSucceeds(updateDoc(message, { hiddenFor: { [strangerUid]: true } }));
 });
 
+test("a blocked participant can remove only their own saved-message marker", async () => {
+  await seedBlockedConversation();
+  const strangerDb = env.authenticatedContext(strangerUid).firestore();
+  const strangerMessage = doc(strangerDb, "conversations", "blocked-conversation", "messages", "old-message");
+  await assertSucceeds(updateDoc(strangerMessage, { savedBy: [strangerUid] }));
+  await assertSucceeds(updateDoc(strangerMessage, { savedBy: [] }));
+  const ownerDb = env.authenticatedContext(ownerUid).firestore();
+  const ownerMessage = doc(ownerDb, "conversations", "blocked-conversation", "messages", "old-message");
+  await assertSucceeds(getDoc(ownerMessage));
+});
+
 test("a participant can unhide a message for themselves without changing the other participant's view", async () => {
   await seedBlockedConversation();
   const strangerDb = env.authenticatedContext(strangerUid).firestore();
