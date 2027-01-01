@@ -22,7 +22,23 @@ service cloud.firestore {
     function validMemberPhotoUrl(url) {
       return url is string
         && url.size() <= 2048
-        && (url == '' || url.matches('^https://res[.]cloudinary[.]com/xx3luuyj/image/upload/.+    // Read the two private source-of-truth block lists; never trust the derived pair index for immediate authorization.
+        && (url == '' || url.matches('^https://res[.]cloudinary[.]com/xx3luuyj/image/upload/.+$'));
+    }
+    // Firestore Rules has no list-wide predicate, so validate each permitted gallery slot.
+    function validMemberPhotoList(photos) {
+      return photos is list && photos.size() <= 10
+        && (photos.size() < 1 || validMemberPhotoUrl(photos[0]))
+        && (photos.size() < 2 || validMemberPhotoUrl(photos[1]))
+        && (photos.size() < 3 || validMemberPhotoUrl(photos[2]))
+        && (photos.size() < 4 || validMemberPhotoUrl(photos[3]))
+        && (photos.size() < 5 || validMemberPhotoUrl(photos[4]))
+        && (photos.size() < 6 || validMemberPhotoUrl(photos[5]))
+        && (photos.size() < 7 || validMemberPhotoUrl(photos[6]))
+        && (photos.size() < 8 || validMemberPhotoUrl(photos[7]))
+        && (photos.size() < 9 || validMemberPhotoUrl(photos[8]))
+        && (photos.size() < 10 || validMemberPhotoUrl(photos[9]));
+    }
+    // Read the two private source-of-truth block lists; never trust the derived pair index for immediate authorization.
     function isBlockedPair(uidA, uidB) {
       let userA = /databases/$(database)/documents/users/$(uidA);
       let userB = /databases/$(database)/documents/users/$(uidB);
