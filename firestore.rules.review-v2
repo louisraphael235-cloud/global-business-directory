@@ -392,15 +392,6 @@ service cloud.firestore {
     }
 
     match /communityPosts/{postId} {
-      function validCommunitySavedByChange() {
-        let oldList = resource.data.get('savedBy',[]);
-        let newList = request.resource.data.get('savedBy',[]);
-        return oldList is list && newList is list && newList.size() <= 1000
-          && newList.toSet().difference(oldList.toSet()).hasOnly([request.auth.uid])
-          && oldList.toSet().difference(newList.toSet()).hasOnly([request.auth.uid])
-          && (newList.toSet().difference(oldList.toSet()).size() == 1
-            || oldList.toSet().difference(newList.toSet()).size() == 1);
-      }
       // Published Community content remains public to signed-out visitors; signed-in blocked viewers are excluded.
       allow read: if isAdmin() || (resource.data.status == 'published'
         && (request.auth == null || !isBlockedPair(request.auth.uid, resource.data.userId)));
