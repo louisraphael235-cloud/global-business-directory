@@ -531,6 +531,19 @@ test("signed-out visitor can still read a published Community post", async () =>
   await assertSucceeds(getDoc(doc(db, "communityPosts", "block-test-community")));
 });
 
+test("Community post updates remain denied to owners and Admin clients", async () => {
+  const ownerDb = env.authenticatedContext(ownerUid).firestore();
+  const adminDb = env.authenticatedContext(adminUid).firestore();
+  const communityPost = doc(ownerDb, "communityPosts", "block-test-community");
+  await assertFails(updateDoc(communityPost, {
+    text: "Edited by owner",
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(adminDb, "communityPosts", "block-test-community"), {
+    savedBy: [adminUid]
+  }));
+});
+
 
 test("blocked user cannot follow a user who blocked them", async () => {
   const db = env.authenticatedContext(strangerUid).firestore();
