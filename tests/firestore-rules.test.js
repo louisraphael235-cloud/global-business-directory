@@ -361,6 +361,14 @@ test("business owner cannot update profile fields with invalid types or oversize
     updatedAt: serverTimestamp()
   }));
   await assertFails(updateDoc(business, {
+    offerings: ["Consulting", 42],
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(business, {
+    offerings: ["x".repeat(501)],
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(business, {
     website: "w".repeat(221),
     updatedAt: serverTimestamp()
   }));
