@@ -1246,7 +1246,10 @@ async function rejectLiveCall(){
 async function endLiveCall(){
  if(!activeCallId){clearCallUi();return}
  const id=activeCallId;
- try{await updateDoc(doc(db,"calls",id),{status:"ended",endedAt:serverTimestamp(),updatedAt:serverTimestamp()})}catch(e){notice("Call ended locally; status could not sync: "+e.message,"error")}
+ const durationSeconds=callConnectedAt>0?Math.min(86400,Math.max(0,Math.floor((Date.now()-callConnectedAt)/1000))):null;
+ const endingUpdate={status:"ended",endedAt:serverTimestamp(),updatedAt:serverTimestamp()};
+ if(durationSeconds!==null)endingUpdate.durationSeconds=durationSeconds;
+ try{await updateDoc(doc(db,"calls",id),endingUpdate)}catch(e){notice("Call ended locally; status could not sync: "+e.message,"error")}
  clearCallUi();
 }
 $("gbdMinimizeCall").addEventListener("click",()=>{if(!activeCallId)return;const minimized=callOverlay.classList.toggle("minimized");$("gbdMinimizeCall").textContent=minimized?"□":"⌄";$("gbdMinimizeCall").setAttribute("aria-label",minimized?"Return to full call":"Minimize call");$("gbdMinimizeCall").title=minimized?"Return to full call":"Return to chat while keeping call active";document.documentElement.classList.toggle("gbd-call-open",!minimized);document.body.classList.toggle("gbd-call-open",!minimized)});
