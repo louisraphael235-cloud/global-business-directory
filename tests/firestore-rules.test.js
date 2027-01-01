@@ -1147,6 +1147,27 @@ test("profile updates reject profile and cover photo URLs outside the GBD Cloudi
   }));
 });
 
+test("profile updates preserve unchanged legacy photo URLs while editing other fields", async () => {
+  await seedProfileUpdateAccount();
+  const legacy = "https://old-cdn.example.test/member/legacy.jpg";
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "users", "profile-update-owner"), {
+      profilePhoto: legacy,
+      coverPhoto: legacy,
+      photos: [legacy]
+    });
+  });
+  const db = env.authenticatedContext("profile-update-owner").firestore();
+  await assertSucceeds(updateDoc(doc(db, "users", "profile-update-owner"), {
+    displayName: "Updated Name",
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(db, "users", "profile-update-owner"), {
+    profilePhoto: "https://attacker.example.test/new.jpg",
+    updatedAt: serverTimestamp()
+  }));
+});
+
 test("profile updates reject non-Cloudinary or non-string gallery entries", async () => {
   await seedProfileUpdateAccount();
   const db = env.authenticatedContext("profile-update-owner").firestore();
@@ -1156,6 +1177,31 @@ test("profile updates reject non-Cloudinary or non-string gallery entries", asyn
   }));
   await assertFails(updateDoc(doc(db, "users", "profile-update-owner"), {
     photos: [123],
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test("public profile updates preserve unchanged legacy photo URLs", async () => {
+  const legacy = "https://old-cdn.example.test/member/legacy.jpg";
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "publicProfiles", "legacy-public-owner"), {
+      userId: "legacy-public-owner",
+      displayName: "Legacy Owner",
+      profilePhoto: legacy,
+      coverPhoto: legacy,
+      photos: [legacy],
+      bio: "",
+      updatedAt: new Date(),
+      discoverable: true
+    });
+  });
+  const db = env.authenticatedContext("legacy-public-owner").firestore();
+  await assertSucceeds(updateDoc(doc(db, "publicProfiles", "legacy-public-owner"), {
+    displayName: "Updated Legacy Owner",
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(db, "publicProfiles", "legacy-public-owner"), {
+    profilePhoto: "https://attacker.example.test/new.jpg",
     updatedAt: serverTimestamp()
   }));
 });
