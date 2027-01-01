@@ -260,6 +260,83 @@ test("blocked participants retain ended call history but cannot read old signali
   await assertFails(getDoc(doc(db, "calls", "blocked-call", "signaling", "offer")));
 });
 
+async function seedActiveSignalingCall(id = "schema-signal-call") {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "calls", id), {
+      conversationId: "signal-conversation", callerId: ownerUid, calleeId: strangerUid,
+      callerName: "Owner", calleeName: "Stranger", participants: [ownerUid, strangerUid],
+      callType: "voice", status: "accepted", createdAt: new Date()
+    });
+  });
+}
+
+function signalData(senderId, recipientId, kind, payload) {
+  return {
+    senderId, recipientId, kind, payload, createdAt: serverTimestamp()
+  };
+}
+
+test("WebRTC signaling accepts valid SDP descriptions and ICE candidate JSON", async () => {
+  await seedActiveSignalingCall();
+  const callerDb = env.authenticatedContext(ownerUid).firestore();
+  const calleeDb = env.authenticatedContext(strangerUid).firestore();
+  const callPath = "calls/schema-signal-call/signaling";
+  await assertSucceeds(setDoc(doc(callerDb, callPath, "offer"), signalData(
+    ownerUid, strangerUid, "offer", { type: "offer", sdp: "v=0\\r\\no=- offer" }
+  )));
+  await assertSucceeds(setDoc(doc(calleeDb, callPath, "answer"), signalData(
+    strangerUid, ownerUid, "answer", { type: "answer", sdp: "v=0\\r\\no=- answer" }
+  )));
+  await assertSucceeds(setDoc(doc(callerDb, callPath, "upgrade-offer-1"), signalData(
+    ownerUid, strangerUid, "upgrade-offer", { type: "offer", sdp: "v=0\\r\\no=- upgrade" }
+  )));
+  await assertSucceeds(setDoc(doc(calleeDb, callPath, "upgrade-answer-1"), signalData(
+    strangerUid, ownerUid, "upgrade-answer", { type: "answer", sdp: "v=0\\r\\no=- upgraded" }
+  )));
+  await assertSucceeds(setDoc(doc(callerDb, callPath, "ice-1"), signalData(
+    ownerUid, strangerUid, "ice", {
+      candidate: "candidate:1 1 UDP 2122260223 192.0.2.1 50000 typ host",
+      sdpMid: "0", sdpMLineIndex: 0, usernameFragment: "abc123"
+    }
+  )));
+});
+
+test("WebRTC signaling rejects malformed, unexpected, and oversized SDP payloads", async () => {
+  await seedActiveSignalingCall("bad-sdp-call");
+  const db = env.authenticatedContext(ownerUid).firestore();
+  const path = "calls/bad-sdp-call/signaling";
+  const invalid = [
+    { type: "answer", sdp: "v=0" },
+    { type: "offer", sdp: 42 },
+    { type: "offer", sdp: "v=0", extra: "not allowed" },
+    { type: "offer", sdp: "x".repeat(20001) }
+  ];
+  for (let i = 0; i < invalid.length; i++) {
+    await assertFails(setDoc(doc(db, path, "invalid-sdp-" + i), signalData(
+      ownerUid, strangerUid, "offer", invalid[i]
+    )));
+  }
+});
+
+test("WebRTC signaling rejects malformed and oversized ICE candidates", async () => {
+  await seedActiveSignalingCall("bad-ice-call");
+  const db = env.authenticatedContext(ownerUid).firestore();
+  const path = "calls/bad-ice-call/signaling";
+  const invalid = [
+    { sdpMid: "0", sdpMLineIndex: 0 },
+    { candidate: 123 },
+    { candidate: "x".repeat(2049) },
+    { candidate: "candidate:1", unexpected: true },
+    { candidate: "candidate:1", sdpMLineIndex: -1 },
+    { candidate: "candidate:1", usernameFragment: 42 }
+  ];
+  for (let i = 0; i < invalid.length; i++) {
+    await assertFails(setDoc(doc(db, path, "invalid-ice-" + i), signalData(
+      ownerUid, strangerUid, "ice", invalid[i]
+    )));
+  }
+});
+
 test("new signaling is denied after a call has ended or been rejected", async () => {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
