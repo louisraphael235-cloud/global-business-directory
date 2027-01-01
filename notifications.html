@@ -63,7 +63,7 @@ try{await setPersistence(auth,browserLocalPersistence)}catch(error){console.warn
 function addItem(icon,title,detail,time,href){const row=document.createElement("article");row.className="item";const badge=document.createElement("div");badge.className="symbol";badge.textContent=icon;const body=document.createElement("div");const strong=document.createElement("strong");strong.textContent=title;const p=document.createElement("p");p.textContent=detail;const small=document.createElement("small");small.textContent=time||"Recent activity";body.append(strong,p,small);if(href){const a=document.createElement("a");a.className="button";a.href=href;a.textContent="View";body.append(a)}row.append(badge,body);host.append(row)}
 function timeText(ts){try{return ts?.toDate?ts.toDate().toLocaleString():""}catch{return""}}
 const readKey=userId=>"gbd-notification-read-"+userId;
-let activeUser=null,notificationDocs=[],firstPageDocs=[],olderNotificationDocs=[],stopWatchers=[],refreshing=false,refreshAgain=false,currentEntries=[],loadingOlder=false,hasOlderNotifications=false;
+let activeUser=null,notificationDocs=[],firstPageDocs=[],olderNotificationDocs=[],stopWatchers=[],refreshing=false,refreshAgain=false,currentEntries=[],loadingOlder=false,hasOlderNotifications=null;
 let readIds=new Set();
 function saveReadState(){try{localStorage.setItem(readKey(activeUser.uid),JSON.stringify([...readIds].slice(-1000)));window.dispatchEvent(new Event("gbd-notification-read-state-change"))}catch{}}
 function makeEntry(id,kind,title,detail,time,href){return{id,kind,title,detail,time,href}}
@@ -122,7 +122,7 @@ async function refreshNotifications(){
  }while(refreshAgain);
  refreshing=false;
 }
-function stopNotificationWatchers(){stopWatchers.forEach(stop=>{try{stop()}catch{}});stopWatchers=[];notificationDocs=[];firstPageDocs=[];olderNotificationDocs=[];hasOlderNotifications=false;document.getElementById("loadOlderNotifications").hidden=true;}
+function stopNotificationWatchers(){stopWatchers.forEach(stop=>{try{stop()}catch{}});stopWatchers=[];notificationDocs=[];firstPageDocs=[];olderNotificationDocs=[];hasOlderNotifications=null;document.getElementById("loadOlderNotifications").hidden=true;}
 onAuthStateChanged(auth,user=>{
  stopNotificationWatchers();
  if(!user){location.replace("account.html");return}
@@ -130,7 +130,7 @@ onAuthStateChanged(auth,user=>{
  try{readIds=new Set(JSON.parse(localStorage.getItem(readKey(user.uid))||"[]"))}catch{readIds=new Set()}
  tools.hidden=false;host.innerHTML='<div class="empty">Loading your notifications…</div>';
  const watch=(q,assign,label)=>stopWatchers.push(onSnapshot(q,snap=>{assign(snap.docs);refreshNotifications()},error=>{console.error(label,error);notice.textContent="Could not sync "+label+": "+error.message;notice.className="notice error"}));
- watch(query(collection(db,"notifications"),where("recipientUid","==",user.uid),orderBy("createdAt","desc"),limit(50)),docs=>{firstPageDocs=docs;const seen=new Set(firstPageDocs.map(d=>d.id));notificationDocs=[...firstPageDocs,...olderNotificationDocs.filter(d=>!seen.has(d.id))];hasOlderNotifications=firstPageDocs.length===50||olderNotificationDocs.length>0;document.getElementById("loadOlderNotifications").hidden=!hasOlderNotifications;refreshNotifications()},"notifications");
+ watch(query(collection(db,"notifications"),where("recipientUid","==",user.uid),orderBy("createdAt","desc"),limit(50)),docs=>{firstPageDocs=docs;const seen=new Set(firstPageDocs.map(d=>d.id));notificationDocs=[...firstPageDocs,...olderNotificationDocs.filter(d=>!seen.has(d.id))];if(hasOlderNotifications===null)hasOlderNotifications=firstPageDocs.length===50;document.getElementById("loadOlderNotifications").hidden=!hasOlderNotifications;refreshNotifications()},"notifications");
 
 
 });
