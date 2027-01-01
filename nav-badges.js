@@ -1,17 +1,11 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { collection, query, where, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { auth, db } from "/firebase-bootstrap.js";
+import { countUnreadNotificationDocs } from "/notification-badge-state.js";
 
-const readKey = uid => "gbd-notification-read-" + uid;
 let currentUid = null;
-let readIds = new Set();
-let follows = [], conversations = [], posts = [], businesses = [];
-let commentsByPost = {};
+let conversations = [], notifications = [];
 let stops = [];
-let commentStops = [];
-let businessFollowStops = [];
-let businessFollows = {};
-let navReady = false;
 
 const style = document.createElement("style");
 style.id = "gbd-live-nav-badge-styles";
@@ -26,11 +20,6 @@ body[data-theme="dark"] .gbd-mobile-unread-badge{border-color:#1B1D28}
 document.head.append(style);
 
 function cleanup(list) { list.splice(0).forEach(stop => { try { stop(); } catch {} }); }
-function timestampValue(value) { return value?.toMillis?.() || 0; }
-function loadReadIds() {
-  try { readIds = new Set(JSON.parse(localStorage.getItem(readKey(currentUid)) || "[]")); }
-  catch { readIds = new Set(); }
-}
 function navLinkByHref(nav, file) {
   return [...nav.querySelectorAll("a")].find(a => {
     try { return new URL(a.href, location.href).pathname.split("/").pop() === file; }
@@ -99,7 +88,7 @@ function renderBadges() {
   const messageCount = conversations
     .filter(c => !(c.archivedBy || []).includes(currentUid))
     .reduce((sum, c) => sum + Math.max(0, Number(c.unreadCounts?.[currentUid] || 0)), 0);
-  const notificationCount = notifications.filter(doc => !doc.data().readAt).length;
+  const notificationCount = countUnreadNotificationDocs(notifications);
   setBadge(messagesLink, messageCount, "Messages");
   setBadge(notificationsLink, notificationCount, "Notifications");
 }
@@ -114,7 +103,6 @@ function watch(q, callback, target = stops) {
 function startWatchers(user) {
   stopAll();
   currentUid = user.uid;
-  loadReadIds();
   watch(query(collection(db, "conversations"), where("participants", "array-contains", user.uid)), snap => {
     conversations = snap.docs;
     renderBadges();
@@ -125,11 +113,6 @@ function startWatchers(user) {
   });
   renderBadges();
 }
-function refreshReadState() { if (!currentUid) return; loadReadIds(); renderBadges(); }
-window.addEventListener("storage", event => {
-  if (currentUid && event.key === readKey(currentUid)) refreshReadState();
-});
-window.addEventListener("gbd-notification-read-state-change", refreshReadState);
 document.addEventListener("DOMContentLoaded", () => { buildMobileNavigation(); renderBadges(); });
 if (document.querySelector(".gbd-mobile-nav")) buildMobileNavigation();
 onAuthStateChanged(auth, user => {
