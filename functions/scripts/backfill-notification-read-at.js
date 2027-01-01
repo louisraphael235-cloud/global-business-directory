@@ -11,13 +11,16 @@ export function isMissingReadAt(data) {
 }
 
 export function parseArgs(argv) {
-  const projectArg = argv.find(value => value.startsWith("--project="));
+  const projectArgs = argv.filter(value => value.startsWith("--project="));
+  if (projectArgs.length > 1) throw new Error("Specify the review project only once.");
+  const projectArg = projectArgs[0];
   const unknown = argv.filter(value => value !== "--apply" && value !== projectArg);
   if (unknown.length) throw new Error("Unsupported argument: " + unknown[0]);
-  return {
-    projectId: projectArg?.slice("--project=".length) || "",
-    apply: argv.includes("--apply")
-  };
+  const projectId = projectArg?.slice("--project=".length) || "";
+  if (projectId !== "gbd-rebuild") {
+    throw new Error("Unsupported project. Only --project=gbd-rebuild is allowed; production is not an allowed target.");
+  }
+  return { projectId, apply: argv.includes("--apply") };
 }
 
 export async function backfillMissingReadAt(db, { apply = false, pageSize = 200 } = {}) {
@@ -58,9 +61,6 @@ export async function backfillMissingReadAt(db, { apply = false, pageSize = 200 
 
 async function main() {
   const { projectId, apply } = parseArgs(process.argv.slice(2));
-  if (projectId !== "gbd-rebuild") {
-    throw new Error("Refusing to run: pass --project=gbd-rebuild explicitly. Production is not an allowed target.");
-  }
   if (process.env.GCLOUD_PROJECT && process.env.GCLOUD_PROJECT !== projectId) {
     throw new Error("GCLOUD_PROJECT does not match the explicitly selected review project.");
   }
