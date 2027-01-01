@@ -341,6 +341,47 @@ test("business owner can update business photos with approved Cloudinary URLs", 
   }));
 });
 
+test("business owner cannot update profile fields with invalid types or oversized values", async () => {
+  const db = env.authenticatedContext(ownerUid).firestore();
+  const business = doc(db, "businesses", "biz-review-001");
+  await assertFails(updateDoc(business, {
+    businessName: "x".repeat(121),
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(business, {
+    category: 42,
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(business, {
+    description: "Too short",
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(business, {
+    offerings: "not-a-list",
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(business, {
+    website: "w".repeat(221),
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test("business owner can update valid business profile fields", async () => {
+  const db = env.authenticatedContext(ownerUid).firestore();
+  await assertSucceeds(updateDoc(doc(db, "businesses", "biz-review-001"), {
+    businessName: "Updated Review Test Business",
+    category: "Professional Services",
+    country: "Nigeria",
+    city: "Lagos",
+    address: "Updated commercial premises",
+    description: "This is a sufficiently detailed updated business description.",
+    offerings: ["Consulting", "Support"],
+    phone: "+2348012345678",
+    website: "https://updated.example.test",
+    updatedAt: serverTimestamp()
+  }));
+});
+
 test("owner cannot set verified=true directly", async () => {
   const db = env.authenticatedContext(ownerUid).firestore();
   await assertFails(updateDoc(doc(db, "businesses", "biz-review-001"), {
