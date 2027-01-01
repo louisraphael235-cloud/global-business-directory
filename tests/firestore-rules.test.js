@@ -886,6 +886,28 @@ test("call rejection and ending require their matching lifecycle timestamps", as
   }));
 });
 
+test("call duration is accepted only as a bounded number when ending an accepted call", async () => {
+  await seedActiveSignalingCall("duration-validation-call");
+  const db = env.authenticatedContext(ownerUid).firestore();
+  const call = doc(db, "calls", "duration-validation-call");
+
+  await assertFails(updateDoc(call, {
+    durationSeconds: 42, updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(call, {
+    status: "ended", endedAt: serverTimestamp(), updatedAt: serverTimestamp(), durationSeconds: -1
+  }));
+  await assertFails(updateDoc(call, {
+    status: "ended", endedAt: serverTimestamp(), updatedAt: serverTimestamp(), durationSeconds: 86401
+  }));
+  await assertFails(updateDoc(call, {
+    status: "ended", endedAt: serverTimestamp(), updatedAt: serverTimestamp(), durationSeconds: "42"
+  }));
+  await assertSucceeds(updateDoc(call, {
+    status: "ended", endedAt: serverTimestamp(), updatedAt: serverTimestamp(), durationSeconds: 42
+  }));
+});
+
 test("blocked participants cannot create new calls in either direction", async () => {
   await seedBlockedConversation();
   const ownerDb = env.authenticatedContext(ownerUid).firestore();
