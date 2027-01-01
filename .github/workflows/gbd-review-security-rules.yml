@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_review_rules:
-        description: "Type DEPLOY-GBD-REVIEW-RULES to deploy security rules to gbd-rebuild only"
+        description: "Type DEPLOY-GBD-REVIEW-RULES to deploy Firestore and Realtime Database rules to gbd-rebuild only (Storage is skipped until billing is enabled)"
         required: true
         type: string
 
@@ -41,7 +41,7 @@ jobs:
           if (config.firestore?.rules !== 'firestore.rules.review-v2') throw new Error('Unexpected Firestore rules file.');
           if (config.database?.rules !== 'database.rules.json') throw new Error('Unexpected Realtime Database rules file.');
           if (config.storage?.rules !== 'storage.rules.review') throw new Error('Unexpected Storage rules file.');
-          console.log('Verified review-only project and all three review rules files.');
+          console.log('Verified review-only project and all three review rules files. Storage deployment is intentionally skipped until billing is enabled.');
           NODE
 
       - name: Validate review service-account secret without printing it
@@ -63,7 +63,7 @@ jobs:
             console.log("Review service-account JSON is present and targets gbd-rebuild.");
           '
 
-      - name: Deploy Firestore, Realtime Database and Storage rules to review project only
+      - name: Deploy Firestore and Realtime Database rules to review project only
         env:
           FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD }}
         shell: bash
@@ -75,6 +75,6 @@ jobs:
           chmod 600 "$credentials"
           export GOOGLE_APPLICATION_CREDENTIALS="$credentials"
           npx --yes firebase-tools@14.12.0 deploy \
-            --only firestore:rules,database,storage \
+            --only firestore:rules,database \
             --project gbd-rebuild \
             --config firebase.emulator.review.json
