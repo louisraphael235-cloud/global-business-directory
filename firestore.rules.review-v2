@@ -913,6 +913,38 @@ service cloud.firestore {
 
       match /signaling/{signalId} {
         function parentCall() { return get(/databases/$(database)/documents/calls/$(callId)); }
+        // SDP descriptions and ICE candidates have distinct WebRTC JSON schemas.
+        function validSdpPayload(payload, expectedType) {
+          return payload is map
+            && payload.keys().hasAll(['type','sdp'])
+            && payload.keys().hasOnly(['type','sdp'])
+            && payload.type == expectedType
+            && payload.sdp is string
+            && payload.sdp.size() > 0
+            && payload.sdp.size() <= 20000;
+        }
+        function validIcePayload(payload) {
+          return payload is map
+            && payload.keys().hasAll(['candidate'])
+            && payload.keys().hasOnly(['candidate','sdpMid','sdpMLineIndex','usernameFragment'])
+            && payload.candidate is string
+            && payload.candidate.size() > 0
+            && payload.candidate.size() <= 2048
+            && (!('sdpMid' in payload) || payload.sdpMid == null
+              || (payload.sdpMid is string && payload.sdpMid.size() <= 128))
+            && (!('sdpMLineIndex' in payload) || payload.sdpMLineIndex == null
+              || (payload.sdpMLineIndex is int && payload.sdpMLineIndex >= 0 && payload.sdpMLineIndex <= 255))
+            && (!('usernameFragment' in payload) || payload.usernameFragment == null
+              || (payload.usernameFragment is string && payload.usernameFragment.size() <= 256));
+        }
+        function validSignalPayload() {
+          return (request.resource.data.kind in ['offer','upgrade-offer']
+              && validSdpPayload(request.resource.data.payload, 'offer'))
+            || (request.resource.data.kind in ['answer','upgrade-answer']
+              && validSdpPayload(request.resource.data.payload, 'answer'))
+            || (request.resource.data.kind == 'ice'
+              && validIcePayload(request.resource.data.payload));
+        }
         function isSignalMember() { return isActiveUser() && request.auth.uid in parentCall().data.participants; }
         allow read: if isSignalMember()
           && !isBlockedPair(parentCall().data.callerId, parentCall().data.calleeId);
@@ -927,7 +959,7 @@ service cloud.firestore {
           && request.resource.data.kind in ['offer','answer','ice','upgrade-offer','upgrade-answer','upgrade-decline']
           && request.resource.data.createdAt == request.time
           && ((request.resource.data.kind in ['offer','answer','ice','upgrade-offer','upgrade-answer']
-              && request.resource.data.payload is map && !('reason' in request.resource.data))
+              && validSignalPayload() && !('reason' in request.resource.data))
             || (request.resource.data.kind == 'upgrade-decline'
               && !('payload' in request.resource.data)
               && (!('reason' in request.resource.data)
