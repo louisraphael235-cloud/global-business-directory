@@ -133,10 +133,18 @@ service cloud.firestore {
         && request.resource.data.uid == userId
         && request.resource.data.role == 'customer'
         && request.resource.data.createdAt == request.time
-        && validRegistrationDetails() && validProfileVisibility()
+        && request.resource.data.updatedAt == request.time
         && request.resource.data.keys().hasOnly([
           'uid','email','displayName','phoneNumber','authMethod','role','createdAt','updatedAt','registrationCompleted','registrationDetails','profileVisibility'
-        ]);
+        ])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 120
+        && (!('phoneNumber' in request.resource.data) || (request.resource.data.phoneNumber is string && request.resource.data.phoneNumber.size() <= 32))
+        && (!('authMethod' in request.resource.data) || request.resource.data.authMethod in ['email','google','phone'])
+        && (!('registrationCompleted' in request.resource.data) || request.resource.data.registrationCompleted is bool)
+        && validRegistrationDetails() && validProfileVisibility();
       allow update: if isOwner(userId)
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.email == resource.data.email
