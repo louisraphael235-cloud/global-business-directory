@@ -1145,7 +1145,12 @@ test("only the recipient can update notification readAt and clients cannot creat
     });
   });
   const recipientDb = env.authenticatedContext("notification-reader").firestore();
+  const unreadQuery = query(collection(recipientDb, "notifications"), where("recipientUid", "==", "notification-reader"), where("readAt", "==", null));
+  assert.equal((await getDocs(unreadQuery)).size, 1);
   await assertSucceeds(updateDoc(doc(recipientDb, "notifications", "follow_read_test"), { readAt: serverTimestamp() }));
+  const secondDeviceDb = env.authenticatedContext("notification-reader").firestore();
+  const secondDeviceUnread = query(collection(secondDeviceDb, "notifications"), where("recipientUid", "==", "notification-reader"), where("readAt", "==", null));
+  assert.equal((await getDocs(secondDeviceUnread)).size, 0, "read state must synchronize across sessions");
   await assertFails(updateDoc(doc(recipientDb, "notifications", "follow_read_test"), { actorName: "Forged Actor" }));
   await assertFails(setDoc(doc(recipientDb, "notifications", "forged"), {
     recipientUid: "notification-reader", actorUid: "attacker", type: "follow"
