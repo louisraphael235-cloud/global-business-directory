@@ -18,6 +18,8 @@ test("defaults to dry-run and requires explicit review project selection", () =>
     projectId: "gbd-rebuild",
     apply: true
   });
-  assert.throws(() => parseArgs(["--project=global-business-director-7b2ee"]), /Unsupported argument/);
+  assert.throws(() => parseArgs(["--project=global-business-director-7b2ee"]), /Unsupported project/);
   assert.throws(() => parseArgs(["--force"]), /Unsupported argument/);
+  assert.throws(() => parseArgs(["--project=gbd-rebuild", "--project=gbd-rebuild"]), /only once/i);
+  assert.throws(() => parseArgs([]), /Unsupported project/);
 });
