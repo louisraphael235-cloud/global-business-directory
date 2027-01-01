@@ -1116,8 +1116,69 @@ test("profile updates reject a non-string cover photo", async () => {
   await assertFails(updateDoc(doc(db, "users", "profile-update-owner"), { coverPhoto: 42, updatedAt: serverTimestamp() }));
 });
 
-test("profile updates reject more than 20 gallery photos", async () => {
+test("profile updates reject more than 10 gallery photos", async () => {
   await seedProfileUpdateAccount();
   const db = env.authenticatedContext("profile-update-owner").firestore();
   await assertFails(updateDoc(doc(db, "users", "profile-update-owner"), { photos: Array.from({ length: 11 }, (_, i) => "https://example.test/" + i), updatedAt: serverTimestamp() }));
+});
+
+test("profile updates accept GBD Cloudinary profile and cover photos and gallery entries", async () => {
+  await seedProfileUpdateAccount();
+  const db = env.authenticatedContext("profile-update-owner").firestore();
+  const photo = "https://res.cloudinary.com/xx3luuyj/image/upload/v1234567890/global-business-directory/members/profile.jpg";
+  await assertSucceeds(updateDoc(doc(db, "users", "profile-update-owner"), {
+    profilePhoto: photo,
+    coverPhoto: photo,
+    photos: [photo, photo],
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test("profile updates reject profile and cover photo URLs outside the GBD Cloudinary account", async () => {
+  await seedProfileUpdateAccount();
+  const db = env.authenticatedContext("profile-update-owner").firestore();
+  await assertFails(updateDoc(doc(db, "users", "profile-update-owner"), {
+    profilePhoto: "https://example.test/profile.jpg",
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(db, "users", "profile-update-owner"), {
+    coverPhoto: "http://res.cloudinary.com/xx3luuyj/image/upload/cover.jpg",
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test("profile updates reject non-Cloudinary or non-string gallery entries", async () => {
+  await seedProfileUpdateAccount();
+  const db = env.authenticatedContext("profile-update-owner").firestore();
+  await assertFails(updateDoc(doc(db, "users", "profile-update-owner"), {
+    photos: ["https://res.cloudinary.com/other-account/image/upload/photo.jpg"],
+    updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(db, "users", "profile-update-owner"), {
+    photos: [123],
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test("public profile writes accept GBD Cloudinary photos and reject external photo URLs", async () => {
+  const db = env.authenticatedContext("public-photo-owner").firestore();
+  const photo = "https://res.cloudinary.com/xx3luuyj/image/upload/v1234567890/global-business-directory/members/profile.jpg";
+  await assertSucceeds(setDoc(doc(db, "publicProfiles", "public-photo-owner"), {
+    userId: "public-photo-owner",
+    displayName: "Photo Owner",
+    profilePhoto: photo,
+    coverPhoto: "",
+    bio: "",
+    updatedAt: serverTimestamp(),
+    discoverable: true
+  }));
+  await assertFails(setDoc(doc(db, "publicProfiles", "public-photo-external"), {
+    userId: "public-photo-external",
+    displayName: "External Photo",
+    profilePhoto: "https://example.test/profile.jpg",
+    coverPhoto: "",
+    bio: "",
+    updatedAt: serverTimestamp(),
+    discoverable: true
+  }));
 });
