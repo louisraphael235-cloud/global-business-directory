@@ -1128,7 +1128,7 @@ async function startLiveCall(type){
   const guardedCallCreatePromise=createCallPromise.then(async ref=>{
    if(callCreateTimedOut){
     try{
-     await updateDoc(doc(db,"calls",ref.id),{status:"ended",updatedAt:serverTimestamp()});
+     await updateDoc(doc(db,"calls",ref.id),{status:"ended",endedAt:serverTimestamp(),updatedAt:serverTimestamp()});
      console.warn("A call document created after the 20-second timeout was immediately closed.",ref.id);
     }catch(cleanupError){
      console.error("A late-created call could not be closed; check the calls rules.",ref.id,cleanupError);
@@ -1166,7 +1166,7 @@ async function startLiveCall(type){
  }catch(e){
   if(callCreateTimeout)clearTimeout(callCreateTimeout);
   console.error("GBD call start failed",e?.code||"",e);
-  if(activeCallId)updateDoc(doc(db,"calls",activeCallId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
+  if(activeCallId)updateDoc(doc(db,"calls",activeCallId),{status:"ended",endedAt:serverTimestamp(),updatedAt:serverTimestamp()}).catch(()=>{});
   stopDirectoryRingtone();
   stopCallTimer();
   stopCallResources();
@@ -1233,20 +1233,20 @@ async function acceptLiveCall(){
   startCallTimer();callButtons("active");
  }catch(e){
   notice("Could not accept the call: "+e.message,"error");
-  updateDoc(doc(db,"calls",callId),{status:"ended",updatedAt:serverTimestamp()}).catch(()=>{});
+  updateDoc(doc(db,"calls",callId),{status:"ended",endedAt:serverTimestamp(),updatedAt:serverTimestamp()}).catch(()=>{});
   clearCallUi();
  }finally{callBusy=false}
 }
 async function rejectLiveCall(){
  if(!activeCallId)return;
  const id=activeCallId;
- try{await updateDoc(doc(db,"calls",id),{status:"rejected",updatedAt:serverTimestamp()})}catch(e){notice("Could not decline call: "+e.message,"error")}
+ try{await updateDoc(doc(db,"calls",id),{status:"rejected",rejectedAt:serverTimestamp(),updatedAt:serverTimestamp()})}catch(e){notice("Could not decline call: "+e.message,"error")}
  clearCallUi();
 }
 async function endLiveCall(){
  if(!activeCallId){clearCallUi();return}
  const id=activeCallId;
- try{await updateDoc(doc(db,"calls",id),{status:"ended",updatedAt:serverTimestamp()})}catch(e){notice("Call ended locally; status could not sync: "+e.message,"error")}
+ try{await updateDoc(doc(db,"calls",id),{status:"ended",endedAt:serverTimestamp(),updatedAt:serverTimestamp()})}catch(e){notice("Call ended locally; status could not sync: "+e.message,"error")}
  clearCallUi();
 }
 $("gbdMinimizeCall").addEventListener("click",()=>{if(!activeCallId)return;const minimized=callOverlay.classList.toggle("minimized");$("gbdMinimizeCall").textContent=minimized?"□":"⌄";$("gbdMinimizeCall").setAttribute("aria-label",minimized?"Return to full call":"Minimize call");$("gbdMinimizeCall").title=minimized?"Return to full call":"Return to chat while keeping call active";document.documentElement.classList.toggle("gbd-call-open",!minimized);document.body.classList.toggle("gbd-call-open",!minimized)});
