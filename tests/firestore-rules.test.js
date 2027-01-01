@@ -985,3 +985,64 @@ test("a participant cannot remove or replace the other participant's saved-messa
   await assertFails(updateDoc(ownerMessage, { savedBy: [ownerUid] }));
   await assertSucceeds(getDoc(ownerMessage));
 });
+
+
+async function seedProfileUpdateAccount() {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "users", "profile-update-owner"), {
+      uid: "profile-update-owner",
+      email: "owner@example.test",
+      displayName: "Original Name",
+      phoneNumber: "+2348000000000",
+      authMethod: "email",
+      role: "customer",
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      updatedAt: new Date(),
+      registrationCompleted: true,
+      registrationDetails: { country: "Nigeria" },
+      profileVisibility: { country: "public" },
+      blockedUsers: []
+    });
+  });
+}
+
+test("profile updates cannot change protected account identity and role fields", async () => {
+  await seedProfileUpdateAccount();
+  const db = env.authenticatedContext("profile-update-owner").firestore();
+  const account = doc(db, "users", "profile-update-owner");
+  await assertFails(updateDoc(account, { role: "admin", updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(account, { uid: "different-uid", updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(account, { email: "attacker@example.test", updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(account, { createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+});
+
+test("another user cannot update a private account profile", async () => {
+  await seedProfileUpdateAccount();
+  const strangerDb = env.authenticatedContext("profile-update-stranger").firestore();
+  await assertFails(updateDoc(doc(strangerDb, "users", "profile-update-owner"), {
+    displayName: "Unauthorized Change",
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test("owners can still update legitimate profile fields", async () => {
+  await seedProfileUpdateAccount();
+  const db = env.authenticatedContext("profile-update-owner").firestore();
+  await assertSucceeds(updateDoc(doc(db, "users", "profile-update-owner"), {
+    displayName: "Updated Name",
+    bio: "A valid profile biography",
+    updatedAt: serverTimestamp()
+  }));
+});
+
+test("profile updates reject malformed account and media fields", async () => {
+  await seedProfileUpdateAccount();
+  const db = env.authenticatedContext("profile-update-owner").firestore();
+  const account = doc(db, "users", "profile-update-owner");
+  await assertFails(updateDoc(account, { phoneNumber: 12345, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(account, { authMethod: { provider: "email" }, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(account, { registrationCompleted: "yes", updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(account, { profilePhoto: { url: "https://example.test/photo.jpg" }, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(account, { coverPhoto: 42, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(account, { photos: Array.from({ length: 21 }, (_, i) => "https://example.test/" + i), updatedAt: serverTimestamp() }));
+});
