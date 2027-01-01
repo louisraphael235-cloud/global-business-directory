@@ -99,40 +99,14 @@ function renderBadges() {
   const messageCount = conversations
     .filter(c => !(c.archivedBy || []).includes(currentUid))
     .reduce((sum, c) => sum + Math.max(0, Number(c.unreadCounts?.[currentUid] || 0)), 0);
-
-  const activityIds = new Set();
-  for (const f of follows) {
-    const d = f.data();
-    if (d.followerId && d.followerId !== currentUid) activityIds.add("follow:" + f.id);
-  }
-  for (const p of posts) {
-    const d = p.data();
-    const likes = Array.isArray(d.likes) ? d.likes : [];
-    for (const uid of likes.filter(uid => uid && uid !== currentUid).slice(0, 15)) {
-      activityIds.add("like:" + p.id + ":" + uid);
-    }
-    for (const comment of commentsByPost[p.id] || []) {
-      const item = comment.data();
-      if (item.authorId && item.authorId !== currentUid) activityIds.add("comment:" + p.id + ":" + comment.id);
-    }
-  }
-  for (const business of businesses) {
-    for (const f of businessFollows[business.id] || []) {
-      const d = f.data();
-      if (d.followerId && d.followerId !== currentUid) activityIds.add("business-follow:" + f.id);
-    }
-  }
-  let notificationCount = 0;
-  for (const id of activityIds) if (!readIds.has(id)) notificationCount++;
+  const notificationCount = notifications.filter(doc => !doc.data().readAt).length;
   setBadge(messagesLink, messageCount, "Messages");
   setBadge(notificationsLink, notificationCount, "Notifications");
 }
 function stopAll() {
   cleanup(stops);
-  cleanup(commentStops);
-  cleanup(businessFollowStops);
-  follows = []; conversations = []; posts = []; businesses = [];
-  commentsByPost = {}; businessFollows = {};
+  conversations = [];
+  notifications = [];
 }
 function watch(q, callback, target = stops) {
   target.push(onSnapshot(q, callback, error => console.warn("GBD navigation badge sync failed:", error)));
@@ -141,34 +115,12 @@ function startWatchers(user) {
   stopAll();
   currentUid = user.uid;
   loadReadIds();
-  watch(query(collection(db, "follows"), where("targetId", "==", user.uid), where("targetType", "==", "user")), snap => {
-    follows = snap.docs; renderBadges();
-  });
   watch(query(collection(db, "conversations"), where("participants", "array-contains", user.uid)), snap => {
-    conversations = snap.docs; renderBadges();
-  });
-  watch(query(collection(db, "posts"), where("authorId", "==", user.uid), limit(25)), snap => {
-    cleanup(commentStops);
-    posts = snap.docs;
-    commentsByPost = {};
-    for (const post of posts) {
-      watch(collection(db, "posts", post.id, "comments"), commentSnap => {
-        commentsByPost[post.id] = commentSnap.docs;
-        renderBadges();
-      }, commentStops);
-    }
+    conversations = snap.docs;
     renderBadges();
   });
-  watch(query(collection(db, "businesses"), where("ownerId", "==", user.uid)), snap => {
-    cleanup(businessFollowStops);
-    businesses = snap.docs;
-    businessFollows = {};
-    for (const business of businesses) {
-      watch(query(collection(db, "follows"), where("targetId", "==", business.id), where("targetType", "==", "business")), followSnap => {
-        businessFollows[business.id] = followSnap.docs;
-        renderBadges();
-      }, businessFollowStops);
-    }
+  watch(query(collection(db, "notifications"), where("recipientUid", "==", user.uid), where("readAt", "==", null)), snap => {
+    notifications = snap.docs;
     renderBadges();
   });
   renderBadges();
