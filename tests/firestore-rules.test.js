@@ -1143,10 +1143,21 @@ test("only the recipient can update notification readAt and clients cannot creat
       readAt: null,
       schemaVersion: 1
     });
+    await setDoc(doc(context.firestore(), "notifications", "legacy_without_readAt"), {
+      recipientUid: "notification-reader",
+      actorUid: "legacy-actor",
+      actorName: "Legacy Actor",
+      type: "follow",
+      targetType: "user",
+      targetId: "notification-reader",
+      createdAt: new Date(),
+      schemaVersion: 1
+    });
   });
   const recipientDb = env.authenticatedContext("notification-reader").firestore();
   const unreadQuery = query(collection(recipientDb, "notifications"), where("recipientUid", "==", "notification-reader"), where("readAt", "==", null));
-  assert.equal((await getDocs(unreadQuery)).size, 1);
+  assert.equal((await getDocs(unreadQuery)).size, 1, "Firestore null equality excludes legacy documents where readAt is absent");
+  await assertSucceeds(getDoc(doc(recipientDb, "notifications", "legacy_without_readAt")));
   await assertSucceeds(updateDoc(doc(recipientDb, "notifications", "follow_read_test"), { readAt: serverTimestamp() }));
   const secondDeviceDb = env.authenticatedContext("notification-reader").firestore();
   const secondDeviceUnread = query(collection(secondDeviceDb, "notifications"), where("recipientUid", "==", "notification-reader"), where("readAt", "==", null));
