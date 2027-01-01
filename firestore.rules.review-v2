@@ -38,6 +38,30 @@ service cloud.firestore {
         && (photos.size() < 9 || validMemberPhotoUrl(photos[8]))
         && (photos.size() < 10 || validMemberPhotoUrl(photos[9]));
     }
+    // Validate business profile values on every client update, not only at creation.
+    function validBusinessProfileFields() {
+      return request.resource.data.businessName is string
+        && request.resource.data.businessName.size() > 0
+        && request.resource.data.businessName.size() <= 120
+        && request.resource.data.category is string
+        && request.resource.data.category.size() > 0
+        && request.resource.data.category.size() <= 80
+        && request.resource.data.country is string
+        && request.resource.data.country.size() <= 100
+        && request.resource.data.city is string
+        && request.resource.data.city.size() <= 100
+        && request.resource.data.address is string
+        && request.resource.data.address.size() <= 250
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 25
+        && request.resource.data.description.size() <= 3000
+        && request.resource.data.offerings is list
+        && request.resource.data.offerings.size() <= 30
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() <= 40
+        && request.resource.data.website is string
+        && request.resource.data.website.size() <= 220;
+    }
     // Read the two private source-of-truth block lists; never trust the derived pair index for immediate authorization.
     function isBlockedPair(uidA, uidB) {
       let userA = /databases/$(database)/documents/users/$(uidA);
@@ -106,6 +130,7 @@ service cloud.firestore {
           'profilePhoto','coverPhoto','updatedAt','verificationStatus','verificationRequestedAt','status'
         ])
         && request.resource.data.updatedAt == request.time
+        && validBusinessProfileFields()
         && (!('profilePhoto' in request.resource.data) || validMemberPhotoUrl(request.resource.data.profilePhoto) || request.resource.data.profilePhoto == resource.data.get('profilePhoto',''))
         && (!('coverPhoto' in request.resource.data) || validMemberPhotoUrl(request.resource.data.coverPhoto) || request.resource.data.coverPhoto == resource.data.get('coverPhoto',''))
         && (!('photos' in request.resource.data) || validMemberPhotoList(request.resource.data.photos) || request.resource.data.photos == resource.data.get('photos',[]))
