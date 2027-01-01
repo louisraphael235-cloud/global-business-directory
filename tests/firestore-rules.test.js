@@ -1035,14 +1035,38 @@ test("owners can still update legitimate profile fields", async () => {
   }));
 });
 
-test("profile updates reject malformed account and media fields", async () => {
+test("profile updates reject a non-string phone number", async () => {
   await seedProfileUpdateAccount();
   const db = env.authenticatedContext("profile-update-owner").firestore();
-  const account = doc(db, "users", "profile-update-owner");
-  await assertFails(updateDoc(account, { phoneNumber: 12345, updatedAt: serverTimestamp() }));
-  await assertFails(updateDoc(account, { authMethod: { provider: "email" }, updatedAt: serverTimestamp() }));
-  await assertFails(updateDoc(account, { registrationCompleted: "yes", updatedAt: serverTimestamp() }));
-  await assertFails(updateDoc(account, { profilePhoto: { url: "https://example.test/photo.jpg" }, updatedAt: serverTimestamp() }));
-  await assertFails(updateDoc(account, { coverPhoto: 42, updatedAt: serverTimestamp() }));
-  await assertFails(updateDoc(account, { photos: Array.from({ length: 21 }, (_, i) => "https://example.test/" + i), updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, "users", "profile-update-owner"), { phoneNumber: 12345, updatedAt: serverTimestamp() }));
+});
+
+test("profile updates reject a non-string authentication method", async () => {
+  await seedProfileUpdateAccount();
+  const db = env.authenticatedContext("profile-update-owner").firestore();
+  await assertFails(updateDoc(doc(db, "users", "profile-update-owner"), { authMethod: { provider: "email" }, updatedAt: serverTimestamp() }));
+});
+
+test("profile updates reject a non-boolean registration completion value", async () => {
+  await seedProfileUpdateAccount();
+  const db = env.authenticatedContext("profile-update-owner").firestore();
+  await assertFails(updateDoc(doc(db, "users", "profile-update-owner"), { registrationCompleted: "yes", updatedAt: serverTimestamp() }));
+});
+
+test("profile updates reject a non-string profile photo", async () => {
+  await seedProfileUpdateAccount();
+  const db = env.authenticatedContext("profile-update-owner").firestore();
+  await assertFails(updateDoc(doc(db, "users", "profile-update-owner"), { profilePhoto: { url: "https://example.test/photo.jpg" }, updatedAt: serverTimestamp() }));
+});
+
+test("profile updates reject a non-string cover photo", async () => {
+  await seedProfileUpdateAccount();
+  const db = env.authenticatedContext("profile-update-owner").firestore();
+  await assertFails(updateDoc(doc(db, "users", "profile-update-owner"), { coverPhoto: 42, updatedAt: serverTimestamp() }));
+});
+
+test("profile updates reject more than 20 gallery photos", async () => {
+  await seedProfileUpdateAccount();
+  const db = env.authenticatedContext("profile-update-owner").firestore();
+  await assertFails(updateDoc(doc(db, "users", "profile-update-owner"), { photos: Array.from({ length: 21 }, (_, i) => "https://example.test/" + i), updatedAt: serverTimestamp() }));
 });
