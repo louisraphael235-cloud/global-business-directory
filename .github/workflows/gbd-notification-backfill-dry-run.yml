@@ -1,0 +1,82 @@
+name: GBD Notification Backfill Dry Run (Review Only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_dry_run:
+        description: "Type RUN-GBD-NOTIFICATION-DRY-RUN to scan gbd-rebuild without writing"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gbd-notification-backfill-dry-run
+  cancel-in-progress: false
+
+jobs:
+  notification-backfill-dry-run:
+    if: ${{ github.ref == 'refs/heads/review/firestore-rules-hardening-v2' && inputs.confirm_dry_run == 'RUN-GBD-NOTIFICATION-DRY-RUN' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the dedicated review branch
+        uses: actions/checkout@v4
+        with:
+          ref: review/firestore-rules-hardening-v2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Validate review service-account secret without printing it
+        env:
+          FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD" ]; then
+            echo "Required review service-account secret is missing or empty."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD" | node --input-type=module -e '
+            let raw = "";
+            for await (const chunk of process.stdin) raw += chunk;
+            const account = JSON.parse(raw);
+            if (account.project_id !== "gbd-rebuild") throw new Error("Service account belongs to a different Firebase project.");
+            if (!account.client_email || !account.private_key) throw new Error("Service account JSON is incomplete.");
+            console.log("Review service-account JSON is present and targets gbd-rebuild.");
+          '
+
+      - name: Install the pinned Firebase Admin SDK
+        working-directory: functions
+        shell: bash
+        run: npm install --no-save --ignore-scripts --package-lock=false firebase-admin@13.0.2
+
+      - name: Run read-only notification backfill dry-run
+        env:
+          FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          credentials="$RUNNER_TEMP/gbd-rebuild-service-account.json"
+          trap 'rm -f "$credentials"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_GBD_REBUILD" > "$credentials"
+          chmod 600 "$credentials"
+          export GOOGLE_APPLICATION_CREDENTIALS="$credentials"
+          unset GCLOUD_PROJECT GOOGLE_CLOUD_PROJECT
+          result="$(node functions/scripts/backfill-notification-read-at.js --project=gbd-rebuild)"
+          printf '%s\n' "$result"
+          {
+            echo "## GBD notification backfill — read-only dry-run"
+            echo
+            echo 'Target: `gbd-rebuild`'
+            echo
+            echo 'Mode: `dry-run` — no documents changed'
+            echo
+            echo '```json'
+            printf '%s\n' "$result"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
