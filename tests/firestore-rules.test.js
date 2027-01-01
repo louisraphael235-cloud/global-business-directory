@@ -858,6 +858,34 @@ test("unblocked user can read another user's post", async () => {
 });
 
 
+test("call rejection and ending require their matching lifecycle timestamps", async () => {
+  await seedActiveSignalingCall("lifecycle-ended-call");
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "calls", "lifecycle-rejected-call"), {
+      conversationId: "signal-conversation", callerId: ownerUid, calleeId: strangerUid,
+      callerName: "Owner", calleeName: "Stranger", participants: [ownerUid, strangerUid],
+      callType: "voice", status: "ringing", createdAt: new Date()
+    });
+  });
+  const callerDb = env.authenticatedContext(ownerUid).firestore();
+  const calleeDb = env.authenticatedContext(strangerUid).firestore();
+  const endedCall = doc(callerDb, "calls", "lifecycle-ended-call");
+  const rejectedCall = doc(calleeDb, "calls", "lifecycle-rejected-call");
+
+  await assertFails(updateDoc(endedCall, {
+    status: "ended", updatedAt: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(endedCall, {
+    status: "ended", endedAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+  await assertFails(updateDoc(rejectedCall, {
+    status: "rejected", updatedAt: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(rejectedCall, {
+    status: "rejected", rejectedAt: serverTimestamp(), updatedAt: serverTimestamp()
+  }));
+});
+
 test("blocked participants cannot create new calls in either direction", async () => {
   await seedBlockedConversation();
   const ownerDb = env.authenticatedContext(ownerUid).firestore();
