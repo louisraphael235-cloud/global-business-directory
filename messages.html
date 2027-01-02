@@ -1397,7 +1397,7 @@ function setupChatContactDetails(conversation){
  toggle.setAttribute("aria-expanded","false");
  toggle.addEventListener("click",()=>{const open=panel.classList.toggle("open");toggle.setAttribute("aria-expanded",String(open))});
  const addLine=(label,value)=>{if(typeof value!=="string"||!value.trim())return;const line=document.createElement("p");const b=document.createElement("b");b.textContent=label+": ";line.append(b,document.createTextNode(value.trim()));panel.appendChild(line)};
- const collectionName=conversation.conversationType==="member"?"publicProfiles":"businesses";
+ const collectionName=conversation.conversationType==="member"?"publicProfiles":"publicBusinesses";
  const target=conversation.conversationType==="member"?peer:conversation.businessId;
  if(!target){info.textContent="Contact information is not available.";return}
  getDoc(doc(db,collectionName,target)).then(snap=>{
