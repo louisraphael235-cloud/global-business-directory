@@ -20,6 +20,7 @@ import { createGetDiscoverableMembersHandler } from "./discover-members-callable
 import { createSubmitSupportReportHandler } from "./support-report-callable.js";
 import { createAdminModerationHandler } from "./admin-moderation-callable.js";
 import { createSubmitBusinessVerificationHandler } from "./business-verification-submit-callable.js";
+import { createStartBusinessConversationHandler } from "./start-business-conversation-callable.js";
 import { createReviewBusinessVerificationHandler } from "./business-verification-review-callable.js";
 import { createBusinessVerificationUploadSlotHandler } from "./business-verification-upload-slot-callable.js";
 import { createGetBusinessVerificationEvidenceUrlHandler } from "./business-verification-evidence-url-callable.js";
@@ -491,7 +492,7 @@ export const administerModeration = onCall(
 );
 
 
-// Owner verification submissions are validated and persisted by trusted backend code only.
+// Create business conversations only after trusted checks of approval, account state and block relationships.\nexport const startBusinessConversation = onCall(\n  { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },\n  createStartBusinessConversationHandler({ firestore: db, FieldValue, HttpsError })\n);\n\n\n// Owner verification submissions are validated and persisted by trusted backend code only.
 export const submitBusinessVerificationApplication = onCall(
   { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },
   createSubmitBusinessVerificationHandler({ firestore: db, FieldValue, HttpsError })
