@@ -683,7 +683,7 @@ service cloud.firestore {
             && request.resource.data.senderId == request.auth.uid
             && request.resource.data.callAudienceUid == request.auth.uid
             && request.resource.data.callEvent == true
-            && request.resource.data.callStatus in ['declined', 'completed']
+            && request.resource.data.callStatus in ['missed', 'declined', 'completed']
             && request.resource.data.callDirection in ['caller', 'callee']
             && request.resource.data.callType in ['voice', 'video']
             && request.resource.data.senderName is string
@@ -697,7 +697,12 @@ service cloud.firestore {
             && request.resource.data.callId.size() > 0
             && request.resource.data.createdAt == request.time
             && (
-              (request.resource.data.callStatus == 'declined'
+              (request.resource.data.callStatus == 'missed'
+                && request.resource.data.callDirection == 'callee'
+                && get(callPath).data.status == 'ended'
+                && !('acceptedAt' in get(callPath).data)
+                && !('callDurationSeconds' in request.resource.data))
+              || (request.resource.data.callStatus == 'declined'
                 && get(callPath).data.status == 'rejected'
                 && !('callDurationSeconds' in request.resource.data))
               || (request.resource.data.callStatus == 'completed'
