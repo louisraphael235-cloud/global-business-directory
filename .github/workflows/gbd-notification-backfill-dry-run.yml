@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   notification-backfill-dry-run:
-    if: ${{ github.ref == 'refs/heads/review/firestore-rules-hardening-v2' && inputs.confirm_dry_run == 'RUN-GBD-NOTIFICATION-DRY-RUN' }}
+    if: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/review/firestore-rules-hardening-v2') && inputs.confirm_dry_run == 'RUN-GBD-NOTIFICATION-DRY-RUN' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
