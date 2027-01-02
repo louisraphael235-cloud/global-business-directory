@@ -128,7 +128,7 @@ service cloud.firestore {
       allow read: if isAdmin() || isOwner(resource.data.ownerId);
       allow create: if isActiveUser()
         && request.resource.data.keys().hasAll(['ownerId','ownerEmail','businessName','category','country','city','address','description','offerings','phone','website','status','createdAt','updatedAt'])
-        && request.resource.data.keys().hasOnly(['ownerId','ownerEmail','businessName','category','country','city','address','description','offerings','phone','website','status','createdAt','updatedAt','photos','profilePhoto','coverPhoto'])
+        && request.resource.data.keys().hasOnly(['ownerId','ownerEmail','businessName','category','country','city','address','description','offerings','phone','website','status','createdAt','updatedAt','photos','profilePhoto','coverPhoto','publicContactVisibility'])
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.ownerEmail is string && request.resource.data.ownerEmail.size() <= 254
         && request.resource.data.businessName is string && request.resource.data.businessName.size() > 0 && request.resource.data.businessName.size() <= 120
@@ -161,9 +161,10 @@ service cloud.firestore {
         )
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'businessName','category','country','city','address','description','offerings','phone','website','photos',
-          'profilePhoto','coverPhoto','updatedAt','verificationStatus','verificationRequestedAt','status'
+          'profilePhoto','coverPhoto','updatedAt','verificationStatus','verificationRequestedAt','status','publicContactVisibility'
         ])
         && request.resource.data.updatedAt == request.time
+        && (!('publicContactVisibility' in request.resource.data) || (request.resource.data.publicContactVisibility is map && request.resource.data.publicContactVisibility.keys().hasOnly(['address','phone','website']) && (!('address' in request.resource.data.publicContactVisibility) || request.resource.data.publicContactVisibility.address is bool) && (!('phone' in request.resource.data.publicContactVisibility) || request.resource.data.publicContactVisibility.phone is bool) && (!('website' in request.resource.data.publicContactVisibility) || request.resource.data.publicContactVisibility.website is bool)))
         && validBusinessProfileFields()
         && (!('profilePhoto' in request.resource.data) || validMemberPhotoUrl(request.resource.data.profilePhoto) || request.resource.data.profilePhoto == resource.data.get('profilePhoto',''))
         && (!('coverPhoto' in request.resource.data) || validMemberPhotoUrl(request.resource.data.coverPhoto) || request.resource.data.coverPhoto == resource.data.get('coverPhoto',''))
