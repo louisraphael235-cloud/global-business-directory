@@ -501,34 +501,33 @@ export const startBusinessConversation = onCall(
     if (typeof businessId !== "string" || !businessId.trim() || businessId.length > 128 || businessId.includes("/")) {
       throw new HttpsError("invalid-argument", "A valid business ID is required.");
     }
-
     const businessRef = db.doc("businesses/" + businessId);
     const customerRef = db.doc("users/" + customerId);
     const customerControlRef = db.doc("accountControls/" + customerId);
-    const [businessSnap, customerSnap, customerControlSnap] = await Promise.all([
-      businessRef.get(), customerRef.get(), customerControlRef.get()
-    ]);
-    if (!businessSnap.exists || businessSnap.get("status") !== "approved" ||
-        businessSnap.get("suspendedAt") || businessSnap.get("deletedAt")) {
-      throw new HttpsError("failed-precondition", "This business is not available for messaging.");
-    }
-    if (!customerSnap.exists || !isAccountActive(customerControlSnap.exists, customerControlSnap.get("status"))) {
-      throw new HttpsError("permission-denied", "Your account cannot start this conversation.");
-    }
-
-    const business = businessSnap.data() || {};
-    const ownerId = business.ownerId;
-    if (typeof ownerId !== "string" || !ownerId || ownerId === customerId) {
-      throw new HttpsError("failed-precondition", "This business does not have an available owner account.");
-    }
-    const ownerRef = db.doc("users/" + ownerId);
-    const ownerControlRef = db.doc("accountControls/" + ownerId);
     const conversationId = businessId + "_" + customerId;
     const conversationRef = db.doc("conversations/" + conversationId);
 
     return db.runTransaction(async transaction => {
-      const [ownerSnap, ownerControlSnap, conversationSnap] = await Promise.all([
-        transaction.get(ownerRef), transaction.get(ownerControlRef), transaction.get(conversationRef)
+      const [businessSnap, customerSnap, customerControlSnap, conversationSnap] = await Promise.all([
+        transaction.get(businessRef), transaction.get(customerRef),
+        transaction.get(customerControlRef), transaction.get(conversationRef)
+      ]);
+      if (!businessSnap.exists || businessSnap.get("status") !== "approved" ||
+          businessSnap.get("suspendedAt") || businessSnap.get("deletedAt")) {
+        throw new HttpsError("failed-precondition", "This business is not available for messaging.");
+      }
+      if (!customerSnap.exists || !isAccountActive(customerControlSnap.exists, customerControlSnap.get("status"))) {
+        throw new HttpsError("permission-denied", "Your account cannot start this conversation.");
+      }
+      const business = businessSnap.data() || {};
+      const ownerId = business.ownerId;
+      if (typeof ownerId !== "string" || !ownerId || ownerId === customerId) {
+        throw new HttpsError("failed-precondition", "This business does not have an available owner account.");
+      }
+      const ownerRef = db.doc("users/" + ownerId);
+      const ownerControlRef = db.doc("accountControls/" + ownerId);
+      const [ownerSnap, ownerControlSnap] = await Promise.all([
+        transaction.get(ownerRef), transaction.get(ownerControlRef)
       ]);
       if (!ownerSnap.exists || !isAccountActive(ownerControlSnap.exists, ownerControlSnap.get("status"))) {
         throw new HttpsError("failed-precondition", "The business owner account is unavailable.");
@@ -561,7 +560,8 @@ export const startBusinessConversation = onCall(
   }
 );
 
-\n// Owner verification submissions are validated and persisted by trusted backend code only.
+
+// Owner verification submissions are validated and persisted by trusted backend code only.
 export const submitBusinessVerificationApplication = onCall(
   { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },
   createSubmitBusinessVerificationHandler({ firestore: db, FieldValue, HttpsError })
