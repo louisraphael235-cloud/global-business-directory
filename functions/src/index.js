@@ -546,7 +546,7 @@ export const startBusinessConversation = onCall(
             existing.businessId !== businessId) {
           throw new HttpsError("permission-denied", "An existing conversation has invalid participants.");
         }
-        return { id: conversationId, reused: true };
+        return { conversationId, reused: true };
       }
       const now = FieldValue.serverTimestamp();
       transaction.create(conversationRef, {
@@ -556,7 +556,7 @@ export const startBusinessConversation = onCall(
         ownerId, ownerName: String(owner.displayName || owner.fullName || "Business owner").slice(0, 100),
         participants: [customerId, ownerId], lastMessage: "", createdAt: now, lastMessageAt: now
       });
-      return { id: conversationId, reused: false };
+      return { conversationId, reused: false };
     });
   }
 );
