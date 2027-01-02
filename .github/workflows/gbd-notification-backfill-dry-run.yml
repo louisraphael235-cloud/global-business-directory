@@ -48,6 +48,7 @@ jobs:
             if (account.project_id !== "gbd-rebuild") throw new Error("Service account belongs to a different Firebase project.");
             if (!account.client_email || !account.private_key) throw new Error("Service account JSON is incomplete.");
             console.log("Review service-account JSON is present and targets gbd-rebuild.");
+            console.log("Service-account principal: " + account.client_email);
           '
 
       - name: Install the pinned Firebase Admin SDK
