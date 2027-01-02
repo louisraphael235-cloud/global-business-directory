@@ -49,6 +49,23 @@ test("publishes only an approved, sanitized public business projection", () => {
   }
 });
 
+
+test("publishes contact fields only when the owner explicitly opts in", () => {
+  const business = { ...valid(), publicContactVisibility: { address: true, phone: true, website: true } };
+  const projection = buildPublicBusinessProjection({ businessId: "shop-1", business, now: 1 });
+  assert.equal(projection.address, "Private street address");
+  assert.equal(projection.phone, "+15550000000");
+  assert.equal(projection.website, "https://private.example/");
+});
+
+test("keeps contact fields private by default and rejects unsafe public website URLs", () => {
+  const business = { ...valid(), publicContactVisibility: { address: false, phone: false, website: true }, website: "javascript:alert(1)" };
+  const projection = buildPublicBusinessProjection({ businessId: "shop-1", business, now: 1 });
+  assert.equal("address" in projection, false);
+  assert.equal("phone" in projection, false);
+  assert.equal(projection.website, "");
+});
+
 for (const [label, mutate] of [
   ["pending listing", x => { x.status = "pending"; }],
   ["rejected listing", x => { x.status = "rejected"; }],
