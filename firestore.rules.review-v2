@@ -146,6 +146,7 @@ service cloud.firestore {
         && (!('photos' in request.resource.data) || validMemberPhotoList(request.resource.data.photos))
         && (!('profilePhoto' in request.resource.data) || validMemberPhotoUrl(request.resource.data.profilePhoto))
         && (!('coverPhoto' in request.resource.data) || validMemberPhotoUrl(request.resource.data.coverPhoto))
+        && (!('publicContactVisibility' in request.resource.data) || (request.resource.data.publicContactVisibility is map && request.resource.data.publicContactVisibility.keys().hasOnly(['address','phone','website']) && (!('address' in request.resource.data.publicContactVisibility) || request.resource.data.publicContactVisibility.address is bool) && (!('phone' in request.resource.data.publicContactVisibility) || request.resource.data.publicContactVisibility.phone is bool) && (!('website' in request.resource.data.publicContactVisibility) || request.resource.data.publicContactVisibility.website is bool)))
         && (!('verified' in request.resource.data) || request.resource.data.verified == false)
         && (!('verificationStatus' in request.resource.data) || request.resource.data.verificationStatus in ['not_requested','pending']);
       allow update: if (
