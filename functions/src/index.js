@@ -20,7 +20,6 @@ import { createGetDiscoverableMembersHandler } from "./discover-members-callable
 import { createSubmitSupportReportHandler } from "./support-report-callable.js";
 import { createAdminModerationHandler } from "./admin-moderation-callable.js";
 import { createSubmitBusinessVerificationHandler } from "./business-verification-submit-callable.js";
-import { createStartBusinessConversationHandler } from "./start-business-conversation-callable.js";
 import { createReviewBusinessVerificationHandler } from "./business-verification-review-callable.js";
 import { createBusinessVerificationUploadSlotHandler } from "./business-verification-upload-slot-callable.js";
 import { createGetBusinessVerificationEvidenceUrlHandler } from "./business-verification-evidence-url-callable.js";
@@ -492,7 +491,77 @@ export const administerModeration = onCall(
 );
 
 
-// Create business conversations only after trusted checks of approval, account state and block relationships.\nexport const startBusinessConversation = onCall(\n  { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },\n  createStartBusinessConversationHandler({ firestore: db, FieldValue, HttpsError })\n);\n\n\n// Owner verification submissions are validated and persisted by trusted backend code only.
+// Create business conversations from trusted private records; never trust owner IDs or names from clients.
+export const startBusinessConversation = onCall(
+  { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },
+  async request => {
+    const customerId = request.auth?.uid;
+    if (!customerId) throw new HttpsError("unauthenticated", "Sign in to message this business.");
+    const businessId = request.data?.businessId;
+    if (typeof businessId !== "string" || !businessId.trim() || businessId.length > 128 || businessId.includes("/")) {
+      throw new HttpsError("invalid-argument", "A valid business ID is required.");
+    }
+
+    const businessRef = db.doc("businesses/" + businessId);
+    const customerRef = db.doc("users/" + customerId);
+    const customerControlRef = db.doc("accountControls/" + customerId);
+    const [businessSnap, customerSnap, customerControlSnap] = await Promise.all([
+      businessRef.get(), customerRef.get(), customerControlRef.get()
+    ]);
+    if (!businessSnap.exists || businessSnap.get("status") !== "approved" ||
+        businessSnap.get("suspendedAt") || businessSnap.get("deletedAt")) {
+      throw new HttpsError("failed-precondition", "This business is not available for messaging.");
+    }
+    if (!customerSnap.exists || !isAccountActive(customerControlSnap.exists, customerControlSnap.get("status"))) {
+      throw new HttpsError("permission-denied", "Your account cannot start this conversation.");
+    }
+
+    const business = businessSnap.data() || {};
+    const ownerId = business.ownerId;
+    if (typeof ownerId !== "string" || !ownerId || ownerId === customerId) {
+      throw new HttpsError("failed-precondition", "This business does not have an available owner account.");
+    }
+    const ownerRef = db.doc("users/" + ownerId);
+    const ownerControlRef = db.doc("accountControls/" + ownerId);
+    const conversationId = businessId + "_" + customerId;
+    const conversationRef = db.doc("conversations/" + conversationId);
+
+    return db.runTransaction(async transaction => {
+      const [ownerSnap, ownerControlSnap, conversationSnap] = await Promise.all([
+        transaction.get(ownerRef), transaction.get(ownerControlRef), transaction.get(conversationRef)
+      ]);
+      if (!ownerSnap.exists || !isAccountActive(ownerControlSnap.exists, ownerControlSnap.get("status"))) {
+        throw new HttpsError("failed-precondition", "The business owner account is unavailable.");
+      }
+      const customer = customerSnap.data() || {};
+      const owner = ownerSnap.data() || {};
+      if ((Array.isArray(customer.blockedUsers) && customer.blockedUsers.includes(ownerId)) ||
+          (Array.isArray(owner.blockedUsers) && owner.blockedUsers.includes(customerId))) {
+        throw new HttpsError("permission-denied", "Messaging is unavailable between these accounts.");
+      }
+      if (conversationSnap.exists) {
+        const existing = conversationSnap.data() || {};
+        if (!Array.isArray(existing.participants) || existing.participants.length !== 2 ||
+            !existing.participants.includes(customerId) || !existing.participants.includes(ownerId) ||
+            existing.businessId !== businessId) {
+          throw new HttpsError("permission-denied", "An existing conversation has invalid participants.");
+        }
+        return { id: conversationId, reused: true };
+      }
+      const now = FieldValue.serverTimestamp();
+      transaction.create(conversationRef, {
+        conversationType: "business", businessId,
+        businessName: String(business.businessName || "Business").slice(0, 120),
+        customerId, customerName: String(customer.displayName || customer.fullName || "Customer").slice(0, 100),
+        ownerId, ownerName: String(owner.displayName || owner.fullName || "Business owner").slice(0, 100),
+        participants: [customerId, ownerId], lastMessage: "", createdAt: now, lastMessageAt: now
+      });
+      return { id: conversationId, reused: false };
+    });
+  }
+);
+
+\n// Owner verification submissions are validated and persisted by trusted backend code only.
 export const submitBusinessVerificationApplication = onCall(
   { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" },
   createSubmitBusinessVerificationHandler({ firestore: db, FieldValue, HttpsError })
