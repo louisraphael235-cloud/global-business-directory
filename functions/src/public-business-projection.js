@@ -8,7 +8,9 @@ const PUBLIC_STRING_LIMITS = {
   category: 80,
   country: 100,
   city: 100,
-  description: 3000
+  description: 3000,
+  address: 240,
+  phone: 40
 };
 
 function safeString(value, max) {
@@ -42,7 +44,10 @@ export function buildPublicBusinessProjection({ businessId, business, now }) {
     ? business.offerings.slice(0, 30).map(item => safeString(item, 120)).filter(Boolean)
     : [];
 
-  return {
+  const publicContactVisibility = business.publicContactVisibility && typeof business.publicContactVisibility === "object"
+    ? business.publicContactVisibility : {};
+
+  const projection = {
     businessId: businessId.trim(),
     businessName,
     category,
@@ -57,4 +62,10 @@ export function buildPublicBusinessProjection({ businessId, business, now }) {
     publishedAt: now,
     updatedAt: now
   };
+
+  if (publicContactVisibility.address === true) projection.address = safeString(business.address, PUBLIC_STRING_LIMITS.address);
+  if (publicContactVisibility.phone === true) projection.phone = safeString(business.phone, PUBLIC_STRING_LIMITS.phone);
+  if (publicContactVisibility.website === true) projection.website = safeHttpsUrl(business.website);
+
+  return projection;
 }
