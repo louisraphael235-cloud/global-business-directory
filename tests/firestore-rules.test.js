@@ -1452,3 +1452,67 @@ test("public profile writes accept GBD Cloudinary photos and reject external pho
     discoverable: true
   }));
 });
+
+
+async function seedMissedCallFixture(callStatus = "ended", accepted = false) {
+  const caller = "missed-caller-001";
+  const callee = "missed-callee-001";
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    for (const uid of [caller, callee]) {
+      await setDoc(doc(db, "users", uid), {
+        uid, role: "customer", blockedUsers: [], createdAt: new Date(), updatedAt: new Date()
+      });
+    }
+    await setDoc(doc(db, "conversations", "missed-call-conversation"), {
+      businessId: "", businessName: "", customerId: caller, customerName: "Caller",
+      ownerId: callee, ownerName: "Callee", participants: [caller, callee],
+      lastMessage: "", createdAt: new Date(), lastMessageAt: new Date()
+    });
+    const call = {
+      conversationId: "missed-call-conversation", callerId: caller, calleeId: callee,
+      callerName: "Caller", calleeName: "Callee", participants: [caller, callee],
+      callType: "voice", status: callStatus, createdAt: new Date(), endedAt: new Date()
+    };
+    if (accepted) call.acceptedAt = new Date();
+    await setDoc(doc(db, "calls", "missed-call-001"), call);
+  });
+  return { caller, callee };
+}
+
+function missedCallEvent(uid, peerName, direction = "callee") {
+  return {
+    senderId: uid, senderName: direction === "callee" ? "Callee" : "Caller",
+    text: direction === "callee" ? "Missed voice call from Caller" : "You called Callee — no answer",
+    callEvent: true, callAudienceUid: uid, callDirection: direction,
+    callPeerName: peerName, callType: "voice", callStatus: "missed",
+    callId: "missed-call-001", createdAt: serverTimestamp()
+  };
+}
+
+test("callee can record a genuine unanswered call as missed", async () => {
+  const { callee } = await seedMissedCallFixture();
+  const db = env.authenticatedContext(callee).firestore();
+  await assertSucceeds(setDoc(
+    doc(db, "conversations", "missed-call-conversation", "messages", "call-missed-callee"),
+    missedCallEvent(callee, "Caller", "callee")
+  ));
+});
+
+test("caller cannot create a missed-call event for an unanswered call", async () => {
+  const { caller } = await seedMissedCallFixture();
+  const db = env.authenticatedContext(caller).firestore();
+  await assertFails(setDoc(
+    doc(db, "conversations", "missed-call-conversation", "messages", "call-missed-caller"),
+    missedCallEvent(caller, "Callee", "caller")
+  ));
+});
+
+test("an answered call cannot be recorded as missed", async () => {
+  const { callee } = await seedMissedCallFixture("ended", true);
+  const db = env.authenticatedContext(callee).firestore();
+  await assertFails(setDoc(
+    doc(db, "conversations", "missed-call-conversation", "messages", "call-missed-answered"),
+    missedCallEvent(callee, "Caller", "callee")
+  ));
+});
