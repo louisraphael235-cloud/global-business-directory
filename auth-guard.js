@@ -15,7 +15,8 @@ const publicPages = new Set([
   "/help.html",
   "/cookies.html",
   "/safety.html",
-  "/business-guide.html"
+  "/business-guide.html",
+  "/business.html"
 ]);
 const isPublicPage = publicPages.has(currentPath) || isEntryPage;
 
