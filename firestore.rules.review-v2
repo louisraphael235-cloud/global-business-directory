@@ -603,13 +603,9 @@ service cloud.firestore {
         && request.resource.data.lastMessage == ''
         && request.resource.data.createdAt == request.time
         && request.resource.data.lastMessageAt == request.time
-        && ((!('conversationType' in request.resource.data)
-            && exists(/databases/$(database)/documents/businesses/$(request.resource.data.businessId))
-            && get(/databases/$(database)/documents/businesses/$(request.resource.data.businessId)).data.ownerId == request.resource.data.ownerId
-            && get(/databases/$(database)/documents/businesses/$(request.resource.data.businessId)).data.status == 'approved')
-          || (request.resource.data.conversationType == 'member'
-            && request.resource.data.businessId == ''
-            && exists(/databases/$(database)/documents/publicProfiles/$(request.resource.data.ownerId))));
+        && request.resource.data.conversationType == 'member'
+        && request.resource.data.businessId == ''
+        && exists(/databases/$(database)/documents/publicProfiles/$(request.resource.data.ownerId));
       function otherParticipantId() {
         return resource.data.participants[0] == request.auth.uid ? resource.data.participants[1] : resource.data.participants[0];
       }
